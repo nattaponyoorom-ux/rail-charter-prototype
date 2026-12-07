@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>หลังบ้าน · เช่ารถโดยสารจัดเฉพาะ</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<main id="main">
+  <div class="page-title">
+    <h1>ศูนย์จัดคิวรถจัดเฉพาะ</h1>
+    <p>สำหรับเจ้าหน้าที่ · โหมดสาธิต ไม่มีระบบล็อกอิน ข้อมูลอยู่ในเบราว์เซอร์เครื่องนี้</p>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="overview" aria-selected="true">ภาพรวม</button>
+    <button role="tab" data-tab="requests">คำขอ <span id="pendingCount"></span></button>
+    <button role="tab" data-tab="verify">ตรวจใบประเมิน</button>
+    <button role="tab" data-tab="rates">รถและอัตรา</button>
+    <button role="tab" data-tab="reports">รายงาน</button>
+  </div>
+
+  <!-- ภาพรวม -->
+  <section class="tab" id="t-overview">
+    <div class="pills" id="pills" role="group" aria-label="กรองตามกลุ่มรถ"></div>
+    <div class="stats" id="stats"></div>
+    <div class="split">
+      <div class="card">
+        <div class="calhead">
+          <button id="prev" aria-label="เดือนก่อน">‹</button>
+          <h2 id="month" style="margin:0"></h2>
+          <button id="next" aria-label="เดือนถัดไป">›</button>
+        </div>
+        <p class="small muted">คลิกวันที่เพื่อดูรถว่าง/เต็ม · แถบทึบ = กันคิวแล้ว · แถบเส้นประ = รอยืนยัน · ตัวเลขสีแดง = วันหยุด</p>
+        <div class="cal" id="cal"></div>
+      </div>
+      <div>
+        <div class="card"><h3 id="dayTitle"></h3><div class="occ" id="occ"></div></div>
+        <div class="card" style="margin-top:20px"><h3>การเดินทางที่ใกล้ถึง</h3><div id="upcoming"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- คำขอ -->
+  <section class="tab" id="t-requests" hidden>
+    <div class="card">
+      <div class="toolbar">
+        <label>ค้นหา <input id="q" placeholder="เลขอ้างอิง ชื่อ หน่วยงาน เบอร์โทร"></label>
+        <label>สถานะ <select id="fst"></select></label>
+      </div>
+      <div class="scroll" id="table"></div>
+    </div>
+  </section>
+
+  <!-- ตรวจใบประเมิน -->
+  <section class="tab" id="t-verify" hidden>
+    <form class="card toolbar" id="vf">
+      <label>เลขอ้างอิงบนใบประเมิน <input name="ref" placeholder="DEMO-XXXXXX" autocomplete="off"></label>
+      <button class="btn">ตรวจสอบ</button>
+    </form>
+    <div id="vres"></div>
+  </section>
+
+  <!-- รถและอัตรา -->
+  <section class="tab" id="t-rates" hidden>
+    <p class="note info">ข้อมูลชุดนี้คือชุดเดียวกับที่หน้าเว็บลูกค้าใช้ แก้ไขได้ที่ไฟล์ <code>js/data.js</code> · <span id="ver"></span></p>
+    <div id="rateList"></div>
+  </section>
+
+  <!-- รายงาน -->
+  <section class="tab" id="t-reports" hidden>
+    <div class="stats" id="rstats"></div>
+    <div class="grid">
+      <div class="card"><h3>แยกตามกลุ่มรถ (กันคิวแล้ว)</h3><div class="occ" id="byCar"></div></div>
+      <div class="card"><h3>แยกตามสถานะ</h3><div class="occ" id="bySt"></div></div>
+      <div class="card"><h3>การเดินทางรายเดือน</h3><div class="occ" id="byMonth"></div></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="csv">ส่งออก CSV</button>
+      <button class="btn line" id="seed">สร้างข้อมูลตัวอย่าง</button>
+      <button class="btn danger" id="wipe">ล้างข้อมูลทั้งหมด</button>
+    </div>
+  </section>
+</main>
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/staff.js"></script>
+</body>
+</html>
