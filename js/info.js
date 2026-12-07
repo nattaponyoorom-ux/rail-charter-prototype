@@ -1,7 +1,7 @@
 // หน้าเงื่อนไขและติดต่อ — ข้อความดึงจาก RULES ใน data.js
-layout('info.html');
+boot('info.html', () => {
 const R = RULES;
-$('#rules').innerHTML = [
+$('#rulesList').innerHTML = [
   `ยื่นหนังสือขอเช่าล่วงหน้าไม่น้อยกว่า <b>${R.leadWorkdays} วันทำการ</b> พร้อมเงินมัดจำ <b>${R.depositPct}%</b> ของค่าเช่า`,
   'ส่วนราชการ/รัฐวิสาหกิจที่มีหนังสือขอเช่าเป็นทางการ ได้รับผ่อนผันไม่ต้องวางเงินมัดจำ',
   `เมื่อได้รับอนุมัติ ชำระค่าเช่าและเงินประกันความเสียหายเต็มจำนวนภายใน <b>${R.payDays} วันทำการ</b> มิฉะนั้นจะยกเลิกและริบเงินมัดจำ`,
@@ -12,6 +12,7 @@ $('#rules').innerHTML = [
   `ค่าเช่ายังไม่รวมค่าเจ้าหน้าที่ควบคุมเครื่องเสียง ${baht(R.soundFee)} ต่อเที่ยว`,
   `ราคาในเว็บเป็น${SITE.rateVersion} ขบวนพิเศษต้องให้เจ้าหน้าที่ประเมิน`,
 ].map(t => `<li>${t}</li>`).join('');
-$('#contact').innerHTML = `${SITE.office}<br>ถนนรองเมือง เขตปทุมวัน กรุงเทพฯ 10330<br>โทร <b>${SITE.phone}</b> · Call Center 1690`;
-$('#faq').innerHTML = FAQ.map(([q, a]) => `<details class="card" style="margin-bottom:12px"><summary><b>${q}</b></summary><p>${a}</p></details>`).join('');
+$('#contactText').innerHTML = `${SITE.office}<br>ถนนรองเมือง เขตปทุมวัน กรุงเทพฯ 10330<br>โทร <b>${SITE.phone}</b> · Call Center 1690`;
+$('#faqList').innerHTML = FAQ.map(([q, a]) => `<details class="card" style="margin-bottom:12px"><summary><b>${q}</b></summary><p>${a}</p></details>`).join('');
 $('#refs').innerHTML = REFS.map(([t, u]) => `<li>${t}. <a href="${u}">${u}</a></li>`).join('');
+});

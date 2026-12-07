@@ -4,89 +4,156 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>หลังบ้าน · เช่ารถโดยสารจัดเฉพาะ</title>
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
-<main id="main">
-  <div class="page-title">
-    <h1>ศูนย์จัดคิวรถจัดเฉพาะ</h1>
-    <p>สำหรับเจ้าหน้าที่ · โหมดสาธิต ไม่มีระบบล็อกอิน ข้อมูลอยู่ในเบราว์เซอร์เครื่องนี้</p>
-  </div>
+<div class="demo">ต้นแบบโครงงานเพื่อการศึกษา ไม่ใช่ระบบของการรถไฟแห่งประเทศไทย</div>
+<div class="app">
+  <!-- แถบด้านข้าง -->
+  <aside class="side" id="side" aria-label="เมนูหลังบ้าน">
+    <div class="top">
+      <a class="logo" href="index.html"><span class="mark"></span><b>Rail Charter</b></a>
+      <button class="collapse" id="collapse" aria-label="ย่อ/ขยายเมนู" title="ย่อ/ขยายเมนู"><i data-ic="collapse"></i></button>
+    </div>
+    <h5>งานหลัก</h5>
+    <button class="si" data-tab="overview" aria-current="true"><i data-ic="grid"></i><span class="lbl">ภาพรวมและปฏิทิน</span></button>
+    <button class="si" data-tab="requests"><i data-ic="inbox"></i><span class="lbl">คำขอ</span><span class="count" id="cPending" hidden></span></button>
+    <button class="si" data-tab="import"><i data-ic="download"></i><span class="lbl">นำเข้าคำขอ</span><span class="count" id="cImport" hidden>1</span></button>
+    <button class="si" data-tab="verify"><i data-ic="shield"></i><span class="lbl">ตรวจใบประเมิน</span></button>
+    <h5>ข้อมูล</h5>
+    <button class="si" data-tab="rates"><i data-ic="tag"></i><span class="lbl">รถ อัตรา และวันหยุด</span></button>
+    <button class="si" data-tab="reports"><i data-ic="chart"></i><span class="lbl">รายงาน</span></button>
+    <h5>ระบบ</h5>
+    <button class="si" data-tab="github"><i data-ic="github"></i><span class="lbl">เชื่อมต่อ GitHub</span></button>
+    <a class="si" href="index.html"><i data-ic="home"></i><span class="lbl">กลับหน้าเว็บลูกค้า</span></a>
+    <div class="side-card" id="ghCard"></div>
+  </aside>
 
-  <div class="tabs" role="tablist">
-    <button role="tab" data-tab="overview" aria-selected="true">ภาพรวม</button>
-    <button role="tab" data-tab="requests">คำขอ <span id="pendingCount"></span></button>
-    <button role="tab" data-tab="verify">ตรวจใบประเมิน</button>
-    <button role="tab" data-tab="rates">รถและอัตรา</button>
-    <button role="tab" data-tab="reports">รายงาน</button>
-  </div>
+  <div class="content">
+    <header class="topbar">
+      <button class="iconbtn burger" id="burger" aria-label="เปิดเมนู"><i data-ic="menu"></i></button>
+      <h1 id="title">ภาพรวมและปฏิทิน</h1>
+      <span class="sync" id="sync">กำลังโหลด…</span>
+      <button class="iconbtn" id="refresh" aria-label="ดึงข้อมูลล่าสุด" title="ดึงข้อมูลล่าสุดจาก GitHub"><i data-ic="refresh"></i></button>
+      <button class="iconbtn" id="zoom" aria-label="ขยายตัวอักษร">ก+</button>
+    </header>
+    <main id="main">
 
-  <!-- ภาพรวม -->
-  <section class="tab" id="t-overview">
-    <div class="pills" id="pills" role="group" aria-label="กรองตามกลุ่มรถ"></div>
-    <div class="stats" id="stats"></div>
-    <div class="split">
-      <div class="card">
-        <div class="calhead">
-          <button id="prev" aria-label="เดือนก่อน">‹</button>
-          <h2 id="month" style="margin:0"></h2>
-          <button id="next" aria-label="เดือนถัดไป">›</button>
+      <!-- ภาพรวม -->
+      <section class="tab" id="t-overview">
+        <div class="pills" id="pills" role="group" aria-label="กรองตามกลุ่มรถ"></div>
+        <div class="stats" id="stats"></div>
+        <div class="split">
+          <div class="card">
+            <div class="calhead">
+              <button class="iconbtn" id="prev" aria-label="เดือนก่อน" style="transform:rotate(180deg)"><i data-ic="chev"></i></button>
+              <h2 id="month" style="margin:0"></h2>
+              <button class="iconbtn" id="next" aria-label="เดือนถัดไป"><i data-ic="chev"></i></button>
+            </div>
+            <p class="small muted" style="margin-top:8px">คลิกวันที่เพื่อดูรถว่าง/เต็ม · แถบทึบ = กันคิวแล้ว · แถบเส้นประ = รอยืนยัน · ตัวเลขสีแดง = วันหยุด</p>
+            <div class="cal" id="cal"></div>
+          </div>
+          <div>
+            <div class="card"><h3 id="dayTitle"></h3><div class="occ" id="occ"></div></div>
+            <div class="card" style="margin-top:20px"><h3>การเดินทางที่ใกล้ถึง</h3><div id="upcoming"></div></div>
+          </div>
         </div>
-        <p class="small muted">คลิกวันที่เพื่อดูรถว่าง/เต็ม · แถบทึบ = กันคิวแล้ว · แถบเส้นประ = รอยืนยัน · ตัวเลขสีแดง = วันหยุด</p>
-        <div class="cal" id="cal"></div>
-      </div>
-      <div>
-        <div class="card"><h3 id="dayTitle"></h3><div class="occ" id="occ"></div></div>
-        <div class="card" style="margin-top:20px"><h3>การเดินทางที่ใกล้ถึง</h3><div id="upcoming"></div></div>
-      </div>
-    </div>
-  </section>
+      </section>
 
-  <!-- คำขอ -->
-  <section class="tab" id="t-requests" hidden>
-    <div class="card">
-      <div class="toolbar">
-        <label>ค้นหา <input id="q" placeholder="เลขอ้างอิง ชื่อ หน่วยงาน เบอร์โทร"></label>
-        <label>สถานะ <select id="fst"></select></label>
-      </div>
-      <div class="scroll" id="table"></div>
-    </div>
-  </section>
+      <!-- คำขอ -->
+      <section class="tab" id="t-requests" hidden>
+        <div class="card">
+          <div class="toolbar" style="margin-bottom:16px">
+            <label>ค้นหา <input id="q" placeholder="เลขอ้างอิง ชื่อ หน่วยงาน เบอร์โทร"></label>
+            <label>สถานะ <select id="fst"></select></label>
+          </div>
+          <div class="scroll" id="table"></div>
+        </div>
+      </section>
 
-  <!-- ตรวจใบประเมิน -->
-  <section class="tab" id="t-verify" hidden>
-    <form class="card toolbar" id="vf">
-      <label>เลขอ้างอิงบนใบประเมิน <input name="ref" placeholder="DEMO-XXXXXX" autocomplete="off"></label>
-      <button class="btn">ตรวจสอบ</button>
-    </form>
-    <div id="vres"></div>
-  </section>
+      <!-- นำเข้าคำขอ -->
+      <section class="tab" id="t-import" hidden>
+        <form class="card toolbar" id="impForm">
+          <label>วางลิงก์คำขอที่ลูกค้าส่งมา (หรือสแกน QR ด้วยมือถือแล้วเปิดลิงก์)
+            <input name="link" placeholder="https://.../staff.html#import=..." autocomplete="off"></label>
+          <button class="btn grad"><i data-ic="search"></i> ตรวจข้อมูล</button>
+        </form>
+        <div id="impRes"></div>
+      </section>
 
-  <!-- รถและอัตรา -->
-  <section class="tab" id="t-rates" hidden>
-    <p class="note info">ข้อมูลชุดนี้คือชุดเดียวกับที่หน้าเว็บลูกค้าใช้ แก้ไขได้ที่ไฟล์ <code>js/data.js</code> · <span id="ver"></span></p>
-    <div id="rateList"></div>
-  </section>
+      <!-- ตรวจใบประเมิน -->
+      <section class="tab" id="t-verify" hidden>
+        <form class="card toolbar" id="vf">
+          <label>เลขอ้างอิงบนใบประเมิน <input name="ref" placeholder="DEMO-XXXXXX" autocomplete="off"></label>
+          <button class="btn grad"><i data-ic="shield"></i> ตรวจสอบ</button>
+        </form>
+        <div id="vres"></div>
+      </section>
 
-  <!-- รายงาน -->
-  <section class="tab" id="t-reports" hidden>
-    <div class="stats" id="rstats"></div>
-    <div class="grid">
-      <div class="card"><h3>แยกตามกลุ่มรถ (กันคิวแล้ว)</h3><div class="occ" id="byCar"></div></div>
-      <div class="card"><h3>แยกตามสถานะ</h3><div class="occ" id="bySt"></div></div>
-      <div class="card"><h3>การเดินทางรายเดือน</h3><div class="occ" id="byMonth"></div></div>
-    </div>
-    <div class="actions">
-      <button class="btn" id="csv">ส่งออก CSV</button>
-      <button class="btn line" id="seed">สร้างข้อมูลตัวอย่าง</button>
-      <button class="btn danger" id="wipe">ล้างข้อมูลทั้งหมด</button>
-    </div>
-  </section>
-</main>
+      <!-- รถ อัตรา วันหยุด -->
+      <section class="tab" id="t-rates" hidden>
+        <div class="note info"><i data-ic="help"></i><div>แก้ตัวเลขแล้วกด <b>เผยแพร่ขึ้น GitHub</b> หน้าเว็บลูกค้าทุกเครื่องจะใช้อัตราใหม่ทันที (ค่าเริ่มต้นอยู่ในไฟล์ <code>js/data.js</code>)</div></div>
+        <form id="rateForm">
+          <div class="card"><label>ชื่อชุดอัตรา (แสดงบนใบประเมิน) <input name="rateVersion"></label></div>
+          <div id="rateCars"></div>
+          <div class="card" style="margin-top:20px"><label>วันหยุดเพิ่มเติม (วันหยุดตามจันทรคติ วันหยุดชดเชย) <span class="hint">บรรทัดละ 1 วัน รูปแบบ 2027-02-21</span>
+            <textarea name="holidays" rows="5"></textarea></label></div>
+          <div class="actions"><button class="btn grad"><i data-ic="cloud"></i> เผยแพร่ขึ้น GitHub</button>
+            <button type="button" class="btn line" id="rateReset">คืนค่าจากไฟล์ล่าสุด</button></div>
+        </form>
+      </section>
+
+      <!-- รายงาน -->
+      <section class="tab" id="t-reports" hidden>
+        <div class="stats" id="rstats"></div>
+        <div class="grid">
+          <div class="card"><h3>แยกตามกลุ่มรถ (กันคิวแล้ว)</h3><div class="occ" id="byCar"></div></div>
+          <div class="card"><h3>แยกตามสถานะ</h3><div class="occ" id="bySt"></div></div>
+          <div class="card"><h3>การเดินทางรายเดือน</h3><div class="occ" id="byMonth"></div></div>
+        </div>
+        <div class="actions">
+          <button class="btn grad" id="csv"><i data-ic="download"></i> ส่งออก CSV</button>
+          <button class="btn line" id="seed">สร้างข้อมูลตัวอย่าง (ในเครื่องนี้)</button>
+          <button class="btn danger" id="wipe">ล้างข้อมูลในเครื่องนี้</button>
+        </div>
+      </section>
+
+      <!-- GitHub -->
+      <section class="tab" id="t-github" hidden>
+        <div class="split">
+          <form class="card" id="ghForm">
+            <h2>เชื่อมต่อ GitHub</h2>
+            <p class="muted">หลังบ้านอัปเดตคิวและอัตราลงไฟล์ใน repo <b id="repoName"></b> ต้องใช้ token ที่มีสิทธิ์เขียนเฉพาะ repo นี้</p>
+            <label>Personal access token <input name="token" type="password" autocomplete="off" placeholder="github_pat_..."></label>
+            <label class="check" style="margin-top:12px"><input type="checkbox" name="remember"> จำไว้ในเครื่องนี้ (ไม่ติ๊ก = ลืมเมื่อปิดแท็บ)</label>
+            <div class="actions">
+              <button class="btn grad"><i data-ic="github"></i> บันทึกและทดสอบ</button>
+              <button type="button" class="btn danger" id="ghLogout">ลบ token ออกจากเครื่องนี้</button>
+            </div>
+            <div id="ghRes"></div>
+          </form>
+          <div class="card">
+            <h3>วิธีสร้าง token</h3>
+            <ol class="small">
+              <li>เปิด <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → Settings → Fine-grained tokens</a></li>
+              <li>ตั้งชื่อ และวันหมดอายุ (แนะนำ 30–90 วัน)</li>
+              <li>Repository access: <b>Only select repositories</b> → เลือก repo ของเว็บนี้</li>
+              <li>Permissions → Repository → <b>Contents: Read and write</b></li>
+              <li>กด Generate แล้วคัดลอกมาวางทางซ้าย</li>
+            </ol>
+            <p class="note"><i data-ic="alert"></i><span class="small">token เป็นเหมือนรหัสผ่าน อย่าแชร์ อย่าใช้บนเครื่องสาธารณะ ถ้ารั่วให้ลบที่ GitHub ทันที</span></p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
 <script src="js/data.js"></script>
+<script src="js/icons.js"></script>
 <script src="js/core.js"></script>
+<script src="js/cloud.js"></script>
 <script src="js/staff.js"></script>
 </body>
 </html>

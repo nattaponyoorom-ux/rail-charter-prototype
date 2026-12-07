@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>เงื่อนไขและติดต่อ · เช่ารถโดยสารจัดเฉพาะ</title>
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -15,9 +15,9 @@
   </div>
 
   <div class="split">
-    <section class="card">
+    <section class="card" id="rules">
       <h2>เงื่อนไขการเช่า</h2>
-      <ol id="rules"></ol>
+      <ol id="rulesList"></ol>
       <h3>ค่าใช้จ่ายการเช่ารถโดยสาร</h3>
       <ol>
         <li>ค่าเช่ารถ (เที่ยวเดียว / ไปและกลับวันเดียว / ไปและกลับพักค้างคืน)</li>
@@ -33,17 +33,17 @@
         <p><b>ผู้ได้รับยกเว้นค่าเช่า</b> มีขั้นตอนประสานงานแยกต่างหาก กรุณาติดต่อเจ้าหน้าที่โดยตรง</p>
         <p class="small">ส่วนราชการ/รัฐวิสาหกิจที่มีหนังสือขอเช่าเป็นทางการ ใช้เว็บนี้ได้ และได้รับผ่อนผันไม่ต้องวางเงินมัดจำ</p>
       </section>
-      <section class="card">
+      <section class="card" id="contact">
         <h2>ติดต่อ</h2>
-        <p id="contact"></p>
+        <p id="contactText"></p>
         <p class="small muted">ยื่นหนังสือขอเช่าฉบับจริงได้ 3 ช่องทาง: ยื่นด้วยตนเอง, ไปรษณีย์ (เรียน ผู้อำนวยการฝ่ายบริการโดยสาร), หรือฝากที่สถานีรถไฟโดยระบุ "ส่งถึง อดส. หนังสือขอเช่าเหมารถโดยสาร"</p>
       </section>
     </div>
   </div>
 
-  <section class="section">
+  <section class="section" id="faq">
     <h2>คำถามพบบ่อย</h2>
-    <div id="faq"></div>
+    <div id="faqList"></div>
   </section>
 
   <section class="section card">
@@ -52,7 +52,9 @@
   </section>
 </main>
 <script src="js/data.js"></script>
+<script src="js/icons.js"></script>
 <script src="js/core.js"></script>
+<script src="js/cloud.js"></script>
 <script src="js/info.js"></script>
 </body>
 </html>

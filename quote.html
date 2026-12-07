@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ตรวจคิวและราคา · เช่ารถโดยสารจัดเฉพาะ</title>
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
@@ -17,7 +17,7 @@
 
   <form id="f" class="card" novalidate>
     <fieldset>
-      <legend>1. ผู้เช่า</legend>
+      <legend><span class="ib"><i data-ic="users"></i></span>1. ผู้เช่า</legend>
       <div class="form">
         <label>ประเภทผู้เช่า
           <select name="who">
@@ -30,13 +30,13 @@
         <label>หน่วยงาน / บริษัท <span class="hint">(ถ้ามี)</span><input name="org" autocomplete="organization"></label>
         <label>เบอร์โทรศัพท์ <input name="phone" type="tel" autocomplete="tel" inputmode="tel" required pattern="[0-9\s\-]{9,12}"></label>
       </div>
-      <div class="note info" id="exempt" hidden>
-        <b>ผู้ขอยกเว้นค่าเช่า</b> ไม่ต้องคำนวณราคาในระบบ กรุณาติดต่อฝ่ายบริการโดยสารโดยตรง <span id="phone"></span> เพื่อประสานงานตามระเบียบ
+      <div class="note info" id="exempt" hidden><i data-ic="alert"></i>
+        <div><b>ผู้ขอยกเว้นค่าเช่า</b> ไม่ต้องคำนวณราคาในระบบ กรุณาติดต่อฝ่ายบริการโดยสารโดยตรง <span id="phone"></span> เพื่อประสานงานตามระเบียบ</div>
       </div>
     </fieldset>
 
     <fieldset>
-      <legend>2. การเดินทาง</legend>
+      <legend><span class="ib"><i data-ic="train"></i></span>2. การเดินทาง</legend>
       <div class="form">
         <label>กลุ่มรถ <select name="car"></select></label>
         <label>ปลายทาง (ต้นทางกรุงเทพ) <select name="dest"></select></label>
@@ -47,14 +47,16 @@
         <label>จำนวนผู้เดินทาง <span class="hint">(โดยประมาณ)</span><input type="number" name="people" min="1" inputmode="numeric"></label>
       </div>
     </fieldset>
-    <div class="actions"><button class="btn" id="calc">ตรวจคิวและราคา</button></div>
+    <div class="actions"><button class="btn grad" id="calc"><i data-ic="search"></i> ตรวจคิวและราคา</button></div>
   </form>
 
   <div id="msg" role="status" aria-live="polite"></div>
   <div id="result"></div>
 </main>
 <script src="js/data.js"></script>
+<script src="js/icons.js"></script>
 <script src="js/core.js"></script>
+<script src="js/cloud.js"></script>
 <script src="js/quote.js"></script>
 </body>
 </html>

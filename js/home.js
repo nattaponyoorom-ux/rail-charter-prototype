@@ -1,11 +1,22 @@
 // หน้าแรก
-layout('index.html');
-$('#hero').style.setProperty('--img', `url("${imgUrl(SITE.hero)}")`);
-$('#heroStats').innerHTML = [
-  [CARS.length, 'กลุ่มรถให้เช่า'],
-  [DEST.length, 'กลุ่มปลายทาง'],
-  [RULES.leadWorkdays, 'วันทำการ ยื่นล่วงหน้า'],
-].map(([n, t]) => `<div><b>${n}</b>${t}</div>`).join('');
-$('#cars').innerHTML = CARS.map(carCard).join('');
-$('#places').innerHTML = PLACES.slice(0, 4).map(placeCard).join('');
-$('#phone').textContent = 'โทร ' + SITE.phone;
+boot('index.html', () => {
+  $('#heroImg').src = imgUrl(SITE.hero);
+  $('#heroStats').innerHTML = [
+    [CARS.length, 'กลุ่มรถให้เช่า'],
+    [DEST.length, 'กลุ่มปลายทาง'],
+    [RULES.leadWorkdays, 'วันทำการ ยื่นล่วงหน้า'],
+  ].map(([n, t]) => `<div><b class="grad-text">${n}</b>${t}</div>`).join('');
+
+  // เมนูลัดแบบเบนโต
+  const tile = ([h, i, t, d], cls = '') => `<a class="tile ${cls}" href="${h}"><span class="ib">${ic(i)}</span><b>${t}</b><small>${d}</small></a>`;
+  $('#bento').innerHTML =
+    `<a class="tile big" href="quote.html"><span class="ib">${ic('check', 30)}</span><b>ตรวจคิวและราคา</b>
+      <small>เลือกรถ ปลายทาง และวันเดินทาง รู้ทันทีว่าว่างหรือเต็ม พร้อมใบประเมินราคา</small>
+      <span class="btn go" style="background:#fff;color:var(--ink);border-color:#fff">เริ่มเลย ${ic('arrow')}</span></a>` +
+    tile(MENU.service[0]) + tile(MENU.plan[0]) + tile(MENU.service[2]) + tile(MENU.plan[1]) + tile(MENU.plan[2]) + tile(MENU.info[0]) +
+    tile(['about.html', 'book', 'เกี่ยวกับโครงงาน', 'ที่มา ความสอดคล้องกับยุทธศาสตร์องค์กร และหลักการออกแบบ'], 'dark');
+
+  $('#cars').innerHTML = CARS.map(carCard).join('');
+  $('#places').innerHTML = PLACES.slice(0, 4).map(placeCard).join('');
+  $('#phone').textContent = 'โทร ' + SITE.phone;
+});

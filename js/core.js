@@ -2,16 +2,29 @@
 //  ฟังก์ชันกลางที่ทุกหน้าใช้ร่วมกัน
 // =====================================================================
 
-// เมนูหน้าบ้าน — เพิ่ม/ลบเมนูที่นี่
-const PAGES = [
-  ['index.html', 'หน้าแรก'],
-  ['cars.html', 'ประเภทรถ'],
-  ['places.html', 'ที่เที่ยว'],
-  ['quote.html', 'ตรวจคิวและราคา'],
-  ['track.html', 'ติดตามสถานะ'],
-  ['info.html', 'เงื่อนไขและติดต่อ'],
-];
+// ---------- เมนู — เพิ่ม/ลบเมนูที่นี่ ----------
+// [ลิงก์, ไอคอน, ชื่อ, คำอธิบาย]
+const MENU = {
+  service: [
+    ['cars.html', 'train', 'ประเภทรถ', 'ภาพตู้ สิ่งอำนวยความสะดวก อัตราค่าเช่า'],
+    ['quote.html', 'check', 'ตรวจคิวและราคา', 'รู้ว่าว่างหรือเต็ม พร้อมใบประเมิน'],
+    ['track.html', 'search', 'ติดตามสถานะ', 'ค้นด้วยเลขอ้างอิงหรือ QR'],
+  ],
+  plan: [
+    ['places.html', 'map', 'ที่เที่ยวตามเส้นทาง', 'จุดหมายและราคาเริ่มต้น'],
+    ['info.html#rules', 'file', 'เงื่อนไขการเช่า', 'มัดจำ ยกเลิก เปลี่ยนแปลง'],
+    ['info.html#faq', 'help', 'คำถามพบบ่อย', 'คำตอบเรื่องที่ถามบ่อย'],
+  ],
+  info: [
+    ['info.html#contact', 'phone', 'ติดต่อเจ้าหน้าที่', 'ที่อยู่ เบอร์โทร ช่องทางยื่นหนังสือ'],
+    ['about.html', 'book', 'เกี่ยวกับโครงงาน', 'ที่มา ยุทธศาสตร์ หลักการออกแบบ'],
+    ['staff.html', 'shield', 'สำหรับเจ้าหน้าที่', 'จัดคิว ตรวจใบประเมิน อัปเดตข้อมูล'],
+  ],
+};
+// แถบล่างบนมือถือ (ช่องกลางคือปุ่มใหญ่)
+const PILLBAR = [['index.html', 'home', 'หน้าแรก'], ['cars.html', 'train', 'รถ'], ['quote.html', 'plus', 'ตรวจคิว'], ['track.html', 'search', 'ติดตาม'], ['info.html', 'help', 'ข้อมูล']];
 
+// ---------- ตัวช่วย ----------
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -23,9 +36,14 @@ const nowText = () => new Date().toLocaleString('th-TH', { dateStyle: 'medium', 
 const imgUrl = f => SITE.img + f;
 const DEST = [...ZONES.near, ...ZONES.far];
 const isNear = i => +i < ZONES.near.length;
+function toast(msg, bad) {
+  const t = document.createElement('div');
+  t.className = 'toast' + (bad ? ' bad' : ''); t.setAttribute('role', 'status'); t.textContent = msg;
+  document.body.append(t); setTimeout(() => t.remove(), 4000);
+}
 
-// ---------- ที่เก็บข้อมูล (ต้นแบบ: เก็บในเบราว์เซอร์) ----------
-const KEY = 'charterDemo.v2';
+// ---------- ที่เก็บข้อมูลในเครื่อง ----------
+const KEY = 'charterDemo.v3';
 let memory = [];
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || memory; } catch { return memory; } }
 function save(list) { memory = list; try { localStorage.setItem(KEY, JSON.stringify(list)); } catch {} }
@@ -37,55 +55,64 @@ const isWorkday = d => d.getDay() % 6 !== 0 && !isHoliday(d);
 const isWeekend = s => toDate(s).getDay() % 6 === 0;
 function today() { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }
 function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
-// จำนวนวันทำการระหว่างวันนี้กับวันเดินทาง (ไม่นับวันนี้และวันเดินทาง)
-function workdaysBetween(from, to) {
-  let n = 0;
-  for (let d = addDays(from, 1); d < to; d = addDays(d, 1)) if (isWorkday(d)) n++;
-  return n;
-}
-const workdaysUntil = s => workdaysBetween(today(), toDate(s));
+function workdaysBetween(from, to) { let n = 0; for (let d = addDays(from, 1); d < to; d = addDays(d, 1)) if (isWorkday(d)) n++; return n; }
 function firstBookable() { let d = today(); while (workdaysBetween(today(), d) < RULES.leadWorkdays) d = addDays(d, 1); return d; }
-// วันสุดท้ายที่ยื่นหนังสือได้
 function submitDeadline(s) { let d = addDays(toDate(s), -1); while (workdaysBetween(d, toDate(s)) < RULES.leadWorkdays) d = addDays(d, -1); return iso(d); }
 
 // ---------- ราคาและคิว ----------
-// คืนค่า null ถ้าตารางไม่มีราคานี้
 function priceOf(car, dest, date, trip) {
   const C = CARS[car];
   if (!C || C.noDest.includes(+dest)) return null;
   return C.rates[isNear(dest) ? 'near' : 'far'][(isWeekend(date) ? 2 : 0) + (+trip)];
 }
 const holds = q => q.st >= 1;
-function used(car, date, except) { return load().filter(q => q.car === +car && q.date === date && holds(q) && q.ref !== except).length; }
+const used = (car, date, except) => load().filter(q => q.car === +car && q.date === date && holds(q) && q.ref !== except).length;
 const free = (car, date) => CARS[car].cap - used(car, date);
-function newRef() { const a = crypto.getRandomValues(new Uint32Array(2)); return 'DEMO-' + (a[0].toString(36) + a[1].toString(36)).slice(0, 6).toUpperCase(); }
+function newRef() { const a = crypto.getRandomValues(new Uint32Array(2)); return 'DEMO-' + (a[0].toString(36) + a[1].toString(36)).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6).padEnd(6, '0'); }
 
 // ---------- สถานะ ----------
-function statusName(st) { return st == null ? 'ยังไม่ได้ส่งคำขอ' : (OFF[st] || FLOW[st]); }
+const statusName = st => st == null ? 'ยังไม่ได้ส่งคำขอ' : (OFF[st] || FLOW[st]);
 function badge(st) {
   const cls = st == null ? 'muted' : st < 0 ? 'bad' : st === 0 ? 'warn' : 'ok';
   const icon = st == null ? '○' : st < 0 ? '✖' : st === 0 ? '⏳' : '✔';
   return `<span class="badge ${cls}">${icon} ${statusName(st)}</span>`;
 }
 
-// ---------- ใบประเมินราคา (ใช้ทั้งหน้าบ้านและหลังบ้าน) ----------
+// ---------- ลิงก์ส่งคำขอให้เจ้าหน้าที่ (ข้อมูลอยู่ในลิงก์) ----------
+const toUrl64 = s => b64enc(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const fromUrl64 = s => b64dec(s.replace(/-/g, '+').replace(/_/g, '/'));
+function packRequest(q) { return toUrl64(JSON.stringify([1, q.ref, q.who, q.name, q.org, q.phone, q.car, q.dest, q.trip, q.date, q.people, q.price, q.made])); }
+function unpackRequest(s) {
+  try {
+    const a = JSON.parse(fromUrl64(s));
+    if (a[0] !== 1) return null;
+    const q = cleanRecord({ ref: a[1], who: a[2], car: a[6], dest: a[7], trip: a[8], date: a[9], people: a[10], price: a[11], made: a[12], st: 0 });
+    if (!q) return null;
+    return { ...q, name: String(a[3] || '').slice(0, 80), org: String(a[4] || '').slice(0, 120), phone: String(a[5] || '').slice(0, 20) };
+  } catch { return null; }
+}
+const importLink = q => new URL('staff.html#import=' + packRequest(q), location.href).href;
+const trackLink = ref => new URL('track.html?ref=' + ref, location.href).href;
+
+// ---------- ใบประเมินราคา ----------
 function quoteHTML(q) {
   const C = CARS[q.car];
   const deposit = q.who === 'gov' ? 'ได้รับผ่อนผัน' : baht(q.price * RULES.depositPct / 100);
-  return `<article class="quote" id="print-area">
+  const contact = q.name ? `${esc(q.name)}${q.org ? ' · ' + esc(q.org) : ''}<br>${esc(q.phone)}` : '<span class="muted">เก็บไว้กับเจ้าหน้าที่ (ไม่เผยแพร่)</span>';
+  return `<article class="quote">
     <div class="quote-head">
       <div>
-        <div class="brand-dark">${SITE.brand}</div>
-        <h2>ใบประเมินราคาเบื้องต้น</h2>
-        <p class="muted">ตัวอย่างเพื่อการศึกษา · ยังไม่ใช่การจองและไม่ใช่ใบเสร็จ</p>
+        <div class="logo" style="font-size:.95rem"><span class="mark" style="width:24px;height:24px"></span>${SITE.brand}</div>
+        <h2 style="margin-top:8px">ใบประเมินราคาเบื้องต้น</h2>
+        <p class="muted small">ตัวอย่างเพื่อการศึกษา · ยังไม่ใช่การจองและไม่ใช่ใบเสร็จ</p>
       </div>
       <div class="qr">${q.st == null ? '<span class="muted small">QR จะแสดงหลังส่งคำขอ</span>' : ''}</div>
     </div>
     <dl class="meta">
       <dt>เลขอ้างอิง</dt><dd><b class="ref">${q.ref}</b></dd>
       <dt>สถานะ</dt><dd>${badge(q.st)}</dd>
-      <dt>ออกเมื่อ</dt><dd>${q.made}</dd>
-      <dt>ผู้ติดต่อ</dt><dd>${esc(q.name)}${q.org ? ' · ' + esc(q.org) : ''}<br>${esc(q.phone)}</dd>
+      <dt>ออกเมื่อ</dt><dd>${esc(q.made)}</dd>
+      <dt>ผู้ติดต่อ</dt><dd>${contact}</dd>
       <dt>ยื่นหนังสือภายใน</dt><dd>${thDate(submitDeadline(q.date))}</dd>
     </dl>
     <table class="lines">
@@ -97,39 +124,110 @@ function quoteHTML(q) {
       <tr><td>เงินมัดจำ ${RULES.depositPct}% (หักเป็นส่วนหนึ่งของค่าเช่า)</td><td>${deposit}</td></tr>
       <tr><td>เงินประกันความเสียหาย (คืนเมื่อส่งมอบรถครบ)</td><td>${baht(q.price)}</td></tr>
     </table>
-    <p class="small muted">ยังไม่รวมค่าเจ้าหน้าที่ควบคุมเครื่องเสียง ${baht(RULES.soundFee)}/เที่ยว และค่าเสียประโยชน์รอคอยกรณีรอเกิน ${RULES.waitHours} ชั่วโมง ·
-    ${SITE.rateVersion} · ขบวนพิเศษต้องให้เจ้าหน้าที่ประเมิน</p>
+    <p class="small muted" style="margin-top:12px">ยังไม่รวมค่าเจ้าหน้าที่ควบคุมเครื่องเสียง ${baht(RULES.soundFee)}/เที่ยว และค่าเสียประโยชน์รอคอยกรณีรอเกิน ${RULES.waitHours} ชั่วโมง ·
+    ${esc(q.rateVersion || SITE.rateVersion)} · ขบวนพิเศษต้องให้เจ้าหน้าที่ประเมิน</p>
   </article>`;
 }
-function drawQR(q) {
-  const box = $('#print-area .qr');
-  if (!box || q.st == null || !window.QRCode) return;
-  box.innerHTML = '';
-  new QRCode(box, { text: new URL('track.html?ref=' + q.ref, location.href).href, width: 120, height: 120 });
+
+// ---------- ร่างหนังสือขอเช่า (ลดงานพิมพ์ของผู้เช่าและเจ้าหน้าที่) ----------
+function letterHTML(q) {
+  const C = CARS[q.car], blank = '..............................';
+  const who = q.org ? esc(q.org) : (q.name ? esc(q.name) : blank);
+  return `<article class="letter">
+    <p class="r">เขียนที่ ${q.org ? esc(q.org) : blank}<br>วันที่ ${blank}</p>
+    <p><b>เรื่อง</b> ขอเช่าเหมาคันรถโดยสาร<br><b>เรียน</b> ผู้อำนวยการฝ่ายบริการโดยสาร การรถไฟแห่งประเทศไทย<br>
+    <b>สิ่งที่ส่งมาด้วย</b> ใบประเมินราคาเบื้องต้น เลขอ้างอิง ${q.ref}</p>
+    <p class="indent">ด้วย ${who} มีความประสงค์ขอเช่า${C.name} (${C.group}) จำนวน 1 ${C.unit}
+    เดินทาง${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'} จากสถานีกรุงเทพ ถึง ${DEST[q.dest]}
+    ในวันที่ ${thDate(q.date)}${q.people ? ` ผู้เดินทางประมาณ ${q.people} คน` : ''}
+    ค่าเช่าตามใบประเมิน ${baht(q.price)} ${q.who === 'gov' ? 'ทั้งนี้ หน่วยงานเป็นส่วนราชการ/รัฐวิสาหกิจ จึงขอผ่อนผันการวางเงินมัดจำ' : `พร้อมนี้ได้วางเงินมัดจำร้อยละ ${RULES.depositPct} จำนวน ${baht(q.price * RULES.depositPct / 100)}`}</p>
+    <p class="indent">จึงเรียนมาเพื่อโปรดพิจารณา</p>
+    <p class="c" style="margin-top:40px">ขอแสดงความนับถือ<br><br><br>(${q.name ? esc(q.name) : blank})<br>ตำแหน่ง ${blank}</p>
+    <p class="small">ผู้ติดต่อ ${q.name ? esc(q.name) : blank} โทร ${q.phone ? esc(q.phone) : blank}</p>
+  </article>`;
 }
 
-// ---------- ส่วนหัว/ท้าย ----------
-function layout(active, staff = false) {
-  const links = staff
-    ? '<a href="index.html">← กลับหน้าเว็บลูกค้า</a>'
-    : PAGES.map(([h, t]) => `<a href="${h}"${h === active ? ' aria-current="page"' : ''}>${t}</a>`).join('');
+function drawQR(box, text, size = 120) {
+  if (!box || !window.QRCode) return;
+  box.innerHTML = '';
+  new QRCode(box, { text, width: size, height: size, correctLevel: QRCode.CorrectLevel.L });
+}
+function printEl(el) {
+  const d = el.closest('details'); if (d) d.open = true;
+  document.body.classList.add('printing'); el.classList.add('print-me');
+  print();
+  document.body.classList.remove('printing'); el.classList.remove('print-me');
+}
+
+// ---------- ส่วนหัว เมนู และส่วนท้าย (หน้าบ้าน) ----------
+function layout(active) {
+  const here = (h) => h.split('#')[0] === active;
+  const mi = ([h, i, t, d]) => `<a class="mi" href="${h}"${here(h) && !h.includes('#') ? ' aria-current="page"' : ''}><span class="ib">${ic(i)}</span><span><b>${t}</b><small>${d}</small></span></a>`;
+  const cur = h => here(h) ? ' aria-current="page"' : '';
   document.body.insertAdjacentHTML('afterbegin', `
-    <a class="skip" href="#main">ข้ามไปเนื้อหา</a>
-    <div class="demo">ต้นแบบโครงงานเพื่อการศึกษา ไม่ใช่เว็บไซต์ของการรถไฟแห่งประเทศไทย ใช้จองจริงไม่ได้</div>
-    <header class="top">
-      <a class="brand" href="index.html">${SITE.brand}${staff ? ' <span class="tag">หลังบ้าน</span>' : ''}</a>
-      <button class="ghost menu" aria-expanded="false" aria-controls="nav">☰ เมนู</button>
-      <nav id="nav" aria-label="เมนูหลัก">${links}</nav>
-      <button class="ghost" id="zoom" aria-label="ขยายตัวอักษร">ก+</button>
-    </header>`);
+  <a class="skip" href="#main">ข้ามไปเนื้อหา</a>
+  <div class="demo">ต้นแบบโครงงานเพื่อการศึกษา ไม่ใช่เว็บไซต์ของการรถไฟแห่งประเทศไทย ใช้จองจริงไม่ได้</div>
+  <div class="nav-wrap"><header class="nav">
+    <a class="logo" href="index.html"><span class="mark"></span><b>${SITE.brand}</b></a>
+    <nav class="links" aria-label="เมนูหลัก">
+      <a href="index.html"${cur('index.html')}>หน้าแรก</a>
+      <div class="has-mega"><button class="link" aria-expanded="false">บริการ ${ic('down')}</button>
+        <div class="mega">
+          <div><h4>เช่ารถ</h4>${MENU.service.map(mi).join('')}</div>
+          <div><h4>วางแผนเดินทาง</h4>${MENU.plan.map(mi).join('')}</div>
+          <div class="feat"><span class="tag">แนะนำ</span><b style="font-size:1.3rem">ตรวจคิวก่อนเดินทางมา</b>
+            <span class="muted small">รู้ว่ารถว่างหรือเต็ม พร้อมราคาตามอัตราจริง</span>
+            <a class="btn" href="quote.html" style="align-self:start">เริ่มตรวจคิว ${ic('arrow')}</a></div>
+        </div></div>
+      <a href="places.html"${cur('places.html')}>ที่เที่ยว</a>
+      <a href="track.html"${cur('track.html')}>ติดตามสถานะ</a>
+      <div class="has-mega"><button class="link" aria-expanded="false">ข้อมูล ${ic('down')}</button>
+        <div class="mega" style="grid-template-columns:1fr 1fr">
+          <div><h4>ข้อมูลการเช่า</h4>${MENU.plan.slice(1).map(mi).join('')}${mi(MENU.info[0])}</div>
+          <div><h4>โครงงาน</h4>${MENU.info.slice(1).map(mi).join('')}</div>
+        </div></div>
+    </nav>
+    <span class="sync" id="sync">กำลังโหลดคิว…</span>
+    <button class="iconbtn" id="zoom" aria-label="ขยายตัวอักษร" title="ขยายตัวอักษร">ก+</button>
+    <a class="btn cta" href="quote.html">ตรวจคิวและราคา ${ic('arrow')}</a>
+    <button class="iconbtn burger" aria-label="เปิดเมนู" aria-expanded="false" aria-controls="drawer">${ic('menu')}</button>
+  </header></div>
+  <div class="drawer" id="drawer"><div class="scrim"></div>
+    <nav class="panel" aria-label="เมนู">
+      <div class="head"><a class="logo" href="index.html"><span class="mark"></span><b>${SITE.brand}</b></a>
+        <button class="iconbtn" id="closeDrawer" aria-label="ปิดเมนู">${ic('x')}</button></div>
+      ${mi(['index.html', 'home', 'หน้าแรก', 'ภาพรวมบริการ'])}
+      <h4>เช่ารถ</h4>${MENU.service.map(mi).join('')}
+      <h4>วางแผนเดินทาง</h4>${MENU.plan.map(mi).join('')}
+      <h4>ข้อมูล</h4>${MENU.info.map(mi).join('')}
+      <a class="btn grad" href="quote.html">ตรวจคิวและราคา ${ic('arrow')}</a>
+    </nav></div>`);
+
   document.body.insertAdjacentHTML('beforeend', `
-    <footer class="foot"><div class="wrap">
-      <div><b>${SITE.name}</b><br>${SITE.office}<br>โทร ${SITE.phone}</div>
-      <div class="small">ข้อมูลอัตราและเงื่อนไขสรุปจาก railway.co.th · ${SITE.rateVersion}<br>
-      ภาพตู้โดยสาร: การรถไฟแห่งประเทศไทย<br>${staff ? '' : '<a href="staff.html">สำหรับเจ้าหน้าที่</a>'}</div>
-    </div></footer>`);
-  const menu = $('.menu'), nav = $('#nav');
-  menu.onclick = () => { const o = nav.classList.toggle('open'); menu.setAttribute('aria-expanded', o); };
+  <nav class="pillbar" aria-label="เมนูลัด">${PILLBAR.map(([h, i, t]) =>
+    `<a href="${h}"${cur(h)}${i === 'plus' ? ` class="fab" aria-label="${t}"` : ''}>${ic(i)}${i === 'plus' ? '' : t}</a>`).join('')}</nav>
+  <footer class="foot"><div class="wrap">
+    <div><a class="logo" href="index.html" style="color:var(--ink)"><span class="mark"></span><b>${SITE.brand}</b></a>
+      <p class="muted small" style="margin-top:10px">${SITE.office}<br>โทร ${SITE.phone}<br>ข้อมูลอัตราและเงื่อนไขสรุปจาก railway.co.th · ภาพตู้โดยสาร: การรถไฟแห่งประเทศไทย</p></div>
+    <div><h4>บริการ</h4>${[...MENU.service, MENU.plan[0]].map(([h, , t]) => `<a href="${h}">${t}</a>`).join('')}</div>
+    <div><h4>ข้อมูล</h4>${[...MENU.plan.slice(1), ...MENU.info].map(([h, , t]) => `<a href="${h}">${t}</a>`).join('')}</div>
+  </div></footer>`);
+
+  // เปิด/ปิดเมกะเมนูด้วยการคลิก (สำหรับจอสัมผัสและคีย์บอร์ด)
+  $$('.has-mega').forEach(m => {
+    const b = $('.link', m);
+    b.onclick = e => { e.stopPropagation(); const o = !m.classList.contains('open'); $$('.has-mega').forEach(x => { x.classList.remove('open'); $('.link', x).setAttribute('aria-expanded', 'false'); }); m.classList.toggle('open', o); b.setAttribute('aria-expanded', o); };
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.has-mega')) $$('.has-mega').forEach(x => x.classList.remove('open')); });
+  const drawer = $('#drawer'), burger = $('.burger');
+  const setDrawer = o => { drawer.classList.toggle('open', o); burger.setAttribute('aria-expanded', o); if (o) $('#closeDrawer').focus(); };
+  burger.onclick = () => setDrawer(true);
+  $('#closeDrawer').onclick = $('.scrim').onclick = () => setDrawer(false);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { setDrawer(false); $$('.has-mega').forEach(x => x.classList.remove('open')); } });
+  zoomControl();
+}
+
+function zoomControl() {
   const sizes = [18, 22, 26];
   let z = 0; try { z = +localStorage.getItem('charterZoom') || 0; } catch {}
   const apply = () => { document.documentElement.style.fontSize = sizes[z] + 'px'; $('#zoom').textContent = ['ก+', 'ก++', 'ก−'][z]; };
@@ -137,27 +235,42 @@ function layout(active, staff = false) {
   apply();
 }
 
-// การ์ดรถแบบย่อ
+function showSync(info) {
+  const el = $('#sync'); if (!el) return;
+  const map = { github: ['ok', `คิวล่าสุด ${info.time.split(' ').pop()}`, `คิวล่าสุดจาก GitHub · ${info.time}`], pages: ['warn', 'คิวอาจช้า ~10 นาที', 'อ่านคิวจากไฟล์บน GitHub Pages ซึ่งอาจช้าประมาณ 10 นาที'], none: ['', 'ข้อมูลในเครื่องนี้', 'ยังอ่านคิวกลางไม่ได้ ใช้ข้อมูลในเครื่องนี้เท่านั้น'] };
+  const [cls, text, full] = map[info.source] || map.none;
+  el.className = 'sync ' + cls; el.textContent = text; el.title = full;
+}
+
+// เริ่มหน้า: วางเมนู → โหลดคิวและอัตราจาก GitHub → วาดเนื้อหา
+async function boot(active, render) {
+  layout(active);
+  icons();
+  showSync(await syncAll());
+  render();
+  icons();
+}
+
+// ---------- การ์ดที่ใช้หลายหน้า ----------
 function carCard(C, i) {
-  const min = Math.min(...C.rates.near);
   return `<article class="card car">
-    ${C.imgs[0] ? `<img src="${imgUrl(C.imgs[0])}" alt="ภายใน${C.name}" loading="lazy">` : `<div class="noimg">ยังไม่มีภาพประกอบ</div>`}
+    ${C.imgs[0] ? `<img src="${imgUrl(C.imgs[0])}" alt="ภายใน${C.name}" loading="lazy">` : `<div class="noimg">${ic('train', 40)}</div>`}
     <div class="pad">
       <span class="chip" style="--c:${C.color}">${C.group}</span>
       <h3>${C.name}</h3>
       <p class="muted">${C.use}</p>
-      <p>เริ่มต้น <b class="price">${baht(min)}</b> / ${C.unit}</p>
-      <a class="btn line" href="quote.html?car=${i}">ตรวจคิวรถนี้</a>
+      <p>เริ่มต้น <b class="price">${baht(Math.min(...C.rates.near))}</b> / ${C.unit}</p>
+      <a class="btn soft" href="quote.html?car=${i}">ตรวจคิวรถนี้ ${ic('arrow')}</a>
     </div>
   </article>`;
 }
 function placeCard(p) {
-  const prices = CARS.map((c, i) => priceOf(i, p.dest, '2001-01-01', 0)).filter(Boolean); // 2001-01-01 เป็นวันจันทร์ ใช้หาอัตราวันธรรมดา
+  const prices = CARS.map((c, i) => priceOf(i, p.dest, '2001-01-01', 0)).filter(Boolean); // 1 ม.ค. 2001 เป็นวันจันทร์ ใช้หาอัตราวันธรรมดา
   return `<article class="card place">
-    <div class="icon" aria-hidden="true">${p.icon}</div>
-    <h3>${p.name}</h3>
+    <div class="emoji" aria-hidden="true">${p.icon}</div>
+    <h3 style="margin-top:8px">${p.name}</h3>
     <p class="muted">${p.desc}</p>
-    <p class="small">ปลายทาง: ${DEST[p.dest]}<br>${isNear(p.dest) ? 'ระยะใกล้' : 'ระยะไกล'} · เริ่มต้น <b>${baht(Math.min(...prices))}</b></p>
-    <a class="btn line" href="quote.html?dest=${p.dest}">ตรวจคิวไปที่นี่</a>
+    <p class="small">${ic('map')} ${DEST[p.dest]}<br>${isNear(p.dest) ? 'ระยะใกล้' : 'ระยะไกล'} · เริ่มต้น <b class="price">${baht(Math.min(...prices))}</b></p>
+    <a class="btn soft" href="quote.html?dest=${p.dest}">ตรวจคิวไปที่นี่ ${ic('arrow')}</a>
   </article>`;
 }

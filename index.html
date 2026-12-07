@@ -4,63 +4,77 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>หน้าแรก · เช่ารถโดยสารจัดเฉพาะ</title>
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <main id="main">
 
-  <section class="hero" id="hero">
-    <h1>เช่ารถไฟทั้งคัน <span>สำหรับหมู่คณะของคุณ</span></h1>
-    <p>ประชุม สัมมนา จัดเลี้ยง หรือท่องเที่ยว ตรวจคิวรถว่างและรู้ราคาตามอัตราจริงได้ทันที ก่อนเดินทางมาติดต่อ</p>
-    <div class="actions">
-      <a class="btn gold" href="quote.html">ตรวจคิวและราคา</a>
-      <a class="btn line" href="cars.html">ดูประเภทรถ</a>
+  <section class="hero">
+    <div>
+      <span class="eyebrow"><i data-ic="train"></i> บริการเช่ารถโดยสารจัดเฉพาะ</span>
+      <h1>เช่ารถไฟทั้งคัน<br><span class="grad-text">สำหรับหมู่คณะของคุณ</span></h1>
+      <p class="lead">ประชุม สัมมนา จัดเลี้ยง หรือท่องเที่ยว ตรวจคิวรถว่างและรู้ราคาตามอัตราจริงได้ทันที ก่อนเดินทางมาติดต่อ</p>
+      <div class="actions">
+        <a class="btn grad" href="quote.html">ตรวจคิวและราคา <i data-ic="arrow"></i></a>
+        <a class="btn line" href="cars.html">ดูประเภทรถ</a>
+      </div>
+      <div class="hero-stats" id="heroStats"></div>
     </div>
-    <div class="hero-stats" id="heroStats"></div>
+    <div class="hero-media">
+      <img id="heroImg" alt="ภายในรถประชุมปรับอากาศ">
+      <div class="float f1"><span class="ib"><i data-ic="baht"></i></span><span><b>ราคาตรงตามอัตรา</b><span class="muted">ไม่ต้องคำนวณใหม่</span></span></div>
+      <div class="float f2"><span class="ib" style="background:var(--ok-bg);color:var(--ok)"><i data-ic="ok"></i></span><span><b>รู้ว่าว่างหรือเต็ม</b><span class="muted">ก่อนเดินทางมา</span></span></div>
+    </div>
   </section>
 
   <section class="section">
-    <div class="section-head"><div><h2>ทำไมต้องตรวจผ่านเว็บ</h2><p class="muted">ลดการเดินทางมาเสียเที่ยว และลดการคำนวณซ้ำของเจ้าหน้าที่</p></div></div>
+    <div class="section-head"><div><span class="eyebrow"><i data-ic="grid"></i> เมนูลัด</span><h2>ต้องการทำอะไร</h2></div></div>
+    <div class="bento" id="bento"></div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><div><span class="eyebrow"><i data-ic="shield"></i> จุดเด่น</span><h2>ทำไมต้องตรวจผ่านเว็บ</h2></div></div>
     <div class="grid why">
-      <div class="card"><div class="num">฿</div><h3>ราคาตรงตามอัตรา</h3><p class="muted">ระบบเปิดราคาจากตารางอัตราที่ประกาศ ไม่ต้องรอเจ้าหน้าที่คำนวณ</p></div>
-      <div class="card"><div class="num">✔</div><h3>รู้ว่าว่างหรือเต็ม</h3><p class="muted">ตรวจคิวรถในวันที่ต้องการก่อนมาติดต่อ ถ้าเต็มระบบจะเสนอวันที่ว่างใกล้เคียง</p></div>
-      <div class="card"><div class="num">▣</div><h3>ใบประเมินตรวจสอบได้</h3><p class="muted">มีเลขอ้างอิงและ QR เจ้าหน้าที่หน้างานเปิดดูข้อมูลชุดเดียวกันได้ทันที</p></div>
+      <div class="card"><div class="ib"><i data-ic="baht"></i></div><h3>ราคาตรงตามอัตรา</h3><p class="muted">ระบบเปิดราคาจากตารางอัตราที่ประกาศ เจ้าหน้าที่ไม่ต้องคำนวณซ้ำ</p></div>
+      <div class="card"><div class="ib"><i data-ic="calendar"></i></div><h3>รู้ว่าว่างหรือเต็ม</h3><p class="muted">คิวรถชุดเดียวกับที่เจ้าหน้าที่ใช้ ถ้าเต็มระบบจะเสนอวันที่ว่างใกล้เคียง</p></div>
+      <div class="card"><div class="ib"><i data-ic="qr"></i></div><h3>ใบประเมินตรวจสอบได้</h3><p class="muted">มีเลขอ้างอิงและ QR เจ้าหน้าที่ตรวจกับข้อมูลกลางได้ทันที ปลอมแปลงยาก</p></div>
     </div>
   </section>
 
   <section class="section">
-    <div class="section-head"><h2>ขั้นตอนการเช่า</h2><a href="info.html">อ่านเงื่อนไขทั้งหมด →</a></div>
+    <div class="section-head"><h2>ขั้นตอนการเช่า</h2><a href="info.html#rules">อ่านเงื่อนไขทั้งหมด <i data-ic="arrow"></i></a></div>
     <ol class="steps">
       <li><b>เลือกรถและวันเดินทาง</b><br><span class="muted">ระบบตรวจคิวและแสดงราคา</span></li>
-      <li><b>ส่งคำขอให้เจ้าหน้าที่</b><br><span class="muted">ได้เลขอ้างอิงและ QR</span></li>
-      <li><b>เจ้าหน้าที่ยืนยันคิว</b><br><span class="muted">ติดตามสถานะได้ในเว็บ</span></li>
-      <li><b>ยื่นหนังสือและมัดจำ</b><br><span class="muted">นำใบประเมินมาที่สถานีกรุงเทพ</span></li>
+      <li><b>ส่งคำขอให้เจ้าหน้าที่</b><br><span class="muted">ส่งลิงก์หรือแสดง QR</span></li>
+      <li><b>เจ้าหน้าที่ยืนยันคิว</b><br><span class="muted">ติดตามสถานะได้ทุกเครื่อง</span></li>
+      <li><b>ยื่นหนังสือและมัดจำ</b><br><span class="muted">ระบบเตรียมร่างหนังสือให้</span></li>
     </ol>
   </section>
 
   <section class="section">
-    <div class="section-head"><h2>รถที่ให้เช่า</h2><a href="cars.html">ดูรายละเอียดทั้งหมด →</a></div>
+    <div class="section-head"><h2>รถที่ให้เช่า</h2><a href="cars.html">ดูรายละเอียดทั้งหมด <i data-ic="arrow"></i></a></div>
     <div class="grid" id="cars"></div>
   </section>
 
   <section class="section">
-    <div class="section-head"><h2>เที่ยวไหนดี</h2><a href="places.html">ดูทั้งหมด →</a></div>
+    <div class="section-head"><h2>เที่ยวไหนดี</h2><a href="places.html">ดูทั้งหมด <i data-ic="arrow"></i></a></div>
     <div class="grid" id="places"></div>
   </section>
 
-  <div class="note info section">
-    <b>ผู้ได้รับยกเว้นค่าเช่า</b> ไม่ต้องคำนวณราคาในเว็บนี้ กรุณาติดต่อฝ่ายบริการโดยสารโดยตรง เพื่อประสานงานตามระเบียบ
-    <span id="phone"></span>
+  <div class="note info section"><i data-ic="alert"></i>
+    <div><b>ผู้ได้รับยกเว้นค่าเช่า</b> ไม่ต้องคำนวณราคาในเว็บนี้ กรุณาติดต่อฝ่ายบริการโดยสารโดยตรง เพื่อประสานงานตามระเบียบ <span id="phone"></span></div>
   </div>
 
   <section class="band section">
     <div><h2>พร้อมวางแผนเดินทางแล้วหรือยัง</h2><p>ตรวจคิวและราคาได้ภายในไม่กี่นาที</p></div>
-    <a class="btn gold" href="quote.html">เริ่มตรวจคิว</a>
+    <a class="btn" href="quote.html">เริ่มตรวจคิว <i data-ic="arrow"></i></a>
   </section>
 </main>
 <script src="js/data.js"></script>
+<script src="js/icons.js"></script>
 <script src="js/core.js"></script>
+<script src="js/cloud.js"></script>
 <script src="js/home.js"></script>
 </body>
 </html>
