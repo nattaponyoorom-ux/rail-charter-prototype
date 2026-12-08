@@ -3,7 +3,7 @@ boot('index.html', () => {
   $('#heroImg').src = imgUrl(SITE.hero);
   $('#heroStats').innerHTML = [
     [shownCars().length, 'กลุ่มรถให้เช่า'],
-    [DEST.length, 'กลุ่มปลายทาง'],
+    [shownDests().length, 'กลุ่มปลายทาง'],
     [RULES.leadWorkdays, 'วันทำการ ยื่นล่วงหน้า'],
   ].map(([n, t]) => `<div><b class="grad-text">${n}</b>${t}</div>`).join('');
 
@@ -17,6 +17,6 @@ boot('index.html', () => {
     tile(['about.html', 'book', 'เกี่ยวกับโครงงาน', 'ที่มา ความสอดคล้องกับยุทธศาสตร์องค์กร และหลักการออกแบบ'], 'dark');
 
   $('#cars').innerHTML = shownCars().map(([c, i]) => carCard(c, i)).join('');
-  $('#places').innerHTML = PLACES.slice(0, 4).map(placeCard).join('');
+  $('#places').innerHTML = shownPlaces().slice(0, 4).map(placeCard).join('');
   $('#phone').textContent = 'โทร ' + SITE.phone;
 });

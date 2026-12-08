@@ -7,13 +7,42 @@ boot('quote.html', () => {
   $('#phone').textContent = 'โทร ' + SITE.phone;
 
   f.car.innerHTML = shownCars().map(([c, i]) => `<option value="${i}">${esc(c.group)} ${esc(c.name)}</option>`).join('');
-  f.dest.innerHTML =
-    `<optgroup label="ระยะใกล้">${ZONES.near.map((d, i) => `<option value="${i}">${d}</option>`).join('')}</optgroup>` +
-    `<optgroup label="ระยะไกล">${ZONES.far.map((d, i) => `<option value="${i + ZONES.near.length}">${d}</option>`).join('')}</optgroup>`;
+  const zoneOpts = z => shownDests().filter(([d]) => d.zone === z).map(([d, i]) => `<option value="${i}">${esc(DEST[i])}</option>`).join('');
+  f.dest.innerHTML = ['near', 'far'].map(z => { const o = zoneOpts(z); return o ? `<optgroup label="${z === 'near' ? 'ระยะใกล้' : 'ระยะไกล'}">${o}</optgroup>` : ''; }).join('');
   f.date.min = iso(first);
   const params = new URLSearchParams(location.search);
-  if (params.has('car')) f.car.value = params.get('car');
-  if (params.has('dest')) f.dest.value = params.get('dest');
+  const pick = (sel, v) => { if (v != null && [...sel.options].some(o => o.value === v)) sel.value = v; };   // ค่าที่ไม่มีในรายการ (เช่น รถที่ซ่อน) ไม่เลือก
+  pick(f.car, params.get('car'));
+  pick(f.dest, params.get('dest'));
+
+  // ---------- ปฏิทินรถว่างรายเดือน ----------
+  let calView = new Date(first); calView.setDate(1);
+  function availCal() {
+    const car = +f.car.value, C = CARS[car]; if (!C) return;
+    $('#calCar').textContent = `${C.group} ${C.name} · ให้เช่าได้ ${C.cap} ${C.unit} ต่อวัน`;
+    $('#calMonth').textContent = calView.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
+    const ym = iso(calView).slice(0, 7), days = new Date(calView.getFullYear(), calView.getMonth() + 1, 0).getDate();
+    let g = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map(d => `<div class="dow">${d}</div>`).join('') + '<div></div>'.repeat(calView.getDay());
+    for (let d = 1; d <= days; d++) {
+      const day = `${ym}-${String(d).padStart(2, '0')}`, dt = toDate(day), left = free(car, day);
+      const [cls, txt] = dt < first ? ['past', 'จองไม่ทัน'] : left > 0 ? ['free', `ว่าง ${left}`] : ['full', 'เต็ม'];
+      g += `<button type="button" class="aday ${cls} ${isWeekend(day) ? 'we' : ''} ${f.date.value === day ? 'sel' : ''}" data-day="${day}" ${cls === 'free' ? '' : 'disabled'}
+        aria-label="${thDate(day)} ${txt}"><b>${d}</b><span>${txt}</span></button>`;
+    }
+    $('#acal').innerHTML = g;
+    $('#calPrev').disabled = calView <= new Date(today().getFullYear(), today().getMonth(), 1);
+  }
+  $('#calPrev').onclick = () => { calView.setMonth(calView.getMonth() - 1); availCal(); };
+  $('#calNext').onclick = () => { calView.setMonth(calView.getMonth() + 1); availCal(); };
+  $('#acal').onclick = e => {
+    const b = e.target.closest('[data-day]'); if (!b) return;
+    f.date.value = b.dataset.day; clear(); availCal();
+    f.date.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.date.focus();
+    toast('เลือกวันที่ ' + thDate(b.dataset.day) + ' แล้ว');
+  };
+  f.car.addEventListener('change', availCal);
+  f.date.addEventListener('change', () => { if (f.date.value) { calView = toDate(f.date.value); calView.setDate(1); } availCal(); });
+  availCal();
 
   const say = (html, cls = '') => {
     const icon = cls === 'ok' ? 'ok' : cls === 'bad' ? 'alert' : 'help';
@@ -49,6 +78,11 @@ boot('quote.html', () => {
     if (!v.date) return say('กรุณาเลือกวันเดินทาง', 'bad'), f.date.focus();
     if (toDate(v.date) < first) return say(`ต้องยื่นล่วงหน้าไม่น้อยกว่า ${RULES.leadWorkdays} วันทำการ วันแรกที่เลือกได้คือ <b>${thDate(iso(first))}</b>`, 'bad');
 
+    const C = CARS[car];
+    if (!C || C.hidden) return say('กรุณาเลือกกลุ่มรถ', 'bad'), f.car.focus();
+    if (!DESTS[dest] || DESTS[dest].hidden) return say('กรุณาเลือกปลายทาง', 'bad'), f.dest.focus();
+    if (!startPrice(C)) return say(`<b>${esc(C.name)}</b> ยังไม่มีตารางอัตราในเว็บ กรุณาสอบถามราคาและวันว่างจากเจ้าหน้าที่ โทร ${esc(SITE.phone)}
+      <br><span class="small">ดูวันที่รถว่างได้จากปฏิทินด้านล่าง</span>`, 'bad');
     const price = priceOf(car, dest, v.date, trip);
     if (price == null) return say('รถกลุ่มนี้ยังไม่มีอัตราสำหรับปลายทางที่เลือก กรุณาเลือกปลายทางอื่น หรือติดต่อเจ้าหน้าที่', 'bad');
 
@@ -60,8 +94,10 @@ boot('quote.html', () => {
       return say(`<b>เต็ม</b> ${CARS[car].name} วันที่ ${thDate(v.date)} ไม่ว่างแล้ว ไม่ต้องเดินทางมาติดต่อ<br>
         ${alt.length ? 'วันที่ว่างใกล้เคียง: ' + alt.map(d => `<button type="button" class="btn small soft" data-date="${d}">${thDate(d)}</button>`).join(' ') : 'กรุณาเลือกกลุ่มรถอื่น'}`, 'bad');
     }
-    say(`<b>ว่าง</b> เหลือ ${left} จาก ${CARS[car].cap} ${CARS[car].unit} ในวันที่ ${thDate(v.date)}
-      <span class="small muted">(ตรวจเมื่อ ${nowText()})</span>`, 'ok');
+    say(`<b>ว่าง</b> เหลือ ${left} จาก ${C.cap} ${esc(C.unit)} ในวันที่ ${thDate(v.date)}
+      <span class="small muted">(ตรวจเมื่อ ${nowText()})</span>
+      ${C.seats && +v.people > C.seats ? `<br><b>หมายเหตุ:</b> ผู้เดินทาง ${+v.people} คน มากกว่าที่นั่ง ${C.seats} ที่ต่อ${esc(C.unit)} อาจต้องเช่าเพิ่ม กรุณาสอบถามเจ้าหน้าที่` : ''}`, 'ok');
+    availCal();
 
     showQuote({
       ref: newRef(), made: nowText(), st: null,

@@ -40,7 +40,7 @@
       <div class="form">
         <label>กลุ่มรถ <select name="car"></select></label>
         <label>ปลายทาง (ต้นทางกรุงเทพ) <select name="dest"></select></label>
-        <label>วันเดินทาง <input type="date" name="date" required></label>
+        <label>วันเดินทาง <span class="hint"><a href="#availCard">ดูปฏิทินวันว่าง</a></span><input type="date" name="date" required></label>
         <label>รูปแบบ
           <select name="trip"><option value="0">เที่ยวเดียว</option><option value="1">ไป-กลับ</option></select>
         </label>
@@ -52,6 +52,18 @@
 
   <div id="msg" role="status" aria-live="polite"></div>
   <div id="result"></div>
+
+  <section class="card" id="availCard" style="margin-top:24px">
+    <div class="toolbar">
+      <div style="flex:1 1 260px"><h2 style="margin:0">ปฏิทินรถว่าง</h2><p class="small muted" id="calCar" style="margin:0"></p></div>
+      <button type="button" class="iconbtn" id="calPrev" aria-label="เดือนก่อน"><i data-ic="left"></i></button>
+      <b id="calMonth" style="min-width:150px;text-align:center"></b>
+      <button type="button" class="iconbtn" id="calNext" aria-label="เดือนถัดไป"><i data-ic="right"></i></button>
+    </div>
+    <p class="small"><span class="lg free"></span>ว่าง (กดเพื่อเลือกวัน) <span class="lg full"></span>เต็ม <span class="lg past"></span>จองไม่ทัน · ส–อา คิดอัตราวันหยุด</p>
+    <div class="acal" id="acal"></div>
+    <p class="small muted">คิวในปฏิทินรวมคำขอที่เจ้าหน้าที่ยืนยันแล้ว เปลี่ยนกลุ่มรถได้ที่ช่อง "กลุ่มรถ" ด้านบน</p>
+  </section>
 </main>
 <script src="js/data.js"></script>
 <script src="js/icons.js"></script>

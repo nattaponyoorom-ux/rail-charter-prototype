@@ -39,8 +39,12 @@ const imgUrl = f => /^(https?:|data:|img\/)/.test(f) ? f
   : SITE.img + f;
 const shownCars = () => CARS.map((c, i) => [c, i]).filter(([c]) => !c.hidden);   // [รถ, ลำดับเดิม] เฉพาะที่เปิดให้เช่า
 const startPrice = C => { const p = C.rates.near.concat(C.rates.far).filter(n => n > 0); return p.length ? Math.min(...p) : null; };
-const DEST = [...ZONES.near, ...ZONES.far];
-const isNear = i => +i < ZONES.near.length;
+// ปลายทาง: DEST[i] = ชื่อกลุ่ม (สถานีคั่นด้วย ,) — สร้างใหม่ทุกครั้งที่หลังบ้านแก้สถานี
+const DEST = [];
+function refreshDest() { DEST.length = 0; DESTS.forEach(d => DEST.push(d.stations.join(', '))); }
+refreshDest();
+const isNear = i => DESTS[+i]?.zone !== 'far';
+const shownDests = () => DESTS.map((d, i) => [d, i]).filter(([d]) => !d.hidden);   // [กลุ่ม, ลำดับเดิม]
 function toast(msg, bad) {
   const t = document.createElement('div');
   t.className = 'toast' + (bad ? ' bad' : ''); t.setAttribute('role', 'status'); t.textContent = msg;
@@ -67,7 +71,7 @@ function submitDeadline(s) { let d = addDays(toDate(s), -1); while (workdaysBetw
 // ---------- ราคาและคิว ----------
 function priceOf(car, dest, date, trip) {
   const C = CARS[car];
-  if (!C || C.noDest.includes(+dest)) return null;
+  if (!C || !DESTS[dest] || C.noDest.includes(+dest)) return null;
   const p = C.rates[isNear(dest) ? 'near' : 'far'][(isWeekend(date) ? 2 : 0) + (+trip)];
   return p > 0 ? p : null;   // 0 = ยังไม่มีอัตรา
 }
@@ -103,7 +107,7 @@ const trackLink = ref => new URL('track.html?ref=' + ref, location.href).href;
 // ---------- ใบประเมินราคา ----------
 function quoteHTML(q) {
   const C = CARS[q.car];
-  const deposit = q.who === 'gov' ? 'ได้รับผ่อนผัน' : baht(q.price * RULES.depositPct / 100);
+  const deposit = q.who === 'gov' ? 'ได้รับผ่อนผัน' : baht(Math.round(q.price * RULES.depositPct / 100));
   const contact = q.name ? `${esc(q.name)}${q.org ? ' · ' + esc(q.org) : ''}<br>${esc(q.phone)}` : '<span class="muted">เก็บไว้กับเจ้าหน้าที่ (ไม่เผยแพร่)</span>';
   return `<article class="quote">
     <div class="quote-head">
@@ -146,7 +150,7 @@ function letterHTML(q) {
     <p class="indent">ด้วย ${who} มีความประสงค์ขอเช่า${C.name} (${C.group}) จำนวน 1 ${C.unit}
     เดินทาง${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'} จากสถานีกรุงเทพ ถึง ${DEST[q.dest]}
     ในวันที่ ${thDate(q.date)}${q.people ? ` ผู้เดินทางประมาณ ${q.people} คน` : ''}
-    ค่าเช่าตามใบประเมิน ${baht(q.price)} ${q.who === 'gov' ? 'ทั้งนี้ หน่วยงานเป็นส่วนราชการ/รัฐวิสาหกิจ จึงขอผ่อนผันการวางเงินมัดจำ' : `พร้อมนี้ได้วางเงินมัดจำร้อยละ ${RULES.depositPct} จำนวน ${baht(q.price * RULES.depositPct / 100)}`}</p>
+    ค่าเช่าตามใบประเมิน ${baht(q.price)} ${q.who === 'gov' ? 'ทั้งนี้ หน่วยงานเป็นส่วนราชการ/รัฐวิสาหกิจ จึงขอผ่อนผันการวางเงินมัดจำ' : `พร้อมนี้ได้วางเงินมัดจำร้อยละ ${RULES.depositPct} จำนวน ${baht(Math.round(q.price * RULES.depositPct / 100))}`}</p>
     <p class="indent">จึงเรียนมาเพื่อโปรดพิจารณา</p>
     <p class="c" style="margin-top:40px">ขอแสดงความนับถือ<br><br><br>(${q.name ? esc(q.name) : blank})<br>ตำแหน่ง ${blank}</p>
     <p class="small">ผู้ติดต่อ ${q.name ? esc(q.name) : blank} โทร ${q.phone ? esc(q.phone) : blank}</p>
@@ -214,7 +218,7 @@ function layout(active) {
     `<a href="${h}"${cur(h)}${i === 'plus' ? ` class="fab" aria-label="${t}"` : ''}>${ic(i)}${i === 'plus' ? '' : t}</a>`).join('')}</nav>
   <footer class="foot"><div class="wrap">
     <div><a class="logo" href="index.html" style="color:var(--ink)"><span class="mark"></span><b>${SITE.brand}</b></a>
-      <p class="muted small" style="margin-top:10px">${SITE.office}<br>โทร ${SITE.phone}<br>ข้อมูลอัตราและเงื่อนไขสรุปจาก railway.co.th · ภาพตู้โดยสาร: การรถไฟแห่งประเทศไทย</p></div>
+      <p class="muted small" style="margin-top:10px"><span id="footContact">${esc(SITE.office)}<br>โทร ${esc(SITE.phone)}</span><br>ข้อมูลอัตราและเงื่อนไขสรุปจาก railway.co.th · ภาพตู้โดยสาร: การรถไฟแห่งประเทศไทย</p></div>
     <div><h4>บริการ</h4>${[...MENU.service, MENU.plan[0]].map(([h, , t]) => `<a href="${h}">${t}</a>`).join('')}</div>
     <div><h4>ข้อมูล</h4>${[...MENU.plan.slice(1), ...MENU.info].map(([h, , t]) => `<a href="${h}">${t}</a>`).join('')}</div>
   </div></footer>`);
@@ -248,37 +252,114 @@ function showSync(info) {
   el.className = 'sync ' + cls; el.textContent = text; el.title = full;
 }
 
+// ประกาศจากหลังบ้าน (แสดงใต้เมนูทุกหน้า) และข้อมูลติดต่อที่อาจถูกแก้จาก config
+function siteBits() {
+  const old = $('#notice'); if (old) old.remove();
+  if (NOTICE.on && NOTICE.text) {
+    const nav = $('.nav-wrap');
+    nav?.insertAdjacentHTML('afterend', `<div id="notice" class="notice ${NOTICE.level === 'warn' ? 'warn' : ''}" role="${NOTICE.level === 'warn' ? 'alert' : 'status'}">
+      ${ic(NOTICE.level === 'warn' ? 'alert' : 'megaphone')}<span>${esc(NOTICE.text)}</span></div>`);
+  }
+  const fc = $('#footContact'); if (fc) fc.innerHTML = `${esc(SITE.office)}<br>โทร ${esc(SITE.phone)}`;
+}
+
 // เริ่มหน้า: วางเมนู → โหลดคิวและอัตราจาก GitHub → วาดเนื้อหา
 async function boot(active, render) {
   layout(active);
   icons();
   showSync(await syncAll());
+  siteBits();
   render();
   icons();
 }
+
+// ---------- สิ่งอำนวยความสะดวก: เลือกไอคอนจากคำในข้อความ ----------
+const AMEN_ICONS = [
+  [/ปรับอากาศ|แอร์/, 'snow'], [/ไมโครโฟน|เครื่องเสียง/, 'mic'], [/คาราโอเกะ|ดนตรี|เพลง/, 'music'],
+  [/โทรทัศน์|ทีวี|จอ/, 'tv'], [/เตียง|ห้องนอน/, 'bed'], [/ห้องน้ำ|สุขา/, 'bath'],
+  [/ครัว|กาแฟ|บาร์|อาหาร|เครื่องดื่ม/, 'cup'], [/ปลั๊ก|ชาร์จ/, 'plug'], [/wi-?fi|ไวไฟ|อินเทอร์เน็ต/i, 'wifi'],
+  [/หน้าต่าง|ชมวิว/, 'eye'], [/เก้าอี้|เบาะ|โซฟา|ที่นั่ง/, 'seat'], [/ประตู|ป้าย/, 'ok'], [/ชั้นวาง|สินค้า/, 'grid'], [/โต๊ะ|ประชุม/, 'users'],
+];
+const amenIcon = t => (AMEN_ICONS.find(([re]) => re.test(t)) || [, 'ok'])[1];
+const amenList = (list, cls = 'amen', max = 99) => list.length
+  ? `<ul class="${cls}">${list.slice(0, max).map(f => `<li>${ic(amenIcon(f), 18)}<span>${esc(f)}</span></li>`).join('')}${list.length > max ? `<li class="muted"><span>และอีก ${list.length - max} รายการ</span></li>` : ''}</ul>` : '';
+
+// ---------- สไลด์ภาพ (เลื่อนด้วยนิ้ว ลูกศร จุด หรือปุ่มคีย์บอร์ด · กดภาพเพื่อดูเต็มจอ) ----------
+function slider(imgs, name, opt = {}) {
+  if (!imgs.length) return `<div class="noimg ${opt.cls || ''}">${ic('train', 40)}<span class="small">ยังไม่มีภาพ</span></div>`;
+  const n = imgs.length, srcs = imgs.map(f => esc(imgUrl(f)));
+  return `<div class="slider ${opt.cls || ''}" data-name="${esc(name)}" tabindex="0" role="region" aria-roledescription="สไลด์ภาพ" aria-label="ภาพ${esc(name)} ${n} ภาพ ใช้ปุ่มลูกศรซ้ายขวาเพื่อเลื่อน">
+    <div class="track">${srcs.map((s, k) => `<img src="${s}" alt="${esc(name)} ภาพที่ ${k + 1} จาก ${n}" loading="lazy" data-k="${k}" draggable="false">`).join('')}</div>
+    ${n > 1 ? `<button type="button" class="sbtn prev" aria-label="ภาพก่อนหน้า">${ic('left')}</button>
+      <button type="button" class="sbtn next" aria-label="ภาพถัดไป">${ic('right')}</button>
+      <div class="dots">${srcs.map((s, k) => `<button type="button" data-go="${k}" aria-label="ไปภาพที่ ${k + 1}" aria-current="${!k}"></button>`).join('')}</div>` : ''}
+    <span class="count" aria-hidden="true">${ic('image', 14)} <b>1</b>/${n}</span>
+    ${opt.zoom === false ? '' : `<button type="button" class="sbtn full" aria-label="ดูภาพเต็มจอ">${ic('expand')}</button>`}
+  </div>`;
+}
+const slideIndex = s => { const t = $('.track', s); return Math.round(t.scrollLeft / Math.max(1, t.clientWidth)); };
+function slideTo(s, k) {
+  const t = $('.track', s), n = t.children.length, from = slideIndex(s);
+  k = (k + n) % n;
+  // เลื่อนนุ่มเฉพาะภาพถัดไป/ก่อนหน้า · กระโดดไปภาพไกล (กดภาพเล็ก/จุด) ให้ไปทันที
+  const smooth = Math.abs(k - from) === 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  t.scrollTo({ left: k * t.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+  if (!smooth) slideMark(s);
+}
+function slideMark(s) {
+  const k = slideIndex(s), c = $('.count b', s);
+  if (c) c.textContent = k + 1;
+  $$('.dots button', s).forEach((d, i) => d.setAttribute('aria-current', i === k));
+  const g = s.nextElementSibling;   // ภาพเล็กใต้สไลด์ (หน้าประเภทรถ)
+  if (g?.classList.contains('gthumbs')) $$('[data-go]', g).forEach((b, i) => b.setAttribute('aria-current', i === k));
+}
+function lightbox(s, k) {
+  let d = $('#lightbox');
+  if (!d) { document.body.insertAdjacentHTML('beforeend', '<dialog id="lightbox" class="lightbox" aria-label="ดูภาพเต็มจอ"><button type="button" class="iconbtn lbclose" aria-label="ปิด">' + ic('x') + '</button><div class="lbbody"></div></dialog>'); d = $('#lightbox'); d.addEventListener('click', e => { if (e.target === d || e.target.closest('.lbclose')) d.close(); }); }
+  const imgs = $$('.track img', s).map(i => i.getAttribute('src'));
+  $('.lbbody', d).innerHTML = slider(imgs, s.dataset.name, { cls: 'big', zoom: false });
+  d.showModal();
+  const ns = $('.slider', d); requestAnimationFrame(() => { $('.track', ns).scrollLeft = k * $('.track', ns).clientWidth; slideMark(ns); ns.focus(); });
+}
+document.addEventListener('click', e => {
+  const s = e.target.closest('.slider'); if (!s) return;
+  if (e.target.closest('.prev')) slideTo(s, slideIndex(s) - 1);
+  else if (e.target.closest('.next')) slideTo(s, slideIndex(s) + 1);
+  else if (e.target.closest('[data-go]')) slideTo(s, +e.target.closest('[data-go]').dataset.go);
+  else if (e.target.closest('.full') || (e.target.matches('.track img') && !s.classList.contains('big'))) lightbox(s, slideIndex(s));
+});
+document.addEventListener('keydown', e => {
+  const s = e.target.closest?.('.slider'); if (!s) return;
+  if (e.key === 'ArrowLeft') { e.preventDefault(); slideTo(s, slideIndex(s) - 1); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); slideTo(s, slideIndex(s) + 1); }
+  if (e.key === 'Enter' && !s.classList.contains('big') && e.target === s) lightbox(s, slideIndex(s));
+});
+document.addEventListener('scroll', e => { const s = e.target.closest?.('.slider'); if (s) slideMark(s); }, true);
 
 // ---------- การ์ดที่ใช้หลายหน้า ----------
 function carCard(C, i) {
   const from = startPrice(C);
   return `<article class="card car">
-    ${C.imgs[0] ? `<img src="${esc(imgUrl(C.imgs[0]))}" alt="ภายใน${esc(C.name)}" loading="lazy">` : `<div class="noimg">${ic('train', 40)}</div>`}
+    ${slider(C.imgs, C.name)}
     <div class="pad">
       <span class="chip" style="--c:${C.color}">${esc(C.group)}</span>
       <h3>${esc(C.name)}</h3>
       <p class="muted">${esc(C.use)}</p>
-      ${C.features.length ? `<ul class="amen">${C.features.slice(0, 4).map(f => `<li>${ic('ok', 16)}${esc(f)}</li>`).join('')}${C.features.length > 4 ? `<li class="muted">และอีก ${C.features.length - 4} รายการ</li>` : ''}</ul>` : ''}
-      <p>${from ? `เริ่มต้น <b class="price">${baht(from)}</b> / ${esc(C.unit)}` : '<b>สอบถามราคาจากเจ้าหน้าที่</b>'}</p>
-      <a class="btn soft" href="quote.html?car=${i}">ตรวจคิวรถนี้ ${ic('arrow')}</a>
+      ${amenList(C.features, 'amen', 4)}
+      <p>${from ? `เริ่มต้น <b class="price">${baht(from)}</b> / ${esc(C.unit)}` : '<b>สอบถามราคาจากเจ้าหน้าที่</b>'}${C.seats ? ` <span class="small muted">· ${C.seats} ที่นั่ง</span>` : ''}</p>
+      <div class="actions" style="margin:auto 0 0;gap:8px"><a class="btn soft" href="quote.html?car=${i}">ตรวจคิว ${ic('arrow')}</a>
+        <a class="btn line" href="cars.html#car${i}">รายละเอียด</a></div>
     </div>
   </article>`;
 }
 function placeCard(p) {
   const prices = shownCars().map(([c, i]) => priceOf(i, p.dest, '2001-01-01', 0)).filter(Boolean); // 1 ม.ค. 2001 เป็นวันจันทร์ ใช้หาอัตราวันธรรมดา
   return `<article class="card place">
-    <div class="emoji" aria-hidden="true">${p.icon}</div>
-    <h3 style="margin-top:8px">${p.name}</h3>
-    <p class="muted">${p.desc}</p>
-    <p class="small">${ic('map')} ${DEST[p.dest]}<br>${isNear(p.dest) ? 'ระยะใกล้' : 'ระยะไกล'}${prices.length ? ` · เริ่มต้น <b class="price">${baht(Math.min(...prices))}</b>` : ''}</p>
+    <div class="emoji" aria-hidden="true">${esc(p.icon)}</div>
+    <h3 style="margin-top:8px">${esc(p.name)}</h3>
+    <p class="muted">${esc(p.desc)}</p>
+    <p class="small">${ic('map')} ${esc(DEST[p.dest])}<br>${isNear(p.dest) ? 'ระยะใกล้' : 'ระยะไกล'}${prices.length ? ` · เริ่มต้น <b class="price">${baht(Math.min(...prices))}</b>` : ''}</p>
     <a class="btn soft" href="quote.html?dest=${p.dest}">ตรวจคิวไปที่นี่ ${ic('arrow')}</a>
   </article>`;
 }
+const shownPlaces = () => PLACES.filter(p => DESTS[p.dest] && !DESTS[p.dest].hidden);

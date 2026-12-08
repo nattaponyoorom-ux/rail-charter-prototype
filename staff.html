@@ -24,7 +24,10 @@
     <button class="si" data-tab="verify"><i data-ic="shield"></i><span class="lbl">ตรวจใบประเมิน</span></button>
     <h5>ข้อมูล</h5>
     <button class="si" data-tab="fleet"><i data-ic="train"></i><span class="lbl">จัดการรถ</span></button>
+    <button class="si" data-tab="dests"><i data-ic="pin"></i><span class="lbl">ปลายทางและสถานี</span></button>
     <button class="si" data-tab="rates"><i data-ic="tag"></i><span class="lbl">อัตราและวันหยุด</span></button>
+    <button class="si" data-tab="places"><i data-ic="map"></i><span class="lbl">ที่เที่ยว</span></button>
+    <button class="si" data-tab="settings"><i data-ic="megaphone"></i><span class="lbl">ประกาศและเงื่อนไข</span></button>
     <button class="si" data-tab="reports"><i data-ic="chart"></i><span class="lbl">รายงาน</span></button>
     <h5>ระบบ</h5>
     <button class="si" data-tab="github"><i data-ic="github"></i><span class="lbl">เชื่อมต่อ GitHub</span></button>
@@ -57,7 +60,9 @@
             <div class="cal" id="cal"></div>
           </div>
           <div>
-            <div class="card"><h3 id="dayTitle"></h3><div class="occ" id="occ"></div></div>
+            <div class="card"><h3 id="dayTitle"></h3><div class="occ" id="occ"></div>
+              <button type="button" class="btn small line" id="printDay" style="margin-top:14px"><i data-ic="print"></i> พิมพ์รายการเดินทางวันนี้</button>
+              <div id="dayPrint" hidden></div></div>
             <div class="card" style="margin-top:20px"><h3>การเดินทางที่ใกล้ถึง</h3><div id="upcoming"></div></div>
           </div>
         </div>
@@ -124,7 +129,15 @@
                   <label>หน่วยคิดราคา <span class="hint">เช่น คัน, ชุด (2 คัน)</span><input name="unit" maxlength="30" required></label>
                   <label>จำนวนที่ให้เช่าได้ต่อวัน <input name="cap" type="number" min="0" max="99" required></label>
                 </div>
+                <div class="toolbar" style="margin-top:12px">
+                  <label>จำนวนที่นั่งต่อหน่วย <span class="hint">0 = ไม่ระบุ</span><input name="seats" type="number" min="0" max="9999"></label>
+                </div>
                 <div style="margin-top:12px"><b>สีป้ายกลุ่ม</b><div class="swatches" id="swatches"></div></div>
+                <label style="margin-top:12px">ความเป็นมา / รายละเอียด <span class="hint">แสดงในหน้าประเภทรถ</span><textarea name="about" rows="3" maxlength="600"></textarea></label>
+                <div class="toolbar" style="margin-top:12px">
+                  <label>แหล่งอ้างอิง (ชื่อ) <input name="srcName" maxlength="120"></label>
+                  <label>แหล่งอ้างอิง (ลิงก์ https://) <input name="srcUrl" type="url" maxlength="400"></label>
+                </div>
               </div>
 
               <div class="card" style="margin-top:20px">
@@ -183,6 +196,63 @@
         </form>
       </section>
 
+      <!-- ปลายทางและสถานี -->
+      <section class="tab" id="t-dests" hidden>
+        <div class="note info"><i data-ic="help"></i><div>ปลายทางแบ่งเป็น <b>กลุ่ม</b> แต่ละกลุ่มมีหลายสถานี ราคาคิดตาม <b>ระยะ</b> ของกลุ่ม (ใกล้/ไกล) ตามตารางอัตรา
+          · เพิ่มสถานีพิมพ์ชื่อแล้วกด Enter · กด × เพื่อลบสถานี
+          <br><span class="small">ลบทั้งกลุ่มไม่ได้ เพราะคำขอเก่าอ้างถึงกลุ่มนั้น ถ้าเลิกให้บริการให้ติ๊ก "ซ่อน" · การเปลี่ยนระยะจะเปลี่ยนราคาของคำขอใหม่ทันที</span></div></div>
+        <div id="destList" class="dlist"></div>
+        <div class="actions">
+          <button type="button" class="btn line" id="addDest"><i data-ic="plus"></i> เพิ่มกลุ่มปลายทาง</button>
+          <button type="button" class="btn grad" id="saveDests"><i data-ic="cloud"></i> เผยแพร่ขึ้น GitHub</button>
+          <button type="button" class="btn line" id="resetDests">คืนค่าจากไฟล์ล่าสุด</button>
+        </div>
+        <div id="destRes"></div>
+      </section>
+
+      <!-- ที่เที่ยว -->
+      <section class="tab" id="t-places" hidden>
+        <div class="note info"><i data-ic="help"></i><div>สถานที่ท่องเที่ยวแสดงในหน้าแรกและหน้าที่เที่ยว ผูกกับกลุ่มปลายทางเพื่อแสดงราคาเริ่มต้น · ไอคอนใช้อีโมจิ 1 ตัว เช่น 🏯 🏖️ ⛰️</div></div>
+        <div id="placeList"></div>
+        <div class="actions">
+          <button type="button" class="btn line" id="addPlace"><i data-ic="plus"></i> เพิ่มที่เที่ยว</button>
+          <button type="button" class="btn grad" id="savePlaces"><i data-ic="cloud"></i> เผยแพร่ขึ้น GitHub</button>
+          <button type="button" class="btn line" id="resetPlaces">คืนค่าจากไฟล์ล่าสุด</button>
+        </div>
+        <div id="placeRes"></div>
+      </section>
+
+      <!-- ประกาศและเงื่อนไข -->
+      <section class="tab" id="t-settings" hidden>
+        <form id="setForm">
+          <div class="split">
+            <div class="card">
+              <h3>ประกาศบนหน้าเว็บลูกค้า</h3>
+              <label class="check"><input type="checkbox" name="noticeOn"> แสดงประกาศ</label>
+              <label style="margin-top:12px">ระดับ <select name="noticeLevel"><option value="info">ทั่วไป (สีม่วงอ่อน)</option><option value="warn">สำคัญ (สีเหลือง)</option></select></label>
+              <label style="margin-top:12px">ข้อความ <span class="hint">ไม่เกิน 300 ตัวอักษร เช่น งดรับคำขอช่วงสงกรานต์ 10–16 เม.ย.</span><textarea name="noticeText" rows="3" maxlength="300"></textarea></label>
+            </div>
+            <div><h3 style="margin-top:0">ตัวอย่าง</h3><div id="noticePrev"></div></div>
+          </div>
+          <div class="card" style="margin-top:20px">
+            <h3>เงื่อนไขการเช่า <span class="hint" style="font-weight:400">ใช้ในหน้าเงื่อนไข ใบประเมิน และการนับวันจอง</span></h3>
+            <div class="rulegrid" id="ruleInputs"></div>
+          </div>
+          <div class="card" style="margin-top:20px">
+            <h3>ข้อมูลติดต่อ</h3>
+            <div class="toolbar">
+              <label>เบอร์โทร <input name="phone" maxlength="40" required></label>
+              <label style="flex:2 1 360px">สำนักงาน <input name="office" maxlength="200" required></label>
+            </div>
+          </div>
+          <div class="actions">
+            <button class="btn grad"><i data-ic="cloud"></i> เผยแพร่ขึ้น GitHub</button>
+            <button type="button" class="btn line" id="resetSet">คืนค่าจากไฟล์ล่าสุด</button>
+          </div>
+          <div id="setRes"></div>
+        </form>
+      </section>
+
       <!-- รายงาน -->
       <section class="tab" id="t-reports" hidden>
         <div class="stats" id="rstats"></div>
@@ -223,6 +293,12 @@
             </ol>
             <p class="note"><i data-ic="alert"></i><span class="small">token เป็นเหมือนรหัสผ่าน อย่าแชร์ อย่าใช้บนเครื่องสาธารณะ ถ้ารั่วให้ลบที่ GitHub ทันที</span></p>
           </div>
+        </div>
+        <div class="card" style="margin-top:20px">
+          <div class="toolbar"><h3 style="margin:0;flex:1">ประวัติการแก้ไขข้อมูล (จาก GitHub)</h3>
+            <button type="button" class="btn small line" id="loadHist"><i data-ic="refresh"></i> โหลดประวัติ</button></div>
+          <p class="small muted">ทุกครั้งที่ยืนยันคิว แก้รถ อัตรา สถานี หรือประกาศ จะมีบันทึกใน repo ตรวจย้อนหลังได้ว่าใครแก้อะไรเมื่อไร</p>
+          <div id="hist"></div>
         </div>
       </section>
     </main>

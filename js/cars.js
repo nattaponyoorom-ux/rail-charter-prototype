@@ -1,44 +1,61 @@
 // หน้าประเภทรถ (แสดงเฉพาะรถที่เปิดให้เช่า — แก้ข้อมูลรถที่หลังบ้าน เมนู "จัดการรถ")
 boot('cars.html', () => {
 $('#ver').textContent = SITE.rateVersion;
+const cars = shownCars();
+const RATE_HEAD = '<tr><th>ปลายทาง</th><th class="num">จ–ศ เที่ยวเดียว</th><th class="num">จ–ศ ไป-กลับ</th><th class="num">ส–อา เที่ยวเดียว</th><th class="num">ส–อา ไป-กลับ</th></tr>';
 
-function rateRows(C, zone, offset) {
-  return ZONES[zone].map((d, i) => C.noDest.includes(i + offset) ? '' :
-    `<tr><td>${d}</td>${C.rates[zone].map(n => `<td class="num">${n > 0 ? n.toLocaleString('th-TH') : 'สอบถาม'}</td>`).join('')}</tr>`).join('');
+// ตารางอัตรา: ใช้กลุ่มปลายทางที่เปิดอยู่ เรียงใกล้ก่อนไกล
+function rateRows(C) {
+  return ['near', 'far'].map(z => shownDests().filter(([d, i]) => d.zone === z && !C.noDest.includes(i)).map(([d, i]) =>
+    `<tr><td>${esc(DEST[i])} <span class="small muted">(${z === 'near' ? 'ใกล้' : 'ไกล'})</span></td>${C.rates[z].map(n => `<td class="num">${n > 0 ? n.toLocaleString('th-TH') : 'สอบถาม'}</td>`).join('')}</tr>`).join('')).join('');
 }
 
-$('#list').innerHTML = shownCars().map(([C, i], k) => `
-  <section class="card section" id="car${i}" style="margin-top:${k ? 32 : 0}px">
+// ทางลัดไปแต่ละรถ + ตารางเปรียบเทียบ
+$('#jump').innerHTML = cars.map(([C, i]) => `<a class="chip" style="--c:${C.color}" href="#car${i}">${esc(C.name)}</a>`).join('');
+$('#compare').innerHTML = `<table><thead><tr><th>รถ</th><th class="use">เหมาะกับ</th><th class="num">ให้เช่าได้/วัน</th><th class="num">ที่นั่ง</th><th class="num">ราคาเริ่มต้น</th><th>สิ่งอำนวยความสะดวกเด่น</th></tr></thead><tbody>
+  ${cars.map(([C, i]) => { const p = startPrice(C); return `<tr>
+    <td><a href="#car${i}"><b>${esc(C.name)}</b></a><br><span class="small muted">${esc(C.group)}</span></td>
+    <td class="small use">${esc(C.use)}</td>
+    <td class="num">${C.cap} ${esc(C.unit)}</td>
+    <td class="num">${C.seats ? C.seats : '–'}</td>
+    <td class="num">${p ? baht(p) : 'สอบถาม'}</td>
+    <td><span class="amenicons">${C.features.slice(0, 6).map(f => `<span title="${esc(f)}" aria-label="${esc(f)}">${ic(amenIcon(f), 18)}</span>`).join('')}</span></td></tr>`; }).join('')}
+  </tbody></table>`;
+
+$('#list').innerHTML = cars.map(([C, i]) => `
+  <section class="card section carsec" id="car${i}">
     <div class="split">
       <div>
         <span class="chip" style="--c:${C.color}">${esc(C.group)}</span>
         <h2>${esc(C.name)}</h2>
-        <p class="muted">${esc(C.code)}</p>
+        <p class="muted" style="margin-top:0">${esc(C.code)}</p>
         <p>${esc(C.use)}</p>
+        <div class="facts">
+          <span>${ic('train', 18)} ให้เช่าได้ ${C.cap} ${esc(C.unit)}/วัน</span>
+          ${C.seats ? `<span>${ic('seat', 18)} ${C.seats} ที่นั่ง/${esc(C.unit)}</span>` : ''}
+          <span>${ic('baht', 18)} ${startPrice(C) ? 'เริ่มต้น ' + baht(startPrice(C)) : 'สอบถามราคา'}</span>
+        </div>
         <h3>สิ่งอำนวยความสะดวก</h3>
-        ${C.features.length ? `<ul class="amen big">${C.features.map(f => `<li>${ic('ok')}${esc(f)}</li>`).join('')}</ul>` : '<p class="muted">สอบถามรายละเอียดจากเจ้าหน้าที่</p>'}
-        <p class="small muted">หน่วยคิดราคา: ต่อ${esc(C.unit)} · ให้เช่าได้ไม่เกิน ${C.cap} ${esc(C.unit)} ต่อวัน</p>
-        <a class="btn grad" href="quote.html?car=${i}">ตรวจคิวรถนี้ ${ic('arrow')}</a>
+        ${amenList(C.features, 'amen big') || '<p class="muted">สอบถามรายละเอียดจากเจ้าหน้าที่</p>'}
+        ${C.about ? `<details class="about"><summary><b>ความเป็นมา</b></summary><p>${esc(C.about)}</p>
+          ${C.src ? `<p class="small muted">ที่มา: <a href="${esc(C.src[1])}" target="_blank" rel="noopener">${esc(C.src[0])}</a></p>` : ''}</details>` : ''}
+        <div class="actions"><a class="btn grad" href="quote.html?car=${i}">ตรวจคิวรถนี้ ${ic('arrow')}</a></div>
       </div>
-      <div class="gallery">
-        ${C.imgs.length ? `<img class="main" src="${esc(imgUrl(C.imgs[0]))}" alt="${esc(C.name)} ภาพที่ 1 จาก ${C.imgs.length}" loading="lazy">
-          ${C.imgs.length > 1 ? `<div class="gthumbs">${C.imgs.map((f, n) =>
-            `<button type="button" data-src="${esc(imgUrl(f))}" data-alt="${esc(C.name)} ภาพที่ ${n + 1} จาก ${C.imgs.length}" aria-pressed="${!n}" aria-label="ดูภาพที่ ${n + 1}"><img src="${esc(imgUrl(f))}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}`
-          : `<div class="noimg" style="border-radius:14px">${ic('train', 48)}<br>ยังไม่มีภาพประกอบ</div>`}
+      <div>${slider(C.imgs, C.name, { cls: 'tall' })}
+        ${C.imgs.length > 1 ? `<div class="gthumbs" data-for="car${i}">${C.imgs.map((f, n) =>
+          `<button type="button" data-go="${n}" aria-label="ดูภาพที่ ${n + 1}" aria-current="${!n}"><img src="${esc(imgUrl(f))}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
       </div>
     </div>
     <h3 style="margin-top:24px">อัตราค่าเช่า (บาท ต่อ${esc(C.unit)}) ต้นทางกรุงเทพ</h3>
-    ${startPrice(C) ? `<div class="scroll"><table>
-      <thead><tr><th>ปลายทาง</th><th class="num">จ–ศ เที่ยวเดียว</th><th class="num">จ–ศ ไป-กลับ</th><th class="num">ส–อา เที่ยวเดียว</th><th class="num">ส–อา ไป-กลับ</th></tr></thead>
-      <tbody>${rateRows(C, 'near', 0)}${rateRows(C, 'far', ZONES.near.length)}</tbody>
-    </table></div>` : `<div class="note info">${ic('phone')}<div>ยังไม่มีตารางอัตราของรถกลุ่มนี้ในเว็บ กรุณาสอบถามราคาและวันว่างจากเจ้าหน้าที่ โทร ${esc(SITE.phone)}</div></div>`}
+    ${startPrice(C) ? `<div class="scroll"><table><thead>${RATE_HEAD}</thead><tbody>${rateRows(C)}</tbody></table></div>`
+      : `<div class="note info">${ic('phone')}<div>ยังไม่มีตารางอัตราของรถกลุ่มนี้ในเว็บ กรุณาสอบถามราคาและวันว่างจากเจ้าหน้าที่ โทร ${esc(SITE.phone)}</div></div>`}
   </section>`).join('') + `<p class="small muted" style="margin-top:24px">${esc(SITE.photoCredit || '')}</p>`;
 
-// แกลเลอรี: กดภาพเล็กเพื่อดูภาพใหญ่
+// ภาพเล็กใต้สไลด์: กดแล้วเลื่อนสไลด์ไปภาพนั้น
 $('#list').addEventListener('click', e => {
-  const b = e.target.closest('.gthumbs button'); if (!b) return;
-  const g = b.closest('.gallery'), main = g.querySelector('.main');
-  main.src = b.dataset.src; main.alt = b.dataset.alt;
-  g.querySelectorAll('.gthumbs button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  const b = e.target.closest('.gthumbs [data-go]'); if (!b) return;
+  const box = b.closest('.gthumbs'), s = box.previousElementSibling;
+  slideTo(s, +b.dataset.go);
 });
+if (location.hash) setTimeout(() => document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView(), 50);   // ลิงก์ "รายละเอียด" จากหน้าแรก
 });

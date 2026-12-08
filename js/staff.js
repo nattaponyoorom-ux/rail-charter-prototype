@@ -216,20 +216,21 @@ const currentRates = () => ({ cars: CARS.map(c => ({ cap: c.cap, rates: c.rates 
 $('#rateReset').onclick = async () => { showSync(await syncAll()); rateForm(currentRates()); toast('โหลดค่าล่าสุดแล้ว'); };
 $('#rateForm').onsubmit = async e => {
   e.preventDefault();
-  const f = e.target, num = n => Math.max(0, Math.round(+f[n].value || 0));
+  const f = e.target, num = n => f.elements.namedItem(n) ? Math.max(0, Math.round(+f.elements.namedItem(n).value || 0)) : null;
   const holidaysExtra = f.holidays.value.split(/\s+/).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d));
-  const cfg = {
-    updated: new Date().toISOString(),
-    rateVersion: f.rateVersion.value.trim() || DEFAULTS.rateVersion,
-    cars: CARS.map((c, i) => ({ cap: num('cap' + i), rates: { near: [0, 1, 2, 3].map(k => num(`r${i}near${k}`)), far: [0, 1, 2, 3].map(k => num(`r${i}far${k}`)) } })),
-    holidaysExtra,
-  };
+  const bad = f.holidays.value.split(/\s+/).filter(d => d && !/^\d{4}-\d{2}-\d{2}$/.test(d));
+  if (bad.length) return toast('รูปแบบวันหยุดไม่ถูกต้อง: ' + bad.slice(0, 3).join(', ') + ' (ต้องเป็น 2027-02-21)', true);
+  const rateVersion = cleanText(f.rateVersion.value, 120) || DEFAULTS.rateVersion;
   if (!ghToken()) return toast('ต้องเชื่อม GitHub ก่อน จึงจะเผยแพร่อัตราได้', true);
   if (!confirm('เผยแพร่อัตราและจำนวนรถชุดนี้ให้หน้าเว็บลูกค้าทุกเครื่องใช้ทันที?')) return;
   try {
-    showSync(await syncAll());   // ดึงข้อมูลรถล่าสุดก่อน (ชื่อ ภาพ สิ่งอำนวยความสะดวก) แล้วแทนเฉพาะจำนวนรถและอัตรา
-    const full = buildConfig(CARS.map((c, i) => ({ ...c, ...(cfg.cars[i] || {}) })), { rateVersion: cfg.rateVersion, holidaysExtra });
-    await publishConfig(full, 'อัปเดตอัตราค่าเช่าและจำนวนรถ'); applyConfig(full); render(); toast('เผยแพร่อัตราขึ้น GitHub แล้ว');
+    // ดึงข้อมูลล่าสุดก่อน แล้วแทนเฉพาะจำนวนรถและอัตรา (รถที่ไม่มีช่องในฟอร์ม เช่น เพิ่งถูกเพิ่มโดยคนอื่น ใช้ค่าเดิม)
+    showSync(await saveConfig(() => ({
+      rateVersion, holidaysExtra,
+      cars: CARS.map((c, i) => num('cap' + i) === null ? c : { ...c, cap: Math.min(99, num('cap' + i)),
+        rates: { near: [0, 1, 2, 3].map(k => num(`r${i}near${k}`)), far: [0, 1, 2, 3].map(k => num(`r${i}far${k}`)) } }),
+    }), 'อัปเดตอัตราค่าเช่าและจำนวนรถ'));
+    rateForm(currentRates()); render(); toast('เผยแพร่อัตราขึ้น GitHub แล้ว');
   } catch (err) { toast('เผยแพร่ไม่สำเร็จ: ' + err.message, true); }
 };
 
@@ -262,6 +263,9 @@ function editCar(i) {
   draft = JSON.parse(JSON.stringify(isNew ? blankCar() : CARS[i]));
   if (isNew) draft.group = 'กลุ่ม ' + (CARS.length + 1);
   ['group', 'name', 'code', 'use', 'unit', 'cap'].forEach(k => CF(k).value = draft[k]);
+  CF('seats').value = draft.seats || 0;
+  CF('about').value = draft.about || '';
+  CF('srcName').value = draft.src?.[0] || ''; CF('srcUrl').value = draft.src?.[1] || '';
   CF('features').value = draft.features.join('\n');
   CF('off').checked = !!draft.hidden;
   $('#carTitle').textContent = isNew ? 'เพิ่มรถใหม่' : 'แก้ไข: ' + draft.name;
@@ -270,7 +274,7 @@ function editCar(i) {
   $('#carRates').innerHTML = ['near', 'far'].map(z => `<tr><td>${z === 'near' ? 'ใกล้' : 'ไกล'}</td>${draft.rates[z].map((n, k) =>
     `<td><input type="number" min="0" step="1" name="cr${z}${k}" value="${n}" aria-label="${z === 'near' ? 'ระยะใกล้' : 'ระยะไกล'} ช่อง ${k + 1}"></td>`).join('')}</tr>`).join('');
   $('#carDests').innerHTML = DEST.map((d, k) =>
-    `<label class="check small"><input type="checkbox" name="nd" value="${k}" ${draft.noDest.includes(k) ? 'checked' : ''}> ${isNear(k) ? 'ใกล้' : 'ไกล'}: ${d}</label>`).join('');
+    `<label class="check small"><input type="checkbox" name="nd" value="${k}" ${draft.noDest.includes(k) ? 'checked' : ''}> ${isNear(k) ? 'ใกล้' : 'ไกล'}: ${esc(d)}${DESTS[k].hidden ? ' <span class="muted">(ซ่อนอยู่)</span>' : ''}</label>`).join('');
   $('#carRes').innerHTML = '';
   upHint(); thumbs(); preview();
   $('#fleetList').hidden = true; $('#carForm').hidden = false;
@@ -290,7 +294,11 @@ function readDraft() {
     rates: { near: [0, 1, 2, 3].map(k => num(CF('crnear' + k).value)), far: [0, 1, 2, 3].map(k => num(CF('crfar' + k).value)) },
     noDest: [...$$('#carDests input:checked')].map(x => +x.value),
     hidden: CF('off').checked,
+    seats: Math.min(9999, num(CF('seats').value)),
+    about: cleanText(CF('about').value, 600) || '',
   });
+  const sn = cleanText(CF('srcName').value, 120), su = CF('srcUrl').value.trim();
+  draft.src = sn && okSrc([sn, su]) ? [sn, su] : null;
 }
 function preview() {
   if (!draft) return;
@@ -343,23 +351,198 @@ $('#carForm').onsubmit = async e => {
   e.preventDefault(); readDraft();
   const res = $('#carRes');
   if (!draft.name) return res.innerHTML = note('bad', 'alert', 'กรุณาใส่ชื่อรถ');
+  if (CF('srcName').value.trim() && !draft.src) return res.innerHTML = note('bad', 'alert', 'ลิงก์แหล่งอ้างอิงต้องขึ้นต้นด้วย https://');
   if (!ghToken()) return res.innerHTML = note('bad', 'alert', 'ต้องเชื่อม GitHub ก่อน จึงจะเผยแพร่ได้ (เมนู เชื่อมต่อ GitHub)');
   const isNew = draftIdx >= CARS.length;
   if (!confirm(`${isNew ? 'เพิ่ม' : 'บันทึก'} "${draft.name}" แล้วเผยแพร่ให้หน้าเว็บลูกค้าทุกเครื่องใช้ทันที?`)) return;
   const btn = e.submitter; if (btn) btn.disabled = true;
   res.innerHTML = note('', 'refresh', 'กำลังเผยแพร่…');
   try {
-    showSync(await syncAll());   // ดึงข้อมูลรถล่าสุดก่อน กันทับงานของเจ้าหน้าที่คนอื่น
-    if (isNew && CARS.length >= MAX_CARS) throw new Error(`มีรถครบ ${MAX_CARS} รายการแล้ว`);
-    const cars = CARS.slice();
-    cars[isNew ? CARS.length : draftIdx] = draft;
-    const cfg = buildConfig(cars);
-    await publishConfig(cfg, `${isNew ? 'เพิ่มรถ' : 'แก้ไขรถ'}: ${draft.name}`);
-    applyConfig(cfg);
+    // ดึงข้อมูลล่าสุดก่อน (กันทับงานของเจ้าหน้าที่คนอื่น) แล้วแทนเฉพาะรถคันนี้ / ต่อท้ายถ้าเป็นรถใหม่
+    showSync(await saveConfig(() => {
+      if (isNew && CARS.length >= MAX_CARS) throw new Error(`มีรถครบ ${MAX_CARS} รายการแล้ว`);
+      const cars = CARS.slice();
+      cars[isNew ? CARS.length : draftIdx] = draft;
+      return { cars };
+    }, `${isNew ? 'เพิ่มรถ' : 'แก้ไขรถ'}: ${draft.name}`));
     toast(`${isNew ? 'เพิ่ม' : 'บันทึก'}รถ "${draft.name}" ขึ้น GitHub แล้ว`);
     closeCar(); rateForm(currentRates()); render();
   } catch (err) { res.innerHTML = note('bad', 'alert', 'เผยแพร่ไม่สำเร็จ: ' + esc(err.message)); }
   finally { if (btn) btn.disabled = false; }
+};
+
+// ---------- ปลายทางและสถานี ----------
+let destDraft = [], destBase = 0;
+const clone = o => JSON.parse(JSON.stringify(o));
+function destUse(i) {
+  const req = load().filter(q => q.dest === i && q.st != null).length;
+  const cars = CARS.filter(c => !c.noDest.includes(i)).length;
+  const pl = PLACES.filter(p => p.dest === i).length;
+  return `ใช้ได้กับรถ ${cars} กลุ่ม · ที่เที่ยว ${pl} แห่ง · คำขอ ${req} รายการ`;
+}
+function destForm(reset) {
+  if (reset) { destDraft = clone(DESTS); destBase = DESTS.length; }
+  $('#destList').innerHTML = destDraft.map((d, i) => `<div class="card dcard ${d.hidden ? 'off' : ''}" data-d="${i}">
+    <div class="toolbar">
+      <b style="flex:1 1 200px">กลุ่มที่ ${i + 1} ${i >= destBase ? '<span class="badge ok">ใหม่</span>' : ''} ${d.hidden ? '<span class="badge bad">ซ่อนอยู่</span>' : ''}<br><span class="small muted" style="font-weight:400">${destUse(i)}</span></b>
+      <label style="flex:0 1 200px">ระยะ (ใช้คิดราคา)<select data-zone><option value="near" ${d.zone === 'near' ? 'selected' : ''}>ใกล้</option><option value="far" ${d.zone === 'far' ? 'selected' : ''}>ไกล</option></select></label>
+      <label class="check" style="flex:0 1 auto"><input type="checkbox" data-hide ${d.hidden ? 'checked' : ''}> ซ่อน</label>
+    </div>
+    <div class="stations">${d.stations.map((s, k) => `<span class="st">${esc(s)}<button type="button" data-rm="${k}" aria-label="ลบสถานี ${esc(s)}">${ic('x', 14)}</button></span>`).join('')}
+      ${d.stations.length ? '' : '<span class="small" style="color:var(--bad);font-weight:700">ต้องมีอย่างน้อย 1 สถานี</span>'}</div>
+    <div class="toolbar" style="margin-top:10px"><label>เพิ่มสถานี <input data-new maxlength="40" placeholder="ชื่อสถานี แล้วกด Enter"></label>
+      <button type="button" class="btn small line" data-add>${ic('plus')} เพิ่ม</button></div>
+  </div>`).join('');
+}
+function addStation(card) {
+  const i = +card.dataset.d, inp = $('[data-new]', card), names = inp.value.split(/[,،]/).map(s => cleanText(s, 40)).filter(Boolean);
+  if (!names.length) return;
+  const d = destDraft[i], dup = names.filter(n => destDraft.some((x, k) => k !== i && x.stations.includes(n)));
+  d.stations = [...new Set([...d.stations, ...names])].slice(0, 20);
+  destForm();
+  const again = $(`[data-d="${i}"] [data-new]`); again?.focus();
+  if (dup.length) toast(`หมายเหตุ: ${dup.join(', ')} มีอยู่ในกลุ่มอื่นด้วย`);
+}
+$('#destList').addEventListener('click', e => {
+  const card = e.target.closest('[data-d]'); if (!card) return;
+  const i = +card.dataset.d;
+  if (e.target.closest('[data-rm]')) { destDraft[i].stations.splice(+e.target.closest('[data-rm]').dataset.rm, 1); destForm(); }
+  if (e.target.closest('[data-add]')) addStation(card);
+});
+$('#destList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-new]')) { e.preventDefault(); addStation(e.target.closest('[data-d]')); } });
+$('#destList').addEventListener('change', e => {
+  const card = e.target.closest('[data-d]'); if (!card) return;
+  const d = destDraft[+card.dataset.d];
+  if (e.target.matches('[data-zone]')) d.zone = e.target.value;
+  if (e.target.matches('[data-hide]')) { d.hidden = e.target.checked; destForm(); }
+});
+$('#addDest').onclick = () => {
+  if (destDraft.length >= MAX_DESTS) return toast(`เพิ่มได้สูงสุด ${MAX_DESTS} กลุ่ม`, true);
+  destDraft.push({ zone: 'near', stations: [], hidden: false }); destForm();
+  $(`[data-d="${destDraft.length - 1}"] [data-new]`).focus();
+};
+$('#resetDests').onclick = async () => { showSync(await syncAll()); destForm(true); toast('โหลดค่าล่าสุดแล้ว'); };
+$('#saveDests').onclick = async () => {
+  const res = $('#destRes'), empty = destDraft.findIndex(d => !d.stations.length);
+  if (empty >= 0) return res.innerHTML = note('bad', 'alert', `กลุ่มที่ ${empty + 1} ยังไม่มีสถานี กรุณาเพิ่มอย่างน้อย 1 สถานี`);
+  if (!confirm('เผยแพร่ปลายทางและสถานีชุดนี้ให้หน้าเว็บลูกค้าใช้ทันที?')) return;
+  res.innerHTML = note('', 'refresh', 'กำลังเผยแพร่…');
+  try {
+    showSync(await saveConfig(() => {
+      // กลุ่มเดิมแทนตามลำดับ · กลุ่มใหม่ต่อท้ายรายการล่าสุด (กันชนกับกลุ่มที่คนอื่นเพิ่งเพิ่ม)
+      const out = DESTS.map((x, i) => i < destBase ? destDraft[i] : x);
+      out.push(...destDraft.slice(destBase));
+      if (out.length > MAX_DESTS) throw new Error(`เกิน ${MAX_DESTS} กลุ่ม`);
+      return { dests: out };
+    }, 'แก้ไขปลายทางและสถานี'));
+    res.innerHTML = note('ok', 'ok', 'เผยแพร่ปลายทางและสถานีขึ้น GitHub แล้ว');
+    destForm(true); placeForm(true); render();
+  } catch (err) { res.innerHTML = note('bad', 'alert', 'เผยแพร่ไม่สำเร็จ: ' + esc(err.message)); }
+};
+
+// ---------- ที่เที่ยว ----------
+let placeDraft = [];
+const destOptions = sel => DEST.map((d, k) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${k + 1}. ${esc(d)}${DESTS[k].hidden ? ' (ซ่อน)' : ''}</option>`).join('');
+function placeForm(reset) {
+  if (reset) placeDraft = clone(PLACES);
+  $('#placeList').innerHTML = placeDraft.length ? placeDraft.map((p, i) => `<div class="card prow" data-p="${i}">
+    <label class="pi">ไอคอน <input data-k="icon" value="${esc(p.icon)}" maxlength="8"></label>
+    <label>ชื่อสถานที่ <input data-k="name" value="${esc(p.name)}" maxlength="60"></label>
+    <label>กลุ่มปลายทาง <select data-k="dest">${destOptions(p.dest)}</select></label>
+    <label class="pd">คำอธิบายสั้น <input data-k="desc" value="${esc(p.desc)}" maxlength="200"></label>
+    <div class="pa">
+      <button type="button" class="btn small line" data-up="${i}" ${i ? '' : 'disabled'} aria-label="เลื่อนขึ้น">${ic('up', 16)}</button>
+      <button type="button" class="btn small danger" data-del="${i}" aria-label="ลบ ${esc(p.name)}">${ic('trash', 16)} ลบ</button></div>
+  </div>`).join('') : '<p class="muted">ยังไม่มีที่เที่ยว</p>';
+}
+$('#placeList').addEventListener('input', e => {
+  const row = e.target.closest('[data-p]'), k = e.target.dataset.k; if (!row || !k) return;
+  placeDraft[+row.dataset.p][k] = k === 'dest' ? +e.target.value : e.target.value;
+});
+$('#placeList').addEventListener('change', e => { const row = e.target.closest('[data-p]'); if (row && e.target.dataset.k === 'dest') placeDraft[+row.dataset.p].dest = +e.target.value; });
+$('#placeList').addEventListener('click', e => {
+  const del = e.target.closest('[data-del]'), up = e.target.closest('[data-up]');
+  if (del) { const p = placeDraft[+del.dataset.del]; if (confirm(`ลบ "${p.name || 'ที่เที่ยวนี้'}" ออกจากรายการ?`)) { placeDraft.splice(+del.dataset.del, 1); placeForm(); } }
+  if (up) { const i = +up.dataset.up; [placeDraft[i - 1], placeDraft[i]] = [placeDraft[i], placeDraft[i - 1]]; placeForm(); }
+});
+$('#addPlace').onclick = () => {
+  if (placeDraft.length >= MAX_PLACES) return toast(`เพิ่มได้สูงสุด ${MAX_PLACES} แห่ง`, true);
+  placeDraft.push({ icon: '📍', name: '', dest: shownDests()[0]?.[1] ?? 0, desc: '' }); placeForm();
+  $(`[data-p="${placeDraft.length - 1}"] [data-k=name]`).focus();
+};
+$('#resetPlaces').onclick = async () => { showSync(await syncAll()); placeForm(true); toast('โหลดค่าล่าสุดแล้ว'); };
+$('#savePlaces').onclick = async () => {
+  const res = $('#placeRes'), list = placeDraft.map(cleanPlace);
+  const bad = list.findIndex(p => !p);
+  if (bad >= 0) return res.innerHTML = note('bad', 'alert', `แถวที่ ${bad + 1}: กรุณาใส่ชื่อสถานที่`);
+  if (!confirm('เผยแพร่รายการที่เที่ยวชุดนี้ให้หน้าเว็บลูกค้าใช้ทันที?')) return;
+  res.innerHTML = note('', 'refresh', 'กำลังเผยแพร่…');
+  try {
+    showSync(await saveConfig(() => ({ places: list }), 'แก้ไขสถานที่ท่องเที่ยว'));
+    res.innerHTML = note('ok', 'ok', 'เผยแพร่ที่เที่ยวขึ้น GitHub แล้ว'); placeForm(true);
+  } catch (err) { res.innerHTML = note('bad', 'alert', 'เผยแพร่ไม่สำเร็จ: ' + esc(err.message)); }
+};
+
+// ---------- ประกาศ เงื่อนไข และข้อมูลติดต่อ ----------
+const RULE_LABELS = {
+  leadWorkdays: 'ยื่นล่วงหน้าไม่น้อยกว่า (วันทำการ)', depositPct: 'เงินมัดจำ (% ของค่าเช่า)', payDays: 'ชำระค่าเช่าและเงินประกันภายใน (วันทำการ)',
+  cancelDays: 'ยกเลิกล่วงหน้าอย่างน้อย (วัน)', cancelPct: 'ค่าธรรมเนียมยกเลิก (%)', cancelMin: 'ค่าธรรมเนียมยกเลิกขั้นต่ำ (บาท/คัน)',
+  changeFee: 'ค่าเปลี่ยนแปลงการเดินทาง (บาท/คัน)', soundFee: 'ค่าเจ้าหน้าที่ควบคุมเครื่องเสียง (บาท/เที่ยว)', waitHours: 'รอรับกลับฟรีไม่เกิน (ชั่วโมง)',
+};
+const SF = k => $('#setForm').elements.namedItem(k);
+function setForm() {
+  SF('noticeOn').checked = NOTICE.on; SF('noticeLevel').value = NOTICE.level; SF('noticeText').value = NOTICE.text;
+  SF('phone').value = SITE.phone; SF('office').value = SITE.office;
+  $('#ruleInputs').innerHTML = Object.keys(RULES).map(k => `<label>${RULE_LABELS[k] || k} <span class="hint">0–${(RULE_MAX[k] ?? 1e6).toLocaleString('th-TH')}</span><input type="number" min="0" max="${RULE_MAX[k] ?? 1e6}" step="1" name="rule_${k}" value="${RULES[k]}" required></label>`).join('');
+  noticePrev();
+}
+function noticePrev() {
+  const t = cleanText(SF('noticeText').value, 300), w = SF('noticeLevel').value === 'warn';
+  $('#noticePrev').innerHTML = SF('noticeOn').checked && t
+    ? `<div class="notice ${w ? 'warn' : ''}" style="border-radius:14px">${ic(w ? 'alert' : 'megaphone')}<span>${esc(t)}</span></div>`
+    : '<p class="muted">ไม่แสดงประกาศ (ติ๊ก "แสดงประกาศ" และใส่ข้อความ)</p>';
+}
+$('#setForm').addEventListener('input', noticePrev);
+$('#resetSet').onclick = async () => { showSync(await syncAll()); setForm(); toast('โหลดค่าล่าสุดแล้ว'); };
+$('#setForm').onsubmit = async e => {
+  e.preventDefault();
+  const res = $('#setRes');
+  const rules = Object.fromEntries(Object.keys(RULES).map(k => [k, Math.max(0, Math.round(+SF('rule_' + k).value || 0))]));
+  const over = Object.keys(rules).find(k => rules[k] > (RULE_MAX[k] ?? 1e6));
+  if (over) return res.innerHTML = note('bad', 'alert', `"${RULE_LABELS[over]}" ต้องไม่เกิน ${(RULE_MAX[over]).toLocaleString('th-TH')}`);
+  const notice = { on: SF('noticeOn').checked, level: SF('noticeLevel').value === 'warn' ? 'warn' : 'info', text: cleanText(SF('noticeText').value, 300) || '' };
+  if (notice.on && !notice.text) return res.innerHTML = note('bad', 'alert', 'กรุณาใส่ข้อความประกาศ หรือเอาติ๊ก "แสดงประกาศ" ออก');
+  const contact = { phone: cleanText(SF('phone').value, 40), office: cleanText(SF('office').value, 200) };
+  if (!contact.phone || !contact.office) return res.innerHTML = note('bad', 'alert', 'กรุณาใส่เบอร์โทรและสำนักงาน');
+  if (!confirm('เผยแพร่ประกาศ เงื่อนไข และข้อมูลติดต่อชุดนี้ให้หน้าเว็บลูกค้าใช้ทันที?')) return;
+  res.innerHTML = note('', 'refresh', 'กำลังเผยแพร่…');
+  try {
+    showSync(await saveConfig(() => ({ notice, rules, contact }), 'แก้ไขประกาศ เงื่อนไข และข้อมูลติดต่อ'));
+    res.innerHTML = note('ok', 'ok', 'เผยแพร่ขึ้น GitHub แล้ว'); setForm(); render();
+  } catch (err) { res.innerHTML = note('bad', 'alert', 'เผยแพร่ไม่สำเร็จ: ' + esc(err.message)); }
+};
+
+// ---------- ประวัติการแก้ไข (commit ของโฟลเดอร์ data) ----------
+$('#loadHist').onclick = async () => {
+  $('#hist').innerHTML = '<p class="muted">กำลังโหลด…</p>';
+  try {
+    const r = await fetch(`${GH_API}/repos/${GITHUB.owner}/${GITHUB.repo}/commits?path=data&per_page=20&sha=${GITHUB.branch}`, { headers: ghHeaders(ghToken()), cache: 'no-store' });
+    if (!r.ok) throw new Error('GitHub ' + r.status);
+    const list = await r.json();
+    $('#hist').innerHTML = list.length ? `<div class="scroll"><table><thead><tr><th>เวลา</th><th>รายการ</th><th>ผู้แก้ไข</th></tr></thead><tbody>${list.map(c =>
+      `<tr><td>${esc(new Date(c.commit.author.date).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }))}</td><td>${esc(c.commit.message.split('\n')[0])}</td><td>${esc(c.author?.login || c.commit.author.name)}</td></tr>`).join('')}</tbody></table></div>`
+      : '<p class="muted">ยังไม่มีประวัติ</p>';
+  } catch (err) { $('#hist').innerHTML = note('bad', 'alert', 'โหลดประวัติไม่ได้: ' + esc(err.message)); }
+};
+
+// ---------- พิมพ์รายการเดินทางของวันที่เลือก (ใบงานหน้างาน) ----------
+$('#printDay').onclick = () => {
+  const rows = load().filter(q => q.date === selDay && q.st >= 0).sort((a, b) => b.st - a.st);
+  $('#dayPrint').innerHTML = `<div class="dayprint"><h2>รายการเดินทาง ${thDate(selDay)}</h2><p class="small">พิมพ์เมื่อ ${nowText()} · ${rows.length} รายการ</p>
+    <table><thead><tr><th>เลขอ้างอิง</th><th>สถานะ</th><th>รถ</th><th>ปลายทาง</th><th>รูปแบบ</th><th>ผู้ติดต่อ</th><th>โทร</th><th>คน</th></tr></thead><tbody>
+    ${rows.map(q => `<tr><td>${q.ref}</td><td>${statusName(q.st)}</td><td>${esc(CARS[q.car].name)}</td><td>${esc(DEST[q.dest])}</td><td>${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'}</td><td>${esc(q.name || '-')}${q.org ? '<br>' + esc(q.org) : ''}</td><td>${esc(q.phone || '-')}</td><td>${q.people || '-'}</td></tr>`).join('') || '<tr><td colspan="8">ไม่มีรายการ</td></tr>'}
+    </tbody></table></div>`;
+  $('#dayPrint').hidden = false; printEl($('#dayPrint .dayprint')); $('#dayPrint').hidden = true;
 };
 
 // ---------- รายงาน ----------
@@ -428,7 +611,7 @@ $('#ghLogout').onclick = () => { setGhToken(''); $('#ghRes').innerHTML = note(''
   icons();
   zoomControl();
   showSync(await syncAll());
-  rateForm(currentRates());
+  rateForm(currentRates()); destForm(true); placeForm(true); setForm();
   render();
   icons();
   if (location.hash.startsWith('#import=')) previewImport(location.hash);

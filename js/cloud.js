@@ -32,8 +32,12 @@ async function ghPutRaw(path, content, sha, message, auth = ghToken()) {
   const url = `${GH_API}/repos/${GITHUB.owner}/${GITHUB.repo}/contents/${path}`;
   const body = { message, content, branch: GITHUB.branch, ...(sha ? { sha } : {}) };
   const r = await fetch(url, { method: 'PUT', headers: { ...ghHeaders(auth), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  if (!r.ok) throw new Error('GitHub ' + r.status);
+  if (!r.ok) throw new Error(GH_ERR[r.status] ? `${GH_ERR[r.status]} (GitHub ${r.status})` : 'GitHub ' + r.status);
 }
+const GH_ERR = {
+  401: 'token ไม่ถูกต้องหรือหมดอายุ', 403: 'token ไม่มีสิทธิ์เขียน หรือถูกจำกัดการใช้งานชั่วคราว', 404: 'ไม่พบ repo หรือ token ไม่มีสิทธิ์เข้าถึง',
+  409: 'มีการแก้ไฟล์พร้อมกัน', 422: 'ไฟล์ถูกแก้ไปก่อนแล้ว',
+};
 const ghPut = (path, obj, sha, message, auth) => ghPutRaw(path, b64enc(JSON.stringify(obj, null, 1) + '\n'), sha, message, auth);
 
 // ย่อภาพให้กว้างไม่เกิน 1600px แล้วแปลงเป็น JPEG (ไฟล์เล็ก เว็บโหลดเร็ว repo ไม่บวม)
@@ -102,7 +106,11 @@ const okImg = s => typeof s === 'string' && s.length <= 400 && !s.includes('..')
   (/^https:\/\/[^\s"'<>()`]+$/.test(s) || /^[\w.\/-]+\.(jpe?g|png|webp|gif)$/i.test(s));
 const okRates = a => Array.isArray(a) && a.length === 4 && a.every(n => typeof n === 'number' && n >= 0 && n < 1e8);
 const blankCar = () => ({ group: '', name: '', code: '', unit: 'คัน', cap: 1, color: CAR_COLORS[CARS.length % CAR_COLORS.length], use: '',
-  imgs: [], features: [], rates: { near: [0, 0, 0, 0], far: [0, 0, 0, 0] }, noDest: [], hidden: false });
+  imgs: [], features: [], rates: { near: [0, 0, 0, 0], far: [0, 0, 0, 0] }, noDest: [], hidden: false, seats: 0, about: '', src: null });
+const okSrc = s => Array.isArray(s) && s.length === 2 && cleanText(s[0], 120) && /^https:\/\/[^\s"'<>()`]+$/.test(s[1] || '') && s[1].length <= 400;
+const MAX_DESTS = 40, MAX_PLACES = 40;
+// เพดานของเงื่อนไข (กันพิมพ์ผิดจนระบบนับวันไม่จบ เช่น ยื่นล่วงหน้า 1,000,000 วัน)
+const RULE_MAX = { leadWorkdays: 120, depositPct: 100, payDays: 60, cancelDays: 120, cancelPct: 100, cancelMin: 1e6, changeFee: 1e6, soundFee: 1e6, waitHours: 240 };
 
 // รวมค่าจาก config เข้ากับรถเดิม (ช่องที่ไม่มีหรือผิดรูปแบบ ใช้ค่าเดิม)
 function mergeCar(base, c) {
@@ -118,23 +126,73 @@ function mergeCar(base, c) {
   if (c.rates && okRates(c.rates.near) && okRates(c.rates.far)) out.rates = { near: [...c.rates.near], far: [...c.rates.far] };
   if (Array.isArray(c.noDest)) out.noDest = [...new Set(c.noDest.filter(d => isInt(d, 0, DEST.length - 1)))];
   if (typeof c.hidden === 'boolean') out.hidden = c.hidden;
+  if (isInt(c.seats, 0, 9999)) out.seats = c.seats;
+  if (typeof c.about === 'string') out.about = cleanText(c.about, 600);
+  if (c.src === null) out.src = null; else if (okSrc(c.src)) out.src = [cleanText(c.src[0], 120), c.src[1]];
   return out;
+}
+// กลุ่มปลายทาง: ต้องมีสถานีอย่างน้อย 1 สถานี
+function cleanDest(d) {
+  if (!d || typeof d !== 'object' || !Array.isArray(d.stations)) return null;
+  const stations = [...new Set(d.stations.map(s => cleanText(s, 40)).filter(Boolean))].slice(0, 20);
+  if (!stations.length) return null;
+  return { zone: d.zone === 'far' ? 'far' : 'near', stations, hidden: d.hidden === true };
+}
+function cleanPlace(p) {
+  if (!p || typeof p !== 'object' || !isInt(p.dest, 0, DESTS.length - 1)) return null;
+  const name = cleanText(p.name, 60); if (!name) return null;
+  return { icon: cleanText(p.icon, 8) || '📍', name, dest: p.dest, desc: cleanText(p.desc, 200) || '' };
 }
 function applyConfig(cfg) {
   if (!cfg || typeof cfg !== 'object') return;
   if (typeof cfg.rateVersion === 'string' && cfg.rateVersion) SITE.rateVersion = cleanText(cfg.rateVersion, 120);
+  // ปลายทางก่อน เพราะรถและที่เที่ยวอ้างลำดับปลายทาง (แทนทีละกลุ่ม ไม่ลดจำนวนกลุ่มลง)
+  if (Array.isArray(cfg.dests)) {
+    cfg.dests.slice(0, MAX_DESTS).forEach((d, i) => {
+      const c = cleanDest(d); if (!c) return;
+      if (i < DESTS.length) DESTS[i] = c; else if (i === DESTS.length) DESTS.push(c);
+    });
+    refreshDest();
+  }
   (Array.isArray(cfg.cars) ? cfg.cars : []).slice(0, MAX_CARS).forEach((c, i) => {
     if (!c || typeof c !== 'object') return;
     if (CARS[i]) CARS[i] = mergeCar(CARS[i], c);
     else if (i === CARS.length && cleanText(c.name, 80)) CARS.push(mergeCar(blankCar(), c));   // รถที่เพิ่มจากหลังบ้าน
   });
   if (Array.isArray(cfg.holidaysExtra)) HOLIDAYS.extra = cfg.holidaysExtra.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d));
+  if (Array.isArray(cfg.places)) PLACES.splice(0, PLACES.length, ...cfg.places.slice(0, MAX_PLACES).map(cleanPlace).filter(Boolean));
+  if (cfg.notice && typeof cfg.notice === 'object')
+    Object.assign(NOTICE, { on: cfg.notice.on === true, level: cfg.notice.level === 'warn' ? 'warn' : 'info', text: cleanText(cfg.notice.text, 300) || '' });
+  if (cfg.rules && typeof cfg.rules === 'object')
+    for (const k of Object.keys(RULES)) if (isInt(cfg.rules[k], 0, RULE_MAX[k] ?? 1e6)) RULES[k] = cfg.rules[k];
+  if (cfg.contact && typeof cfg.contact === 'object') {
+    const p = cleanText(cfg.contact.phone, 40), o = cleanText(cfg.contact.office, 200);
+    if (p) SITE.phone = p; if (o) SITE.office = o;
+  }
 }
-// สร้าง config.json จากข้อมูลปัจจุบัน (cars ส่งมาแทนได้ เช่น ตอนแก้รถ 1 คัน)
+// สร้าง config.json จากข้อมูลปัจจุบันทั้งหมด — over ใช้แทนบางส่วน เช่น { cars: [...] }
 const carConfig = c => ({ group: c.group, name: c.name, code: c.code, unit: c.unit, cap: c.cap, color: c.color, use: c.use,
-  imgs: c.imgs, features: c.features, rates: c.rates, noDest: c.noDest, hidden: !!c.hidden });
-function buildConfig(cars = CARS, extra = {}) {
-  return { updated: new Date().toISOString(), rateVersion: SITE.rateVersion, cars: cars.map(carConfig), holidaysExtra: HOLIDAYS.extra, ...extra };
+  imgs: c.imgs, features: c.features, rates: c.rates, noDest: c.noDest, hidden: !!c.hidden,
+  seats: c.seats || 0, about: c.about || '', src: c.src || null });
+function buildConfig(over = {}) {
+  const cfg = {
+    updated: new Date().toISOString(), rateVersion: SITE.rateVersion,
+    cars: CARS, dests: DESTS, places: PLACES, holidaysExtra: HOLIDAYS.extra,
+    notice: NOTICE, rules: RULES, contact: { phone: SITE.phone, office: SITE.office }, ...over,
+  };
+  cfg.cars = cfg.cars.map(carConfig);
+  cfg.dests = cfg.dests.map(d => ({ zone: d.zone, stations: d.stations, hidden: !!d.hidden }));
+  return JSON.parse(JSON.stringify(cfg));
+}
+// บันทึกค่าเว็บขึ้น GitHub: ดึงค่าล่าสุดก่อน (กันทับงานคนอื่น) → make(ค่าปัจจุบัน) คืนส่วนที่จะแทน → เผยแพร่ → ใช้ค่าใหม่
+async function saveConfig(make, message) {
+  if (!ghToken()) throw new Error('ต้องเชื่อม GitHub ก่อน (เมนู เชื่อมต่อ GitHub)');
+  for (let i = 0; i < 2; i++) {          // ถ้ามีคนแก้พร้อมกัน ดึงใหม่แล้วลองอีก 1 ครั้ง
+    const info = await syncAll();
+    const cfg = buildConfig(make() || {});
+    try { await publishConfig(cfg, message); applyConfig(cfg); return info; }
+    catch (e) { if (i || !/409|422/.test(e.message)) throw e; }
+  }
 }
 function mergeQueue(bookings) {
   const local = load();
