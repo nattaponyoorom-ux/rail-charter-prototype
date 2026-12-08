@@ -18,5 +18,4 @@ boot('index.html', () => {
 
   $('#cars').innerHTML = shownCars().map(([c, i]) => carCard(c, i)).join('');
   $('#places').innerHTML = shownPlaces().slice(0, 4).map(placeCard).join('');
-  $('#phone').textContent = 'โทร ' + SITE.phone;
 });

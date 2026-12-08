@@ -17,21 +17,14 @@
 
   <form id="f" class="card" novalidate>
     <fieldset>
-      <legend><span class="ib"><i data-ic="users"></i></span>1. ผู้เช่า</legend>
+      <legend><span class="ib"><i data-ic="users"></i></span>1. ผู้ติดต่อ</legend>
       <div class="form">
-        <label>ประเภทผู้เช่า
-          <select name="who">
-            <option value="general">บุคคลทั่วไป / บริษัทเอกชน</option>
-            <option value="gov">ส่วนราชการ / รัฐวิสาหกิจ (มีหนังสือทางการ)</option>
-            <option value="exempt">ผู้ขอยกเว้นค่าเช่า</option>
-          </select>
-        </label>
         <label>ชื่อผู้ติดต่อ <input name="name" autocomplete="name" required></label>
         <label>หน่วยงาน / บริษัท <span class="hint">(ถ้ามี)</span><input name="org" autocomplete="organization"></label>
         <label>เบอร์โทรศัพท์ <input name="phone" type="tel" autocomplete="tel" inputmode="tel" required pattern="[0-9\s\-]{9,12}"></label>
       </div>
-      <div class="note info" id="exempt" hidden><i data-ic="alert"></i>
-        <div><b>ผู้ขอยกเว้นค่าเช่า</b> ไม่ต้องคำนวณราคาในระบบ กรุณาติดต่อฝ่ายบริการโดยสารโดยตรง <span id="phone"></span> เพื่อประสานงานตามระเบียบ</div>
+      <div class="note info"><i data-ic="baht"></i>
+        <div><b>ส่วนลดและกรณีพิเศษ</b><br><span class="discount"></span></div>
       </div>
     </fieldset>
 
@@ -44,6 +37,7 @@
         <label>รูปแบบ
           <select name="trip"><option value="0">เที่ยวเดียว</option><option value="1">ไป-กลับ</option></select>
         </label>
+        <label id="backWrap" hidden>วันเดินทางกลับ <span class="hint">(กลับวันเดียวกันได้)</span><input type="date" name="back"></label>
         <label>จำนวนผู้เดินทาง <span class="hint">(โดยประมาณ)</span><input type="number" name="people" min="1" inputmode="numeric"></label>
       </div>
     </fieldset>
@@ -60,7 +54,7 @@
       <b id="calMonth" style="min-width:150px;text-align:center"></b>
       <button type="button" class="iconbtn" id="calNext" aria-label="เดือนถัดไป"><i data-ic="right"></i></button>
     </div>
-    <p class="small"><span class="lg free"></span>ว่าง (กดเพื่อเลือกวัน) <span class="lg full"></span>เต็ม <span class="lg past"></span>จองไม่ทัน · ส–อา คิดอัตราวันหยุด</p>
+    <p class="small"><span class="lg free"></span>ว่าง (กดเพื่อเลือกวัน) <span class="lg full"></span>เต็ม <span class="lg past"></span>จองไม่ทัน · วันเสาร์–อาทิตย์ใช้อัตราเสาร์-อาทิตย์ (วันหยุดนักขัตฤกษ์ใช้อัตราจันทร์–ศุกร์)</p>
     <div class="acal" id="acal"></div>
     <p class="small muted">คิวในปฏิทินรวมคำขอที่เจ้าหน้าที่ยืนยันแล้ว เปลี่ยนกลุ่มรถได้ที่ช่อง "กลุ่มรถ" ด้านบน</p>
   </section>

@@ -89,6 +89,10 @@ button { cursor: pointer; }
 .sync::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .sync.ok { background: var(--ok-bg); color: var(--ok); }
 .sync.warn { background: var(--warn-bg); color: var(--warn); }
+/* อัปเดตสด: จุดกะพริบเบา ๆ (ปิดเมื่อผู้ใช้ตั้งลดการเคลื่อนไหว) */
+.sync.live::before { animation: livePulse 2s ease-in-out infinite; }
+@keyframes livePulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .sync.live::before { animation: none; } }
 
 /* ลิ้นชักเมนูมือถือ */
 .drawer { position: fixed; inset: 0; z-index: 60; display: none; }

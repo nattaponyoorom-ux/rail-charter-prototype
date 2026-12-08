@@ -21,13 +21,22 @@ boot('track.html', () => {
     drawQR($('#quote .qr'), trackLink(q.ref));
     $('#print').onclick = () => printEl($('#quote .quote'));
     if ($('#printLetter')) $('#printLetter').onclick = () => { $('#letterBox').hidden = false; printEl($('#letterBox .letter')); $('#letterBox').hidden = true; };
-    $('#syncNote').textContent = 'อัปเดตเมื่อ ' + lastSync.time;
+    $('#syncNote').textContent = lastSync.source === 'live' ? 'อัปเดตสด · แสดงเมื่อ ' + nowText() : 'อัปเดตเมื่อ ' + lastSync.time;
     $('#steps').innerHTML = FLOW.map((s, i) =>
       `<li class="${q.st > i || q.st === FLOW.length - 1 ? 'done' : q.st === i ? 'now' : ''}">${s}</li>`).join('');
     $('#log').innerHTML = '<ul>' + (q.log || []).map(l => `<li>${esc(l.t)} · ${statusName(l.st)}<br><span class="small muted">${esc(l.by)}</span></li>`).join('') + '</ul>';
   }
 
-  f.onsubmit = async e => { e.preventDefault(); showSync(await syncAll()); show(f.ref.value); };
+  let shown = null;   // เลขอ้างอิงที่แสดงอยู่
+  f.onsubmit = async e => { e.preventDefault(); showSync(await syncAll()); shown = f.ref.value; show(shown); };
   const ref = new URLSearchParams(location.search).get('ref');
-  if (ref) { f.ref.value = ref; show(ref); }
+  if (ref) { f.ref.value = ref; shown = ref; show(ref); }
+
+  // ข้อมูลเปลี่ยนแบบเรียลไทม์ (Supabase): ถ้าเป็นคำขอที่เปิดอยู่ แสดงสถานะใหม่ทันที
+  return (kinds, recs) => {
+    if (!shown) return;
+    const id = String(shown).trim().toUpperCase(), r = recs.filter(x => x.ref === id).pop();
+    if (r || kinds.has('config') || kinds.has('resync')) show(shown);
+    if (r) toast(`สถานะอัปเดตแล้ว: ${statusName(r.st)}`);
+  };
 });

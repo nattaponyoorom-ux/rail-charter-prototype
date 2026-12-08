@@ -31,6 +31,7 @@
     <button class="si" data-tab="reports"><i data-ic="chart"></i><span class="lbl">รายงาน</span></button>
     <h5>ระบบ</h5>
     <button class="si" data-tab="github"><i data-ic="github"></i><span class="lbl">เชื่อมต่อ GitHub</span></button>
+    <button class="si" data-tab="sb" hidden><i data-ic="cloud"></i><span class="lbl">ฐานข้อมูลกลาง</span></button>
     <a class="si" href="index.html"><i data-ic="home"></i><span class="lbl">กลับหน้าเว็บลูกค้า</span></a>
     <div class="side-card" id="ghCard"></div>
   </aside>
@@ -40,7 +41,7 @@
       <button class="iconbtn burger" id="burger" aria-label="เปิดเมนู"><i data-ic="menu"></i></button>
       <h1 id="title">ภาพรวมและปฏิทิน</h1>
       <span class="sync" id="sync">กำลังโหลด…</span>
-      <button class="iconbtn" id="refresh" aria-label="ดึงข้อมูลล่าสุด" title="ดึงข้อมูลล่าสุดจาก GitHub"><i data-ic="refresh"></i></button>
+      <button class="iconbtn" id="refresh" aria-label="ดึงข้อมูลล่าสุด" title="ดึงข้อมูลล่าสุด"><i data-ic="refresh"></i></button>
       <button class="iconbtn" id="zoom" aria-label="ขยายตัวอักษร">ก+</button>
     </header>
     <main id="main">
@@ -131,6 +132,7 @@
                 </div>
                 <div class="toolbar" style="margin-top:12px">
                   <label>จำนวนที่นั่งต่อหน่วย <span class="hint">0 = ไม่ระบุ</span><input name="seats" type="number" min="0" max="9999"></label>
+                  <label>ค่ารอคอยเกิน 24 ชม. (บาท/หน่วย/24 ชม.) <span class="hint">ข้อ 45: รถปรับอากาศ/รถนอน 3,000 · ดีเซลรางปรับอากาศ 6,500 · 0 = ประเมินเอง</span><input name="wait" type="number" min="0" max="1000000" step="1"></label>
                 </div>
                 <div style="margin-top:12px"><b>สีป้ายกลุ่ม</b><div class="swatches" id="swatches"></div></div>
                 <label style="margin-top:12px">ความเป็นมา / รายละเอียด <span class="hint">แสดงในหน้าประเภทรถ</span><textarea name="about" rows="3" maxlength="600"></textarea></label>
@@ -170,7 +172,7 @@
               <div class="card" style="margin-top:20px">
                 <label class="check"><input type="checkbox" name="off"> ซ่อนจากหน้าเว็บลูกค้า (เลิกให้เช่าชั่วคราว)</label>
                 <div class="actions">
-                  <button class="btn grad"><i data-ic="cloud"></i> บันทึกและเผยแพร่ขึ้น GitHub</button>
+                  <button class="btn grad"><i data-ic="cloud"></i> บันทึกและเผยแพร่</button>
                   <button type="button" class="btn line" id="carCancel">ยกเลิก</button>
                 </div>
                 <div id="carRes"></div>
@@ -185,13 +187,13 @@
       </section>
 
       <section class="tab" id="t-rates" hidden>
-        <div class="note info"><i data-ic="help"></i><div>แก้ตัวเลขแล้วกด <b>เผยแพร่ขึ้น GitHub</b> หน้าเว็บลูกค้าทุกเครื่องจะใช้อัตราใหม่ทันที (ค่าเริ่มต้นอยู่ในไฟล์ <code>js/data.js</code>) · แก้ชื่อ ภาพ และสิ่งอำนวยความสะดวกที่เมนู <b>จัดการรถ</b></div></div>
+        <div class="note info"><i data-ic="help"></i><div>แก้ตัวเลขแล้วกด <b>เผยแพร่</b> หน้าเว็บลูกค้าทุกเครื่องจะใช้อัตราใหม่ทันที (ค่าเริ่มต้นอยู่ในไฟล์ <code>js/data.js</code>) · แก้ชื่อ ภาพ และสิ่งอำนวยความสะดวกที่เมนู <b>จัดการรถ</b></div></div>
         <form id="rateForm">
           <div class="card"><label>ชื่อชุดอัตรา (แสดงบนใบประเมิน) <input name="rateVersion"></label></div>
           <div id="rateCars"></div>
           <div class="card" style="margin-top:20px"><label>วันหยุดเพิ่มเติม (วันหยุดตามจันทรคติ วันหยุดชดเชย) <span class="hint">บรรทัดละ 1 วัน รูปแบบ 2027-02-21</span>
             <textarea name="holidays" rows="5"></textarea></label></div>
-          <div class="actions"><button class="btn grad"><i data-ic="cloud"></i> เผยแพร่ขึ้น GitHub</button>
+          <div class="actions"><button class="btn grad"><i data-ic="cloud"></i> เผยแพร่</button>
             <button type="button" class="btn line" id="rateReset">คืนค่าจากไฟล์ล่าสุด</button></div>
         </form>
       </section>
@@ -204,7 +206,7 @@
         <div id="destList" class="dlist"></div>
         <div class="actions">
           <button type="button" class="btn line" id="addDest"><i data-ic="plus"></i> เพิ่มกลุ่มปลายทาง</button>
-          <button type="button" class="btn grad" id="saveDests"><i data-ic="cloud"></i> เผยแพร่ขึ้น GitHub</button>
+          <button type="button" class="btn grad" id="saveDests"><i data-ic="cloud"></i> เผยแพร่</button>
           <button type="button" class="btn line" id="resetDests">คืนค่าจากไฟล์ล่าสุด</button>
         </div>
         <div id="destRes"></div>
@@ -216,7 +218,7 @@
         <div id="placeList"></div>
         <div class="actions">
           <button type="button" class="btn line" id="addPlace"><i data-ic="plus"></i> เพิ่มที่เที่ยว</button>
-          <button type="button" class="btn grad" id="savePlaces"><i data-ic="cloud"></i> เผยแพร่ขึ้น GitHub</button>
+          <button type="button" class="btn grad" id="savePlaces"><i data-ic="cloud"></i> เผยแพร่</button>
           <button type="button" class="btn line" id="resetPlaces">คืนค่าจากไฟล์ล่าสุด</button>
         </div>
         <div id="placeRes"></div>
@@ -246,7 +248,7 @@
             </div>
           </div>
           <div class="actions">
-            <button class="btn grad"><i data-ic="cloud"></i> เผยแพร่ขึ้น GitHub</button>
+            <button class="btn grad"><i data-ic="cloud"></i> เผยแพร่</button>
             <button type="button" class="btn line" id="resetSet">คืนค่าจากไฟล์ล่าสุด</button>
           </div>
           <div id="setRes"></div>
@@ -299,6 +301,50 @@
             <button type="button" class="btn small line" id="loadHist"><i data-ic="refresh"></i> โหลดประวัติ</button></div>
           <p class="small muted">ทุกครั้งที่ยืนยันคิว แก้รถ อัตรา สถานี หรือประกาศ จะมีบันทึกใน repo ตรวจย้อนหลังได้ว่าใครแก้อะไรเมื่อไร</p>
           <div id="hist"></div>
+        </div>
+        <div class="note info" style="margin-top:20px"><i data-ic="cloud"></i><div>ต้องการให้ทุกหน้าอัปเดตเองแบบเรียลไทม์ และให้ผู้เช่าส่งคำขอเข้าคิวได้เอง? เชื่อมฐานข้อมูล Supabase ตามหัวข้อ <b>เชื่อม Supabase</b> ใน README แล้วใส่ url และ key ใน <code>js/data.js</code></div></div>
+      </section>
+
+      <!-- ฐานข้อมูลกลาง (Supabase) -->
+      <section class="tab" id="t-sb" hidden>
+        <div class="split">
+          <form class="card" id="sbForm">
+            <h2>เข้าสู่ระบบเจ้าหน้าที่</h2>
+            <p class="muted">เว็บนี้ใช้ฐานข้อมูล Supabase แบบเรียลไทม์ <b id="sbHost"></b> · คำขอใหม่ การยืนยัน และการแก้ข้อมูล ทุกเครื่องเห็นทันที</p>
+            <div id="sbIn">
+              <label>อีเมล <input name="email" type="email" autocomplete="username" required></label>
+              <label>รหัสผ่าน <input name="password" type="password" autocomplete="current-password" required></label>
+              <div class="actions"><button class="btn grad"><i data-ic="shield"></i> เข้าสู่ระบบ</button></div>
+            </div>
+            <div id="sbOut" hidden>
+              <p>เข้าสู่ระบบเป็น <b id="sbEmail"></b> <span id="sbRole"></span></p>
+              <div class="actions"><button type="button" class="btn danger" id="sbLogout">ออกจากระบบ</button></div>
+            </div>
+            <div id="sbRes"></div>
+          </form>
+          <div class="card">
+            <h3>บัญชีเจ้าหน้าที่</h3>
+            <ol class="small">
+              <li>ผู้ดูแลสร้างบัญชีที่ Supabase → Authentication → Users → <b>Add user</b></li>
+              <li>เพิ่มอีเมลนั้นในตาราง <code>staff</code> (คำสั่งอยู่ท้ายไฟล์ <code>supabase/schema.sql</code>)</li>
+              <li>เข้าสู่ระบบด้วยอีเมลและรหัสผ่านทางซ้าย เบราว์เซอร์จะจำไว้จนกว่าจะกดออกจากระบบ</li>
+            </ol>
+            <p class="note"><i data-ic="alert"></i><span class="small">ผู้ที่ไม่ได้ล็อกอินดูคิวได้ แต่ไม่เห็นชื่อและเบอร์โทรผู้เช่า และแก้ข้อมูลไม่ได้ · ใช้เครื่องสาธารณะ กด "ออกจากระบบ" ทุกครั้ง</span></p>
+          </div>
+        </div>
+        <div id="sbTools" hidden>
+          <div class="card" style="margin-top:20px">
+            <h3>ย้ายข้อมูลเดิมเข้าฐานข้อมูล (ทำครั้งแรกครั้งเดียว)</h3>
+            <p class="small">คัดลอกค่าเว็บ (รถ อัตรา สถานี ที่เที่ยว ประกาศ เงื่อนไข) จาก GitHub หรือค่าเริ่มต้นของเว็บ และคิวจาก GitHub รวมคำขอในเครื่องนี้ ขึ้นฐานข้อมูล · กดซ้ำได้ ข้อมูลที่มีในฐานข้อมูลแล้วจะไม่ถูกทับ</p>
+            <button type="button" class="btn line" id="sbMigrate"><i data-ic="download"></i> ย้ายข้อมูล</button>
+            <div id="migRes"></div>
+          </div>
+          <div class="card" style="margin-top:20px">
+            <div class="toolbar"><h3 style="margin:0;flex:1">ประวัติการแก้ไขข้อมูล</h3>
+              <button type="button" class="btn small line" id="sbLoadHist"><i data-ic="refresh"></i> โหลดประวัติ</button></div>
+            <p class="small muted">ทุกครั้งที่ยืนยันคิว แก้รถ อัตรา สถานี หรือประกาศ ฐานข้อมูลบันทึกว่าใครแก้อะไรเมื่อไร (30 รายการล่าสุด)</p>
+            <div id="sbHist"></div>
+          </div>
         </div>
       </section>
     </main>

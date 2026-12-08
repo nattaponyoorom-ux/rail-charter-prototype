@@ -47,15 +47,18 @@ $('#list').innerHTML = cars.map(([C, i]) => `
       </div>
     </div>
     <h3 style="margin-top:24px">อัตราค่าเช่า (บาท ต่อ${esc(C.unit)}) ต้นทางกรุงเทพ</h3>
-    ${startPrice(C) ? `<div class="scroll"><table><thead>${RATE_HEAD}</thead><tbody>${rateRows(C)}</tbody></table></div>`
+    ${startPrice(C) ? `<div class="scroll"><table><thead>${RATE_HEAD}</thead><tbody>${rateRows(C)}</tbody></table></div>
+      <p class="small muted">ระยะใกล้ = 1–500 กม. · ระยะไกล = 501 กม. ขึ้นไป · ไป-กลับคนละวัน ขาไปใช้อัตราของวันไป ขากลับใช้อัตราของวันกลับ (ขาละครึ่งหนึ่งของราคาไป-กลับ) · ยกเว้นเงินประกันความเสียหาย${C.wait ? ` · รอที่ปลายทางเกิน 24 ชม. ${C.unit}ละ ${baht(C.wait)} ต่อ 24 ชม.` : ''}</p>`
       : `<div class="note info">${ic('phone')}<div>ยังไม่มีตารางอัตราของรถกลุ่มนี้ในเว็บ กรุณาสอบถามราคาและวันว่างจากเจ้าหน้าที่ โทร ${esc(SITE.phone)}</div></div>`}
   </section>`).join('') + `<p class="small muted" style="margin-top:24px">${esc(SITE.photoCredit || '')}</p>`;
 
 // ภาพเล็กใต้สไลด์: กดแล้วเลื่อนสไลด์ไปภาพนั้น
-$('#list').addEventListener('click', e => {
+$('#list').onclick = e => {
   const b = e.target.closest('.gthumbs [data-go]'); if (!b) return;
   const box = b.closest('.gthumbs'), s = box.previousElementSibling;
   slideTo(s, +b.dataset.go);
+};
+// ลิงก์ "รายละเอียด" จากหน้าแรก (ครั้งแรกเท่านั้น ไม่กระโดดซ้ำเมื่อข้อมูลอัปเดตสด)
+if (location.hash && !jumped) { jumped = true; setTimeout(() => document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView(), 50); }
 });
-if (location.hash) setTimeout(() => document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView(), 50);   // ลิงก์ "รายละเอียด" จากหน้าแรก
-});
+var jumped = false;

@@ -69,15 +69,35 @@ function firstBookable() { let d = today(); while (workdaysBetween(today(), d) <
 function submitDeadline(s) { let d = addDays(toDate(s), -1); while (workdaysBetween(d, toDate(s)) < RULES.leadWorkdays) d = addDays(d, -1); return iso(d); }
 
 // ---------- ราคาและคิว ----------
-function priceOf(car, dest, date, trip) {
+// ค่าเช่า: เที่ยวเดียวใช้อัตราของวันเดินทาง
+// ไป-กลับ: ขาไปใช้อัตราของวันไป ขากลับใช้อัตราของวันกลับ ขาละครึ่งหนึ่งของราคาไป-กลับ (โทรพิมพ์ อดส. ที่ 5006)
+//   เช่น ไปวันเสาร์ 54,000÷2 = 27,000 + กลับวันจันทร์ 43,200÷2 = 21,600 → 48,600 · ปัดขึ้นเป็นหลักร้อย (ข้อ 43 ก.(5))
+function legsOf(car, dest, date, trip, back) {
   const C = CARS[car];
   if (!C || !DESTS[dest] || C.noDest.includes(+dest)) return null;
-  const p = C.rates[isNear(dest) ? 'near' : 'far'][(isWeekend(date) ? 2 : 0) + (+trip)];
-  return p > 0 ? p : null;   // 0 = ยังไม่มีอัตรา
+  const r = C.rates[isNear(dest) ? 'near' : 'far'], k = d => isWeekend(d) ? 2 : 0;
+  if (!+trip) return r[k(date)] > 0 ? [r[k(date)]] : null;   // 0 = ยังไม่มีอัตรา
+  const a = r[k(date) + 1], b = r[k(back || date) + 1];
+  return a > 0 && b > 0 ? [Math.ceil(a / 200) * 100, Math.ceil(b / 200) * 100] : null;
 }
+function priceOf(car, dest, date, trip, back) {
+  const l = legsOf(car, dest, date, trip, back);
+  return l ? l.reduce((s, n) => s + n, 0) : null;
+}
+const lastDay = q => q.trip && q.back ? q.back : q.date;           // วันสุดท้ายที่รถไม่ว่าง (ไป-กลับ = วันกลับ)
+const covers = (q, day) => q.date <= day && day <= lastDay(q);
+function daysOf(from, to) { const out = []; for (let d = toDate(from); iso(d) <= to && out.length <= MAX_TRIP_DAYS; d = addDays(d, 1)) out.push(iso(d)); return out; }
+const tripDays = q => daysOf(q.date, lastDay(q));
 const holds = q => q.st >= 1;
-const used = (car, date, except) => load().filter(q => q.car === +car && q.date === date && holds(q) && q.ref !== except).length;
+const used = (car, date, except) => load().filter(q => q.car === +car && covers(q, date) && holds(q) && q.ref !== except).length;
 const free = (car, date) => CARS[car].cap - used(car, date);
+// ว่างน้อยที่สุดตลอดช่วงวันไปถึงวันกลับ → { left, day } วันที่ว่างน้อยที่สุด
+function freeSpan(car, from, to, except) {
+  let best = { left: Infinity, day: from };
+  for (const d of daysOf(from, to || from)) { const l = CARS[car].cap - used(car, d, except); if (l < best.left) best = { left: l, day: d }; }
+  return best;
+}
+const nights = q => q.trip && q.back ? Math.round((toDate(q.back) - toDate(q.date)) / 864e5) : 0;
 function newRef() { const a = crypto.getRandomValues(new Uint32Array(2)); return 'DEMO-' + (a[0].toString(36) + a[1].toString(36)).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6).padEnd(6, '0'); }
 
 // ---------- สถานะ ----------
@@ -91,12 +111,13 @@ function badge(st) {
 // ---------- ลิงก์ส่งคำขอให้เจ้าหน้าที่ (ข้อมูลอยู่ในลิงก์) ----------
 const toUrl64 = s => b64enc(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const fromUrl64 = s => b64dec(s.replace(/-/g, '+').replace(/_/g, '/'));
-function packRequest(q) { return toUrl64(JSON.stringify([1, q.ref, q.who, q.name, q.org, q.phone, q.car, q.dest, q.trip, q.date, q.people, q.price, q.made])); }
+// ช่องที่ 3 เดิมคือประเภทผู้เช่า (เลิกใช้แล้ว) เว้นว่างไว้ให้ลิงก์เก่ายังเปิดได้ · ช่องสุดท้าย = วันกลับ (ลิงก์เก่าไม่มี = กลับวันเดียวกัน)
+function packRequest(q) { return toUrl64(JSON.stringify([1, q.ref, '', q.name, q.org, q.phone, q.car, q.dest, q.trip, q.date, q.people, q.price, q.made, q.back || ''])); }
 function unpackRequest(s) {
   try {
     const a = JSON.parse(fromUrl64(s));
     if (a[0] !== 1) return null;
-    const q = cleanRecord({ ref: a[1], who: a[2], car: a[6], dest: a[7], trip: a[8], date: a[9], people: a[10], price: a[11], made: a[12], st: 0 });
+    const q = cleanRecord({ ref: a[1], car: a[6], dest: a[7], trip: a[8], date: a[9], people: a[10], price: a[11], made: a[12], back: a[13], st: 0 });
     if (!q) return null;
     return { ...q, name: String(a[3] || '').slice(0, 80), org: String(a[4] || '').slice(0, 120), phone: String(a[5] || '').slice(0, 20) };
   } catch { return null; }
@@ -105,9 +126,17 @@ const importLink = q => new URL('staff.html#import=' + packRequest(q), location.
 const trackLink = ref => new URL('track.html?ref=' + ref, location.href).href;
 
 // ---------- ใบประเมินราคา ----------
+const rateName = d => isWeekend(d) ? 'อัตราเสาร์-อาทิตย์' : 'อัตราจันทร์-ศุกร์';
+// ค่าเสียประโยชน์รอคอยโดยประมาณ (ข้อ 45): รอฟรี 24 ชม. แรก เกินคิดเป็นช่วงละ 24 ชม. ขึ้นกับเวลารถถึงและออกจริง
+function waitEstimate(q) {
+  const n = nights(q), fee = CARS[q.car]?.wait || 0;
+  return n ? { n, fee, lo: (n - 1) * fee, hi: n * fee } : null;
+}
 function quoteHTML(q) {
   const C = CARS[q.car];
-  const deposit = q.who === 'gov' ? 'ได้รับผ่อนผัน' : baht(Math.round(q.price * RULES.depositPct / 100));
+  const deposit = baht(Math.round(q.price * RULES.depositPct / 100));
+  const legs = q.trip ? legsOf(q.car, q.dest, q.date, 1, q.back) : null, showLegs = legs && legs[0] + legs[1] === q.price;
+  const w = waitEstimate(q);
   const contact = q.name ? `${esc(q.name)}${q.org ? ' · ' + esc(q.org) : ''}<br>${esc(q.phone)}` : '<span class="muted">เก็บไว้กับเจ้าหน้าที่ (ไม่เผยแพร่)</span>';
   return `<article class="quote">
     <div class="quote-head">
@@ -128,14 +157,19 @@ function quoteHTML(q) {
     <table class="lines">
       <tr><td>รถ</td><td>${C.group} ${C.name}</td></tr>
       <tr><td>เส้นทาง</td><td>กรุงเทพ – ${DEST[q.dest]}</td></tr>
-      <tr><td>วันเดินทาง</td><td>${thDate(q.date)} · ${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'} · ${isWeekend(q.date) ? 'อัตราเสาร์-อาทิตย์' : 'อัตราจันทร์-ศุกร์'}</td></tr>
+      ${q.trip
+        ? `<tr><td>วันเดินทาง</td><td>ไป-กลับ<br>ไป ${thDate(q.date)} <span class="small muted">(${rateName(q.date)})</span><br>กลับ ${thDate(lastDay(q))} <span class="small muted">(${rateName(lastDay(q))})</span></td></tr>`
+        : `<tr><td>วันเดินทาง</td><td>${thDate(q.date)} · เที่ยวเดียว · ${rateName(q.date)}</td></tr>`}
       ${q.people ? `<tr><td>จำนวนผู้เดินทาง</td><td>${q.people} คน</td></tr>` : ''}
+      ${showLegs ? `<tr><td>ขาไป (ครึ่งหนึ่งของราคาไป-กลับ)</td><td>${baht(legs[0])}</td></tr><tr><td>ขากลับ (ครึ่งหนึ่งของราคาไป-กลับ)</td><td>${baht(legs[1])}</td></tr>` : ''}
       <tr class="total"><td>ค่าเช่า (ต่อ${C.unit})</td><td>${baht(q.price)}</td></tr>
       <tr><td>เงินมัดจำ ${RULES.depositPct}% (หักเป็นส่วนหนึ่งของค่าเช่า)</td><td>${deposit}</td></tr>
-      <tr><td>เงินประกันความเสียหาย (คืนเมื่อส่งมอบรถครบ)</td><td>${baht(q.price)}</td></tr>
+      <tr><td>เงินประกันความเสียหาย</td><td>ยกเว้น <span class="small muted">(ตั้งแต่ 1 พ.ย. 2565)</span></td></tr>
+      ${w ? `<tr><td>รถรอที่ปลายทาง ${w.n} คืน (ฟรี ${RULES.waitHours} ชม. แรก)</td><td>${w.fee ? `ค่ารอคอยประมาณ ${w.lo ? w.lo.toLocaleString('th-TH') + '–' : 'ไม่เกิน '}${baht(w.hi)}<br><span class="small muted">${C.unit}ละ ${baht(w.fee)} ต่อ 24 ชม. คิดตามเวลาจริง</span>` : 'เจ้าหน้าที่ประเมินค่ารอคอย'}</td></tr>` : ''}
     </table>
-    <p class="small muted" style="margin-top:12px">ยังไม่รวมค่าเจ้าหน้าที่ควบคุมเครื่องเสียง ${baht(RULES.soundFee)}/เที่ยว และค่าเสียประโยชน์รอคอยกรณีรอเกิน ${RULES.waitHours} ชั่วโมง ·
-    ${esc(q.rateVersion || SITE.rateVersion)} · ขบวนพิเศษต้องให้เจ้าหน้าที่ประเมิน</p>
+    <p class="small muted" style="margin-top:12px">ยังไม่รวมค่าเจ้าหน้าที่ควบคุมเครื่องเสียง ${baht(RULES.soundFee)}/เที่ยว${w ? '' : ` และค่าเสียประโยชน์รอคอยกรณีรอเกิน ${RULES.waitHours} ชั่วโมง`} ·
+    ${esc(q.rateVersion || SITE.rateVersion)} · ขบวนพิเศษต้องให้เจ้าหน้าที่ประเมิน<br>
+    ต้องการส่วนลด ขอยกเว้นค่าเช่า หรือขอผ่อนผันเงินมัดจำ กรุณาติดต่อการรถไฟฯ โดยตรง โทร ${esc(SITE.phone)}</p>
   </article>`;
 }
 
@@ -149,8 +183,8 @@ function letterHTML(q) {
     <b>สิ่งที่ส่งมาด้วย</b> ใบประเมินราคาเบื้องต้น เลขอ้างอิง ${q.ref}</p>
     <p class="indent">ด้วย ${who} มีความประสงค์ขอเช่า${C.name} (${C.group}) จำนวน 1 ${C.unit}
     เดินทาง${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'} จากสถานีกรุงเทพ ถึง ${DEST[q.dest]}
-    ในวันที่ ${thDate(q.date)}${q.people ? ` ผู้เดินทางประมาณ ${q.people} คน` : ''}
-    ค่าเช่าตามใบประเมิน ${baht(q.price)} ${q.who === 'gov' ? 'ทั้งนี้ หน่วยงานเป็นส่วนราชการ/รัฐวิสาหกิจ จึงขอผ่อนผันการวางเงินมัดจำ' : `พร้อมนี้ได้วางเงินมัดจำร้อยละ ${RULES.depositPct} จำนวน ${baht(Math.round(q.price * RULES.depositPct / 100))}`}</p>
+    ${q.trip ? `ไปวันที่ ${thDate(q.date)} กลับวันที่ ${thDate(lastDay(q))}` : `ในวันที่ ${thDate(q.date)}`}${q.people ? ` ผู้เดินทางประมาณ ${q.people} คน` : ''}
+    ค่าเช่าตามใบประเมิน ${baht(q.price)} พร้อมนี้ได้วางเงินมัดจำร้อยละ ${RULES.depositPct} จำนวน ${baht(Math.round(q.price * RULES.depositPct / 100))}</p>
     <p class="indent">จึงเรียนมาเพื่อโปรดพิจารณา</p>
     <p class="c" style="margin-top:40px">ขอแสดงความนับถือ<br><br><br>(${q.name ? esc(q.name) : blank})<br>ตำแหน่ง ${blank}</p>
     <p class="small">ผู้ติดต่อ ${q.name ? esc(q.name) : blank} โทร ${q.phone ? esc(q.phone) : blank}</p>
@@ -247,7 +281,11 @@ function zoomControl() {
 
 function showSync(info) {
   const el = $('#sync'); if (!el) return;
-  const map = { github: ['ok', `คิวล่าสุด ${info.time.split(' ').pop()}`, `คิวล่าสุดจาก GitHub · ${info.time}`], pages: ['warn', 'คิวอาจช้า ~10 นาที', 'อ่านคิวจากไฟล์บน GitHub Pages ซึ่งอาจช้าประมาณ 10 นาที'], none: ['', 'ข้อมูลในเครื่องนี้', 'ยังอ่านคิวกลางไม่ได้ ใช้ข้อมูลในเครื่องนี้เท่านั้น'] };
+  const hm = String(info.time || '').split(' ').pop();
+  const map = { github: ['ok', `คิวล่าสุด ${hm}`, `คิวล่าสุดจาก GitHub · ${info.time}`], pages: ['warn', 'คิวอาจช้า ~10 นาที', 'อ่านคิวจากไฟล์บน GitHub Pages ซึ่งอาจช้าประมาณ 10 นาที'], none: ['', 'ข้อมูลในเครื่องนี้', 'ยังอ่านคิวกลางไม่ได้ ใช้ข้อมูลในเครื่องนี้เท่านั้น'],
+    live: ['ok live', 'อัปเดตสด', `เชื่อมฐานข้อมูลแบบเรียลไทม์ ข้อมูลเปลี่ยนเมื่อไรหน้านี้อัปเดตเอง · ${info.time}`],
+    sb: ['ok', `คิวล่าสุด ${hm}`, `คิวล่าสุดจากฐานข้อมูล · ${info.time}`],
+    sberr: ['', 'ข้อมูลในเครื่องนี้', `เชื่อมฐานข้อมูลไม่ได้: ${info.err || ''} · ใช้ข้อมูลในเครื่องนี้เท่านั้น`] };
   const [cls, text, full] = map[info.source] || map.none;
   el.className = 'sync ' + cls; el.textContent = text; el.title = full;
 }
@@ -261,16 +299,27 @@ function siteBits() {
       ${ic(NOTICE.level === 'warn' ? 'alert' : 'megaphone')}<span>${esc(NOTICE.text)}</span></div>`);
   }
   const fc = $('#footContact'); if (fc) fc.innerHTML = `${esc(SITE.office)}<br>โทร ${esc(SITE.phone)}`;
+  $$('.discount').forEach(e => e.textContent = `${DISCOUNT_NOTE} โทร ${SITE.phone}`);   // หมายเหตุส่วนลด (ทุกหน้าที่มี)
 }
 
-// เริ่มหน้า: วางเมนู → โหลดคิวและอัตราจาก GitHub → วาดเนื้อหา
+// เริ่มหน้า: วางเมนู → โหลดคิวและอัตรา → วาดเนื้อหา → (Supabase) ฟังการเปลี่ยนแปลงแบบเรียลไทม์
+//   render คืนฟังก์ชันได้ ใช้แทนการวาดใหม่ทั้งหน้าเมื่อข้อมูลเปลี่ยน: live(ชนิดที่เปลี่ยน, รายการคิวที่เปลี่ยน)
+//   ไม่คืน = วาดใหม่ทั้งหน้าเมื่อค่าเว็บเปลี่ยน (รถ อัตรา สถานี ประกาศ)
 async function boot(active, render) {
   layout(active);
   icons();
   showSync(await syncAll());
   siteBits();
-  render();
+  const live = render() || (kinds => { if (kinds.has('config') || kinds.has('resync')) render(); });
   icons();
+  if (SB_ON && sbClient) {
+    let kinds = new Set(), recs = [], t;
+    sbLive((kind, r) => {
+      kinds.add(kind); if (kind === 'bookings') recs.push(r);
+      clearTimeout(t);
+      t = setTimeout(() => { const k = kinds, rs = recs; kinds = new Set(); recs = []; siteBits(); live(k, rs); icons(); }, 200);
+    });
+  }
 }
 
 // ---------- สิ่งอำนวยความสะดวก: เลือกไอคอนจากคำในข้อความ ----------

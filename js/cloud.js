@@ -1,9 +1,24 @@
 // =====================================================================
-//  เชื่อมข้อมูลกับ GitHub
-//  - ทุกคนอ่านคิวและอัตราจาก repo ได้ (ไม่ต้องล็อกอิน)
-//  - เจ้าหน้าที่เขียนได้เมื่อใส่ token ของ GitHub ในหน้าหลังบ้าน
+//  เชื่อมข้อมูลกลาง มี 2 แบบ
+//  1) Supabase (ถ้าใส่ SUPABASE.url/key ใน data.js): ฐานข้อมูล + เรียลไทม์ ผู้เช่าส่งคำขอเข้าคิวเอง เจ้าหน้าที่ล็อกอินด้วยอีเมล
+//  2) GitHub (ค่าเริ่มต้น): ทุกคนอ่านคิวและอัตราจาก repo · เจ้าหน้าที่เขียนเมื่อใส่ token ในหน้าหลังบ้าน
 // =====================================================================
 const GH_API = 'https://api.github.com';
+
+// ใช้ Supabase เมื่อใส่ค่าครบ และไม่ใช่ secret/service_role key (key แบบนี้ข้ามสิทธิ์ทั้งหมด ห้ามอยู่ในหน้าเว็บ)
+const SB_ON = (() => {
+  const { url, key } = typeof SUPABASE === 'object' ? SUPABASE : {};
+  if (!url || !key) return false;
+  let role = '';
+  try { role = JSON.parse(atob(key.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).role; } catch {}
+  if (/^sb_secret_/.test(key) || role === 'service_role') {
+    console.error('SUPABASE.key เป็น secret/service_role key ห้ามใส่ในหน้าเว็บ ให้ใช้ Publishable/anon key — เว็บจะใช้ GitHub แทน');
+    return false;
+  }
+  return /^https:\/\/[^\s"'<>]+$/.test(url);
+})();
+// ชื่อที่เก็บข้อมูลกลางในข้อความ เช่น `อัปเดตขึ้น${CLOUD}แล้ว` (เว้นวรรครอบคำภาษาอังกฤษ)
+const CLOUD = SB_ON ? 'ฐานข้อมูล' : ' GitHub ';
 
 function ghToken() { try { return sessionStorage.getItem('ghToken') || localStorage.getItem('ghToken') || ''; } catch { return ''; } }
 function setGhToken(t, remember) {
@@ -54,12 +69,20 @@ async function shrinkImage(file, max = 1600) {
     return c.toDataURL('image/jpeg', 0.85);
   } finally { URL.revokeObjectURL(url); }
 }
-// อัปโหลดภาพรถขึ้น repo → คืนค่า path เช่น images/cars/2026-12-08-ab12cd.jpg
+// อัปโหลดภาพรถ → คืนค่าที่ใส่ใน imgs ได้เลย
+//   Supabase: ลิงก์เต็มของภาพในที่เก็บไฟล์ car-images · GitHub: path ใน repo เช่น images/cars/2026-12-08-ab12cd.jpg
 async function uploadCarImage(file) {
   if (!/^image\//.test(file.type)) throw new Error('ไฟล์นี้ไม่ใช่ภาพ');
   if (file.size > 15e6) throw new Error('ไฟล์ใหญ่เกิน 15 MB');
   const dataUrl = await shrinkImage(file);
-  const path = `images/cars/${iso(today())}-${newRef().slice(5).toLowerCase()}.jpg`;
+  const name = `${iso(today())}-${newRef().slice(5).toLowerCase()}.jpg`;
+  if (SB_ON) {
+    const sb = await sbInit(), key = 'cars/' + name;
+    const blob = await (await fetch(dataUrl)).blob();
+    sbData(await sb.storage.from('car-images').upload(key, blob, { contentType: 'image/jpeg' }));
+    return { path: sb.storage.from('car-images').getPublicUrl(key).data.publicUrl, dataUrl };
+  }
+  const path = 'images/cars/' + name;
   await ghPutRaw(path, dataUrl.split(',')[1], null, 'เพิ่มภาพรถ ' + path);
   return { path, dataUrl };
 }
@@ -89,9 +112,12 @@ function cleanRecord(b) {
   if (!/^DEMO-[A-Z0-9]{4,8}$/.test(b.ref) || !/^\d{4}-\d{2}-\d{2}$/.test(b.date)) return null;
   if (!isInt(b.car, 0, CARS.length - 1) || !isInt(b.dest, 0, DEST.length - 1) || !isInt(b.trip, 0, 1) || !isInt(b.st, -2, FLOW.length - 1)) return null;
   if (typeof b.price !== 'number') return null;
+  // วันกลับ (เฉพาะไป-กลับ): ต้องไม่ก่อนวันไป และห่างไม่เกิน MAX_TRIP_DAYS วัน ไม่มี/ผิดรูปแบบ = กลับวันเดียวกัน
+  const span = /^\d{4}-\d{2}-\d{2}$/.test(b.back || '') ? (toDate(b.back) - toDate(b.date)) / 864e5 : 0;
+  const back = b.trip === 1 && span > 0 && span <= MAX_TRIP_DAYS ? b.back : undefined;
   return {
-    ref: b.ref, date: b.date, car: b.car, dest: b.dest, trip: b.trip, st: b.st, price: b.price,
-    who: b.who === 'gov' ? 'gov' : 'general', people: isInt(b.people, 0, 99999) ? b.people : 0,
+    ref: b.ref, date: b.date, ...(back ? { back } : {}), car: b.car, dest: b.dest, trip: b.trip, st: b.st, price: b.price,
+    people: isInt(b.people, 0, 99999) ? b.people : 0,
     made: String(b.made || '').slice(0, 40), rateVersion: String(b.rateVersion || '').slice(0, 120),
     log: Array.isArray(b.log) ? b.log.slice(0, 50).map(l => ({ t: String(l.t || '').slice(0, 40), st: isInt(l.st, -2, 9) ? l.st : 0, by: String(l.by || '').slice(0, 60) })) : [],
   };
@@ -106,7 +132,7 @@ const okImg = s => typeof s === 'string' && s.length <= 400 && !s.includes('..')
   (/^https:\/\/[^\s"'<>()`]+$/.test(s) || /^[\w.\/-]+\.(jpe?g|png|webp|gif)$/i.test(s));
 const okRates = a => Array.isArray(a) && a.length === 4 && a.every(n => typeof n === 'number' && n >= 0 && n < 1e8);
 const blankCar = () => ({ group: '', name: '', code: '', unit: 'คัน', cap: 1, color: CAR_COLORS[CARS.length % CAR_COLORS.length], use: '',
-  imgs: [], features: [], rates: { near: [0, 0, 0, 0], far: [0, 0, 0, 0] }, noDest: [], hidden: false, seats: 0, about: '', src: null });
+  imgs: [], features: [], rates: { near: [0, 0, 0, 0], far: [0, 0, 0, 0] }, noDest: [], hidden: false, seats: 0, wait: 0, about: '', src: null });
 const okSrc = s => Array.isArray(s) && s.length === 2 && cleanText(s[0], 120) && /^https:\/\/[^\s"'<>()`]+$/.test(s[1] || '') && s[1].length <= 400;
 const MAX_DESTS = 40, MAX_PLACES = 40;
 // เพดานของเงื่อนไข (กันพิมพ์ผิดจนระบบนับวันไม่จบ เช่น ยื่นล่วงหน้า 1,000,000 วัน)
@@ -127,6 +153,7 @@ function mergeCar(base, c) {
   if (Array.isArray(c.noDest)) out.noDest = [...new Set(c.noDest.filter(d => isInt(d, 0, DEST.length - 1)))];
   if (typeof c.hidden === 'boolean') out.hidden = c.hidden;
   if (isInt(c.seats, 0, 9999)) out.seats = c.seats;
+  if (isInt(c.wait, 0, 1e6)) out.wait = c.wait;
   if (typeof c.about === 'string') out.about = cleanText(c.about, 600);
   if (c.src === null) out.src = null; else if (okSrc(c.src)) out.src = [cleanText(c.src[0], 120), c.src[1]];
   return out;
@@ -173,7 +200,7 @@ function applyConfig(cfg) {
 // สร้าง config.json จากข้อมูลปัจจุบันทั้งหมด — over ใช้แทนบางส่วน เช่น { cars: [...] }
 const carConfig = c => ({ group: c.group, name: c.name, code: c.code, unit: c.unit, cap: c.cap, color: c.color, use: c.use,
   imgs: c.imgs, features: c.features, rates: c.rates, noDest: c.noDest, hidden: !!c.hidden,
-  seats: c.seats || 0, about: c.about || '', src: c.src || null });
+  seats: c.seats || 0, wait: c.wait || 0, about: c.about || '', src: c.src || null });
 function buildConfig(over = {}) {
   const cfg = {
     updated: new Date().toISOString(), rateVersion: SITE.rateVersion,
@@ -186,7 +213,7 @@ function buildConfig(over = {}) {
 }
 // บันทึกค่าเว็บขึ้น GitHub: ดึงค่าล่าสุดก่อน (กันทับงานคนอื่น) → make(ค่าปัจจุบัน) คืนส่วนที่จะแทน → เผยแพร่ → ใช้ค่าใหม่
 async function saveConfig(make, message) {
-  if (!ghToken()) throw new Error('ต้องเชื่อม GitHub ก่อน (เมนู เชื่อมต่อ GitHub)');
+  if (!canWrite()) throw new Error(needLogin());
   for (let i = 0; i < 2; i++) {          // ถ้ามีคนแก้พร้อมกัน ดึงใหม่แล้วลองอีก 1 ครั้ง
     const info = await syncAll();
     const cfg = buildConfig(make() || {});
@@ -206,6 +233,11 @@ function mergeQueue(bookings) {
 
 let lastSync = { source: 'none', time: '' };
 async function syncAll() {
+  if (SB_ON) {
+    try { await withTimeout(sbSync(), 12000); lastSync = { source: sbLiveOn ? 'live' : 'sb', time: nowText() }; }
+    catch (e) { lastSync = { source: 'sberr', time: nowText(), err: sbErr(e) }; }
+    return lastSync;
+  }
   const [c, q] = await Promise.all([readShared(GITHUB.configPath), readShared(GITHUB.queuePath)]);
   applyConfig(c.json);
   if (q.json) mergeQueue(q.json.bookings);
@@ -215,6 +247,7 @@ async function syncAll() {
 
 // เขียนทีละรายการ: อ่านไฟล์ล่าสุด → แทนรายการนั้น → บันทึก (ลองใหม่ 1 ครั้งถ้ามีคนแก้พร้อมกัน)
 async function publishRecord(q, message) {
+  if (SB_ON) return sbPublish(q, message);
   for (let i = 0; i < 2; i++) {
     const { json, sha } = await ghGet(GITHUB.queuePath);
     const list = (json?.bookings || []).filter(b => b.ref !== q.ref);
@@ -225,6 +258,178 @@ async function publishRecord(q, message) {
   }
 }
 async function publishConfig(cfg, message) {
+  if (SB_ON) {
+    const sb = await sbInit();
+    sbSaving = true;
+    try { cfgVersion = sbData(await sb.rpc('save_config', { p_data: cfg, p_version: cfgVersion, p_message: message })); }
+    finally { setTimeout(() => sbSaving = false, 3000); }   // ข่าวเรียลไทม์ของการบันทึกนี้อาจมาช้ากว่าคำตอบเล็กน้อย
+    return;
+  }
   const { sha } = await ghGet(GITHUB.configPath);
   await ghPut(GITHUB.configPath, cfg, sha, message);
+}
+
+// สิทธิ์แก้ข้อมูลกลาง: Supabase = ล็อกอินเป็นเจ้าหน้าที่ · GitHub = มี token
+const canWrite = () => SB_ON ? sbStaff : !!ghToken();
+const needLogin = () => SB_ON ? 'ต้องเข้าสู่ระบบเจ้าหน้าที่ก่อน (เมนู ฐานข้อมูลกลาง)' : 'ต้องเชื่อม GitHub ก่อน (เมนู เชื่อมต่อ GitHub)';
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('ฐานข้อมูลไม่ตอบสนอง')), ms))]);
+
+// =====================================================================
+//  Supabase
+// =====================================================================
+let sbReady = null, sbClient = null, sbUser = null, sbStaff = false, sbLiveOn = false, sbSaving = false, cfgVersion = 0;
+
+// โหลดไลบรารีเมื่อใช้ครั้งแรก (หน้าเว็บที่ใช้ GitHub ไม่ต้องโหลด)
+function sbInit() {
+  return sbReady ||= (async () => {
+    if (!window.supabase?.createClient) await new Promise((ok, no) => {
+      const s = document.createElement('script');
+      s.src = SUPABASE.sdk; s.onload = ok; s.onerror = () => no(new Error('โหลดไลบรารี Supabase ไม่ได้'));
+      document.head.append(s);
+    });
+    return sbClient = window.supabase.createClient(SUPABASE.url, SUPABASE.key);
+  })().catch(e => { sbReady = null; throw e; });
+}
+
+// แปลงข้อความผิดพลาดจากฐานข้อมูลเป็นภาษาคน
+const SB_ERR = [
+  [/NOT_STAFF|row-level security|permission denied/i, 'บัญชีนี้ไม่มีสิทธิ์เจ้าหน้าที่'],
+  [/DUP_REF/, 'เลขอ้างอิงซ้ำ กรุณาตรวจคิวใหม่อีกครั้ง'],
+  [/BAD_DATE/, 'วันเดินทางไม่ถูกต้อง'],
+  [/BAD_BACK/, 'วันเดินทางกลับไม่ถูกต้อง'],
+  [/BAD_CONTACT/, 'ชื่อหรือเบอร์โทรไม่ถูกต้อง'],
+  [/BAD_INPUT/, 'ข้อมูลคำขอไม่ถูกต้อง (รถหรือปลายทางอาจถูกปิดแล้ว)'],
+  [/BAD_CONFIG/, 'ข้อมูลเว็บไม่ถูกต้อง'],
+  [/BUSY/, 'มีคำขอเข้ามามาก กรุณาลองใหม่ในอีกสักครู่'],
+  [/BAD_STEP/, 'สถานะถูกเปลี่ยนไปก่อนแล้ว กรุณาโหลดข้อมูลล่าสุด'],
+  [/NOT_FOUND/, 'ไม่พบคำขอนี้ในฐานข้อมูล'],
+  [/CONFLICT 409/, 'มีการแก้ข้อมูลพร้อมกัน (409)'],
+  [/Invalid login credentials/i, 'อีเมลหรือรหัสผ่านไม่ถูกต้อง'],
+  [/Email not confirmed/i, 'อีเมลนี้ยังไม่ได้ยืนยัน'],
+  [/does not exist|Could not find the (table|function)|schema cache/i, 'ยังไม่ได้สร้างตารางในฐานข้อมูล (รัน supabase/schema.sql)'],
+  [/Invalid API key|No API key/i, 'SUPABASE.key ไม่ถูกต้อง'],
+  [/Failed to fetch|NetworkError|Load failed/i, 'ติดต่อฐานข้อมูลไม่ได้ (ตรวจอินเทอร์เน็ต)'],
+];
+function sbErr(e) {
+  const m = String(e?.message || e || '');
+  const full = m.match(/FULL:(\d{4}-\d{2}-\d{2})/);
+  if (full) return `คิววันที่ ${thDate(full[1])} เต็มแล้ว`;
+  return (SB_ERR.find(([re]) => re.test(m)) || [, m])[1];
+}
+const sbData = r => { if (r.error) throw new Error(sbErr(r.error)); return r.data; };
+
+// แถวในตาราง bookings ↔ รายการในเว็บ
+const fromRow = r => r && cleanRecord({ ref: r.ref, car: r.car, dest: r.dest, trip: r.trip, date: r.date, back: r.back || undefined,
+  people: r.people, price: r.price, st: r.st, made: r.made, rateVersion: r.rate_version, log: r.log });
+const toRow = q => ({ ref: q.ref, car: q.car, dest: q.dest, trip: q.trip, date: q.date, back: q.back || null, people: q.people || 0,
+  price: Math.round(q.price), st: q.st, made: q.made || '', rate_version: q.rateVersion || '', log: q.log || [] });
+const contactRow = q => ({ ref: q.ref, name: String(q.name || '').slice(0, 80), org: String(q.org || '').slice(0, 120), phone: String(q.phone || '').slice(0, 20) });
+
+// อ่านทั้งตาราง (ทีละ 1,000 แถว)
+async function sbAll(table, cols) {
+  const sb = await sbInit(), out = [];
+  for (let i = 0; i < 20; i++) {
+    const rows = sbData(await sb.from(table).select(cols).order('ref').range(i * 1000, i * 1000 + 999));
+    out.push(...rows);
+    if (rows.length < 1000) break;
+  }
+  return out;
+}
+function mergeContacts(list) {
+  const local = load(); let n = 0;
+  list.forEach(c => { const q = local.find(x => x.ref === c.ref); if (q) { Object.assign(q, { name: c.name, org: c.org, phone: c.phone }); n++; } });
+  if (n) save(local);
+}
+async function sbSync() {
+  const sb = await sbInit();
+  const [cfg, rows] = await Promise.all([
+    sb.from('site_config').select('data,version').eq('id', 1).maybeSingle().then(sbData),
+    sbAll('bookings', '*'),
+  ]);
+  if (cfg) { cfgVersion = cfg.version; applyConfig(cfg.data); }
+  mergeQueue(rows.map(fromRow));
+  if (sbStaff) mergeContacts(await sbAll('booking_contacts', 'ref,name,org,phone'));
+}
+
+// ล็อกอินเจ้าหน้าที่ (Supabase Auth จำการล็อกอินไว้ในเบราว์เซอร์นี้)
+async function sbAuth() {
+  const sb = await sbInit();
+  const { data } = await sb.auth.getSession();
+  sbUser = data?.session?.user || null;
+  sbStaff = sbUser ? (await sb.rpc('is_staff')).data === true : false;
+  return sbStaff;
+}
+async function sbLogin(email, password) {
+  const sb = await sbInit();
+  sbData(await sb.auth.signInWithPassword({ email, password }));
+  return sbAuth();
+}
+async function sbLogout() {
+  const sb = await sbInit();
+  await sb.auth.signOut();
+  sbUser = null; sbStaff = false;
+  // ลบชื่อ/เบอร์โทรที่ดึงจากฐานข้อมูลออกจากเครื่องนี้ (ล็อกอินใหม่จะดึงกลับมา)
+  save(load().map(q => { if (!q.pub) return q; const { name, org, phone, ...r } = q; return r; }));
+}
+
+// ผู้เช่าส่งคำขอเข้าคิวโดยตรง (ฐานข้อมูลตรวจข้อมูลอีกชั้น)
+async function sbSubmit(q) {
+  const sb = await sbInit();
+  return sbData(await sb.rpc('submit_request', { p: {
+    ref: q.ref, car: q.car, dest: q.dest, trip: q.trip, date: q.date, back: q.back || '', people: q.people || 0, price: q.price,
+    made: q.made, rateVersion: q.rateVersion || '', name: q.name, org: q.org || '', phone: q.phone,
+  } }));
+}
+// เจ้าหน้าที่เปลี่ยนสถานะ (ฐานข้อมูลตรวจคิวเต็มและลำดับขั้นอีกครั้ง) → รายการที่อัปเดตแล้ว
+async function sbSetStatus(q, st, msg) {
+  const sb = await sbInit();
+  return fromRow(sbData(await sb.rpc('set_booking_status', { p_ref: q.ref, p_st: st, p_t: nowText(), p_cap: CARS[q.car]?.cap ?? 0, p_msg: msg })));
+}
+// เจ้าหน้าที่บันทึกทั้งรายการ (นำเข้าจากลิงก์ อัปรายการในเครื่อง ย้ายข้อมูล)
+async function sbPublish(q, message) {
+  const sb = await sbInit();
+  sbData(await sb.from('bookings').upsert(toRow(publicView(q))));
+  if (q.name) sbData(await sb.from('booking_contacts').upsert(contactRow(q)));
+  sbLog(message);
+  q.pub = true;
+}
+function sbLog(message) { sbInit().then(sb => sb.rpc('log_change', { p_message: message })).then(() => {}, () => {}); }
+async function sbHistory() {
+  const sb = await sbInit();
+  return sbData(await sb.from('changes').select('at,by_email,message').order('at', { ascending: false }).limit(30));
+}
+async function sbContactOf(ref) {
+  const sb = await sbInit();
+  const r = await sb.from('booking_contacts').select('ref,name,org,phone').eq('ref', ref);
+  if (!r.error) mergeContacts(r.data || []);
+}
+
+// ฟังการเปลี่ยนแปลงแบบเรียลไทม์ → onChange(ชนิด, รายการ, รายการเดิมในเครื่อง)
+//   bookings = คิวเปลี่ยน · config = ค่าเว็บเปลี่ยน (mine = เราเพิ่งบันทึกเอง) · resync = ต่อใหม่หลังสัญญาณหลุด
+function sbLive(onChange) {
+  if (!sbClient) return;
+  let first = true;
+  sbClient.channel('charter-live')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, async p => {
+      const r = fromRow(p.new); if (!r) return;
+      const was = findRef(r.ref);
+      mergeQueue([r]);
+      if (sbStaff && !was?.name) await sbContactOf(r.ref);
+      onChange('bookings', r, was);
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'site_config' }, p => {
+      if (!p.new || typeof p.new.version !== 'number' || p.new.version <= cfgVersion && !sbSaving) return;
+      const mine = sbSaving || p.new.version === cfgVersion;
+      cfgVersion = Math.max(cfgVersion, p.new.version); applyConfig(p.new.data);
+      onChange('config', { mine });
+    })
+    .subscribe(status => {
+      const on = status === 'SUBSCRIBED';
+      if (on && !first) syncAll().then(() => onChange('resync'));   // สัญญาณหลุดแล้วกลับมา: ดึงสิ่งที่พลาดไป
+      if (on) first = false;
+      sbLiveOn = on;
+      if (on) lastSync = { source: 'live', time: nowText() };
+      else if (lastSync.source === 'live') lastSync = { ...lastSync, source: 'sb' };
+      showSync(lastSync);
+    });
 }
