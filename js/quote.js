@@ -6,7 +6,7 @@ boot('quote.html', () => {
   $('#lead').textContent = RULES.leadWorkdays;
   $('#phone').textContent = 'โทร ' + SITE.phone;
 
-  f.car.innerHTML = CARS.map((c, i) => `<option value="${i}">${c.group} ${c.name}</option>`).join('');
+  f.car.innerHTML = shownCars().map(([c, i]) => `<option value="${i}">${esc(c.group)} ${esc(c.name)}</option>`).join('');
   f.dest.innerHTML =
     `<optgroup label="ระยะใกล้">${ZONES.near.map((d, i) => `<option value="${i}">${d}</option>`).join('')}</optgroup>` +
     `<optgroup label="ระยะไกล">${ZONES.far.map((d, i) => `<option value="${i + ZONES.near.length}">${d}</option>`).join('')}</optgroup>`;
@@ -50,7 +50,7 @@ boot('quote.html', () => {
     if (toDate(v.date) < first) return say(`ต้องยื่นล่วงหน้าไม่น้อยกว่า ${RULES.leadWorkdays} วันทำการ วันแรกที่เลือกได้คือ <b>${thDate(iso(first))}</b>`, 'bad');
 
     const price = priceOf(car, dest, v.date, trip);
-    if (price == null) return say('ตารางอัตราของรถกลุ่มนี้ไม่มีปลายทางที่เลือก กรุณาเลือกปลายทางอื่น หรือติดต่อเจ้าหน้าที่', 'bad');
+    if (price == null) return say('รถกลุ่มนี้ยังไม่มีอัตราสำหรับปลายทางที่เลือก กรุณาเลือกปลายทางอื่น หรือติดต่อเจ้าหน้าที่', 'bad');
 
     say('กำลังตรวจคิวล่าสุด…');
     showSync(await syncAll());               // ดึงคิวล่าสุดก่อนตอบ

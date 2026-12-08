@@ -33,7 +33,12 @@ const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')
 const toDate = s => new Date(s + 'T00:00');
 const thDate = s => toDate(s).toLocaleDateString('th-TH', { dateStyle: 'long' });
 const nowText = () => new Date().toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
-const imgUrl = f => SITE.img + f;
+// ภาพ: ลิงก์เต็ม / ภาพที่อัปโหลดจากหลังบ้าน (images/...) อ่านตรงจาก repo จึงขึ้นทันที / ชื่อไฟล์บนเว็บการรถไฟฯ
+const imgUrl = f => /^(https?:|data:)/.test(f) ? f
+  : f.includes('/') ? `https://raw.githubusercontent.com/${GITHUB.owner}/${GITHUB.repo}/${GITHUB.branch}/${f}`
+  : SITE.img + f;
+const shownCars = () => CARS.map((c, i) => [c, i]).filter(([c]) => !c.hidden);   // [รถ, ลำดับเดิม] เฉพาะที่เปิดให้เช่า
+const startPrice = C => { const p = C.rates.near.concat(C.rates.far).filter(n => n > 0); return p.length ? Math.min(...p) : null; };
 const DEST = [...ZONES.near, ...ZONES.far];
 const isNear = i => +i < ZONES.near.length;
 function toast(msg, bad) {
@@ -63,7 +68,8 @@ function submitDeadline(s) { let d = addDays(toDate(s), -1); while (workdaysBetw
 function priceOf(car, dest, date, trip) {
   const C = CARS[car];
   if (!C || C.noDest.includes(+dest)) return null;
-  return C.rates[isNear(dest) ? 'near' : 'far'][(isWeekend(date) ? 2 : 0) + (+trip)];
+  const p = C.rates[isNear(dest) ? 'near' : 'far'][(isWeekend(date) ? 2 : 0) + (+trip)];
+  return p > 0 ? p : null;   // 0 = ยังไม่มีอัตรา
 }
 const holds = q => q.st >= 1;
 const used = (car, date, except) => load().filter(q => q.car === +car && q.date === date && holds(q) && q.ref !== except).length;
@@ -253,24 +259,26 @@ async function boot(active, render) {
 
 // ---------- การ์ดที่ใช้หลายหน้า ----------
 function carCard(C, i) {
+  const from = startPrice(C);
   return `<article class="card car">
-    ${C.imgs[0] ? `<img src="${imgUrl(C.imgs[0])}" alt="ภายใน${C.name}" loading="lazy">` : `<div class="noimg">${ic('train', 40)}</div>`}
+    ${C.imgs[0] ? `<img src="${esc(imgUrl(C.imgs[0]))}" alt="ภายใน${esc(C.name)}" loading="lazy">` : `<div class="noimg">${ic('train', 40)}</div>`}
     <div class="pad">
-      <span class="chip" style="--c:${C.color}">${C.group}</span>
-      <h3>${C.name}</h3>
-      <p class="muted">${C.use}</p>
-      <p>เริ่มต้น <b class="price">${baht(Math.min(...C.rates.near))}</b> / ${C.unit}</p>
+      <span class="chip" style="--c:${C.color}">${esc(C.group)}</span>
+      <h3>${esc(C.name)}</h3>
+      <p class="muted">${esc(C.use)}</p>
+      ${C.features.length ? `<ul class="amen">${C.features.slice(0, 4).map(f => `<li>${ic('ok', 16)}${esc(f)}</li>`).join('')}${C.features.length > 4 ? `<li class="muted">และอีก ${C.features.length - 4} รายการ</li>` : ''}</ul>` : ''}
+      <p>${from ? `เริ่มต้น <b class="price">${baht(from)}</b> / ${esc(C.unit)}` : '<b>สอบถามราคาจากเจ้าหน้าที่</b>'}</p>
       <a class="btn soft" href="quote.html?car=${i}">ตรวจคิวรถนี้ ${ic('arrow')}</a>
     </div>
   </article>`;
 }
 function placeCard(p) {
-  const prices = CARS.map((c, i) => priceOf(i, p.dest, '2001-01-01', 0)).filter(Boolean); // 1 ม.ค. 2001 เป็นวันจันทร์ ใช้หาอัตราวันธรรมดา
+  const prices = shownCars().map(([c, i]) => priceOf(i, p.dest, '2001-01-01', 0)).filter(Boolean); // 1 ม.ค. 2001 เป็นวันจันทร์ ใช้หาอัตราวันธรรมดา
   return `<article class="card place">
     <div class="emoji" aria-hidden="true">${p.icon}</div>
     <h3 style="margin-top:8px">${p.name}</h3>
     <p class="muted">${p.desc}</p>
-    <p class="small">${ic('map')} ${DEST[p.dest]}<br>${isNear(p.dest) ? 'ระยะใกล้' : 'ระยะไกล'} · เริ่มต้น <b class="price">${baht(Math.min(...prices))}</b></p>
+    <p class="small">${ic('map')} ${DEST[p.dest]}<br>${isNear(p.dest) ? 'ระยะใกล้' : 'ระยะไกล'}${prices.length ? ` · เริ่มต้น <b class="price">${baht(Math.min(...prices))}</b>` : ''}</p>
     <a class="btn soft" href="quote.html?dest=${p.dest}">ตรวจคิวไปที่นี่ ${ic('arrow')}</a>
   </article>`;
 }

@@ -23,7 +23,8 @@
     <button class="si" data-tab="import"><i data-ic="download"></i><span class="lbl">นำเข้าคำขอ</span><span class="count" id="cImport" hidden>1</span></button>
     <button class="si" data-tab="verify"><i data-ic="shield"></i><span class="lbl">ตรวจใบประเมิน</span></button>
     <h5>ข้อมูล</h5>
-    <button class="si" data-tab="rates"><i data-ic="tag"></i><span class="lbl">รถ อัตรา และวันหยุด</span></button>
+    <button class="si" data-tab="fleet"><i data-ic="train"></i><span class="lbl">จัดการรถ</span></button>
+    <button class="si" data-tab="rates"><i data-ic="tag"></i><span class="lbl">อัตราและวันหยุด</span></button>
     <button class="si" data-tab="reports"><i data-ic="chart"></i><span class="lbl">รายงาน</span></button>
     <h5>ระบบ</h5>
     <button class="si" data-tab="github"><i data-ic="github"></i><span class="lbl">เชื่อมต่อ GitHub</span></button>
@@ -93,8 +94,85 @@
       </section>
 
       <!-- รถ อัตรา วันหยุด -->
+      <!-- จัดการรถ -->
+      <section class="tab" id="t-fleet" hidden>
+        <div id="fleetList">
+          <div class="toolbar" style="margin-bottom:16px">
+            <div class="note info" style="flex:1 1 400px;margin:0"><i data-ic="help"></i><div>เพิ่มรถ แก้ชื่อ รายละเอียด สิ่งอำนวยความสะดวก ภาพ จำนวนรถ และอัตรา แล้วกด <b>บันทึกและเผยแพร่</b> หน้าเว็บลูกค้าจะเปลี่ยนตาม
+              <br><span class="small">ลบรถไม่ได้ เพราะคำขอเก่าอ้างถึงรถคันนั้น ถ้าเลิกให้เช่าให้ติ๊ก "ซ่อนจากหน้าเว็บลูกค้า"</span></div></div>
+            <button class="btn grad" id="addCar" type="button"><i data-ic="plus"></i> เพิ่มรถใหม่</button>
+          </div>
+          <div class="fleet" id="fleet"></div>
+        </div>
+
+        <form id="carForm" hidden>
+          <div class="toolbar" style="margin-bottom:16px">
+            <button type="button" class="btn line" id="carBack">← กลับไปรายการรถ</button>
+            <h2 id="carTitle" style="margin:0;flex:1"></h2>
+          </div>
+          <div class="split">
+            <div>
+              <div class="card">
+                <h3>ข้อมูลรถ</h3>
+                <div class="toolbar">
+                  <label>ชื่อกลุ่ม <span class="hint">เช่น กลุ่ม 4</span><input name="group" maxlength="40"></label>
+                  <label>ชื่อรถ * <input name="name" maxlength="80" required></label>
+                </div>
+                <label style="margin-top:12px">รหัสรถ / หมายเหตุ <span class="hint">เช่น บปช.ป.1 หรือ ต้องเช่าควบ 2 คัน</span><input name="code" maxlength="200"></label>
+                <label style="margin-top:12px">เหมาะกับ <span class="hint">แสดงใต้ชื่อรถ</span><input name="use" maxlength="200"></label>
+                <div class="toolbar" style="margin-top:12px">
+                  <label>หน่วยคิดราคา <span class="hint">เช่น คัน, ชุด (2 คัน)</span><input name="unit" maxlength="30" required></label>
+                  <label>จำนวนที่ให้เช่าได้ต่อวัน <input name="cap" type="number" min="0" max="99" required></label>
+                </div>
+                <div style="margin-top:12px"><b>สีป้ายกลุ่ม</b><div class="swatches" id="swatches"></div></div>
+              </div>
+
+              <div class="card" style="margin-top:20px">
+                <h3>สิ่งอำนวยความสะดวก</h3>
+                <label>บรรทัดละ 1 รายการ <span class="hint">เช่น เครื่องปรับอากาศ, ไมโครโฟน, จอภาพ, ห้องน้ำในตัว, ปลั๊กไฟ</span>
+                  <textarea name="features" rows="6"></textarea></label>
+              </div>
+
+              <div class="card" style="margin-top:20px">
+                <h3>ภาพรถ</h3>
+                <p class="small muted" style="margin-top:0">ภาพแรกคือภาพหลักที่แสดงบนการ์ด · ใช้เฉพาะภาพที่ได้รับอนุญาต · ระบบย่อภาพให้อัตโนมัติก่อนอัปโหลด</p>
+                <div class="thumbs" id="thumbs"></div>
+                <div class="toolbar" style="margin-top:16px">
+                  <label>อัปโหลดภาพจากเครื่อง <span class="hint" id="upHint"></span><input type="file" id="imgFile" accept="image/*" multiple></label>
+                </div>
+                <div class="toolbar" style="margin-top:12px">
+                  <label>หรือวางลิงก์ภาพ (https://…) <input id="imgUrlIn" type="url" placeholder="https://"></label>
+                  <button type="button" class="btn line" id="addImgUrl"><i data-ic="plus"></i> เพิ่มลิงก์ภาพ</button>
+                </div>
+              </div>
+
+              <div class="card" style="margin-top:20px">
+                <h3>อัตราค่าเช่า (บาท ต่อหน่วย) <span class="hint" style="font-weight:400">ใส่ 0 = ยังไม่มีอัตรา ลูกค้าจะเห็น "สอบถาม"</span></h3>
+                <div class="scroll"><table><thead><tr><th>ระยะ</th><th class="num">จ–ศ เที่ยวเดียว</th><th class="num">จ–ศ ไป-กลับ</th><th class="num">ส–อา เที่ยวเดียว</th><th class="num">ส–อา ไป-กลับ</th></tr></thead>
+                  <tbody id="carRates"></tbody></table></div>
+                <h3 style="margin-top:20px">ปลายทางที่รถนี้ไม่ให้บริการ</h3>
+                <div class="dests" id="carDests"></div>
+              </div>
+
+              <div class="card" style="margin-top:20px">
+                <label class="check"><input type="checkbox" name="off"> ซ่อนจากหน้าเว็บลูกค้า (เลิกให้เช่าชั่วคราว)</label>
+                <div class="actions">
+                  <button class="btn grad"><i data-ic="cloud"></i> บันทึกและเผยแพร่ขึ้น GitHub</button>
+                  <button type="button" class="btn line" id="carCancel">ยกเลิก</button>
+                </div>
+                <div id="carRes"></div>
+              </div>
+            </div>
+            <div class="sticky">
+              <h3 style="margin-top:0">ตัวอย่างที่ลูกค้าเห็น</h3>
+              <div id="carPreview"></div>
+            </div>
+          </div>
+        </form>
+      </section>
+
       <section class="tab" id="t-rates" hidden>
-        <div class="note info"><i data-ic="help"></i><div>แก้ตัวเลขแล้วกด <b>เผยแพร่ขึ้น GitHub</b> หน้าเว็บลูกค้าทุกเครื่องจะใช้อัตราใหม่ทันที (ค่าเริ่มต้นอยู่ในไฟล์ <code>js/data.js</code>)</div></div>
+        <div class="note info"><i data-ic="help"></i><div>แก้ตัวเลขแล้วกด <b>เผยแพร่ขึ้น GitHub</b> หน้าเว็บลูกค้าทุกเครื่องจะใช้อัตราใหม่ทันที (ค่าเริ่มต้นอยู่ในไฟล์ <code>js/data.js</code>) · แก้ชื่อ ภาพ และสิ่งอำนวยความสะดวกที่เมนู <b>จัดการรถ</b></div></div>
         <form id="rateForm">
           <div class="card"><label>ชื่อชุดอัตรา (แสดงบนใบประเมิน) <input name="rateVersion"></label></div>
           <div id="rateCars"></div>

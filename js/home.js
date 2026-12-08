@@ -2,7 +2,7 @@
 boot('index.html', () => {
   $('#heroImg').src = imgUrl(SITE.hero);
   $('#heroStats').innerHTML = [
-    [CARS.length, 'กลุ่มรถให้เช่า'],
+    [shownCars().length, 'กลุ่มรถให้เช่า'],
     [DEST.length, 'กลุ่มปลายทาง'],
     [RULES.leadWorkdays, 'วันทำการ ยื่นล่วงหน้า'],
   ].map(([n, t]) => `<div><b class="grad-text">${n}</b>${t}</div>`).join('');
@@ -16,7 +16,7 @@ boot('index.html', () => {
     tile(MENU.service[0]) + tile(MENU.plan[0]) + tile(MENU.service[2]) + tile(MENU.plan[1]) + tile(MENU.plan[2]) + tile(MENU.info[0]) +
     tile(['about.html', 'book', 'เกี่ยวกับโครงงาน', 'ที่มา ความสอดคล้องกับยุทธศาสตร์องค์กร และหลักการออกแบบ'], 'dark');
 
-  $('#cars').innerHTML = CARS.map(carCard).join('');
+  $('#cars').innerHTML = shownCars().map(([c, i]) => carCard(c, i)).join('');
   $('#places').innerHTML = PLACES.slice(0, 4).map(placeCard).join('');
   $('#phone').textContent = 'โทร ' + SITE.phone;
 });

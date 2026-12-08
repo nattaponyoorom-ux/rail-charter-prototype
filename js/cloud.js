@@ -27,11 +27,37 @@ async function ghGet(path, auth = ghToken()) {
   const j = await r.json();
   return { json: JSON.parse(b64dec(j.content)), sha: j.sha };
 }
-async function ghPut(path, obj, sha, message, auth = ghToken()) {
+// เขียนไฟล์ (content เป็น base64 แล้ว) — ใช้ทั้งไฟล์ JSON และไฟล์ภาพ
+async function ghPutRaw(path, content, sha, message, auth = ghToken()) {
   const url = `${GH_API}/repos/${GITHUB.owner}/${GITHUB.repo}/contents/${path}`;
-  const body = { message, content: b64enc(JSON.stringify(obj, null, 1) + '\n'), branch: GITHUB.branch, ...(sha ? { sha } : {}) };
+  const body = { message, content, branch: GITHUB.branch, ...(sha ? { sha } : {}) };
   const r = await fetch(url, { method: 'PUT', headers: { ...ghHeaders(auth), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (!r.ok) throw new Error('GitHub ' + r.status);
+}
+const ghPut = (path, obj, sha, message, auth) => ghPutRaw(path, b64enc(JSON.stringify(obj, null, 1) + '\n'), sha, message, auth);
+
+// ย่อภาพให้กว้างไม่เกิน 1600px แล้วแปลงเป็น JPEG (ไฟล์เล็ก เว็บโหลดเร็ว repo ไม่บวม)
+async function shrinkImage(file, max = 1600) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('เปิดไฟล์ภาพไม่ได้')); im.src = url; });
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.85);
+  } finally { URL.revokeObjectURL(url); }
+}
+// อัปโหลดภาพรถขึ้น repo → คืนค่า path เช่น images/cars/2026-12-08-ab12cd.jpg
+async function uploadCarImage(file) {
+  if (!/^image\//.test(file.type)) throw new Error('ไฟล์นี้ไม่ใช่ภาพ');
+  if (file.size > 15e6) throw new Error('ไฟล์ใหญ่เกิน 15 MB');
+  const dataUrl = await shrinkImage(file);
+  const path = `images/cars/${iso(today())}-${newRef().slice(5).toLowerCase()}.jpg`;
+  await ghPutRaw(path, dataUrl.split(',')[1], null, 'เพิ่มภาพรถ ' + path);
+  return { path, dataUrl };
 }
 async function ghCheck(auth) {
   const r = await fetch(`${GH_API}/repos/${GITHUB.owner}/${GITHUB.repo}`, { headers: ghHeaders(auth), cache: 'no-store' });
@@ -69,16 +95,46 @@ function cleanRecord(b) {
 // ข้อมูลที่เผยแพร่ได้ (ไม่มีชื่อ หน่วยงาน เบอร์โทร)
 const publicView = q => cleanRecord(q);
 
+// ---------- ข้อมูลรถจาก config.json ----------
+const MAX_CARS = 30;
+const cleanText = (v, n) => typeof v === 'string' ? v.replace(/[<>"`]/g, '').trim().slice(0, n) : null;
+const okImg = s => typeof s === 'string' && s.length <= 400 && !s.includes('..') &&
+  (/^https:\/\/[^\s"'<>()`]+$/.test(s) || /^[\w.\/-]+\.(jpe?g|png|webp|gif)$/i.test(s));
+const okRates = a => Array.isArray(a) && a.length === 4 && a.every(n => typeof n === 'number' && n >= 0 && n < 1e8);
+const blankCar = () => ({ group: '', name: '', code: '', unit: 'คัน', cap: 1, color: CAR_COLORS[CARS.length % CAR_COLORS.length], use: '',
+  imgs: [], features: [], rates: { near: [0, 0, 0, 0], far: [0, 0, 0, 0] }, noDest: [], hidden: false });
+
+// รวมค่าจาก config เข้ากับรถเดิม (ช่องที่ไม่มีหรือผิดรูปแบบ ใช้ค่าเดิม)
+function mergeCar(base, c) {
+  const out = { ...base };
+  for (const [k, n] of [['group', 40], ['name', 80], ['code', 200], ['unit', 30], ['use', 200]]) {
+    const t = cleanText(c[k], n);
+    if (t !== null && (t || k === 'code' || k === 'use')) out[k] = t;
+  }
+  if (isInt(c.cap, 0, 99)) out.cap = c.cap;
+  if (/^#[0-9a-f]{6}$/i.test(c.color || '')) out.color = c.color;
+  if (Array.isArray(c.imgs)) out.imgs = c.imgs.filter(okImg).slice(0, 12);
+  if (Array.isArray(c.features)) out.features = c.features.map(f => cleanText(f, 120)).filter(Boolean).slice(0, 20);
+  if (c.rates && okRates(c.rates.near) && okRates(c.rates.far)) out.rates = { near: [...c.rates.near], far: [...c.rates.far] };
+  if (Array.isArray(c.noDest)) out.noDest = [...new Set(c.noDest.filter(d => isInt(d, 0, DEST.length - 1)))];
+  if (typeof c.hidden === 'boolean') out.hidden = c.hidden;
+  return out;
+}
 function applyConfig(cfg) {
   if (!cfg || typeof cfg !== 'object') return;
-  if (typeof cfg.rateVersion === 'string' && cfg.rateVersion) SITE.rateVersion = cfg.rateVersion.slice(0, 120);
-  (cfg.cars || []).forEach((c, i) => {
-    if (!CARS[i] || !c) return;
-    if (isInt(c.cap, 0, 99)) CARS[i].cap = c.cap;
-    const ok = a => Array.isArray(a) && a.length === 4 && a.every(n => typeof n === 'number' && n >= 0);
-    if (c.rates && ok(c.rates.near) && ok(c.rates.far)) CARS[i].rates = { near: c.rates.near, far: c.rates.far };
+  if (typeof cfg.rateVersion === 'string' && cfg.rateVersion) SITE.rateVersion = cleanText(cfg.rateVersion, 120);
+  (Array.isArray(cfg.cars) ? cfg.cars : []).slice(0, MAX_CARS).forEach((c, i) => {
+    if (!c || typeof c !== 'object') return;
+    if (CARS[i]) CARS[i] = mergeCar(CARS[i], c);
+    else if (i === CARS.length && cleanText(c.name, 80)) CARS.push(mergeCar(blankCar(), c));   // รถที่เพิ่มจากหลังบ้าน
   });
   if (Array.isArray(cfg.holidaysExtra)) HOLIDAYS.extra = cfg.holidaysExtra.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d));
+}
+// สร้าง config.json จากข้อมูลปัจจุบัน (cars ส่งมาแทนได้ เช่น ตอนแก้รถ 1 คัน)
+const carConfig = c => ({ group: c.group, name: c.name, code: c.code, unit: c.unit, cap: c.cap, color: c.color, use: c.use,
+  imgs: c.imgs, features: c.features, rates: c.rates, noDest: c.noDest, hidden: !!c.hidden });
+function buildConfig(cars = CARS, extra = {}) {
+  return { updated: new Date().toISOString(), rateVersion: SITE.rateVersion, cars: cars.map(carConfig), holidaysExtra: HOLIDAYS.extra, ...extra };
 }
 function mergeQueue(bookings) {
   const local = load();

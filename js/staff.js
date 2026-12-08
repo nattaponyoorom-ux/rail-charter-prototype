@@ -24,7 +24,7 @@ $('#burger').onclick = () => $('#side').classList.toggle('open');
 try { if (localStorage.getItem('sideMini') === '1') $('#side').classList.add('mini'); } catch {}
 $('#collapse').onclick = () => { const m = $('#side').classList.toggle('mini'); try { localStorage.setItem('sideMini', m ? '1' : '0'); } catch {} };
 
-function render() { overview(); requests(); reports(); ghCard(); }
+function render() { overview(); requests(); reports(); fleet(); ghCard(); }
 
 // ---------- บันทึกขึ้น GitHub ----------
 async function publish(q, msg) {
@@ -209,7 +209,7 @@ function rateForm(src) {
     <div class="toolbar"><div style="flex:1 1 260px"><span class="chip" style="--c:${C.color}">${C.group}</span> <b>${C.name}</b><br><span class="small muted">${C.code}</span></div>
       <label style="flex:0 1 220px">จำนวนที่ให้เช่าได้ต่อวัน (${C.unit}) <input type="number" min="0" max="99" name="cap${i}" value="${src.cars[i].cap}"></label></div>
     <div class="scroll" style="margin-top:12px"><table><thead>${head}</thead><tbody>
-    ${['near', 'far'].map(z => `<tr><td>${z === 'near' ? 'ใกล้' : 'ไกล'}</td>${src.cars[i].rates[z].map((n, k) => `<td><input type="number" min="0" step="100" name="r${i}${z}${k}" value="${n}" aria-label="${C.name} ${z === 'near' ? 'ใกล้' : 'ไกล'} ช่อง ${k + 1}"></td>`).join('')}</tr>`).join('')}
+    ${['near', 'far'].map(z => `<tr><td>${z === 'near' ? 'ใกล้' : 'ไกล'}</td>${src.cars[i].rates[z].map((n, k) => `<td><input type="number" min="0" step="1" name="r${i}${z}${k}" value="${n}" aria-label="${C.name} ${z === 'near' ? 'ใกล้' : 'ไกล'} ช่อง ${k + 1}"></td>`).join('')}</tr>`).join('')}
     </tbody></table></div></div>`).join('');
 }
 const currentRates = () => ({ cars: CARS.map(c => ({ cap: c.cap, rates: c.rates })), holidays: HOLIDAYS.extra, rateVersion: SITE.rateVersion });
@@ -226,8 +226,140 @@ $('#rateForm').onsubmit = async e => {
   };
   if (!ghToken()) return toast('ต้องเชื่อม GitHub ก่อน จึงจะเผยแพร่อัตราได้', true);
   if (!confirm('เผยแพร่อัตราและจำนวนรถชุดนี้ให้หน้าเว็บลูกค้าทุกเครื่องใช้ทันที?')) return;
-  try { await publishConfig(cfg, 'อัปเดตอัตราค่าเช่าและจำนวนรถ'); applyConfig(cfg); render(); toast('เผยแพร่อัตราขึ้น GitHub แล้ว'); }
-  catch (err) { toast('เผยแพร่ไม่สำเร็จ: ' + err.message, true); }
+  try {
+    showSync(await syncAll());   // ดึงข้อมูลรถล่าสุดก่อน (ชื่อ ภาพ สิ่งอำนวยความสะดวก) แล้วแทนเฉพาะจำนวนรถและอัตรา
+    const full = buildConfig(CARS.map((c, i) => ({ ...c, ...(cfg.cars[i] || {}) })), { rateVersion: cfg.rateVersion, holidaysExtra });
+    await publishConfig(full, 'อัปเดตอัตราค่าเช่าและจำนวนรถ'); applyConfig(full); render(); toast('เผยแพร่อัตราขึ้น GitHub แล้ว');
+  } catch (err) { toast('เผยแพร่ไม่สำเร็จ: ' + err.message, true); }
+};
+
+// ---------- จัดการรถ: เพิ่ม/แก้ไข ภาพ สิ่งอำนวยความสะดวก ----------
+let draft = null, draftIdx = -1;
+const localPrev = {};                          // ภาพที่เพิ่งอัปโหลด แสดงจากเครื่องนี้ก่อน
+const prevSrc = f => localPrev[f] || imgUrl(f);
+const CF = k => $('#carForm').elements.namedItem(k);
+
+function fleet() {
+  $('#fleet').innerHTML = CARS.map((C, i) => `<article class="card ${C.hidden ? 'off' : ''}">
+    ${C.imgs[0] ? `<img src="${esc(prevSrc(C.imgs[0]))}" alt="" loading="lazy">` : `<div class="noimg">${ic('train', 32)}</div>`}
+    <div class="pad">
+      <div><span class="chip" style="--c:${C.color}">${esc(C.group || 'ไม่ระบุกลุ่ม')}</span> ${C.hidden ? '<span class="badge bad">ซ่อนอยู่</span>' : ''}</div>
+      <b>${esc(C.name)}</b>
+      <span class="small muted">ให้เช่าได้ ${C.cap} ${esc(C.unit)}/วัน · ภาพ ${C.imgs.length} · สิ่งอำนวยความสะดวก ${C.features.length} รายการ</span>
+      ${startPrice(C) ? '' : '<span class="small" style="color:var(--bad);font-weight:700">ยังไม่มีอัตราค่าเช่า</span>'}
+      <button class="btn small soft" type="button" data-edit="${i}">${ic('edit')} แก้ไข</button>
+    </div></article>`).join('');
+}
+$('#fleet').onclick = e => { const b = e.target.closest('[data-edit]'); if (b) editCar(+b.dataset.edit); };
+$('#addCar').onclick = () => {
+  if (CARS.length >= MAX_CARS) return toast(`เพิ่มได้สูงสุด ${MAX_CARS} รายการ`, true);
+  editCar(CARS.length);
+};
+
+function editCar(i) {
+  const isNew = i >= CARS.length;
+  draftIdx = i;
+  draft = JSON.parse(JSON.stringify(isNew ? blankCar() : CARS[i]));
+  if (isNew) draft.group = 'กลุ่ม ' + (CARS.length + 1);
+  ['group', 'name', 'code', 'use', 'unit', 'cap'].forEach(k => CF(k).value = draft[k]);
+  CF('features').value = draft.features.join('\n');
+  CF('off').checked = !!draft.hidden;
+  $('#carTitle').textContent = isNew ? 'เพิ่มรถใหม่' : 'แก้ไข: ' + draft.name;
+  $('#swatches').innerHTML = [...new Set([...CAR_COLORS, draft.color])].map(c =>
+    `<label style="--c:${c}" title="${c}"><input type="radio" name="color" value="${c}" ${c === draft.color ? 'checked' : ''} aria-label="สีป้าย ${c}"></label>`).join('');
+  $('#carRates').innerHTML = ['near', 'far'].map(z => `<tr><td>${z === 'near' ? 'ใกล้' : 'ไกล'}</td>${draft.rates[z].map((n, k) =>
+    `<td><input type="number" min="0" step="1" name="cr${z}${k}" value="${n}" aria-label="${z === 'near' ? 'ระยะใกล้' : 'ระยะไกล'} ช่อง ${k + 1}"></td>`).join('')}</tr>`).join('');
+  $('#carDests').innerHTML = DEST.map((d, k) =>
+    `<label class="check small"><input type="checkbox" name="nd" value="${k}" ${draft.noDest.includes(k) ? 'checked' : ''}> ${isNear(k) ? 'ใกล้' : 'ไกล'}: ${d}</label>`).join('');
+  $('#carRes').innerHTML = '';
+  upHint(); thumbs(); preview();
+  $('#fleetList').hidden = true; $('#carForm').hidden = false;
+  show('fleet'); window.scrollTo(0, 0);
+}
+function closeCar() { draft = null; $('#carForm').hidden = true; $('#fleetList').hidden = false; fleet(); }
+$('#carBack').onclick = $('#carCancel').onclick = closeCar;
+
+// อ่านค่าจากฟอร์มเข้า draft
+function readDraft() {
+  const num = v => Math.max(0, Math.round(+v || 0)), t = (k, n) => cleanText(CF(k).value, n);
+  Object.assign(draft, {
+    group: t('group', 40), name: t('name', 80), code: t('code', 200), use: t('use', 200),
+    unit: t('unit', 30) || 'คัน', cap: Math.min(99, num(CF('cap').value)),
+    color: ($('#carForm input[name=color]:checked') || {}).value || draft.color,
+    features: CF('features').value.split('\n').map(s => cleanText(s, 120)).filter(Boolean).slice(0, 20),
+    rates: { near: [0, 1, 2, 3].map(k => num(CF('crnear' + k).value)), far: [0, 1, 2, 3].map(k => num(CF('crfar' + k).value)) },
+    noDest: [...$$('#carDests input:checked')].map(x => +x.value),
+    hidden: CF('off').checked,
+  });
+}
+function preview() {
+  if (!draft) return;
+  readDraft();
+  $('#carPreview').innerHTML = (draft.hidden ? note('bad', 'alert', 'รถนี้ถูกซ่อน ลูกค้าจะไม่เห็น') : '') +
+    carCard({ ...draft, name: draft.name || 'ชื่อรถ', imgs: draft.imgs.map(prevSrc) }, draftIdx);
+}
+$('#carForm').oninput = $('#carForm').onchange = e => { if (e.target.type !== 'file' && e.target.id !== 'imgUrlIn') preview(); };
+
+// ภาพ
+function thumbs() {
+  $('#thumbs').innerHTML = draft.imgs.length ? draft.imgs.map((f, k) => `<div class="thumb ${k ? '' : 'main'}">
+    <img src="${esc(prevSrc(f))}" alt="ภาพที่ ${k + 1}">
+    <div class="row">${k ? `<button type="button" class="btn small line" data-img="main" data-k="${k}">${ic('star', 16)} ตั้งเป็นภาพหลัก</button>`
+      : '<span class="small" style="padding:4px 6px;font-weight:700;flex:1">★ ภาพหลัก</span>'}
+      <button type="button" class="btn small danger" data-img="del" data-k="${k}" aria-label="เอาภาพที่ ${k + 1} ออก">${ic('x', 16)} เอาออก</button></div></div>`).join('')
+    : '<p class="muted" style="margin:0">ยังไม่มีภาพ</p>';
+}
+$('#thumbs').onclick = e => {
+  const b = e.target.closest('[data-img]'); if (!b) return;
+  const [f] = draft.imgs.splice(+b.dataset.k, 1);
+  if (b.dataset.img === 'main') draft.imgs.unshift(f);
+  thumbs(); preview();
+};
+function upHint() {
+  const on = !!ghToken();
+  $('#imgFile').disabled = !on;
+  $('#upHint').textContent = on ? 'ภาพขึ้น repo ทันที แต่ต้องกด "บันทึกและเผยแพร่" ภาพจึงจะผูกกับรถ' : '— ต้องเชื่อม GitHub ก่อน';
+}
+$('#imgFile').onchange = async e => {
+  const files = [...e.target.files]; e.target.value = '';
+  if (!ghToken()) return toast('ต้องเชื่อม GitHub ก่อนจึงจะอัปโหลดภาพได้', true);
+  for (const file of files) {
+    if (draft.imgs.length >= 12) { toast('ใส่ภาพได้สูงสุด 12 ภาพต่อรถ', true); break; }
+    $('#upHint').textContent = `กำลังย่อและอัปโหลด ${file.name}…`;
+    try { const { path, dataUrl } = await uploadCarImage(file); localPrev[path] = dataUrl; draft.imgs.push(path); thumbs(); preview(); }
+    catch (err) { toast(`อัปโหลด ${file.name} ไม่สำเร็จ: ${err.message}`, true); }
+  }
+  upHint();
+};
+$('#addImgUrl').onclick = () => {
+  const u = $('#imgUrlIn').value.trim();
+  if (!/^https:\/\//.test(u) || !okImg(u)) return toast('ลิงก์ภาพต้องขึ้นต้นด้วย https:// และไม่มีช่องว่าง', true);
+  if (draft.imgs.length >= 12) return toast('ใส่ภาพได้สูงสุด 12 ภาพต่อรถ', true);
+  draft.imgs.push(u); $('#imgUrlIn').value = ''; thumbs(); preview();
+};
+
+// บันทึก
+$('#carForm').onsubmit = async e => {
+  e.preventDefault(); readDraft();
+  const res = $('#carRes');
+  if (!draft.name) return res.innerHTML = note('bad', 'alert', 'กรุณาใส่ชื่อรถ');
+  if (!ghToken()) return res.innerHTML = note('bad', 'alert', 'ต้องเชื่อม GitHub ก่อน จึงจะเผยแพร่ได้ (เมนู เชื่อมต่อ GitHub)');
+  const isNew = draftIdx >= CARS.length;
+  if (!confirm(`${isNew ? 'เพิ่ม' : 'บันทึก'} "${draft.name}" แล้วเผยแพร่ให้หน้าเว็บลูกค้าทุกเครื่องใช้ทันที?`)) return;
+  const btn = e.submitter; if (btn) btn.disabled = true;
+  res.innerHTML = note('', 'refresh', 'กำลังเผยแพร่…');
+  try {
+    showSync(await syncAll());   // ดึงข้อมูลรถล่าสุดก่อน กันทับงานของเจ้าหน้าที่คนอื่น
+    if (isNew && CARS.length >= MAX_CARS) throw new Error(`มีรถครบ ${MAX_CARS} รายการแล้ว`);
+    const cars = CARS.slice();
+    cars[isNew ? CARS.length : draftIdx] = draft;
+    const cfg = buildConfig(cars);
+    await publishConfig(cfg, `${isNew ? 'เพิ่มรถ' : 'แก้ไขรถ'}: ${draft.name}`);
+    applyConfig(cfg);
+    toast(`${isNew ? 'เพิ่ม' : 'บันทึก'}รถ "${draft.name}" ขึ้น GitHub แล้ว`);
+    closeCar(); rateForm(currentRates()); render();
+  } catch (err) { res.innerHTML = note('bad', 'alert', 'เผยแพร่ไม่สำเร็จ: ' + esc(err.message)); }
+  finally { if (btn) btn.disabled = false; }
 };
 
 // ---------- รายงาน ----------
