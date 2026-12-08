@@ -24,8 +24,8 @@ const GITHUB = {
 //   ห้ามใส่ secret key หรือ service_role key (เว็บจะไม่ยอมใช้)
 //   ว่างไว้ = ใช้ GitHub เหมือนเดิม
 const SUPABASE = {
-  url: '',   // เช่น 'https://abcdefghijklmnop.supabase.co'
-  key: '',   // เช่น 'sb_publishable_...'
+  url: 'https://vrqmzvtslpmfoetushpj.supabase.co',
+  key: 'sb_publishable_rWhZFRNt_H_hR74St3PXuA_PYXB2XFy',   // Publishable key (เปิดเผยได้)
   sdk: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
 };
 
