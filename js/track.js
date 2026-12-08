@@ -37,6 +37,6 @@ boot('track.html', () => {
     if (!shown) return;
     const id = String(shown).trim().toUpperCase(), r = recs.filter(x => x.ref === id).pop();
     if (r || kinds.has('config') || kinds.has('resync')) show(shown);
-    if (r) toast(`สถานะอัปเดตแล้ว: ${statusName(r.st)}`);
+    if (r) toast(r.deleted ? 'คำขอนี้ถูกลบออกจากระบบแล้ว' : `สถานะอัปเดตแล้ว: ${statusName(r.st)}`);
   };
 });

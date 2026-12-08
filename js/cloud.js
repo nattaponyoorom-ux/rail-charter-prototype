@@ -221,12 +221,13 @@ async function saveConfig(make, message) {
     catch (e) { if (i || !/409|422/.test(e.message)) throw e; }
   }
 }
-function mergeQueue(bookings) {
+// mark = ป้ายที่ติดให้รายการจากที่เก็บกลาง (Supabase ติด sb: true ไว้รู้ว่ารายการไหนมาจากฐานข้อมูล)
+function mergeQueue(bookings, mark = { pub: true }) {
   const local = load();
   (bookings || []).map(cleanRecord).filter(Boolean).forEach(rb => {
     const i = local.findIndex(q => q.ref === rb.ref);
-    if (i >= 0) Object.assign(local[i], rb, { pub: true });
-    else local.push({ ...rb, pub: true });
+    if (i >= 0) Object.assign(local[i], rb, mark);
+    else local.push({ ...rb, ...mark });
   });
   save(local);
 }
@@ -278,6 +279,7 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeou
 //  Supabase
 // =====================================================================
 let sbReady = null, sbClient = null, sbUser = null, sbStaff = false, sbLiveOn = false, sbSaving = false, cfgVersion = 0;
+const SB_MARK = { pub: true, sb: true };
 
 // โหลดไลบรารีเมื่อใช้ครั้งแรก (หน้าเว็บที่ใช้ GitHub ไม่ต้องโหลด)
 function sbInit() {
@@ -347,7 +349,13 @@ async function sbSync() {
     sbAll('bookings', '*'),
   ]);
   if (cfg) { cfgVersion = cfg.version; applyConfig(cfg.data); }
-  mergeQueue(rows.map(fromRow));
+  // รายการกลางที่ฐานข้อมูลไม่มีแล้ว (ถูกลบ) ให้ลบจากเครื่องนี้ด้วย ไม่งั้นวันนั้นจะดูเหมือนรถไม่ว่าง
+  //   ย้ายข้อมูลแล้ว (ค่าเว็บรุ่น ≥ 1) ฐานข้อมูลคือข้อมูลจริง: ลบทุกรายการกลางที่ไม่มีในฐานข้อมูล (รวมของยุค GitHub)
+  //   ยังไม่ย้าย: ลบเฉพาะรายการที่เคยดึงจากฐานข้อมูล เก็บของยุค GitHub ไว้ให้ปุ่ม "ย้ายข้อมูล" ใช้
+  //   คำขอที่ยังไม่ได้ส่งเข้าคิวกลาง (pub ไม่ใช่ true) ไม่ลบ
+  const onServer = new Set(rows.map(r => r.ref)), migrated = cfgVersion > 0;
+  save(load().filter(q => onServer.has(q.ref) || !(migrated ? q.pub : q.sb)));
+  mergeQueue(rows.map(fromRow), SB_MARK);
   if (sbStaff) mergeContacts(await sbAll('booking_contacts', 'ref,name,org,phone'));
 }
 
@@ -411,9 +419,14 @@ function sbLive(onChange) {
   let first = true;
   sbClient.channel('charter-live')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, async p => {
+      if (p.eventType === 'DELETE') {   // ลบในฐานข้อมูล → ลบจากเครื่องนี้ (ข่าวการลบมีแค่เลขอ้างอิง)
+        const ref = p.old?.ref; if (!ref) return;
+        save(load().filter(q => q.ref !== ref || !q.sb));
+        return onChange('bookings', { ref, deleted: true });
+      }
       const r = fromRow(p.new); if (!r) return;
       const was = findRef(r.ref);
-      mergeQueue([r]);
+      mergeQueue([r], SB_MARK);
       if (sbStaff && !was?.name) await sbContactOf(r.ref);
       onChange('bookings', r, was);
     })
