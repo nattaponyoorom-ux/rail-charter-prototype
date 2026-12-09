@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>เกี่ยวกับโครงงาน · เช่ารถโดยสารจัดเฉพาะ</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261209b">
+<link rel="stylesheet" href="css/style.css?v=20261209c">
 </head>
 <body>
 <main id="main">
@@ -57,6 +57,10 @@
   <section class="section">
     <h2>เครื่องมือของเจ้าหน้าที่ (หลังบ้าน)</h2>
     <div class="grid">
+      <div class="card"><div class="ib"><i data-ic="inbox"></i></div><h3>อนุมัติคำขอในหน้าเดียว</h3>
+        <p class="muted">แยกตามสถานะ เห็นรถว่าง ระยะคิดค่าเช่า และกำหนดยื่นหนังสือในการ์ดเดียว ระบบถามยืนยันก่อนเปลี่ยนสถานะทุกครั้ง แล้วอัปเดตฐานข้อมูลทันที และบอกว่าใครกดล่าสุด</p></div>
+      <div class="card"><div class="ib"><i data-ic="shield"></i></div><h3>บัญชีแอดมินและประวัติเข้าระบบ</h3>
+        <p class="muted">หลังบ้านต้องเข้าสู่ระบบก่อน แอดมินเพิ่มบัญชีใหม่ได้เอง และตรวจย้อนหลังได้ว่าใครเข้าสู่ระบบเมื่อไรจากอุปกรณ์อะไร</p></div>
       <div class="card"><div class="ib"><i data-ic="calendar"></i></div><h3>ปฏิทินงานและวันปิดรถ</h3>
         <p class="muted">เห็นการเดินทาง คำขอรอยืนยัน วันครบกำหนดยื่นหนังสือ นัดหมาย และประชุมในปฏิทินเดียว แยกสีตามประเภท ปิดรถซ่อมบำรุงทั้งกลุ่มหรือบางคันได้ ลูกค้าเห็นว่า "ปิด" ทันทีและส่งคำขอวันนั้นไม่ได้</p></div>
       <div class="card"><div class="ib"><i data-ic="bell"></i></div><h3>แจ้งเตือนอัตโนมัติ</h3>
@@ -100,7 +104,7 @@
   <section class="section card">
     <h2>ข้อจำกัดของต้นแบบ</h2>
     <ul>
-      <li>ถ้าเชื่อม Supabase เจ้าหน้าที่ล็อกอินด้วยอีเมลและรหัสผ่าน (ผู้ดูแลเพิ่มบัญชีเอง) ถ้าใช้แบบสำรองบน GitHub ใช้ token ของ GitHub เป็นสิทธิ์ในการแก้ข้อมูล</li>
+      <li>ถ้าเชื่อม Supabase เจ้าหน้าที่ล็อกอินด้วยอีเมลและรหัสผ่าน (แอดมินเพิ่มบัญชีเอง) ถ้าใช้แบบสำรองบน GitHub ใช้ token ของ GitHub เป็นสิทธิ์ในการแก้ข้อมูล</li>
       <li>ราคาที่ผู้เช่าส่งมาคำนวณในเบราว์เซอร์ หลังบ้านจึงตรวจราคากับตารางอัตราให้อีกครั้ง (ขึ้นป้าย "ราคาไม่ตรงตาราง") ก่อนเจ้าหน้าที่ยืนยัน</li>
       <li>จำนวนรถต่อกลุ่มและสิ่งอำนวยความสะดวกเป็นค่าสมมติ ต้องให้เจ้าหน้าที่ยืนยัน</li>
       <li>ราคาเป็นอัตราพ่วงขบวนประจำ ขบวนพิเศษต้องให้เจ้าหน้าที่ประเมิน</li>
@@ -109,11 +113,11 @@
     </ul>
   </section>
 </main>
-<script src="js/guard.js?v=20261209b"></script>
-<script src="js/data.js?v=20261209b"></script>
-<script src="js/icons.js?v=20261209b"></script>
-<script src="js/core.js?v=20261209b"></script>
-<script src="js/cloud.js?v=20261209b"></script>
+<script src="js/guard.js?v=20261209c"></script>
+<script src="js/data.js?v=20261209c"></script>
+<script src="js/icons.js?v=20261209c"></script>
+<script src="js/core.js?v=20261209c"></script>
+<script src="js/cloud.js?v=20261209c"></script>
 <script>boot('about.html', () => {});</script>
 </body>
 </html>

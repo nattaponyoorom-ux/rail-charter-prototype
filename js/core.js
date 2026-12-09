@@ -42,22 +42,38 @@ const shownCars = () => CARS.map((c, i) => [c, i]).filter(([c]) => !c.hidden);  
 // ตราโรงเรียน (โลโก้ข้างชื่อเว็บ)
 const MARK = (s = 34, alt = '') => `<img class="mark" src="${esc(SITE.schoolLogo)}" alt="${esc(alt)}" width="${s}" height="${s}" style="width:${s}px;height:${s}px">`;
 const startPrice = C => { const p = C.rates.near.concat(C.rates.far).filter(n => n > 0); return p.length ? Math.min(...p) : null; };
-// ปลายทาง: DEST[i] = ชื่อกลุ่ม (สถานีคั่นด้วย ,) — สร้างใหม่ทุกครั้งที่หลังบ้านแก้สถานี
-const DEST = [];
-function refreshDest() { DEST.length = 0; DESTS.forEach(d => DEST.push(d.stations.join(', '))); }
-refreshDest();
-const isNear = i => DESTS[+i]?.zone !== 'far';
-const shownDests = () => DESTS.map((d, i) => [d, i]).filter(([d]) => !d.hidden);   // [กลุ่ม, ลำดับเดิม]
-// สถานีปลายทางที่ลูกค้าเลือกได้ (ทีละสถานี) — ราคาคิดตามระยะของกลุ่มที่สถานีอยู่
-const shownStations = () => shownDests().flatMap(([d, i]) => d.stations.map(name => ({ name, dest: i, zone: d.zone })));
-// ชื่อปลายทางของคำขอ = สถานีที่เลือก (คำขอเก่าที่ยังไม่มีการเลือกสถานี แสดงทั้งกลุ่ม)
-const destName = q => q.stn || DEST[q.dest] || '';
+// ---------- สถานีและระยะทาง ----------
+// หาสถานีตามชื่อ (รวมชื่อเดิมก่อนเปลี่ยนชื่อ aka เพื่อให้คำขอเก่ายังคิดระยะได้)
+const stationOf = name => STATIONS.find(s => s.name === name) || STATIONS.find(s => s.aka?.includes(name));
+// ช่วงอัตรา: ตามหลักกิโล · สถานีจากค่าเว็บรุ่นเดิมที่ยังไม่ใส่หลักกิโล ใช้ช่วงเดิม (far)
+const bandOf = s => s.km == null ? (s.far ? 'far' : 'near') : s.km > FARE_KM ? 'far' : 'near';
+const kmText = km => km == null ? '' : `${Number(km).toLocaleString('th-TH', { maximumFractionDigits: 2 })}\u00a0กม.`;
+const byLine = (a, b) => a.line - b.line || (a.km ?? 1e9) - (b.km ?? 1e9) || a.name.localeCompare(b.name, 'th');
+// สถานีที่ลูกค้าเลือกได้ เรียงตามสายและหลักกิโล
+const shownStations = () => STATIONS.filter(s => !s.hidden).sort(byLine);
+// <optgroup> แยกตามสาย — label(s) = ข้อความของตัวเลือก
+const stationOptions = (list, label = s => `${s.name}${s.km == null ? '' : ' · ' + kmText(s.km)}`) => LINES.map((line, i) => {
+  const o = list.filter(s => s.line === i).map(s => `<option value="${esc(s.name)}">${esc(label(s))}</option>`).join('');
+  return o ? `<optgroup label="${line}">${o}</optgroup>` : '';
+}).join('');
+// เลขกลุ่มที่เก็บในคำขอ (ฐานข้อมูลใช้ตรวจว่าสถานีมีจริง)
+const destCode = stn => Math.max(0, DESTS.findIndex(d => !d.hidden && d.stations.includes(stn)));
+// ชื่อปลายทางของคำขอ = สถานีที่เลือก (คำขอเก่าที่ยังไม่มีการเลือกสถานี แสดงทั้งกลุ่มเดิม)
+const destName = q => q.stn || OLD_GROUPS[q.dest]?.join(', ') || '';
 // สถานีต้นทาง: ว่าง (คำขอเก่า) = กรุงเทพ · สถานีในกรุงเทพไม่มีผลต่อราคา
 const oriName = q => q.ori || ORIGIN_BKK[0];
 const isBkk = s => !s || ORIGIN_BKK.includes(s);
 const routeName = q => `${oriName(q)} – ${destName(q)}`;
-// กลุ่มของสถานีต้นทาง: null = สถานีในกรุงเทพ · -1 = ไม่พบสถานีนี้แล้ว
-const oriGroup = s => isBkk(s) ? null : DESTS.findIndex(d => d.stations.includes(s));
+// ระยะคิดค่าเช่า: สถานีปลายทาง และต้นทางนอกกรุงเทพ ใช้จุดที่ไกลกว่า (ข้อ 43 ก.(4) คิดจากสถานีกรุงเทพ)
+//   → { band, km } (km = null เมื่อไม่รู้หลักกิโลแน่ชัด) หรือ null เมื่อไม่พบสถานี
+function fareOf(q) {
+  const pts = q.stn ? [stationOf(q.stn)] : (OLD_GROUPS[q.dest] || []).map(stationOf).filter(Boolean);
+  if (!isBkk(q.ori)) pts.push(stationOf(q.ori));
+  if (!pts.length || pts.some(p => !p)) return null;
+  const km = q.stn && pts.every(p => p.km != null) ? Math.max(...pts.map(p => p.km)) : null;
+  return { band: pts.some(p => bandOf(p) === 'far') ? 'far' : 'near', km };
+}
+const fareText = q => { const f = fareOf(q); return !f ? '' : `${f.km == null ? '' : `ระยะคิดค่าเช่า ${kmText(f.km)} · `}อัตราช่วง ${BAND_NAME[f.band]}`; };
 function toast(msg, bad) {
   const t = document.createElement('div');
   t.className = 'toast' + (bad ? ' bad' : ''); t.setAttribute('role', 'status'); t.textContent = msg;
@@ -85,20 +101,21 @@ function submitDeadline(s) { let d = addDays(toDate(s), -1); while (workdaysBetw
 // ค่าเช่า: เที่ยวเดียวใช้อัตราของวันเดินทาง
 // ไป-กลับ: ขาไปใช้อัตราของวันไป ขากลับใช้อัตราของวันกลับ ขาละครึ่งหนึ่งของราคาไป-กลับ (โทรพิมพ์ อดส. ที่ 5006)
 //   เช่น ไปวันเสาร์ 54,000÷2 = 27,000 + กลับวันจันทร์ 43,200÷2 = 21,600 → 48,600 · ปัดขึ้นเป็นหลักร้อย (ข้อ 43 ก.(5))
-// ต้นทางนอกกรุงเทพ (ori): คิดระยะจากสถานีกรุงเทพ (ข้อ 43 ก.(4)) → ต้นทางหรือปลายทางอยู่ระยะไกล = ใช้อัตราระยะไกล
-//   รถที่ไม่ให้บริการกลุ่มของต้นทาง (noDest) ก็ไม่มีราคา
-const zoneOf = (dest, ori) => { const g = oriGroup(ori); return isNear(dest) && (g == null || isNear(g)) ? 'near' : 'far'; };
-function legsOf(car, dest, date, trip, back, ori) {
-  const C = CARS[car], og = oriGroup(ori);
-  if (!C || !DESTS[dest] || C.noDest.includes(+dest)) return null;
-  if (og === -1 || (og != null && C.noDest.includes(og))) return null;
-  const r = C.rates[zoneOf(dest, ori)], k = d => isWeekend(d) ? 2 : 0;
-  if (!+trip) return r[k(date)] > 0 ? [r[k(date)]] : null;   // 0 = ยังไม่มีอัตรา
-  const a = r[k(date) + 1], b = r[k(back || date) + 1];
+// ระยะ: หลักกิโลของสถานีปลายทาง (ต้นทางนอกกรุงเทพใช้จุดที่ไกลกว่า) → เลือกช่วงอัตรา (fareOf)
+// q = คำขอ { car, stn, dest, ori, date, trip, back } · รถที่ไม่ให้บริการสถานีต้นทางหรือปลายทาง (noStn) ไม่มีราคา
+function legsOf(q) {
+  const C = CARS[q.car], f = fareOf(q);
+  if (!C || !f) return null;
+  const off = C.noStn || [], now = n => stationOf(n)?.name ?? n;
+  if (q.stn ? off.includes(now(q.stn)) : OLD_GROUPS[q.dest]?.every(n => off.includes(n))) return null;
+  if (!isBkk(q.ori) && off.includes(now(q.ori))) return null;
+  const r = C.rates[f.band], k = d => isWeekend(d) ? 2 : 0;
+  if (!+q.trip) return r[k(q.date)] > 0 ? [r[k(q.date)]] : null;   // 0 = ยังไม่มีอัตรา
+  const a = r[k(q.date) + 1], b = r[k(q.back || q.date) + 1];
   return a > 0 && b > 0 ? [Math.ceil(a / 200) * 100, Math.ceil(b / 200) * 100] : null;
 }
-function priceOf(car, dest, date, trip, back, ori) {
-  const l = legsOf(car, dest, date, trip, back, ori);
+function priceOf(q) {
+  const l = legsOf(q);
   return l ? l.reduce((s, n) => s + n, 0) : null;
 }
 const lastDay = q => q.trip && q.back ? q.back : q.date;           // วันสุดท้ายที่รถไม่ว่าง (ไป-กลับ = วันกลับ)
@@ -158,7 +175,7 @@ function waitEstimate(q) {
 function quoteHTML(q) {
   const C = CARS[q.car];
   const deposit = baht(Math.round(q.price * RULES.depositPct / 100));
-  const legs = q.trip ? legsOf(q.car, q.dest, q.date, 1, q.back, q.ori) : null, showLegs = legs && legs[0] + legs[1] === q.price;
+  const legs = q.trip ? legsOf(q) : null, showLegs = legs && legs[0] + legs[1] === q.price;
   const w = waitEstimate(q);
   const contact = q.name ? `${esc(q.name)}${q.org ? ' · ' + esc(q.org) : ''}<br>${esc(q.phone)}` : '<span class="muted">เก็บไว้กับเจ้าหน้าที่ (ไม่เผยแพร่)</span>';
   return `<article class="quote">
@@ -179,7 +196,7 @@ function quoteHTML(q) {
     </dl>
     <table class="lines">
       <tr><td>รถ</td><td>${C.group} ${C.name}</td></tr>
-      <tr><td>เส้นทาง</td><td>สถานี${esc(routeName(q))}${isBkk(q.ori) ? '' : `<br><span class="small muted">ต้นทางนอกกรุงเทพ คิดระยะจากสถานีกรุงเทพ (ข้อ 43 ก.(4)) ใช้อัตรา${zoneOf(q.dest, q.ori) === 'far' ? 'ระยะไกล' : 'ระยะใกล้'} · เจ้าหน้าที่ยืนยันขบวนและเวลาขึ้นรถ</span>`}</td></tr>
+      <tr><td>เส้นทาง</td><td>สถานี${esc(routeName(q))}<br><span class="small muted">${fareText(q)}${isBkk(q.ori) ? '' : ' · ต้นทางนอกกรุงเทพ คิดระยะจากสถานีกรุงเทพ (ข้อ 43 ก.(4)) เจ้าหน้าที่ยืนยันขบวนและเวลาขึ้นรถ'}</span></td></tr>
       ${q.trip
         ? `<tr><td>วันเดินทาง</td><td>ไป-กลับ<br>ไป ${thDate(q.date)} <span class="small muted">(${rateName(q.date)})</span><br>กลับ ${thDate(lastDay(q))} <span class="small muted">(${rateName(lastDay(q))})</span></td></tr>`
         : `<tr><td>วันเดินทาง</td><td>${thDate(q.date)} · เที่ยวเดียว · ${rateName(q.date)}</td></tr>`}
@@ -429,15 +446,14 @@ function carCard(C, i) {
   </article>`;
 }
 function placeCard(p) {
-  const prices = shownCars().map(([c, i]) => priceOf(i, p.dest, '2001-01-01', 0)).filter(Boolean); // 1 ม.ค. 2001 เป็นวันจันทร์ ใช้หาอัตราวันธรรมดา
-  // สถานีที่ลง: ชื่อที่เที่ยวตรงกับสถานีในกลุ่ม ใช้สถานีนั้น ไม่ตรง = ให้ลูกค้าเลือกสถานีเอง
-  const stn = DESTS[p.dest]?.stations.includes(p.name) ? p.name : '';
+  const prices = shownCars().map(([c, i]) => priceOf({ car: i, stn: p.stn, date: '2001-01-01', trip: 0 })).filter(Boolean); // 1 ม.ค. 2001 เป็นวันจันทร์ ใช้หาอัตราวันธรรมดา
+  const st = stationOf(p.stn);
   return `<article class="card place">
     <div class="emoji" aria-hidden="true">${esc(p.icon)}</div>
     <h3 style="margin-top:8px">${esc(p.name)}</h3>
     <p class="muted">${esc(p.desc)}</p>
-    <p class="small">${ic('map')} ${stn ? `สถานีปลายทาง ${esc(stn)} · ` : ''}${isNear(p.dest) ? 'ระยะใกล้' : 'ระยะไกล'}${prices.length ? `<br>เริ่มต้น <b class="price">${baht(Math.min(...prices))}</b>` : ''}</p>
-    <a class="btn soft" href="quote.html?dest=${p.dest}${stn ? '&stn=' + encodeURIComponent(stn) : ''}">ตรวจคิวไปที่นี่ ${ic('arrow')}</a>
+    <p class="small">${ic('map')} สถานีปลายทาง ${esc(p.stn)}${st?.km != null ? ` · ${kmText(st.km)}` : ''}${prices.length ? `<br>เริ่มต้น <b class="price">${baht(Math.min(...prices))}</b>` : ''}</p>
+    <a class="btn soft" href="quote.html?stn=${encodeURIComponent(st?.name || p.stn)}">ตรวจคิวไปที่นี่ ${ic('arrow')}</a>
   </article>`;
 }
-const shownPlaces = () => PLACES.filter(p => DESTS[p.dest] && !DESTS[p.dest].hidden);
+const shownPlaces = () => PLACES.filter(p => { const st = stationOf(p.stn); return st && !st.hidden; });

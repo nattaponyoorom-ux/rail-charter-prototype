@@ -5,13 +5,29 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>หลังบ้าน · เช่ารถโดยสารจัดเฉพาะ</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261209b">
+<link rel="stylesheet" href="css/style.css?v=20261209c">
 <link rel="icon" href="img/school-logo.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
 <div class="demo">ต้นแบบโครงงานเพื่อการศึกษา ไม่ใช่ระบบของการรถไฟแห่งประเทศไทย</div>
-<div class="app">
+<!-- ต้องเข้าสู่ระบบก่อนใช้หลังบ้าน (โหมด Supabase) -->
+<div class="gate" id="gate">
+  <div class="card gatebox">
+    <div class="loginhead"><img src="img/school-logo.png" alt="ตราโรงเรียนวิศวกรรมรถไฟ" width="64" height="64">
+      <div><span class="small muted">ระบบหลังบ้าน Rail Charter · โครงงานนักเรียนโรงเรียนวิศวกรรมรถไฟ</span><h2 style="margin:2px 0 0">เข้าสู่ระบบเจ้าหน้าที่</h2></div></div>
+    <p class="muted" id="gateWait">กำลังตรวจการเข้าสู่ระบบ…</p>
+    <form id="gateForm" hidden>
+      <label>อีเมล <input name="email" type="email" autocomplete="username" required></label>
+      <label style="margin-top:12px">รหัสผ่าน <input name="password" type="password" autocomplete="current-password" required></label>
+      <div id="gateRes" role="alert"></div>
+      <div class="actions"><button class="btn grad"><i data-ic="shield"></i> เข้าสู่ระบบ</button><a class="btn line" href="index.html">กลับหน้าเว็บลูกค้า</a></div>
+      <p class="small muted" style="margin:14px 0 0">เข้าได้เฉพาะบัญชีที่ผู้ดูแลเพิ่มให้ · ระบบบันทึกว่าใครเข้าสู่ระบบเมื่อไร · ปิดแท็บแล้วต้องเข้าใหม่</p>
+    </form>
+  </div>
+</div>
+
+<div class="app" hidden>
   <!-- แถบด้านข้าง -->
   <aside class="side" id="side" aria-label="เมนูหลังบ้าน">
     <div class="top">
@@ -20,13 +36,13 @@
     </div>
     <h5>งานหลัก</h5>
     <button class="si" data-tab="overview" aria-current="true"><i data-ic="grid"></i><span class="lbl">ภาพรวมและปฏิทิน</span></button>
-    <button class="si" data-tab="requests"><i data-ic="inbox"></i><span class="lbl">คำขอ</span><span class="count" id="cPending" hidden></span></button>
+    <button class="si" data-tab="requests"><i data-ic="inbox"></i><span class="lbl">คำขออนุมัติ</span><span class="count" id="cPending" hidden></span></button>
     <button class="si" data-tab="alerts"><i data-ic="bell"></i><span class="lbl">แจ้งเตือน</span><span class="count hot" id="cAlerts" hidden></span></button>
     <button class="si" data-tab="import"><i data-ic="download"></i><span class="lbl">นำเข้าคำขอ</span><span class="count" id="cImport" hidden>1</span></button>
     <button class="si" data-tab="verify"><i data-ic="shield"></i><span class="lbl">ตรวจใบประเมิน</span></button>
     <h5>ข้อมูล</h5>
     <button class="si" data-tab="fleet"><i data-ic="train"></i><span class="lbl">จัดการรถ</span></button>
-    <button class="si" data-tab="dests"><i data-ic="pin"></i><span class="lbl">ปลายทางและสถานี</span></button>
+    <button class="si" data-tab="dests"><i data-ic="pin"></i><span class="lbl">สถานีและหลักกิโล</span></button>
     <button class="si" data-tab="rates"><i data-ic="tag"></i><span class="lbl">อัตราและวันหยุด</span></button>
     <button class="si" data-tab="places"><i data-ic="map"></i><span class="lbl">ที่เที่ยว</span></button>
     <button class="si" data-tab="settings"><i data-ic="megaphone"></i><span class="lbl">ประกาศและเงื่อนไข</span></button>
@@ -44,6 +60,8 @@
       <button class="iconbtn burger" id="burger" aria-label="เปิดเมนู"><i data-ic="menu"></i></button>
       <h1 id="title">ภาพรวมและปฏิทิน</h1>
       <span class="sync" id="sync">กำลังโหลด…</span>
+      <span class="who small" id="who" hidden></span>
+      <button class="btn small line" id="logoutBtn" hidden><i data-ic="logout"></i> ออกจากระบบ</button>
       <button class="iconbtn" id="findBtn" aria-label="ค้นหาคำขอและเมนู (Ctrl+K)" title="ค้นหาคำขอและเมนู (Ctrl+K)"><i data-ic="search"></i></button>
       <button class="iconbtn" id="refresh" aria-label="ดึงข้อมูลล่าสุด" title="ดึงข้อมูลล่าสุด"><i data-ic="refresh"></i></button>
       <button class="iconbtn" id="zoom" aria-label="ขยายตัวอักษร">ก+</button>
@@ -81,15 +99,12 @@
         </div>
       </section>
 
-      <!-- คำขอ -->
+      <!-- คำขออนุมัติ -->
       <section class="tab" id="t-requests" hidden>
-        <div class="card">
-          <div class="toolbar" style="margin-bottom:16px">
-            <label>ค้นหา <input id="q" placeholder="เลขอ้างอิง ชื่อ หน่วยงาน เบอร์โทร สถานี"></label>
-            <label>สถานะ <select id="fst"></select></label>
-          </div>
-          <div class="scroll" id="table"></div>
-        </div>
+        <div class="tabs" id="reqTabs" role="group" aria-label="กรองตามสถานะ"></div>
+        <label style="margin:14px 0;max-width:560px">ค้นหา <input id="q" type="search" placeholder="เลขอ้างอิง ชื่อ หน่วยงาน เบอร์โทร สถานี" autocomplete="off"></label>
+        <div id="reqNote" role="status" aria-live="polite"></div>
+        <div id="table" class="reqlist"></div>
       </section>
 
       <!-- แจ้งเตือน -->
@@ -185,9 +200,9 @@
 
               <div class="card" style="margin-top:20px">
                 <h3>อัตราค่าเช่า (บาท ต่อหน่วย) <span class="hint" style="font-weight:400">ใส่ 0 = ยังไม่มีอัตรา ลูกค้าจะเห็น "สอบถาม"</span></h3>
-                <div class="scroll"><table><thead><tr><th>ระยะ</th><th class="num">จ–ศ เที่ยวเดียว</th><th class="num">จ–ศ ไป-กลับ</th><th class="num">ส–อา เที่ยวเดียว</th><th class="num">ส–อา ไป-กลับ</th></tr></thead>
+                <div class="scroll"><table><thead><tr><th>ระยะทาง</th><th class="num">จ–ศ เที่ยวเดียว</th><th class="num">จ–ศ ไป-กลับ</th><th class="num">ส–อา เที่ยวเดียว</th><th class="num">ส–อา ไป-กลับ</th></tr></thead>
                   <tbody id="carRates"></tbody></table></div>
-                <h3 style="margin-top:20px">ปลายทางที่รถนี้ไม่ให้บริการ</h3>
+                <h3 style="margin-top:20px">สถานีที่รถนี้ไม่ให้บริการ <span class="hint" style="font-weight:400">ติ๊กเฉพาะสถานีที่ไปไม่ได้</span></h3>
                 <div class="dests" id="carDests"></div>
               </div>
 
@@ -220,23 +235,24 @@
         </form>
       </section>
 
-      <!-- ปลายทางและสถานี -->
+      <!-- สถานีและหลักกิโล -->
       <section class="tab" id="t-dests" hidden>
-        <div class="note info"><i data-ic="help"></i><div>ลูกค้าเลือก <b>สถานีต้นทางและปลายทาง</b> ทีละสถานีจากรายการในกลุ่มด้านล่าง (ต้นทางเลือกสถานีในกรุงเทพได้ด้วย) ราคาคิดตาม <b>ระยะ</b> ของกลุ่มที่สถานีอยู่ (ใกล้/ไกล) ตามตารางอัตรา · ต้นทางนอกกรุงเทพใช้ระยะที่ไกลกว่า
-          · เพิ่มสถานีพิมพ์ชื่อแล้วกด Enter · กด × เพื่อลบสถานี
-          <br><span class="small">ลบทั้งกลุ่มไม่ได้ เพราะคำขอเก่าอ้างถึงกลุ่มนั้น ถ้าเลิกให้บริการให้ติ๊ก "ซ่อน" · การเปลี่ยนระยะจะเปลี่ยนราคาของคำขอใหม่ทันที</span></div></div>
-        <div id="destList" class="dlist"><p class="muted">กำลังโหลดสถานี…</p></div>
-        <div class="actions">
-          <button type="button" class="btn line" id="addDest"><i data-ic="plus"></i> เพิ่มกลุ่มปลายทาง</button>
-          <button type="button" class="btn grad" id="saveDests"><i data-ic="cloud"></i> เผยแพร่</button>
-          <button type="button" class="btn line" id="resetDests">คืนค่าจากไฟล์ล่าสุด</button>
-        </div>
-        <div id="destRes"></div>
+        <div class="note info"><i data-ic="help"></i><div>ค่าเช่าคิดตาม <b>หลักกิโล</b> ของสถานี (ระยะจากสถานีกรุงเทพ) 2 ช่วง คือ 1–500 กม. และ 501 กม. ขึ้นไป · เพิ่มหรือแก้แล้ว<b>อัปเดตฐานข้อมูลให้ทันที</b> ไม่ต้องกดเผยแพร่
+          <br><span class="small">เลิกให้บริการให้ติ๊ก "ซ่อน" (ดีกว่าลบ เพราะคำขอเก่ายังคิดราคาได้) · หลักกิโลเริ่มต้นนำมาจากวิกิพีเดีย ควรตรวจกับตารางระยะทางของการรถไฟฯ</span></div></div>
+        <form class="card toolbar" id="stnForm" novalidate>
+          <label>ชื่อสถานีใหม่ <input name="name" maxlength="40" placeholder="พิมพ์ชื่อสถานี" autocomplete="off"></label>
+          <label style="flex:0 1 200px">หลักกิโล (กม.) <input name="km" type="number" min="0" max="3000" step="0.01" placeholder="เช่น 125.50" inputmode="decimal"></label>
+          <label style="flex:0 1 260px">สาย <select name="line"></select></label>
+          <button class="btn grad"><i data-ic="plus"></i> เพิ่มสถานี</button>
+        </form>
+        <div class="tabs" id="lineTabs" role="group" aria-label="เลือกสาย" style="margin:16px 0 10px"></div>
+        <p id="destRes" role="status" aria-live="polite" style="margin:0 0 8px"></p>
+        <div class="card scroll" id="destList"><p class="muted">กำลังโหลดสถานี…</p></div>
       </section>
 
       <!-- ที่เที่ยว -->
       <section class="tab" id="t-places" hidden>
-        <div class="note info"><i data-ic="help"></i><div>สถานที่ท่องเที่ยวแสดงในหน้าแรกและหน้าที่เที่ยว ผูกกับกลุ่มปลายทางเพื่อแสดงราคาเริ่มต้น · ไอคอนใช้อีโมจิ 1 ตัว เช่น 🏯 🏖️ ⛰️</div></div>
+        <div class="note info"><i data-ic="help"></i><div>สถานที่ท่องเที่ยวแสดงในหน้าแรกและหน้าที่เที่ยว ผูกกับสถานีปลายทางเพื่อแสดงระยะทางและราคาเริ่มต้น · ไอคอนใช้อีโมจิ 1 ตัว เช่น 🏯 🏖️ ⛰️</div></div>
         <div id="placeList"></div>
         <div class="actions">
           <button type="button" class="btn line" id="addPlace"><i data-ic="plus"></i> เพิ่มที่เที่ยว</button>
@@ -346,33 +362,36 @@
         <div class="note info" style="margin-top:20px"><i data-ic="cloud"></i><div>ต้องการให้ทุกหน้าอัปเดตเองแบบเรียลไทม์ และให้ผู้เช่าส่งคำขอเข้าคิวได้เอง? เชื่อมฐานข้อมูล Supabase ตามหัวข้อ <b>เชื่อม Supabase</b> ใน README แล้วใส่ url และ key ใน <code>js/data.js</code></div></div>
       </section>
 
-      <!-- ฐานข้อมูลกลาง (Supabase) -->
+      <!-- ฐานข้อมูลกลาง (Supabase): บัญชีแอดมิน ประวัติเข้าระบบ ตรวจการเชื่อมต่อ -->
       <section class="tab" id="t-sb" hidden>
         <div class="split">
-          <form class="card" id="sbForm">
-            <div class="loginhead"><img src="img/school-logo.png" alt="ตราโรงเรียนวิศวกรรมรถไฟ" width="64" height="64">
-              <div><span class="small muted">ระบบหลังบ้าน Rail Charter · โครงงานนักเรียนโรงเรียนวิศวกรรมรถไฟ</span><h2 style="margin:2px 0 0">เข้าสู่ระบบเจ้าหน้าที่</h2></div></div>
-            <p class="muted">เว็บนี้ใช้ฐานข้อมูล Supabase แบบเรียลไทม์ <b id="sbHost"></b> · คำขอใหม่ การยืนยัน และการแก้ข้อมูล ทุกเครื่องเห็นทันที</p>
-            <div id="sbIn">
-              <label>อีเมล <input name="email" type="email" autocomplete="username" required></label>
-              <label>รหัสผ่าน <input name="password" type="password" autocomplete="current-password" required></label>
-              <div class="actions"><button class="btn grad"><i data-ic="shield"></i> เข้าสู่ระบบ</button></div>
-            </div>
-            <div id="sbOut" hidden>
-              <p>เข้าสู่ระบบเป็น <b id="sbEmail"></b> <span id="sbRole"></span></p>
-              <div class="actions"><button type="button" class="btn danger" id="sbLogout">ออกจากระบบ</button></div>
-            </div>
-            <div id="sbRes"></div>
+          <form class="card" id="staffForm" autocomplete="off">
+            <h2 style="margin-top:0">เพิ่มบัญชีแอดมิน</h2>
+            <label>อีเมล <span class="hint">ใช้เป็นชื่อสำหรับเข้าสู่ระบบ</span><input name="email" type="email" maxlength="120" autocomplete="off" required></label>
+            <label style="margin-top:12px">รหัสผ่าน <span class="hint">อย่างน้อย 8 ตัวอักษร</span><input name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
+            <label style="margin-top:12px">พิมพ์รหัสผ่านอีกครั้ง <input name="password2" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
+            <div class="actions"><button class="btn grad"><i data-ic="plus"></i> เพิ่มบัญชีแอดมิน</button></div>
+            <div id="staffRes" role="status" aria-live="polite"></div>
           </form>
           <div class="card">
-            <h3>บัญชีเจ้าหน้าที่</h3>
-            <ol class="small">
-              <li>ผู้ดูแลสร้างบัญชีที่ Supabase → Authentication → Users → <b>Add user</b></li>
-              <li>เพิ่มอีเมลนั้นในตาราง <code>staff</code> (คำสั่งอยู่ท้ายไฟล์ <code>supabase/schema.sql</code>)</li>
-              <li>เข้าสู่ระบบด้วยอีเมลและรหัสผ่านทางซ้าย เบราว์เซอร์จะจำไว้จนกว่าจะกดออกจากระบบ</li>
-            </ol>
-            <p class="note"><i data-ic="alert"></i><span class="small">ผู้ที่ไม่ได้ล็อกอินดูคิวได้ แต่ไม่เห็นชื่อและเบอร์โทรผู้เช่า และแก้ข้อมูลไม่ได้ · ใช้เครื่องสาธารณะ กด "ออกจากระบบ" ทุกครั้ง</span></p>
+            <h3>บัญชีที่ใช้อยู่</h3>
+            <p><b id="sbEmail"></b> <span class="badge ok">✔ เจ้าหน้าที่</span></p>
+            <p class="small muted">ฐานข้อมูล Supabase แบบเรียลไทม์ <b id="sbHost"></b></p>
+            <button type="button" class="btn danger" id="sbLogout"><i data-ic="logout"></i> ออกจากระบบ</button>
+            <p class="note" style="margin-bottom:0"><i data-ic="alert"></i><span class="small">แอดมินทุกบัญชีมีสิทธิ์เท่ากัน รวมถึงเพิ่มและลบแอดมินคนอื่น · ใช้เครื่องสาธารณะให้กด "ออกจากระบบ" ทุกครั้ง</span></p>
           </div>
+        </div>
+        <div class="card" style="margin-top:20px">
+          <div class="toolbar"><h3 style="margin:0;flex:1">บัญชีแอดมินทั้งหมด</h3>
+            <button type="button" class="btn small line" id="staffReload"><i data-ic="refresh"></i> โหลดใหม่</button></div>
+          <div id="staffList" class="scroll"><p class="muted">กำลังโหลด…</p></div>
+        </div>
+        <div class="card" style="margin-top:20px">
+          <div class="toolbar"><h3 style="margin:0;flex:1">ใครเข้าสู่ระบบบ้าง</h3>
+            <button type="button" class="btn small line" id="loginReload"><i data-ic="refresh"></i> โหลดใหม่</button>
+            <button type="button" class="btn small line" id="loginCsv" hidden><i data-ic="download"></i> ส่งออก CSV</button></div>
+          <p class="small muted">บันทึกทุกครั้งที่เข้าหรือออกจากระบบ (200 รายการล่าสุด) · การพิมพ์รหัสผิดดูได้ที่ Supabase → Logs → Auth</p>
+          <div id="loginList" class="scroll"><p class="muted">กำลังโหลด…</p></div>
         </div>
         <div class="card" style="margin-top:20px">
           <div class="toolbar"><h3 style="margin:0;flex:1">ตรวจการเชื่อมต่อฐานข้อมูล</h3>
@@ -384,7 +403,7 @@
         <div id="sbTools" hidden>
           <div class="card" style="margin-top:20px">
             <h3>ย้ายข้อมูลเดิมเข้าฐานข้อมูล (ทำครั้งแรกครั้งเดียว)</h3>
-            <p class="small">คัดลอกค่าเว็บ (รถ อัตรา สถานี ที่เที่ยว ประกาศ เงื่อนไข) จาก GitHub หรือค่าเริ่มต้นของเว็บ และคิวจาก GitHub รวมคำขอในเครื่องนี้ ขึ้นฐานข้อมูล · กดซ้ำได้ ข้อมูลที่มีในฐานข้อมูลแล้วจะไม่ถูกทับ</p>
+            <p class="small">คัดลอกค่าเว็บ (รถ อัตรา สถานี ที่เที่ยว ประกาศ เงื่อนไข) จาก GitHub หรือค่าเริ่มต้นของเว็บ และคิวจาก GitHub รวมคำขอในเครื่องนี้ ขึ้นฐานข้อมูล · กดแล้วเริ่มทันที กดซ้ำได้ ข้อมูลที่มีในฐานข้อมูลแล้วจะไม่ถูกทับ</p>
             <button type="button" class="btn line" id="sbMigrate"><i data-ic="download"></i> ย้ายข้อมูล</button>
             <div id="migRes"></div>
           </div>
@@ -430,6 +449,28 @@
   </form>
 </dialog>
 
+<!-- ถามยืนยันก่อนเปลี่ยนสถานะคำขอ -->
+<dialog id="actDlg" aria-labelledby="actTitle">
+  <h2 id="actTitle" style="margin-top:0"></h2>
+  <div id="actBody"></div>
+  <div id="actRes" role="alert"></div>
+  <div class="actions">
+    <button type="button" class="btn grad" id="actOk">ใช่</button>
+    <button type="button" class="btn line" id="actNo">ไม่ใช่ กลับไปก่อน</button>
+  </div>
+</dialog>
+
+<!-- ตั้งรหัสผ่านใหม่ของแอดมิน -->
+<dialog id="pwDlg" aria-labelledby="pwTitle">
+  <form id="pwForm" autocomplete="off">
+    <h2 id="pwTitle" style="margin-top:0">ตั้งรหัสผ่านใหม่</h2>
+    <label>รหัสผ่านใหม่ <span class="hint">อย่างน้อย 8 ตัวอักษร</span><input name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
+    <label style="margin-top:12px">พิมพ์อีกครั้ง <input name="password2" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
+    <div id="pwRes" role="alert"></div>
+    <div class="actions"><button class="btn grad"><i data-ic="ok"></i> บันทึกรหัสใหม่</button><button type="button" class="btn line" id="pwCancel">ยกเลิก</button></div>
+  </form>
+</dialog>
+
 <!-- ค้นหาด่วน (Ctrl+K) -->
 <dialog id="findDlg" aria-label="ค้นหาคำขอและเมนู">
   <label>ค้นหาคำขอ (เลขอ้างอิง ชื่อ หน่วยงาน เบอร์โทร) หรือเมนู
@@ -437,11 +478,11 @@
   <div id="findRes" role="listbox" aria-label="ผลการค้นหา"></div>
   <p class="small muted" style="margin-bottom:0">↑ ↓ เลือก · Enter เปิด · Esc ปิด</p>
 </dialog>
-<script src="js/guard.js?v=20261209b"></script>
-<script src="js/data.js?v=20261209b"></script>
-<script src="js/icons.js?v=20261209b"></script>
-<script src="js/core.js?v=20261209b"></script>
-<script src="js/cloud.js?v=20261209b"></script>
-<script src="js/staff.js?v=20261209b"></script>
+<script src="js/guard.js?v=20261209c"></script>
+<script src="js/data.js?v=20261209c"></script>
+<script src="js/icons.js?v=20261209c"></script>
+<script src="js/core.js?v=20261209c"></script>
+<script src="js/cloud.js?v=20261209c"></script>
+<script src="js/staff.js?v=20261209c"></script>
 </body>
 </html>

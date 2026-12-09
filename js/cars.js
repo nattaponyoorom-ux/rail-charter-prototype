@@ -2,21 +2,21 @@
 boot('cars.html', () => {
 $('#ver').textContent = SITE.rateVersion;
 const cars = shownCars();
-const RATE_HEAD = '<tr><th>สถานีปลายทาง</th><th class="num">จ–ศ เที่ยวเดียว</th><th class="num">จ–ศ ไป-กลับ</th><th class="num">ส–อา เที่ยวเดียว</th><th class="num">ส–อา ไป-กลับ</th></tr>';
+const RATE_HEAD = '<tr><th>ระยะทาง</th><th class="num">จ–ศ เที่ยวเดียว</th><th class="num">จ–ศ ไป-กลับ</th><th class="num">ส–อา เที่ยวเดียว</th><th class="num">ส–อา ไป-กลับ</th></tr>';
 
-// ตารางอัตรา: ราคาคิดตามระยะ (ใกล้/ไกล) จึงแสดงระยะละ 1 แถว · รายชื่อสถานีที่รถนี้ไปได้อยู่ใต้ตาราง (มือถือไม่ต้องเลื่อนข้าง)
-const ZONE_NAME = { near: 'ระยะใกล้', far: 'ระยะไกล' };
-const zoneStations = (C, z) => [...new Set(shownDests().filter(([d, i]) => d.zone === z && !C.noDest.includes(i)).flatMap(([d]) => d.stations))]
-  .sort((a, b) => a.localeCompare(b, 'th'));
+// ตารางอัตรา: ค่าเช่าคิดตามระยะทาง 2 ช่วง จึงแสดงช่วงละ 1 แถว · สถานีที่รถนี้ไปได้แยกตามสายอยู่ใต้ตาราง (มือถือไม่ต้องเลื่อนข้าง)
+const canGo = C => shownStations().filter(s => !(C.noStn || []).includes(s.name));
 function rateRows(C) {
-  return ['near', 'far'].map(z => { const n = zoneStations(C, z).length;
-    return n ? `<tr><td style="white-space:nowrap"><b>${ZONE_NAME[z]}</b> <span class="small muted">(${n} สถานี)</span></td>${C.rates[z].map(n => `<td class="num">${n > 0 ? n.toLocaleString('th-TH') : 'สอบถาม'}</td>`).join('')}</tr>` : '';
+  return ['near', 'far'].map(z => { const n = canGo(C).filter(s => bandOf(s) === z).length;
+    return n ? `<tr><td style="white-space:nowrap"><b>${BAND_NAME[z]}</b> <span class="small muted">(${n} สถานี)</span></td>${C.rates[z].map(n => `<td class="num">${n > 0 ? n.toLocaleString('th-TH') : 'สอบถาม'}</td>`).join('')}</tr>` : '';
   }).join('');
 }
 function stnLists(C) {
-  return ['near', 'far'].map(z => { const st = zoneStations(C, z);
-    return st.length ? `<p class="small stnlist"><b>สถานี${ZONE_NAME[z]}:</b> <span class="muted">${st.map(esc).join(' · ')}</span></p>` : '';
-  }).join('');
+  const list = canGo(C);
+  return `<details class="stnbox"><summary><b>สถานีที่ไปได้ ${list.length} สถานี</b> <span class="small muted">(แยกตามสาย ตัวเลข = หลักกิโล)</span></summary>` +
+    LINES.map((line, i) => { const st = list.filter(s => s.line === i);
+      return st.length ? `<p class="small stnlist"><b>${line}:</b> <span class="muted">${st.map(s => `${esc(s.name)}${s.km == null ? '' : ` (${Math.round(s.km).toLocaleString('th-TH')})`}`).join(' · ')}</span></p>` : '';
+    }).join('') + '</details>';
 }
 
 // ทางลัดไปแต่ละรถ + ตารางเปรียบเทียบ
@@ -58,7 +58,7 @@ $('#list').innerHTML = cars.map(([C, i]) => `
     <h3 style="margin-top:24px">อัตราค่าเช่า (บาท ต่อ${esc(C.unit)}) ต้นทางกรุงเทพ</h3>
     ${startPrice(C) ? `<div class="scroll"><table><thead>${RATE_HEAD}</thead><tbody>${rateRows(C)}</tbody></table></div>
       ${stnLists(C)}
-      <p class="small muted">ระยะใกล้ = 1–500 กม. · ระยะไกล = 501 กม. ขึ้นไป · ต้นทางนอกกรุงเทพคิดระยะจากสถานีกรุงเทพ ใช้ระยะของสถานีที่ไกลกว่า · ไป-กลับคนละวัน ขาไปใช้อัตราของวันไป ขากลับใช้อัตราของวันกลับ (ขาละครึ่งหนึ่งของราคาไป-กลับ) · ยกเว้นเงินประกันความเสียหาย${C.wait ? ` · รอที่ปลายทางเกิน 24 ชม. ${C.unit}ละ ${baht(C.wait)} ต่อ 24 ชม.` : ''}</p>`
+      <p class="small muted">ระยะทาง = หลักกิโลของสถานีปลายทางนับจากสถานีกรุงเทพ · ต้นทางนอกกรุงเทพใช้หลักกิโลของสถานีที่ไกลกว่า · ไป-กลับคนละวัน ขาไปใช้อัตราของวันไป ขากลับใช้อัตราของวันกลับ (ขาละครึ่งหนึ่งของราคาไป-กลับ) · ยกเว้นเงินประกันความเสียหาย${C.wait ? ` · รอที่ปลายทางเกิน 24 ชม. ${C.unit}ละ ${baht(C.wait)} ต่อ 24 ชม.` : ''}</p>`
       : `<div class="note info">${ic('phone')}<div>ยังไม่มีตารางอัตราของรถกลุ่มนี้ในเว็บ กรุณาสอบถามราคาและวันว่างจากเจ้าหน้าที่ โทร ${esc(SITE.phone)}</div></div>`}
   </section>`).join('') + `<p class="small muted" style="margin-top:24px">${esc(SITE.photoCredit || '')}</p>`;
 

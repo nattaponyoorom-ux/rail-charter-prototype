@@ -422,6 +422,42 @@ details.about summary { cursor: pointer; }
 
 /* ---------- หลังบ้าน: ปลายทาง ที่เที่ยว ตั้งค่า ---------- */
 .dlist { display: grid; gap: 14px; }
+/* หลังบ้าน: ตารางสถานีและหลักกิโล + รายการสถานีที่รถไม่ให้บริการ */
+.stntable td { vertical-align: middle; }
+.stntable input, .stntable select { margin: 0; padding: 7px 10px; }
+.stntable input[data-k=name] { min-width: 180px; text-align: left; }
+.stntable input[data-k=km] { width: 130px; }
+.stntable select { min-width: 190px; }
+.stntable input[type=checkbox] { width: 20px; height: 20px; padding: 0; }
+.stntable tr.off td { background: #F1F1F6; }
+.ndline { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+.ndline summary { cursor: pointer; }
+.ndline label { margin-top: 4px; }
+/* หลังบ้าน: หน้าเข้าสู่ระบบ */
+.gate { display: grid; place-items: center; padding: 32px 16px; min-height: calc(100vh - 60px); }
+.gatebox { width: min(480px, 100%); }
+.who { color: var(--muted); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* หลังบ้าน: การ์ดคำขออนุมัติ */
+.reqlist { display: grid; gap: 14px; }
+.req { padding: 18px 20px; border-left: 6px solid var(--ok); }
+.req.s0 { border-left-color: #D97706; }
+.req.soff { border-left-color: var(--bad); }
+.req-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
+.req-head .ref { font-size: 1.05rem; }
+.req-id { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.req-price { margin-left: auto; font-size: 1.3rem; }
+.req-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px 22px; }
+.req-body p, .req-tags { margin: 0; }
+.req-tags { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+.req-tags .badge { white-space: normal; }
+.req-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 14px 0 10px; padding: 0; list-style: none; font-size: .75rem; color: var(--muted); }
+.req-steps li { border-top: 5px solid var(--line); padding-top: 4px; line-height: 1.35; }
+.req-steps li.done { border-color: var(--ok); color: var(--ok); font-weight: 700; }
+.req-steps li.next { border-color: #F59E0B; color: var(--warn); font-weight: 700; }
+.req-foot { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 10px; }
+.req.flash { animation: reqFlash 2.5s ease-out; }
+@keyframes reqFlash { from { box-shadow: 0 0 0 5px #10B981; } to { box-shadow: var(--shadow); } }
+@media (prefers-reduced-motion: reduce) { .req.flash { animation: none; } }
 .dcard.off { opacity: .75; }
 .stations { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .st { display: inline-flex; align-items: center; gap: 4px; background: var(--soft); border: 1px solid #C7CCF5; border-radius: 999px; padding: 4px 6px 4px 14px; font-size: .92rem; }
@@ -479,6 +515,11 @@ img.mark { background: none; object-fit: contain; border-radius: 50%; }
 /* ---------- หน้าต่างย่อย (เพิ่มงาน ค้นหา) ---------- */
 dialog { border: 0; border-radius: var(--radius); padding: 24px; width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 40px); box-shadow: 0 30px 60px #14142B40; color: var(--ink); }
 dialog::backdrop { background: #14142B66; }
+/* กล่องยืนยันบนมือถือ: ข้อความยาวต้องตัดบรรทัด ไม่ดันตารางล้นกล่อง */
+#actDlg table { width: 100%; }
+#actDlg td:first-child { white-space: nowrap; padding-left: 0; }
+#actDlg td:last-child { padding-right: 0; }
+#actDlg .badge { white-space: normal; text-align: left; }
 #findDlg { margin-top: 10vh; }
 #findRes { display: grid; gap: 4px; margin-top: 12px; max-height: 50vh; overflow: auto; }
 .found { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; text-align: left; border: 1px solid transparent; background: none; border-radius: 12px; padding: 10px 12px; color: var(--ink); }

@@ -11,35 +11,31 @@ boot('quote.html', () => {
   const pick = (sel, v) => { if (v != null && [...sel.options].some(o => o.value === v)) sel.value = v; };   // ค่าที่ไม่มีในรายการ (เช่น รถที่ซ่อน) ไม่เลือก
   pick(f.car, params.get('car'));
 
-  // สถานีปลายทาง: เลือกทีละสถานี แบ่งตามระยะ เรียงตามชื่อ · ค่า = "ลำดับกลุ่ม|ชื่อสถานี" (กลุ่มใช้คิดราคา)
-  const stnVal = (dest, name) => `${dest}|${name}`;
+  // สถานีปลายทาง: แยกตามสาย เรียงตามหลักกิโล · ค่า = ชื่อสถานี
   function fillDest(keep = f.dest.value) {
-    const zoneOpts = z => shownStations().filter(s => s.zone === z).sort((a, b) => a.name.localeCompare(b.name, 'th'))
-      .map(s => `<option value="${esc(stnVal(s.dest, s.name))}">${esc(s.name)}</option>`).join('');
-    f.dest.innerHTML = '<option value="">— เลือกสถานีปลายทาง —</option>' + ['near', 'far'].map(z => { const o = zoneOpts(z);
-      return o ? `<optgroup label="${z === 'near' ? 'ระยะใกล้' : 'ระยะไกล'}">${o}</optgroup>` : ''; }).join('');
+    f.dest.innerHTML = '<option value="">— เลือกสถานีปลายทาง —</option>' + stationOptions(shownStations());
     pick(f.dest, keep);
+    kmHint();
+  }
+  // สถานีต้นทาง: สถานีในกรุงเทพ (ค่าเริ่มต้น กรุงเทพ) + สถานีอื่นแยกตามสาย
+  function fillOri(keep = f.ori.value || ORIGIN_BKK[0]) {
+    f.ori.innerHTML = `<optgroup label="สถานีในกรุงเทพ">${ORIGIN_BKK.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</optgroup>` +
+      stationOptions(shownStations().filter(s => !isBkk(s.name)));
+    pick(f.ori, keep);
+    kmHint();
+  }
+  // บอกระยะและช่วงอัตราของสถานีที่เลือก
+  function kmHint() {
+    $('#kmHint').textContent = f.dest.value ? fareText({ stn: f.dest.value, ori: f.ori.value }) : '';
   }
   fillDest('');
-  // สถานีต้นทาง: สถานีในกรุงเทพ (ค่าเริ่มต้น กรุงเทพ) + สถานีอื่นจากรายการปลายทาง เรียงตามชื่อ · ค่า = ชื่อสถานี
-  function fillOri(keep = f.ori.value || ORIGIN_BKK[0]) {
-    const others = [...new Set(shownStations().map(s => s.name))].filter(n => !isBkk(n)).sort((a, b) => a.localeCompare(b, 'th'));
-    const opt = n => `<option value="${esc(n)}">${esc(n)}</option>`;
-    f.ori.innerHTML = `<optgroup label="สถานีในกรุงเทพ">${ORIGIN_BKK.map(opt).join('')}</optgroup>` +
-      (others.length ? `<optgroup label="สถานีอื่น (คิดระยะจากกรุงเทพ)">${others.map(opt).join('')}</optgroup>` : '');
-    pick(f.ori, keep);
-  }
   fillOri();
   pick(f.ori, params.get('ori'));
-  // ลิงก์จากหน้าที่เที่ยว: ?dest=กลุ่ม&stn=สถานี · ลิงก์เก่ามีแค่กลุ่ม = เลือกสถานีแรกของกลุ่ม
-  const pDest = params.get('dest'), pStn = params.get('stn');
-  if (pDest != null && /^\d+$/.test(pDest)) pick(f.dest, stnVal(+pDest, pStn || DESTS[+pDest]?.stations[0] || ''));
-  // แยกค่าที่เลือก → { dest, stn } (ไม่ได้เลือก หรือสถานีไม่อยู่ในกลุ่มแล้ว = null)
-  const readDest = v => {
-    const k = String(v || '').indexOf('|'); if (k < 1) return null;
-    const dest = +v.slice(0, k), stn = v.slice(k + 1), D = DESTS[dest];
-    return D && !D.hidden && D.stations.includes(stn) ? { dest, stn } : null;
-  };
+  // ลิงก์จากหน้าที่เที่ยว: ?stn=สถานี · ลิงก์เก่า ?dest=กลุ่ม (&stn=สถานี) = เลือกสถานีแรกของกลุ่มเดิม
+  pick(f.dest, params.get('stn') || OLD_GROUPS[params.get('dest')]?.[0]);
+  kmHint();
+  f.dest.addEventListener('change', kmHint);
+  f.ori.addEventListener('change', kmHint);
 
   // ---------- ปฏิทินรถว่างรายเดือน ----------
   let calView = new Date(first); calView.setDate(1);
@@ -102,7 +98,7 @@ boot('quote.html', () => {
     e.preventDefault();
     clear();
     const v = Object.fromEntries(new FormData(f));
-    const car = +v.car, trip = +v.trip, to = readDest(v.dest);
+    const car = +v.car, trip = +v.trip, to = shownStations().find(s => s.name === v.dest);
 
     if (!v.name.trim()) return say('กรุณากรอกชื่อผู้ติดต่อ', 'bad'), f.name.focus();
     if (!v.phone || !f.phone.checkValidity()) return say('กรุณากรอกเบอร์โทรศัพท์ 9–10 หลัก', 'bad'), f.phone.focus();
@@ -112,8 +108,8 @@ boot('quote.html', () => {
     const C = CARS[car];
     if (!C || C.hidden) return say('กรุณาเลือกกลุ่มรถ', 'bad'), f.car.focus();
     if (!to) return say('กรุณาเลือกสถานีปลายทาง', 'bad'), f.dest.focus();
-    const { dest, stn } = to, ori = v.ori || ORIGIN_BKK[0];
-    if (!isBkk(ori) && oriGroup(ori) < 0) return say('กรุณาเลือกสถานีต้นทาง', 'bad'), f.ori.focus();
+    const stn = to.name, dest = destCode(stn), ori = v.ori || ORIGIN_BKK[0];
+    if (!isBkk(ori) && !stationOf(ori)) return say('กรุณาเลือกสถานีต้นทาง', 'bad'), f.ori.focus();
     if (ori === stn) return say('สถานีต้นทางและปลายทางต้องไม่ใช่สถานีเดียวกัน', 'bad'), f.ori.focus();
     if (!startPrice(C)) return say(`<b>${esc(C.name)}</b> ยังไม่มีตารางอัตราในเว็บ กรุณาสอบถามราคาและวันว่างจากเจ้าหน้าที่ โทร ${esc(SITE.phone)}
       <br><span class="small">ดูวันที่รถว่างได้จากปฏิทินด้านล่าง</span>`, 'bad');
@@ -122,9 +118,10 @@ boot('quote.html', () => {
     if (back < v.date) return say('วันเดินทางกลับต้องไม่ก่อนวันเดินทางไป', 'bad'), f.back.focus();
     const len = Math.round((toDate(back) - toDate(v.date)) / 864e5);
     if (len > MAX_TRIP_DAYS) return say(`วันเดินทางกลับห่างจากวันไปได้ไม่เกิน ${MAX_TRIP_DAYS} วัน กรณีนานกว่านี้กรุณาติดต่อเจ้าหน้าที่`, 'bad'), f.back.focus();
-    const price = priceOf(car, dest, v.date, trip, back, ori);
+    const want = { car, stn, dest, ori, date: v.date, trip, back };
+    const price = priceOf(want);
     if (price == null) {
-      const noOri = priceOf(car, dest, v.date, trip, back) != null;   // ปลายทางไปได้ แต่ต้นทางไม่ให้บริการ
+      const noOri = priceOf({ ...want, ori: '' }) != null;   // ปลายทางไปได้ แต่ต้นทางไม่ให้บริการ
       return say(`${esc(C.name)} ไม่ให้บริการ${noOri ? `ที่สถานีต้นทาง${esc(ori)}` : `ไปสถานี${esc(stn)}`} กรุณาเลือกสถานีหรือกลุ่มรถอื่น หรือติดต่อเจ้าหน้าที่`, 'bad');
     }
 
@@ -141,7 +138,8 @@ boot('quote.html', () => {
     say(`<b>ว่าง</b> เหลือ ${left} จาก ${capOn(car, day)} ${esc(C.unit)} ${span}${closedUnits(car, day) ? ' <span class="small muted">(บางคันปิดซ่อมบำรุง)</span>' : ''}
       <span class="small muted">(ตรวจเมื่อ ${nowText()})</span>
       ${len ? `<br>รถจะรอที่ปลายทาง ${len} คืน ฟรี ${RULES.waitHours} ชั่วโมงแรก เกินจากนั้นมีค่าเสียประโยชน์รอคอย` : ''}
-      ${isBkk(ori) ? '' : `<br>ขึ้นรถที่สถานี${esc(ori)}: คิดระยะจากสถานีกรุงเทพตามระเบียบ ใช้อัตรา${zoneOf(dest, ori) === 'far' ? 'ระยะไกล' : 'ระยะใกล้'} เจ้าหน้าที่จะยืนยันขบวนที่พ่วงและเวลาขึ้นรถ`}
+      <br>${fareText(want)}
+      ${isBkk(ori) ? '' : `<br>ขึ้นรถที่สถานี${esc(ori)}: คิดระยะจากสถานีกรุงเทพตามระเบียบ ใช้หลักกิโลของสถานีที่ไกลกว่า เจ้าหน้าที่จะยืนยันขบวนที่พ่วงและเวลาขึ้นรถ`}
       ${C.seats && +v.people > C.seats ? `<br><b>หมายเหตุ:</b> ผู้เดินทาง ${+v.people} คน มากกว่าที่นั่ง ${C.seats} ที่ต่อ${esc(C.unit)} อาจต้องเช่าเพิ่ม กรุณาสอบถามเจ้าหน้าที่` : ''}`, 'ok');
 
     showQuote({
@@ -232,7 +230,7 @@ boot('quote.html', () => {
 
   // ข้อมูลเปลี่ยนแบบเรียลไทม์ (Supabase): วาดปฏิทินวันว่างใหม่ ไม่ล้างสิ่งที่กรอกไว้
   return kinds => {
-    if (kinds.has('config')) { fillDest(); fillOri(); }   // หลังบ้านเพิ่ม/ลบสถานี: อัปเดตรายการ คงสถานีที่เลือกไว้ถ้ายังมี
+    if (kinds.has('config')) { fillDest(); fillOri(); }   // หลังบ้านเพิ่ม/แก้สถานี: อัปเดตรายการ คงสถานีที่เลือกไว้ถ้ายังมี
     availCal();
     if (kinds.has('config')) toast('ข้อมูลรถหรืออัตรามีการอัปเดต ราคาจะคำนวณใหม่เมื่อกดตรวจคิว');
   };

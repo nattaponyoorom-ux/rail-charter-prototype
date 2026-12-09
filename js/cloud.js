@@ -110,7 +110,7 @@ const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 function cleanRecord(b) {
   if (!b || typeof b !== 'object') return null;
   if (!/^DEMO-[A-Z0-9]{4,8}$/.test(b.ref) || !/^\d{4}-\d{2}-\d{2}$/.test(b.date)) return null;
-  if (!isInt(b.car, 0, CARS.length - 1) || !isInt(b.dest, 0, DEST.length - 1) || !isInt(b.trip, 0, 1) || !isInt(b.st, -2, FLOW.length - 1)) return null;
+  if (!isInt(b.car, 0, CARS.length - 1) || !isInt(b.dest, 0, MAX_DESTS - 1) || !isInt(b.trip, 0, 1) || !isInt(b.st, -2, FLOW.length - 1)) return null;
   if (typeof b.price !== 'number') return null;
   // วันกลับ (เฉพาะไป-กลับ): ต้องไม่ก่อนวันไป และห่างไม่เกิน MAX_TRIP_DAYS วัน ไม่มี/ผิดรูปแบบ = กลับวันเดียวกัน
   const span = /^\d{4}-\d{2}-\d{2}$/.test(b.back || '') ? (toDate(b.back) - toDate(b.date)) / 864e5 : 0;
@@ -135,12 +135,13 @@ const okImg = s => typeof s === 'string' && s.length <= 400 && !s.includes('..')
   (/^https:\/\/[^\s"'<>()`]+$/.test(s) || /^[\w.\/-]+\.(jpe?g|png|webp|gif)$/i.test(s));
 const okRates = a => Array.isArray(a) && a.length === 4 && a.every(n => typeof n === 'number' && n >= 0 && n < 1e8);
 const blankCar = () => ({ group: '', name: '', code: '', unit: 'คัน', cap: 1, color: CAR_COLORS[CARS.length % CAR_COLORS.length], use: '',
-  imgs: [], features: [], rates: { near: [0, 0, 0, 0], far: [0, 0, 0, 0] }, noDest: [], hidden: false, seats: 0, wait: 0, about: '', src: null });
+  imgs: [], features: [], rates: { near: [0, 0, 0, 0], far: [0, 0, 0, 0] }, noStn: [], hidden: false, seats: 0, wait: 0, about: '', src: null });
 const okSrc = s => Array.isArray(s) && s.length === 2 && cleanText(s[0], 120) && /^https:\/\/[^\s"'<>()`]+$/.test(s[1] || '') && s[1].length <= 400;
-const MAX_DESTS = 40, MAX_PLACES = 40;
+const MAX_DESTS = 40, MAX_PLACES = 40, MAX_STATIONS = 300;
 // เพดานของเงื่อนไข (กันพิมพ์ผิดจนระบบนับวันไม่จบ เช่น ยื่นล่วงหน้า 1,000,000 วัน)
 const RULE_MAX = { leadWorkdays: 120, depositPct: 100, payDays: 60, cancelDays: 120, cancelPct: 100, cancelMin: 1e6, changeFee: 1e6, soundFee: 1e6, waitHours: 240 };
 
+const cleanNames = a => [...new Set(a.map(n => cleanText(n, 40)).filter(Boolean))].slice(0, MAX_STATIONS);
 // รวมค่าจาก config เข้ากับรถเดิม (ช่องที่ไม่มีหรือผิดรูปแบบ ใช้ค่าเดิม)
 function mergeCar(base, c) {
   const out = { ...base };
@@ -153,7 +154,8 @@ function mergeCar(base, c) {
   if (Array.isArray(c.imgs)) out.imgs = c.imgs.filter(okImg).slice(0, 12);
   if (Array.isArray(c.features)) out.features = c.features.map(f => cleanText(f, 120)).filter(Boolean).slice(0, 20);
   if (c.rates && okRates(c.rates.near) && okRates(c.rates.far)) out.rates = { near: [...c.rates.near], far: [...c.rates.far] };
-  if (Array.isArray(c.noDest)) out.noDest = [...new Set(c.noDest.filter(d => isInt(d, 0, DEST.length - 1)))];
+  if (Array.isArray(c.noStn)) out.noStn = cleanNames(c.noStn);
+  else if (Array.isArray(c.noDest)) out.noStn = cleanNames(c.noDest.flatMap(i => DESTS[i]?.stations || []));   // ค่าเว็บรุ่นเดิม: ลำดับกลุ่ม
   if (typeof c.hidden === 'boolean') out.hidden = c.hidden;
   if (isInt(c.seats, 0, 9999)) out.seats = c.seats;
   if (isInt(c.wait, 0, 1e6)) out.wait = c.wait;
@@ -161,17 +163,44 @@ function mergeCar(base, c) {
   if (c.src === null) out.src = null; else if (okSrc(c.src)) out.src = [cleanText(c.src[0], 120), c.src[1]];
   return out;
 }
-// กลุ่มปลายทาง: ต้องมีสถานีอย่างน้อย 1 สถานี
+// สำเนากลุ่มสถานี (ใช้ตรวจคำขอในฐานข้อมูล และอ่านค่าเว็บรุ่นเดิม) · กลุ่มว่างเก็บเป็นกลุ่มซ่อนเพื่อไม่ให้ลำดับเลื่อน
 function cleanDest(d) {
-  if (!d || typeof d !== 'object' || !Array.isArray(d.stations)) return null;
-  const stations = [...new Set(d.stations.map(s => cleanText(s, 40)).filter(Boolean))].slice(0, 20);
-  if (!stations.length) return null;
-  return { zone: d.zone === 'far' ? 'far' : 'near', stations, hidden: d.hidden === true };
+  const stations = Array.isArray(d?.stations) ? cleanNames(d.stations) : [];
+  return { zone: d?.zone === 'far' ? 'far' : 'near', stations, hidden: !stations.length || d.hidden === true };
 }
+// สถานี: ชื่อ หลักกิโล (กม. จากสถานีกรุงเทพ) สาย
+function cleanStation(s) {
+  if (!s || typeof s !== 'object') return null;
+  const name = cleanText(s.name, 40);
+  if (!name || ORIGIN_BKK.includes(name)) return null;
+  const km = typeof s.km === 'number' && s.km >= 0 && s.km <= 3000 ? Math.round(s.km * 100) / 100 : null;
+  const aka = Array.isArray(s.aka) ? cleanNames(s.aka).slice(-10) : [];
+  return { name, km, line: isInt(s.line, 0, LINES.length - 1) ? s.line : 0, hidden: s.hidden === true,
+    ...(km == null && s.far === true ? { far: true } : {}), ...(aka.length ? { aka } : {}) };
+}
+const uniqueStations = list => list.filter((s, i) => s && list.findIndex(x => x?.name === s.name) === i);
+// ค่าเว็บรุ่นเดิม (กลุ่มใกล้/ไกล ไม่มีหลักกิโล) → รายชื่อสถานี: เติมหลักกิโลจากค่าเริ่มต้น สถานีที่ไม่รู้จักคงช่วงอัตราเดิมของกลุ่ม
+function stationsFromGroups(groups) {
+  return uniqueStations(groups.flatMap(g => {
+    const line = BASE_STATIONS.find(b => g.stations.includes(b.name))?.line ?? 0;
+    return g.stations.map(name => {
+      const b = BASE_STATIONS.find(x => x.name === name);
+      return b ? { ...b, hidden: g.hidden } : { name, km: null, line, hidden: g.hidden, ...(g.zone === 'far' ? { far: true } : {}) };
+    });
+  }));
+}
+// สำเนากลุ่มจากรายชื่อสถานี: สายละ 2 กลุ่ม (ตามช่วงอัตรา)
+const groupsOf = stations => LINES.flatMap((_, line) => ['near', 'far'].map(zone => {
+  const names = stations.filter(s => !s.hidden && s.line === line && bandOf(s) === zone).map(s => s.name);
+  return { zone, stations: names, hidden: !names.length };
+}));
 function cleanPlace(p) {
-  if (!p || typeof p !== 'object' || !isInt(p.dest, 0, DESTS.length - 1)) return null;
+  if (!p || typeof p !== 'object') return null;
   const name = cleanText(p.name, 60); if (!name) return null;
-  return { icon: cleanText(p.icon, 8) || '📍', name, dest: p.dest, desc: cleanText(p.desc, 200) || '' };
+  // ค่าเว็บรุ่นเดิมอ้างลำดับกลุ่ม (dest) — ใช้สถานีชื่อเดียวกับที่เที่ยว หรือสถานีแรกของกลุ่ม
+  const group = DESTS[p.dest]?.stations || [];
+  const stn = cleanText(p.stn, 40) || (group.includes(name) ? name : group[0]);
+  return stn ? { icon: cleanText(p.icon, 8) || '📍', name, stn, desc: cleanText(p.desc, 200) || '' } : null;
 }
 // วันปิดรถ: กลุ่มรถต้องมีอยู่ ช่วงวันถูกต้อง (ไม่เกิน 1 ปี) · n = จำนวนที่ปิด (0 = ทั้งกลุ่ม)
 const MAX_CLOSURES = 200;
@@ -185,14 +214,12 @@ function cleanClosure(c) {
 function applyConfig(cfg) {
   if (!cfg || typeof cfg !== 'object') return;
   if (typeof cfg.rateVersion === 'string' && cfg.rateVersion) SITE.rateVersion = cleanText(cfg.rateVersion, 120);
-  // ปลายทางก่อน เพราะรถและที่เที่ยวอ้างลำดับปลายทาง (แทนทีละกลุ่ม ไม่ลดจำนวนกลุ่มลง)
-  if (Array.isArray(cfg.dests)) {
-    cfg.dests.slice(0, MAX_DESTS).forEach((d, i) => {
-      const c = cleanDest(d); if (!c) return;
-      if (i < DESTS.length) DESTS[i] = c; else if (i === DESTS.length) DESTS.push(c);
-    });
-    refreshDest();
-  }
+  // สถานีก่อน เพราะรถและที่เที่ยวอ้างถึง (ค่าเว็บรุ่นเดิมมีแต่กลุ่ม dests)
+  const groups = Array.isArray(cfg.dests) && cfg.dests.length ? cfg.dests.slice(0, MAX_DESTS).map(cleanDest) : null;
+  if (groups) DESTS.splice(0, DESTS.length, ...groups);
+  const stations = Array.isArray(cfg.stations) ? uniqueStations(cfg.stations.slice(0, MAX_STATIONS).map(cleanStation))
+    : groups ? stationsFromGroups(groups) : [];
+  if (stations.length) STATIONS.splice(0, STATIONS.length, ...stations);
   (Array.isArray(cfg.cars) ? cfg.cars : []).slice(0, MAX_CARS).forEach((c, i) => {
     if (!c || typeof c !== 'object') return;
     if (CARS[i]) CARS[i] = mergeCar(CARS[i], c);
@@ -211,17 +238,20 @@ function applyConfig(cfg) {
   }
 }
 // สร้าง config.json จากข้อมูลปัจจุบันทั้งหมด — over ใช้แทนบางส่วน เช่น { cars: [...] }
-const carConfig = c => ({ group: c.group, name: c.name, code: c.code, unit: c.unit, cap: c.cap, color: c.color, use: c.use,
-  imgs: c.imgs, features: c.features, rates: c.rates, noDest: c.noDest, hidden: !!c.hidden,
+const carConfig = (c, groups) => ({ group: c.group, name: c.name, code: c.code, unit: c.unit, cap: c.cap, color: c.color, use: c.use,
+  imgs: c.imgs, features: c.features, rates: c.rates, noStn: c.noStn || [], hidden: !!c.hidden,
+  noDest: groups.flatMap((g, i) => g.stations.length && g.stations.every(n => c.noStn?.includes(n)) ? [i] : []),   // สำหรับหน้าเว็บรุ่นเดิม
   seats: c.seats || 0, wait: c.wait || 0, about: c.about || '', src: c.src || null });
 function buildConfig(over = {}) {
   const cfg = {
     updated: new Date().toISOString(), rateVersion: SITE.rateVersion,
-    cars: CARS, dests: DESTS, places: PLACES, holidaysExtra: HOLIDAYS.extra, closures: CLOSURES,
+    cars: CARS, stations: STATIONS, places: PLACES, holidaysExtra: HOLIDAYS.extra, closures: CLOSURES,
     notice: NOTICE, rules: RULES, contact: { phone: SITE.phone, office: SITE.office }, ...over,
   };
-  cfg.cars = cfg.cars.map(carConfig);
-  cfg.dests = cfg.dests.map(d => ({ zone: d.zone, stations: d.stations, hidden: !!d.hidden }));
+  cfg.stations = cfg.stations.map(cleanStation).filter(Boolean).sort(byLine);
+  cfg.dests = groupsOf(cfg.stations);
+  cfg.cars = cfg.cars.map(c => carConfig(c, cfg.dests));
+  cfg.places = cfg.places.map(p => ({ ...p, dest: Math.max(0, cfg.dests.findIndex(g => g.stations.includes(p.stn))) }));
   return JSON.parse(JSON.stringify(cfg));
 }
 // บันทึกค่าเว็บขึ้น GitHub: ดึงค่าล่าสุดก่อน (กันทับงานคนอื่น) → make(ค่าปัจจุบัน) คืนส่วนที่จะแทน → เผยแพร่ → ใช้ค่าใหม่
@@ -302,13 +332,19 @@ function sbInit() {
       s.src = SUPABASE.sdk; s.onload = ok; s.onerror = () => no(new Error('โหลดไลบรารี Supabase ไม่ได้'));
       document.head.append(s);
     });
-    return sbClient = window.supabase.createClient(SUPABASE.url, SUPABASE.key);
+    // จำการล็อกอินไว้เฉพาะแท็บนี้ (sessionStorage): ปิดแท็บแล้วต้องใส่รหัสใหม่
+    let storage; try { storage = window.sessionStorage; } catch {}
+    return sbClient = window.supabase.createClient(SUPABASE.url, SUPABASE.key, storage ? { auth: { storage } } : undefined);
   })().catch(e => { sbReady = null; throw e; });
 }
 
 // แปลงข้อความผิดพลาดจากฐานข้อมูลเป็นภาษาคน
 const SB_ERR = [
   [/NOT_STAFF|row-level security|permission denied/i, 'บัญชีนี้ไม่มีสิทธิ์เจ้าหน้าที่'],
+  [/BAD_EMAIL/, 'อีเมลไม่ถูกต้อง (ใช้ตัวอักษรอังกฤษ ตัวเลข และต้องมี @ กับจุด)'],
+  [/BAD_PASSWORD/, 'รหัสผ่านต้องยาว 8–72 ตัวอักษร'],
+  [/DUP_STAFF/, 'อีเมลนี้เป็นแอดมินอยู่แล้ว'],
+  [/DEL_SELF/, 'ลบบัญชีที่กำลังใช้อยู่ไม่ได้'],
   [/DUP_REF/, 'เลขอ้างอิงซ้ำ กรุณาตรวจคิวใหม่อีกครั้ง'],
   [/BAD_DATE/, 'วันเดินทางไม่ถูกต้อง'],
   [/BAD_BACK/, 'วันเดินทางกลับไม่ถูกต้อง'],
@@ -355,11 +391,14 @@ async function sbAll(table, cols) {
   }
   return out;
 }
+// dbc = ชื่อ/เบอร์ที่ดึงจากฐานข้อมูล (ต้องลบออกจากเครื่องเมื่อไม่ได้ล็อกอิน)
 function mergeContacts(list) {
   const local = load(); let n = 0;
-  list.forEach(c => { const q = local.find(x => x.ref === c.ref); if (q) { Object.assign(q, { name: c.name, org: c.org, phone: c.phone }); n++; } });
+  list.forEach(c => { const q = local.find(x => x.ref === c.ref); if (q) { Object.assign(q, { name: c.name, org: c.org, phone: c.phone, dbc: true }); n++; } });
   if (n) save(local);
 }
+// ลบชื่อ/เบอร์โทรออกจากเครื่องนี้ (match = รายการที่ต้องลบ)
+const dropContacts = match => save(load().map(q => { if (!match(q)) return q; const { name, org, phone, dbc, ...r } = q; return r; }));
 async function sbSync() {
   const sb = await sbInit();
   const [cfg, rows] = await Promise.all([
@@ -377,7 +416,7 @@ async function sbSync() {
   if (sbStaff) mergeContacts(await sbAll('booking_contacts', 'ref,name,org,phone'));
 }
 
-// ล็อกอินเจ้าหน้าที่ (Supabase Auth จำการล็อกอินไว้ในเบราว์เซอร์นี้)
+// ล็อกอินเจ้าหน้าที่ (Supabase Auth)
 async function sbAuth() {
   const sb = await sbInit();
   const { data } = await sb.auth.getSession();
@@ -392,10 +431,58 @@ async function sbLogin(email, password) {
 }
 async function sbLogout() {
   const sb = await sbInit();
-  await sb.auth.signOut();
+  await sb.auth.signOut({ scope: 'local' });   // ออกเฉพาะเครื่องนี้
   sbUser = null; sbStaff = false;
-  // ลบชื่อ/เบอร์โทรที่ดึงจากฐานข้อมูลออกจากเครื่องนี้ (ล็อกอินใหม่จะดึงกลับมา)
-  save(load().map(q => { if (!q.pub) return q; const { name, org, phone, ...r } = q; return r; }));
+  dropContacts(q => q.pub || q.dbc);   // ล็อกอินใหม่จะดึงกลับมา
+}
+
+// ---------- บัญชีแอดมินและประวัติการเข้าสู่ระบบ ----------
+// ชื่อเบราว์เซอร์และระบบปฏิบัติการแบบสั้น ๆ สำหรับประวัติ
+function deviceName() {
+  const u = navigator.userAgent;
+  const pick = list => (list.find(([re]) => re.test(u)) || [, 'อื่น ๆ'])[1];
+  return pick([[/Edg\//, 'Edge'], [/OPR\//, 'Opera'], [/Line\//, 'LINE'], [/Chrome\/|CriOS/, 'Chrome'], [/Firefox\/|FxiOS/, 'Firefox'], [/Safari\//, 'Safari']])
+    + ' · ' + pick([[/Windows/, 'Windows'], [/Android/, 'Android'], [/iPhone|iPad|iPod/, 'iOS'], [/Mac OS/, 'macOS'], [/Linux/, 'Linux']]);
+}
+// บันทึกการเข้า/ออกระบบ (ฐานข้อมูลอ่านอีเมลจาก token เอง) · ยังไม่ได้รัน schema.sql ใหม่ = ข้ามไป
+async function sbLogLogin(event) {
+  try { const sb = await sbInit(); await withTimeout(sb.rpc('log_login', { p_event: event, p_agent: deviceName() }), 5000); } catch {}
+}
+async function sbLogins(limit = 200) {
+  const sb = await sbInit();
+  return sbData(await sb.from('login_log').select('at,email,event,agent').order('at', { ascending: false }).limit(limit));
+}
+async function sbStaffList() {
+  const sb = await sbInit();
+  return sbData(await sb.rpc('list_staff'));
+}
+// ลองเข้าสู่ระบบด้วยบัญชีนั้นจริง ด้วยตัวเชื่อมต่อแยกที่ไม่จำ session (บัญชีของเราไม่เปลี่ยน)
+async function sbCheckLogin(email, password) {
+  const tmp = window.supabase.createClient(SUPABASE.url, SUPABASE.key,
+    { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'charter-check' } });
+  const r = await tmp.auth.signInWithPassword({ email, password });
+  if (r.error) throw new Error(sbErr(r.error));
+  await tmp.auth.signOut({ scope: 'local' });
+}
+// เพิ่มแอดมิน → 'created' บัญชีใหม่ / 'restored' อีเมลมีบัญชีอยู่แล้ว (ตั้งรหัสใหม่ให้)
+async function sbAddStaff(email, password) {
+  const sb = await sbInit();
+  const how = sbData(await sb.rpc('add_staff_account', { p_email: email, p_password: password }));
+  try { await sbCheckLogin(email, password); }
+  catch (e) {
+    if (how === 'created') await sb.rpc('remove_staff', { p_email: email });
+    throw new Error(`สร้างบัญชีแล้วลองเข้าสู่ระบบไม่ได้ (${e.message})${how === 'created' ? ' จึงยกเลิกบัญชีนี้ให้' : ''} — ให้เพิ่มบัญชีที่ Supabase → Authentication → Users แทน`);
+  }
+  return how;
+}
+async function sbSetPassword(email, password) {
+  const sb = await sbInit();
+  sbData(await sb.rpc('set_staff_password', { p_email: email, p_password: password }));
+  await sbCheckLogin(email, password);
+}
+async function sbRemoveStaff(email) {
+  const sb = await sbInit();
+  sbData(await sb.rpc('remove_staff', { p_email: email }));
 }
 
 // ผู้เช่าส่งคำขอเข้าคิวโดยตรง (ฐานข้อมูลตรวจข้อมูลอีกชั้น)
@@ -518,6 +605,12 @@ async function sbDiagnose() {
   await probe('ฟังก์ชันส่งคำขอ (submit_request)', () => sb.rpc('submit_request', { p: { ref: 'x' } }), /BAD_INPUT/);
   await probe('ฟังก์ชันประเมินความพึงพอใจ (submit_rating)', () => sb.rpc('submit_rating', { p_ref: 'x', p_scores: [], p_overall: 0, p_comment: '' }), /BAD_RATING/);
   await step('ตารางผลประเมิน (ratings)', async () => { sbData(await sb.rpc('has_rating', { p_ref: 'DEMO-0000' })); return 'พร้อมใช้'; }, fix);
+  await probe('ฟังก์ชันจัดการบัญชีแอดมิน (list_staff)', () => sb.rpc('list_staff'), /NOT_STAFF/);
+  await step('ประวัติการเข้าสู่ระบบ (login_log)', async () => {
+    const r = await sb.from('login_log').select('email', { count: 'exact', head: true });
+    if (r.error && !sbStaff && /permission denied/i.test(r.error.message)) return 'มีตาราง (ต้องเข้าสู่ระบบจึงจะเห็น)';
+    sbData(r); return sbStaff ? `${r.count ?? 0} รายการ` : 'มีตาราง';
+  }, fix);
   await step('ตารางปฏิทินงาน (staff_events)', async () => {
     const r = await sb.from('staff_events').select('id', { count: 'exact', head: true });
     if (r.error && !sbStaff && /permission denied/i.test(r.error.message)) return 'มีตาราง (ต้องเข้าสู่ระบบจึงจะเห็นงาน)';
