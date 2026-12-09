@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ตรวจคิวและราคา · เช่ารถโดยสารจัดเฉพาะ</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=20261209c">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<main id="main">
+  <div class="page-title">
+    <h1>ตรวจคิวและราคา</h1>
+    <p>จองได้ตั้งแต่วันที่ <b id="first"></b> เป็นต้นไป (ยื่นล่วงหน้าไม่น้อยกว่า <span id="lead"></span> วันทำการ)</p>
+  </div>
+
+  <form id="f" class="card" novalidate>
+    <fieldset>
+      <legend><span class="ib"><i data-ic="users"></i></span>1. ผู้ติดต่อ</legend>
+      <div class="form">
+        <label>ชื่อผู้ติดต่อ <input name="name" autocomplete="name" required></label>
+        <label>หน่วยงาน / บริษัท <span class="hint">(ถ้ามี)</span><input name="org" autocomplete="organization"></label>
+        <label>เบอร์โทรศัพท์ <input name="phone" type="tel" autocomplete="tel" inputmode="tel" required pattern="[0-9\s\-]{9,12}"></label>
+      </div>
+      <div class="note info"><i data-ic="baht"></i>
+        <div><b>ส่วนลดและกรณีพิเศษ</b><br><span class="discount"></span></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend><span class="ib"><i data-ic="train"></i></span>2. การเดินทาง</legend>
+      <div class="form">
+        <label>กลุ่มรถ <select name="car"></select></label>
+        <label>สถานีต้นทาง <span class="hint">(สถานีที่ขึ้นรถ)</span><select name="ori" required><option value="">กำลังโหลดสถานี…</option></select></label>
+        <label>สถานีปลายทาง <select name="dest" required><option value="">กำลังโหลดสถานี…</option></select><span class="hint" id="kmHint"></span></label>
+        <label>วันเดินทาง <span class="hint"><a href="#availCard">ดูปฏิทินวันว่าง</a></span><input type="date" name="date" required></label>
+        <label>รูปแบบ
+          <select name="trip"><option value="0">เที่ยวเดียว</option><option value="1">ไป-กลับ</option></select>
+        </label>
+        <label id="backWrap" hidden>วันเดินทางกลับ <span class="hint">(กลับวันเดียวกันได้)</span><input type="date" name="back"></label>
+        <label>จำนวนผู้เดินทาง <span class="hint">(โดยประมาณ)</span><input type="number" name="people" min="1" inputmode="numeric"></label>
+      </div>
+    </fieldset>
+    <div class="actions"><button class="btn grad" id="calc"><i data-ic="search"></i> ตรวจคิวและราคา</button></div>
+  </form>
+
+  <div id="msg" role="status" aria-live="polite"></div>
+  <div id="result"></div>
+
+  <section class="card" id="availCard" style="margin-top:24px">
+    <div class="toolbar">
+      <div style="flex:1 1 260px"><h2 style="margin:0">ปฏิทินรถว่าง</h2><p class="small muted" id="calCar" style="margin:0"></p></div>
+      <button type="button" class="iconbtn" id="calPrev" aria-label="เดือนก่อน"><i data-ic="left"></i></button>
+      <b id="calMonth" style="min-width:150px;text-align:center"></b>
+      <button type="button" class="iconbtn" id="calNext" aria-label="เดือนถัดไป"><i data-ic="right"></i></button>
+    </div>
+    <p class="small"><span class="lg free"></span>ว่าง (กดเพื่อเลือกวัน) <span class="lg full"></span>เต็ม <span class="lg past"></span>จองไม่ทัน · วันเสาร์–อาทิตย์ใช้อัตราเสาร์-อาทิตย์ (วันหยุดนักขัตฤกษ์ใช้อัตราจันทร์–ศุกร์)</p>
+    <div class="acal" id="acal"><p class="muted" style="grid-column:1/-1">กำลังโหลดปฏิทิน…</p></div>
+    <p class="small muted">คิวในปฏิทินรวมคำขอที่เจ้าหน้าที่ยืนยันแล้ว เปลี่ยนกลุ่มรถได้ที่ช่อง "กลุ่มรถ" ด้านบน</p>
+  </section>
+</main>
+<script src="js/guard.js?v=20261209c"></script>
+<script src="js/data.js?v=20261209c"></script>
+<script src="js/icons.js?v=20261209c"></script>
+<script src="js/core.js?v=20261209c"></script>
+<script src="js/cloud.js?v=20261209c"></script>
+<script src="js/quote.js?v=20261209c"></script>
+</body>
+</html>

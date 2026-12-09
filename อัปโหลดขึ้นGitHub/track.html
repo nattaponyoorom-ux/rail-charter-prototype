@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ติดตามสถานะ · เช่ารถโดยสารจัดเฉพาะ</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=20261209c">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<main id="main">
+  <div class="page-title">
+    <h1>ติดตามสถานะคำขอ</h1>
+    <p>กรอกเลขอ้างอิงจากใบประเมิน หรือสแกน QR บนใบประเมิน</p>
+  </div>
+  <form id="f" class="card toolbar">
+    <label>เลขอ้างอิง <input name="ref" placeholder="เช่น DEMO-AB12CD" autocomplete="off" required></label>
+    <button class="btn grad"><i data-ic="search"></i> ค้นหา</button>
+  </form>
+  <div id="msg" role="status" aria-live="polite"></div>
+  <div id="result" class="split" hidden>
+    <div id="quote"></div>
+    <div>
+      <div class="card rate" id="rate" hidden style="margin-bottom:20px"></div>
+      <div class="card"><h3>ขั้นตอน</h3><p class="small muted" id="syncNote"></p><ol class="timeline" id="steps"></ol></div>
+      <div class="card" style="margin-top:20px"><h3>ประวัติการดำเนินการ</h3><div id="log"></div></div>
+    </div>
+  </div>
+</main>
+<script src="js/guard.js?v=20261209c"></script>
+<script src="js/data.js?v=20261209c"></script>
+<script src="js/icons.js?v=20261209c"></script>
+<script src="js/core.js?v=20261209c"></script>
+<script src="js/cloud.js?v=20261209c"></script>
+<script src="js/track.js?v=20261209c"></script>
+</body>
+</html>
