@@ -882,7 +882,7 @@ $('#alertsRead').onclick = () => { ALERTS.forEach(a => seen.add(a.id)); saveSeen
 let RATINGS = null, ratingsErr = '';
 async function loadRatings() {
   if (!SB_ON || !sbStaff) { RATINGS = null; ratingsErr = ''; return; }
-  try { RATINGS = await sbRatings(); ratingsErr = ''; }
+  try { RATINGS = await withTimeout(sbRatings(), 12000); ratingsErr = ''; }
   catch (e) { RATINGS = null; ratingsErr = e.message; }
 }
 const avg = a => a.length ? a.reduce((s, n) => s + n, 0) / a.length : 0;
@@ -1124,6 +1124,7 @@ function signedOut() {
   rateForm(currentRates()); destForm(true); placeForm(true); setForm();
   render();
   icons();
+  window.appReady?.();   // วาดหน้าเสร็จ (js/guard.js ไม่ต้องเตือน)
   if (SB_ON && sbClient) {
     // อัปเดตสด: คำขอใหม่จากผู้เช่า การยืนยันของเจ้าหน้าที่คนอื่น และการแก้ค่าเว็บ
     sbLive((kind, r, was) => {

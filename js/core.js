@@ -338,6 +338,7 @@ async function boot(active, render) {
   siteBits();
   const live = render() || (kinds => { if (kinds.has('config') || kinds.has('resync')) render(); });
   icons();
+  window.appReady?.();   // วาดหน้าเสร็จ (js/guard.js ไม่ต้องเตือน)
   if (SB_ON && sbClient) {
     let kinds = new Set(), recs = [], t;
     sbLive((kind, r) => {

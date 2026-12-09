@@ -442,8 +442,8 @@ async function loadEvents() {
   if (!SB_ON) { EVENTS = localEvents(); eventsErr = ''; return; }
   if (!sbStaff) { EVENTS = []; eventsErr = ''; return; }
   try {
-    const sb = await sbInit();
-    EVENTS = sbData(await sb.from('staff_events').select('*').order('starts').limit(2000)).map(cleanEvent).filter(Boolean);
+    const sb = await withTimeout(sbInit(), 12000);
+    EVENTS = sbData(await withTimeout(sb.from('staff_events').select('*').order('starts').limit(2000), 12000)).map(cleanEvent).filter(Boolean);
     eventsErr = '';
   } catch (e) { EVENTS = []; eventsErr = e.message; }
 }
@@ -576,11 +576,12 @@ function sbLive(onChange) {
     })
     .subscribe(status => {
       const on = status === 'SUBSCRIBED';
-      if (on && !first) syncAll().then(() => onChange('resync'));   // สัญญาณหลุดแล้วกลับมา: ดึงสิ่งที่พลาดไป
-      if (on) first = false;
       sbLiveOn = on;
-      if (on) lastSync = { source: 'live', time: nowText() };
-      else if (lastSync.source === 'live') lastSync = { ...lastSync, source: 'sb' };
+      // สัญญาณหลุดแล้วกลับมา หรือรอบแรกดึงข้อมูลไม่สำเร็จ: ดึงอีกครั้ง (ไม่ขึ้น "อัปเดตสด" จนกว่าจะได้ข้อมูลจริง)
+      if (on && (!first || lastSync.source === 'sberr')) syncAll().then(info => { showSync(info); onChange('resync'); });
+      if (on) first = false;
+      if (on && lastSync.source !== 'sberr') lastSync = { source: 'live', time: nowText() };
+      else if (!on && lastSync.source === 'live') lastSync = { ...lastSync, source: 'sb' };
       showSync(lastSync);
     });
 }

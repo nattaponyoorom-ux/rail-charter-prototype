@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>หลังบ้าน · เช่ารถโดยสารจัดเฉพาะ</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=20261209b">
 <link rel="icon" href="img/school-logo.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
@@ -67,7 +67,7 @@
             <div class="evtypes" id="evTypes" role="group" aria-label="แสดงประเภทงานในปฏิทิน (กดเพื่อซ่อน/แสดง)"></div>
             <p class="small muted" style="margin:8px 0 0">คลิกวันที่เพื่อดูรถว่างและงานของวันนั้น · แถบทึบ = กันคิวแล้ว · แถบเส้นประ = รอยืนยัน · แถบลาย = ปิดรถ · ตัวเลขสีแดง = วันหยุด</p>
             <p class="small" id="evWarn" hidden></p>
-            <div class="cal" id="cal"></div>
+            <div class="cal" id="cal"><p class="muted" style="grid-column:1/-1">กำลังโหลดปฏิทิน…</p></div>
           </div>
           <div>
             <div class="card"><h3 id="dayTitle"></h3><div class="occ" id="occ"></div>
@@ -225,7 +225,7 @@
         <div class="note info"><i data-ic="help"></i><div>ลูกค้าเลือก <b>สถานีต้นทางและปลายทาง</b> ทีละสถานีจากรายการในกลุ่มด้านล่าง (ต้นทางเลือกสถานีในกรุงเทพได้ด้วย) ราคาคิดตาม <b>ระยะ</b> ของกลุ่มที่สถานีอยู่ (ใกล้/ไกล) ตามตารางอัตรา · ต้นทางนอกกรุงเทพใช้ระยะที่ไกลกว่า
           · เพิ่มสถานีพิมพ์ชื่อแล้วกด Enter · กด × เพื่อลบสถานี
           <br><span class="small">ลบทั้งกลุ่มไม่ได้ เพราะคำขอเก่าอ้างถึงกลุ่มนั้น ถ้าเลิกให้บริการให้ติ๊ก "ซ่อน" · การเปลี่ยนระยะจะเปลี่ยนราคาของคำขอใหม่ทันที</span></div></div>
-        <div id="destList" class="dlist"></div>
+        <div id="destList" class="dlist"><p class="muted">กำลังโหลดสถานี…</p></div>
         <div class="actions">
           <button type="button" class="btn line" id="addDest"><i data-ic="plus"></i> เพิ่มกลุ่มปลายทาง</button>
           <button type="button" class="btn grad" id="saveDests"><i data-ic="cloud"></i> เผยแพร่</button>
@@ -437,10 +437,11 @@
   <div id="findRes" role="listbox" aria-label="ผลการค้นหา"></div>
   <p class="small muted" style="margin-bottom:0">↑ ↓ เลือก · Enter เปิด · Esc ปิด</p>
 </dialog>
-<script src="js/data.js"></script>
-<script src="js/icons.js"></script>
-<script src="js/core.js"></script>
-<script src="js/cloud.js"></script>
-<script src="js/staff.js"></script>
+<script src="js/guard.js?v=20261209b"></script>
+<script src="js/data.js?v=20261209b"></script>
+<script src="js/icons.js?v=20261209b"></script>
+<script src="js/core.js?v=20261209b"></script>
+<script src="js/cloud.js?v=20261209b"></script>
+<script src="js/staff.js?v=20261209b"></script>
 </body>
 </html>
