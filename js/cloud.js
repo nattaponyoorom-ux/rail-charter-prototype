@@ -115,8 +115,11 @@ function cleanRecord(b) {
   // วันกลับ (เฉพาะไป-กลับ): ต้องไม่ก่อนวันไป และห่างไม่เกิน MAX_TRIP_DAYS วัน ไม่มี/ผิดรูปแบบ = กลับวันเดียวกัน
   const span = /^\d{4}-\d{2}-\d{2}$/.test(b.back || '') ? (toDate(b.back) - toDate(b.date)) / 864e5 : 0;
   const back = b.trip === 1 && span > 0 && span <= MAX_TRIP_DAYS ? b.back : undefined;
+  // สถานีปลายทาง/ต้นทางที่เลือก (คำขอเก่าไม่มี = แสดงทั้งกลุ่ม / ต้นทางกรุงเทพ)
+  const name = v => typeof v === 'string' ? v.replace(/[<>"`]/g, '').trim().slice(0, 60) : '';
+  const stn = name(b.stn), ori = name(b.ori);
   return {
-    ref: b.ref, date: b.date, ...(back ? { back } : {}), car: b.car, dest: b.dest, trip: b.trip, st: b.st, price: b.price,
+    ref: b.ref, date: b.date, ...(back ? { back } : {}), car: b.car, dest: b.dest, ...(stn ? { stn } : {}), ...(ori ? { ori } : {}), trip: b.trip, st: b.st, price: b.price,
     people: isInt(b.people, 0, 99999) ? b.people : 0,
     made: String(b.made || '').slice(0, 40), rateVersion: String(b.rateVersion || '').slice(0, 120),
     log: Array.isArray(b.log) ? b.log.slice(0, 50).map(l => ({ t: String(l.t || '').slice(0, 40), st: isInt(l.st, -2, 9) ? l.st : 0, by: String(l.by || '').slice(0, 60) })) : [],
@@ -170,6 +173,15 @@ function cleanPlace(p) {
   const name = cleanText(p.name, 60); if (!name) return null;
   return { icon: cleanText(p.icon, 8) || '📍', name, dest: p.dest, desc: cleanText(p.desc, 200) || '' };
 }
+// วันปิดรถ: กลุ่มรถต้องมีอยู่ ช่วงวันถูกต้อง (ไม่เกิน 1 ปี) · n = จำนวนที่ปิด (0 = ทั้งกลุ่ม)
+const MAX_CLOSURES = 200;
+const isDay = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(toDate(s));
+function cleanClosure(c) {
+  if (!c || typeof c !== 'object' || !isInt(c.car, 0, CARS.length - 1) || !isDay(c.from) || !isDay(c.to) || c.to < c.from) return null;
+  if ((toDate(c.to) - toDate(c.from)) / 864e5 > 366) return null;
+  return { id: /^[a-z0-9]{4,12}$/.test(c.id) ? c.id : `c${c.car}${c.from}${c.to}`.replace(/-/g, ''), car: c.car, from: c.from, to: c.to,
+    n: isInt(c.n, 0, 99) ? c.n : 0, note: cleanText(c.note, 120) || '' };
+}
 function applyConfig(cfg) {
   if (!cfg || typeof cfg !== 'object') return;
   if (typeof cfg.rateVersion === 'string' && cfg.rateVersion) SITE.rateVersion = cleanText(cfg.rateVersion, 120);
@@ -187,6 +199,7 @@ function applyConfig(cfg) {
     else if (i === CARS.length && cleanText(c.name, 80)) CARS.push(mergeCar(blankCar(), c));   // รถที่เพิ่มจากหลังบ้าน
   });
   if (Array.isArray(cfg.holidaysExtra)) HOLIDAYS.extra = cfg.holidaysExtra.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d));
+  if (Array.isArray(cfg.closures)) CLOSURES.splice(0, CLOSURES.length, ...cfg.closures.slice(0, MAX_CLOSURES).map(cleanClosure).filter(Boolean));
   if (Array.isArray(cfg.places)) PLACES.splice(0, PLACES.length, ...cfg.places.slice(0, MAX_PLACES).map(cleanPlace).filter(Boolean));
   if (cfg.notice && typeof cfg.notice === 'object')
     Object.assign(NOTICE, { on: cfg.notice.on === true, level: cfg.notice.level === 'warn' ? 'warn' : 'info', text: cleanText(cfg.notice.text, 300) || '' });
@@ -204,7 +217,7 @@ const carConfig = c => ({ group: c.group, name: c.name, code: c.code, unit: c.un
 function buildConfig(over = {}) {
   const cfg = {
     updated: new Date().toISOString(), rateVersion: SITE.rateVersion,
-    cars: CARS, dests: DESTS, places: PLACES, holidaysExtra: HOLIDAYS.extra,
+    cars: CARS, dests: DESTS, places: PLACES, holidaysExtra: HOLIDAYS.extra, closures: CLOSURES,
     notice: NOTICE, rules: RULES, contact: { phone: SITE.phone, office: SITE.office }, ...over,
   };
   cfg.cars = cfg.cars.map(carConfig);
@@ -304,6 +317,9 @@ const SB_ERR = [
   [/BAD_CONFIG/, 'ข้อมูลเว็บไม่ถูกต้อง'],
   [/BUSY/, 'มีคำขอเข้ามามาก กรุณาลองใหม่ในอีกสักครู่'],
   [/BAD_STEP/, 'สถานะถูกเปลี่ยนไปก่อนแล้ว กรุณาโหลดข้อมูลล่าสุด'],
+  [/DUP_RATING/, 'คำขอนี้ประเมินความพึงพอใจแล้ว ขอบคุณครับ'],
+  [/NOT_DONE/, 'ประเมินได้หลังเดินทางเสร็จสิ้น'],
+  [/BAD_RATING/, 'คะแนนไม่ถูกต้อง กรุณาให้คะแนน 1–5 ทุกข้อ'],
   [/NOT_FOUND/, 'ไม่พบคำขอนี้ในฐานข้อมูล'],
   [/CONFLICT 409/, 'มีการแก้ข้อมูลพร้อมกัน (409)'],
   [/Invalid login credentials/i, 'อีเมลหรือรหัสผ่านไม่ถูกต้อง'],
@@ -316,14 +332,16 @@ function sbErr(e) {
   const m = String(e?.message || e || '');
   const full = m.match(/FULL:(\d{4}-\d{2}-\d{2})/);
   if (full) return `คิววันที่ ${thDate(full[1])} เต็มแล้ว`;
+  const closed = m.match(/CLOSED:(\d{4}-\d{2}-\d{2})/);
+  if (closed) return `วันที่ ${thDate(closed[1])} ปิดรถกลุ่มนี้ (ซ่อมบำรุง) ไม่รับคำขอ`;
   return (SB_ERR.find(([re]) => re.test(m)) || [, m])[1];
 }
 const sbData = r => { if (r.error) throw new Error(sbErr(r.error)); return r.data; };
 
 // แถวในตาราง bookings ↔ รายการในเว็บ
-const fromRow = r => r && cleanRecord({ ref: r.ref, car: r.car, dest: r.dest, trip: r.trip, date: r.date, back: r.back || undefined,
+const fromRow = r => r && cleanRecord({ ref: r.ref, car: r.car, dest: r.dest, stn: r.stn, ori: r.ori, trip: r.trip, date: r.date, back: r.back || undefined,
   people: r.people, price: r.price, st: r.st, made: r.made, rateVersion: r.rate_version, log: r.log });
-const toRow = q => ({ ref: q.ref, car: q.car, dest: q.dest, trip: q.trip, date: q.date, back: q.back || null, people: q.people || 0,
+const toRow = q => ({ ref: q.ref, car: q.car, dest: q.dest, stn: q.stn || '', ori: q.ori || '', trip: q.trip, date: q.date, back: q.back || null, people: q.people || 0,
   price: Math.round(q.price), st: q.st, made: q.made || '', rate_version: q.rateVersion || '', log: q.log || [] });
 const contactRow = q => ({ ref: q.ref, name: String(q.name || '').slice(0, 80), org: String(q.org || '').slice(0, 120), phone: String(q.phone || '').slice(0, 20) });
 
@@ -384,7 +402,7 @@ async function sbLogout() {
 async function sbSubmit(q) {
   const sb = await sbInit();
   return sbData(await sb.rpc('submit_request', { p: {
-    ref: q.ref, car: q.car, dest: q.dest, trip: q.trip, date: q.date, back: q.back || '', people: q.people || 0, price: q.price,
+    ref: q.ref, car: q.car, dest: q.dest, stn: q.stn || '', ori: q.ori || '', trip: q.trip, date: q.date, back: q.back || '', people: q.people || 0, price: q.price,
     made: q.made, rateVersion: q.rateVersion || '', name: q.name, org: q.org || '', phone: q.phone,
   } }));
 }
@@ -402,14 +420,134 @@ async function sbPublish(q, message) {
   q.pub = true;
 }
 function sbLog(message) { sbInit().then(sb => sb.rpc('log_change', { p_message: message })).then(() => {}, () => {}); }
-async function sbHistory() {
+async function sbHistory(limit = 500) {
   const sb = await sbInit();
-  return sbData(await sb.from('changes').select('at,by_email,message').order('at', { ascending: false }).limit(30));
+  return sbData(await sb.from('changes').select('at,by_email,message').order('at', { ascending: false }).limit(limit));
+}
+
+// ---------- ปฏิทินงานของเจ้าหน้าที่ (นัดหมาย ประชุม) ----------
+//   Supabase: ตาราง staff_events (เฉพาะเจ้าหน้าที่) · GitHub: เก็บในเครื่องนี้เท่านั้น (ไม่เผยแพร่ เพราะ repo เป็นสาธารณะ)
+const EVENT_KINDS = ['meet', 'meeting', 'other'];
+let EVENTS = [], eventsErr = '';
+const EV_KEY = 'charterEvents.v1';
+function cleanEvent(e) {
+  if (!e || typeof e !== 'object' || !EVENT_KINDS.includes(e.kind) || !isDay(e.starts) || !isDay(e.ends) || e.ends < e.starts) return null;
+  const title = cleanText(e.title, 120); if (!title) return null;
+  return { id: String(e.id || '').slice(0, 40), kind: e.kind, title, starts: e.starts, ends: e.ends,
+    car: isInt(e.car, 0, CARS.length - 1) ? e.car : null, note: cleanText(e.note, 500) || '', by: String(e.created_by || e.by || '').slice(0, 120) };
+}
+const localEvents = () => { try { return (JSON.parse(localStorage.getItem(EV_KEY)) || []).map(cleanEvent).filter(Boolean); } catch { return []; } };
+const saveLocalEvents = list => { try { localStorage.setItem(EV_KEY, JSON.stringify(list)); } catch {} };
+async function loadEvents() {
+  if (!SB_ON) { EVENTS = localEvents(); eventsErr = ''; return; }
+  if (!sbStaff) { EVENTS = []; eventsErr = ''; return; }
+  try {
+    const sb = await sbInit();
+    EVENTS = sbData(await sb.from('staff_events').select('*').order('starts').limit(2000)).map(cleanEvent).filter(Boolean);
+    eventsErr = '';
+  } catch (e) { EVENTS = []; eventsErr = e.message; }
+}
+async function saveEvent(ev) {
+  const row = { kind: ev.kind, title: ev.title, starts: ev.starts, ends: ev.ends, car: ev.car, note: ev.note };
+  if (!SB_ON) {
+    const list = localEvents(), i = list.findIndex(x => x.id === ev.id), rec = cleanEvent({ ...row, id: ev.id || 'l' + newRef().slice(5).toLowerCase() });
+    if (i >= 0) list[i] = rec; else list.push(rec);
+    saveLocalEvents(list); EVENTS = list; return rec;
+  }
+  if (!canWrite()) throw new Error(needLogin());
+  const sb = await sbInit();
+  const r = ev.id ? await sb.from('staff_events').update(row).eq('id', ev.id).select().single()
+    : await sb.from('staff_events').insert(row).select().single();
+  const rec = cleanEvent(sbData(r));
+  EVENTS = [...EVENTS.filter(x => x.id !== rec.id), rec];
+  sbLog(`${ev.id ? 'แก้งานในปฏิทิน' : 'เพิ่มงานในปฏิทิน'}: ${rec.title} (${rec.starts})`);
+  return rec;
+}
+async function deleteEvent(ev) {
+  if (!SB_ON) { const list = localEvents().filter(x => x.id !== ev.id); saveLocalEvents(list); EVENTS = list; return; }
+  if (!canWrite()) throw new Error(needLogin());
+  const sb = await sbInit();
+  sbData(await sb.from('staff_events').delete().eq('id', ev.id));
+  EVENTS = EVENTS.filter(x => x.id !== ev.id);
+  sbLog(`ลบงานในปฏิทิน: ${ev.title} (${ev.starts})`);
+}
+
+// ---------- ประเมินความพึงพอใจ (Supabase เท่านั้น) ----------
+async function sbHasRating(ref) {
+  const sb = await sbInit();
+  return sbData(await sb.rpc('has_rating', { p_ref: ref })) === true;
+}
+async function sbRate(ref, scores, overall, comment) {
+  const sb = await sbInit();
+  sbData(await sb.rpc('submit_rating', { p_ref: ref, p_scores: scores, p_overall: overall, p_comment: comment }));
+}
+async function sbRatings() {
+  const sb = await sbInit();
+  return sbData(await sb.from('ratings').select('ref,scores,overall,comment,created_at').order('created_at', { ascending: false }).limit(2000));
+}
+
+// ---------- ตรวจการเชื่อมต่อ (อ่านอย่างเดียว ไม่แก้ข้อมูล) → [{ ok: true/false/null, name, detail }] ----------
+async function sbDiagnose() {
+  const out = [], add = (ok, name, detail = '') => out.push({ ok, name, detail });
+  const fix = 'รัน supabase/schema.sql ใหม่ทั้งไฟล์ใน SQL Editor';
+  add(SB_ON, 'ตั้งค่า url และ key ใน js/data.js', SB_ON ? `${new URL(SUPABASE.url).host} · ${SUPABASE.key.slice(0, 15)}…` : 'ยังไม่ได้ใส่ หรือใส่ secret key (ไม่อนุญาต)');
+  if (!SB_ON) return out;
+  let sb;
+  try { sb = await withTimeout(sbInit(), 12000); add(true, 'โหลดไลบรารี Supabase'); }
+  catch (e) { add(false, 'โหลดไลบรารี Supabase', e.message); return out; }
+  const step = async (name, fn, hint) => {
+    try { const d = await withTimeout(fn(), 12000); add(true, name, d || ''); }
+    catch (e) { add(false, name, sbErr(e) + (hint ? ` → ${hint}` : '')); }
+  };
+  await step('อ่านค่าเว็บ (site_config)', async () => { const c = sbData(await sb.from('site_config').select('version').eq('id', 1).maybeSingle()); return c ? `รุ่นที่ ${c.version}` : 'ยังไม่มีแถวค่าเว็บ'; }, fix);
+  await step('อ่านคิวรถ (bookings)', async () => { const r = await sb.from('bookings').select('ref', { count: 'exact', head: true }); sbData(r); return `${r.count ?? 0} รายการ`; }, fix);
+  await step('ช่องสถานีต้นทางและปลายทาง (bookings.ori, stn)', async () => { sbData(await sb.from('bookings').select('ori,stn').limit(1)); return 'พร้อมใช้'; }, fix);
+  await step('ข้อมูลผู้ติดต่อปิดสำหรับคนทั่วไป', async () => {
+    const r = await sb.from('booking_contacts').select('ref').limit(1);
+    if (sbStaff) { sbData(r); return 'เจ้าหน้าที่อ่านได้'; }
+    if (!r.error && (r.data || []).length) throw new Error('คนทั่วไปอ่านชื่อและเบอร์โทรได้ — ตรวจ RLS');
+    return 'คนทั่วไปอ่านไม่ได้';
+  }, fix);
+  // เรียกฟังก์ชันด้วยข้อมูลผิดโดยตั้งใจ: มีฟังก์ชันจะได้ข้อความ BAD_INPUT/BAD_RATING (ไม่มีอะไรถูกบันทึก)
+  const probe = (name, call, expect) => step(name, async () => {
+    const r = await call();
+    if (r.error && expect.test(r.error.message)) return 'พร้อมใช้';
+    if (r.error) throw new Error(r.error.message);
+    return 'พร้อมใช้';
+  }, fix);
+  await probe('ฟังก์ชันส่งคำขอ (submit_request)', () => sb.rpc('submit_request', { p: { ref: 'x' } }), /BAD_INPUT/);
+  await probe('ฟังก์ชันประเมินความพึงพอใจ (submit_rating)', () => sb.rpc('submit_rating', { p_ref: 'x', p_scores: [], p_overall: 0, p_comment: '' }), /BAD_RATING/);
+  await step('ตารางผลประเมิน (ratings)', async () => { sbData(await sb.rpc('has_rating', { p_ref: 'DEMO-0000' })); return 'พร้อมใช้'; }, fix);
+  await step('ตารางปฏิทินงาน (staff_events)', async () => {
+    const r = await sb.from('staff_events').select('id', { count: 'exact', head: true });
+    if (r.error && !sbStaff && /permission denied/i.test(r.error.message)) return 'มีตาราง (ต้องเข้าสู่ระบบจึงจะเห็นงาน)';
+    sbData(r); return sbStaff ? `${r.count ?? 0} งาน` : 'มีตาราง';
+  }, fix);
+  add(sbLiveOn ? true : null, 'อัปเดตสด (Realtime)', sbLiveOn ? 'เชื่อมต่ออยู่' : 'ยังไม่เชื่อม (รอสักครู่แล้วตรวจใหม่ หรือดูว่าเปิด Realtime ในโปรเจกต์)');
+  add(sbUser ? sbStaff : null, 'สิทธิ์เจ้าหน้าที่', !sbUser ? 'ยังไม่ได้เข้าสู่ระบบ' : sbStaff ? `${sbUser.email} เป็นเจ้าหน้าที่` : `${sbUser.email} ยังไม่อยู่ในตาราง staff`);
+  return out;
 }
 async function sbContactOf(ref) {
   const sb = await sbInit();
   const r = await sb.from('booking_contacts').select('ref,name,org,phone').eq('ref', ref);
   if (!r.error) mergeContacts(r.data || []);
+}
+
+// เจ้าหน้าที่: ฟังปฏิทินงานและผลประเมินใหม่ (ช่องแยก ถ้ายังไม่ได้รัน schema.sql ใหม่ ช่องหลักของคิวยังทำงานปกติ)
+let sbStaffCh = null;
+function sbLiveStaff(onChange) {
+  if (!sbClient) return;
+  if (sbStaffCh) { sbClient.removeChannel(sbStaffCh); sbStaffCh = null; }
+  if (!sbStaff) return;
+  sbStaffCh = sbClient.channel('charter-staff')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_events' }, p => {
+      if (p.eventType === 'DELETE') { const id = p.old?.id; if (!id) return; EVENTS = EVENTS.filter(x => x.id !== id); return onChange('events'); }
+      const e = cleanEvent(p.new); if (!e) return;
+      EVENTS = [...EVENTS.filter(x => x.id !== e.id), e];
+      onChange('events', e);
+    })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'ratings' }, p => onChange('ratings', p.new))
+    .subscribe();
 }
 
 // ฟังการเปลี่ยนแปลงแบบเรียลไทม์ → onChange(ชนิด, รายการ, รายการเดิมในเครื่อง)

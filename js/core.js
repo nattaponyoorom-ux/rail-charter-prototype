@@ -32,12 +32,15 @@ const baht = n => Number(n).toLocaleString('th-TH') + ' บาท';
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const toDate = s => new Date(s + 'T00:00');
 const thDate = s => toDate(s).toLocaleDateString('th-TH', { dateStyle: 'long' });
+const thShort = s => toDate(s).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });   // 11 ธ.ค. 69
 const nowText = () => new Date().toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
 // ภาพ: ลิงก์เต็ม / ภาพที่มากับเว็บ (img/...) / ภาพที่อัปโหลดจากหลังบ้าน (images/...) อ่านตรงจาก repo จึงขึ้นทันที / ชื่อไฟล์บนเว็บการรถไฟฯ
 const imgUrl = f => /^(https?:|data:|img\/)/.test(f) ? f
   : f.includes('/') ?`https://raw.githubusercontent.com/${GITHUB.owner}/${GITHUB.repo}/${GITHUB.branch}/${f}`
   : SITE.img + f;
 const shownCars = () => CARS.map((c, i) => [c, i]).filter(([c]) => !c.hidden);   // [รถ, ลำดับเดิม] เฉพาะที่เปิดให้เช่า
+// ตราโรงเรียน (โลโก้ข้างชื่อเว็บ)
+const MARK = (s = 34, alt = '') => `<img class="mark" src="${esc(SITE.schoolLogo)}" alt="${esc(alt)}" width="${s}" height="${s}" style="width:${s}px;height:${s}px">`;
 const startPrice = C => { const p = C.rates.near.concat(C.rates.far).filter(n => n > 0); return p.length ? Math.min(...p) : null; };
 // ปลายทาง: DEST[i] = ชื่อกลุ่ม (สถานีคั่นด้วย ,) — สร้างใหม่ทุกครั้งที่หลังบ้านแก้สถานี
 const DEST = [];
@@ -45,6 +48,16 @@ function refreshDest() { DEST.length = 0; DESTS.forEach(d => DEST.push(d.station
 refreshDest();
 const isNear = i => DESTS[+i]?.zone !== 'far';
 const shownDests = () => DESTS.map((d, i) => [d, i]).filter(([d]) => !d.hidden);   // [กลุ่ม, ลำดับเดิม]
+// สถานีปลายทางที่ลูกค้าเลือกได้ (ทีละสถานี) — ราคาคิดตามระยะของกลุ่มที่สถานีอยู่
+const shownStations = () => shownDests().flatMap(([d, i]) => d.stations.map(name => ({ name, dest: i, zone: d.zone })));
+// ชื่อปลายทางของคำขอ = สถานีที่เลือก (คำขอเก่าที่ยังไม่มีการเลือกสถานี แสดงทั้งกลุ่ม)
+const destName = q => q.stn || DEST[q.dest] || '';
+// สถานีต้นทาง: ว่าง (คำขอเก่า) = กรุงเทพ · สถานีในกรุงเทพไม่มีผลต่อราคา
+const oriName = q => q.ori || ORIGIN_BKK[0];
+const isBkk = s => !s || ORIGIN_BKK.includes(s);
+const routeName = q => `${oriName(q)} – ${destName(q)}`;
+// กลุ่มของสถานีต้นทาง: null = สถานีในกรุงเทพ · -1 = ไม่พบสถานีนี้แล้ว
+const oriGroup = s => isBkk(s) ? null : DESTS.findIndex(d => d.stations.includes(s));
 function toast(msg, bad) {
   const t = document.createElement('div');
   t.className = 'toast' + (bad ? ' bad' : ''); t.setAttribute('role', 'status'); t.textContent = msg;
@@ -72,16 +85,20 @@ function submitDeadline(s) { let d = addDays(toDate(s), -1); while (workdaysBetw
 // ค่าเช่า: เที่ยวเดียวใช้อัตราของวันเดินทาง
 // ไป-กลับ: ขาไปใช้อัตราของวันไป ขากลับใช้อัตราของวันกลับ ขาละครึ่งหนึ่งของราคาไป-กลับ (โทรพิมพ์ อดส. ที่ 5006)
 //   เช่น ไปวันเสาร์ 54,000÷2 = 27,000 + กลับวันจันทร์ 43,200÷2 = 21,600 → 48,600 · ปัดขึ้นเป็นหลักร้อย (ข้อ 43 ก.(5))
-function legsOf(car, dest, date, trip, back) {
-  const C = CARS[car];
+// ต้นทางนอกกรุงเทพ (ori): คิดระยะจากสถานีกรุงเทพ (ข้อ 43 ก.(4)) → ต้นทางหรือปลายทางอยู่ระยะไกล = ใช้อัตราระยะไกล
+//   รถที่ไม่ให้บริการกลุ่มของต้นทาง (noDest) ก็ไม่มีราคา
+const zoneOf = (dest, ori) => { const g = oriGroup(ori); return isNear(dest) && (g == null || isNear(g)) ? 'near' : 'far'; };
+function legsOf(car, dest, date, trip, back, ori) {
+  const C = CARS[car], og = oriGroup(ori);
   if (!C || !DESTS[dest] || C.noDest.includes(+dest)) return null;
-  const r = C.rates[isNear(dest) ? 'near' : 'far'], k = d => isWeekend(d) ? 2 : 0;
+  if (og === -1 || (og != null && C.noDest.includes(og))) return null;
+  const r = C.rates[zoneOf(dest, ori)], k = d => isWeekend(d) ? 2 : 0;
   if (!+trip) return r[k(date)] > 0 ? [r[k(date)]] : null;   // 0 = ยังไม่มีอัตรา
   const a = r[k(date) + 1], b = r[k(back || date) + 1];
   return a > 0 && b > 0 ? [Math.ceil(a / 200) * 100, Math.ceil(b / 200) * 100] : null;
 }
-function priceOf(car, dest, date, trip, back) {
-  const l = legsOf(car, dest, date, trip, back);
+function priceOf(car, dest, date, trip, back, ori) {
+  const l = legsOf(car, dest, date, trip, back, ori);
   return l ? l.reduce((s, n) => s + n, 0) : null;
 }
 const lastDay = q => q.trip && q.back ? q.back : q.date;           // วันสุดท้ายที่รถไม่ว่าง (ไป-กลับ = วันกลับ)
@@ -90,11 +107,16 @@ function daysOf(from, to) { const out = []; for (let d = toDate(from); iso(d) <=
 const tripDays = q => daysOf(q.date, lastDay(q));
 const holds = q => q.st >= 1;
 const used = (car, date, except) => load().filter(q => q.car === +car && covers(q, date) && holds(q) && q.ref !== except).length;
-const free = (car, date) => CARS[car].cap - used(car, date);
-// ว่างน้อยที่สุดตลอดช่วงวันไปถึงวันกลับ → { left, day } วันที่ว่างน้อยที่สุด
+// วันปิดรถ (ซ่อมบำรุง): รายการที่ครอบวันนั้น · จำนวนที่ปิด (n = 0 คือทั้งกลุ่ม) · จำนวนที่ให้เช่าได้จริงในวันนั้น
+const closuresOn = (car, day) => CLOSURES.filter(c => c.car === +car && c.from <= day && day <= c.to);
+const closedUnits = (car, day) => closuresOn(car, day).reduce((s, c) => s + (c.n > 0 ? c.n : 1000), 0);
+const capOn = (car, day) => Math.max(0, CARS[car].cap - closedUnits(car, day));
+const isClosed = (car, day) => closedUnits(car, day) > 0 && capOn(car, day) === 0;
+const free = (car, date) => capOn(car, date) - used(car, date);
+// ว่างน้อยที่สุดตลอดช่วงวันไปถึงวันกลับ → { left, day, closed } วันที่ว่างน้อยที่สุด (closed = วันนั้นปิดรถ)
 function freeSpan(car, from, to, except) {
-  let best = { left: Infinity, day: from };
-  for (const d of daysOf(from, to || from)) { const l = CARS[car].cap - used(car, d, except); if (l < best.left) best = { left: l, day: d }; }
+  let best = { left: Infinity, day: from, closed: false };
+  for (const d of daysOf(from, to || from)) { const l = capOn(car, d) - used(car, d, except); if (l < best.left) best = { left: l, day: d, closed: isClosed(car, d) }; }
   return best;
 }
 const nights = q => q.trip && q.back ? Math.round((toDate(q.back) - toDate(q.date)) / 864e5) : 0;
@@ -111,13 +133,14 @@ function badge(st) {
 // ---------- ลิงก์ส่งคำขอให้เจ้าหน้าที่ (ข้อมูลอยู่ในลิงก์) ----------
 const toUrl64 = s => b64enc(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const fromUrl64 = s => b64dec(s.replace(/-/g, '+').replace(/_/g, '/'));
-// ช่องที่ 3 เดิมคือประเภทผู้เช่า (เลิกใช้แล้ว) เว้นว่างไว้ให้ลิงก์เก่ายังเปิดได้ · ช่องสุดท้าย = วันกลับ (ลิงก์เก่าไม่มี = กลับวันเดียวกัน)
-function packRequest(q) { return toUrl64(JSON.stringify([1, q.ref, '', q.name, q.org, q.phone, q.car, q.dest, q.trip, q.date, q.people, q.price, q.made, q.back || ''])); }
+// ช่องที่ 3 เดิมคือประเภทผู้เช่า (เลิกใช้แล้ว) เว้นว่างไว้ให้ลิงก์เก่ายังเปิดได้
+// ช่องที่ 14 = วันกลับ, 15 = สถานีปลายทาง, 16 = สถานีต้นทาง (ลิงก์เก่าไม่มี = กลับวันเดียวกัน / แสดงทั้งกลุ่ม / กรุงเทพ)
+function packRequest(q) { return toUrl64(JSON.stringify([1, q.ref, '', q.name, q.org, q.phone, q.car, q.dest, q.trip, q.date, q.people, q.price, q.made, q.back || '', q.stn || '', q.ori || ''])); }
 function unpackRequest(s) {
   try {
     const a = JSON.parse(fromUrl64(s));
     if (a[0] !== 1) return null;
-    const q = cleanRecord({ ref: a[1], car: a[6], dest: a[7], trip: a[8], date: a[9], people: a[10], price: a[11], made: a[12], back: a[13], st: 0 });
+    const q = cleanRecord({ ref: a[1], car: a[6], dest: a[7], trip: a[8], date: a[9], people: a[10], price: a[11], made: a[12], back: a[13], stn: a[14], ori: a[15], st: 0 });
     if (!q) return null;
     return { ...q, name: String(a[3] || '').slice(0, 80), org: String(a[4] || '').slice(0, 120), phone: String(a[5] || '').slice(0, 20) };
   } catch { return null; }
@@ -135,13 +158,13 @@ function waitEstimate(q) {
 function quoteHTML(q) {
   const C = CARS[q.car];
   const deposit = baht(Math.round(q.price * RULES.depositPct / 100));
-  const legs = q.trip ? legsOf(q.car, q.dest, q.date, 1, q.back) : null, showLegs = legs && legs[0] + legs[1] === q.price;
+  const legs = q.trip ? legsOf(q.car, q.dest, q.date, 1, q.back, q.ori) : null, showLegs = legs && legs[0] + legs[1] === q.price;
   const w = waitEstimate(q);
   const contact = q.name ? `${esc(q.name)}${q.org ? ' · ' + esc(q.org) : ''}<br>${esc(q.phone)}` : '<span class="muted">เก็บไว้กับเจ้าหน้าที่ (ไม่เผยแพร่)</span>';
   return `<article class="quote">
     <div class="quote-head">
       <div>
-        <div class="logo" style="font-size:.95rem"><span class="mark" style="width:24px;height:24px"></span>${SITE.brand}</div>
+        <div class="logo" style="font-size:.95rem">${MARK(28, 'ตรา' + SITE.school)}${SITE.brand}</div>
         <h2 style="margin-top:8px">ใบประเมินราคาเบื้องต้น</h2>
         <p class="muted small">ตัวอย่างเพื่อการศึกษา · ยังไม่ใช่การจองและไม่ใช่ใบเสร็จ</p>
       </div>
@@ -156,7 +179,7 @@ function quoteHTML(q) {
     </dl>
     <table class="lines">
       <tr><td>รถ</td><td>${C.group} ${C.name}</td></tr>
-      <tr><td>เส้นทาง</td><td>กรุงเทพ – ${DEST[q.dest]}</td></tr>
+      <tr><td>เส้นทาง</td><td>สถานี${esc(routeName(q))}${isBkk(q.ori) ? '' : `<br><span class="small muted">ต้นทางนอกกรุงเทพ คิดระยะจากสถานีกรุงเทพ (ข้อ 43 ก.(4)) ใช้อัตรา${zoneOf(q.dest, q.ori) === 'far' ? 'ระยะไกล' : 'ระยะใกล้'} · เจ้าหน้าที่ยืนยันขบวนและเวลาขึ้นรถ</span>`}</td></tr>
       ${q.trip
         ? `<tr><td>วันเดินทาง</td><td>ไป-กลับ<br>ไป ${thDate(q.date)} <span class="small muted">(${rateName(q.date)})</span><br>กลับ ${thDate(lastDay(q))} <span class="small muted">(${rateName(lastDay(q))})</span></td></tr>`
         : `<tr><td>วันเดินทาง</td><td>${thDate(q.date)} · เที่ยวเดียว · ${rateName(q.date)}</td></tr>`}
@@ -182,7 +205,7 @@ function letterHTML(q) {
     <p><b>เรื่อง</b> ขอเช่าเหมาคันรถโดยสาร<br><b>เรียน</b> ผู้อำนวยการฝ่ายบริการโดยสาร การรถไฟแห่งประเทศไทย<br>
     <b>สิ่งที่ส่งมาด้วย</b> ใบประเมินราคาเบื้องต้น เลขอ้างอิง ${q.ref}</p>
     <p class="indent">ด้วย ${who} มีความประสงค์ขอเช่า${C.name} (${C.group}) จำนวน 1 ${C.unit}
-    เดินทาง${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'} จากสถานีกรุงเทพ ถึง ${DEST[q.dest]}
+    เดินทาง${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'} จากสถานี${esc(oriName(q))} ถึง ${esc(destName(q))}
     ${q.trip ? `ไปวันที่ ${thDate(q.date)} กลับวันที่ ${thDate(lastDay(q))}` : `ในวันที่ ${thDate(q.date)}`}${q.people ? ` ผู้เดินทางประมาณ ${q.people} คน` : ''}
     ค่าเช่าตามใบประเมิน ${baht(q.price)} พร้อมนี้ได้วางเงินมัดจำร้อยละ ${RULES.depositPct} จำนวน ${baht(Math.round(q.price * RULES.depositPct / 100))}</p>
     <p class="indent">จึงเรียนมาเพื่อโปรดพิจารณา</p>
@@ -204,7 +227,9 @@ function printEl(el) {
 }
 
 // ---------- ส่วนหัว เมนู และส่วนท้าย (หน้าบ้าน) ----------
+function favicon() { if (!$('link[rel=icon]')) document.head.insertAdjacentHTML('beforeend', `<link rel="icon" href="${esc(SITE.schoolLogo)}">`); }
 function layout(active) {
+  favicon();
   const here = (h) => h.split('#')[0] === active;
   const mi = ([h, i, t, d]) => `<a class="mi" href="${h}"${here(h) && !h.includes('#') ? ' aria-current="page"' : ''}><span class="ib">${ic(i)}</span><span><b>${t}</b><small>${d}</small></span></a>`;
   const cur = h => here(h) ? ' aria-current="page"' : '';
@@ -212,7 +237,7 @@ function layout(active) {
   <a class="skip" href="#main">ข้ามไปเนื้อหา</a>
   <div class="demo">ต้นแบบโครงงานเพื่อการศึกษา ไม่ใช่เว็บไซต์ของการรถไฟแห่งประเทศไทย ใช้จองจริงไม่ได้</div>
   <div class="nav-wrap"><header class="nav">
-    <a class="logo" href="index.html"><span class="mark"></span><b>${SITE.brand}</b></a>
+    <a class="logo" href="index.html">${MARK(34, 'ตรา' + SITE.school)}<b>${SITE.brand}</b></a>
     <nav class="links" aria-label="เมนูหลัก">
       <a href="index.html"${cur('index.html')}>หน้าแรก</a>
       <div class="has-mega"><button class="link" aria-expanded="false">บริการ ${ic('down')}</button>
@@ -238,7 +263,7 @@ function layout(active) {
   </header></div>
   <div class="drawer" id="drawer"><div class="scrim"></div>
     <nav class="panel" aria-label="เมนู">
-      <div class="head"><a class="logo" href="index.html"><span class="mark"></span><b>${SITE.brand}</b></a>
+      <div class="head"><a class="logo" href="index.html">${MARK()}<b>${SITE.brand}</b></a>
         <button class="iconbtn" id="closeDrawer" aria-label="ปิดเมนู">${ic('x')}</button></div>
       ${mi(['index.html', 'home', 'หน้าแรก', 'ภาพรวมบริการ'])}
       <h4>เช่ารถ</h4>${MENU.service.map(mi).join('')}
@@ -251,8 +276,9 @@ function layout(active) {
   <nav class="pillbar" aria-label="เมนูลัด">${PILLBAR.map(([h, i, t]) =>
     `<a href="${h}"${cur(h)}${i === 'plus' ? ` class="fab" aria-label="${t}"` : ''}>${ic(i)}${i === 'plus' ? '' : t}</a>`).join('')}</nav>
   <footer class="foot"><div class="wrap">
-    <div><a class="logo" href="index.html" style="color:var(--ink)"><span class="mark"></span><b>${SITE.brand}</b></a>
-      <p class="muted small" style="margin-top:10px"><span id="footContact">${esc(SITE.office)}<br>โทร ${esc(SITE.phone)}</span><br>ข้อมูลอัตราและเงื่อนไขสรุปจาก railway.co.th · ภาพตู้โดยสาร: การรถไฟแห่งประเทศไทย</p></div>
+    <div><a class="logo" href="index.html" style="color:var(--ink)">${MARK()}<b>${SITE.brand}</b></a>
+      <p class="muted small" style="margin-top:10px"><span id="footContact">${esc(SITE.office)}<br>โทร ${esc(SITE.phone)}</span><br>ข้อมูลอัตราและเงื่อนไขสรุปจาก railway.co.th · ภาพตู้โดยสาร: การรถไฟแห่งประเทศไทย</p>
+      <a class="school" href="about.html">${MARK(44, 'ตรา' + SITE.school)}<span>โครงงานนักเรียน<br><b>${esc(SITE.school)}</b></span></a></div>
     <div><h4>บริการ</h4>${[...MENU.service, MENU.plan[0]].map(([h, , t]) => `<a href="${h}">${t}</a>`).join('')}</div>
     <div><h4>ข้อมูล</h4>${[...MENU.plan.slice(1), ...MENU.info].map(([h, , t]) => `<a href="${h}">${t}</a>`).join('')}</div>
   </div></footer>`);
@@ -403,12 +429,14 @@ function carCard(C, i) {
 }
 function placeCard(p) {
   const prices = shownCars().map(([c, i]) => priceOf(i, p.dest, '2001-01-01', 0)).filter(Boolean); // 1 ม.ค. 2001 เป็นวันจันทร์ ใช้หาอัตราวันธรรมดา
+  // สถานีที่ลง: ชื่อที่เที่ยวตรงกับสถานีในกลุ่ม ใช้สถานีนั้น ไม่ตรง = ให้ลูกค้าเลือกสถานีเอง
+  const stn = DESTS[p.dest]?.stations.includes(p.name) ? p.name : '';
   return `<article class="card place">
     <div class="emoji" aria-hidden="true">${esc(p.icon)}</div>
     <h3 style="margin-top:8px">${esc(p.name)}</h3>
     <p class="muted">${esc(p.desc)}</p>
-    <p class="small">${ic('map')} ${esc(DEST[p.dest])}<br>${isNear(p.dest) ? 'ระยะใกล้' : 'ระยะไกล'}${prices.length ? ` · เริ่มต้น <b class="price">${baht(Math.min(...prices))}</b>` : ''}</p>
-    <a class="btn soft" href="quote.html?dest=${p.dest}">ตรวจคิวไปที่นี่ ${ic('arrow')}</a>
+    <p class="small">${ic('map')} ${stn ? `สถานีปลายทาง ${esc(stn)} · ` : ''}${isNear(p.dest) ? 'ระยะใกล้' : 'ระยะไกล'}${prices.length ? `<br>เริ่มต้น <b class="price">${baht(Math.min(...prices))}</b>` : ''}</p>
+    <a class="btn soft" href="quote.html?dest=${p.dest}${stn ? '&stn=' + encodeURIComponent(stn) : ''}">ตรวจคิวไปที่นี่ ${ic('arrow')}</a>
   </article>`;
 }
 const shownPlaces = () => PLACES.filter(p => DESTS[p.dest] && !DESTS[p.dest].hidden);

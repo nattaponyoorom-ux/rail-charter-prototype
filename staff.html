@@ -6,6 +6,7 @@
 <title>หลังบ้าน · เช่ารถโดยสารจัดเฉพาะ</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="img/school-logo.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
@@ -14,12 +15,13 @@
   <!-- แถบด้านข้าง -->
   <aside class="side" id="side" aria-label="เมนูหลังบ้าน">
     <div class="top">
-      <a class="logo" href="index.html"><span class="mark"></span><b>Rail Charter</b></a>
+      <a class="logo" href="index.html"><img class="mark" src="img/school-logo.png" alt="ตราโรงเรียนวิศวกรรมรถไฟ" width="34" height="34"><b>Rail Charter</b></a>
       <button class="collapse" id="collapse" aria-label="ย่อ/ขยายเมนู" title="ย่อ/ขยายเมนู"><i data-ic="collapse"></i></button>
     </div>
     <h5>งานหลัก</h5>
     <button class="si" data-tab="overview" aria-current="true"><i data-ic="grid"></i><span class="lbl">ภาพรวมและปฏิทิน</span></button>
     <button class="si" data-tab="requests"><i data-ic="inbox"></i><span class="lbl">คำขอ</span><span class="count" id="cPending" hidden></span></button>
+    <button class="si" data-tab="alerts"><i data-ic="bell"></i><span class="lbl">แจ้งเตือน</span><span class="count hot" id="cAlerts" hidden></span></button>
     <button class="si" data-tab="import"><i data-ic="download"></i><span class="lbl">นำเข้าคำขอ</span><span class="count" id="cImport" hidden>1</span></button>
     <button class="si" data-tab="verify"><i data-ic="shield"></i><span class="lbl">ตรวจใบประเมิน</span></button>
     <h5>ข้อมูล</h5>
@@ -29,6 +31,7 @@
     <button class="si" data-tab="places"><i data-ic="map"></i><span class="lbl">ที่เที่ยว</span></button>
     <button class="si" data-tab="settings"><i data-ic="megaphone"></i><span class="lbl">ประกาศและเงื่อนไข</span></button>
     <button class="si" data-tab="reports"><i data-ic="chart"></i><span class="lbl">รายงาน</span></button>
+    <button class="si" data-tab="ratings"><i data-ic="star"></i><span class="lbl">ความพึงพอใจ</span></button>
     <h5>ระบบ</h5>
     <button class="si" data-tab="github"><i data-ic="github"></i><span class="lbl">เชื่อมต่อ GitHub</span></button>
     <button class="si" data-tab="sb" hidden><i data-ic="cloud"></i><span class="lbl">ฐานข้อมูลกลาง</span></button>
@@ -41,6 +44,7 @@
       <button class="iconbtn burger" id="burger" aria-label="เปิดเมนู"><i data-ic="menu"></i></button>
       <h1 id="title">ภาพรวมและปฏิทิน</h1>
       <span class="sync" id="sync">กำลังโหลด…</span>
+      <button class="iconbtn" id="findBtn" aria-label="ค้นหาคำขอและเมนู (Ctrl+K)" title="ค้นหาคำขอและเมนู (Ctrl+K)"><i data-ic="search"></i></button>
       <button class="iconbtn" id="refresh" aria-label="ดึงข้อมูลล่าสุด" title="ดึงข้อมูลล่าสุด"><i data-ic="refresh"></i></button>
       <button class="iconbtn" id="zoom" aria-label="ขยายตัวอักษร">ก+</button>
     </header>
@@ -56,15 +60,23 @@
               <button class="iconbtn" id="prev" aria-label="เดือนก่อน" style="transform:rotate(180deg)"><i data-ic="chev"></i></button>
               <h2 id="month" style="margin:0"></h2>
               <button class="iconbtn" id="next" aria-label="เดือนถัดไป"><i data-ic="chev"></i></button>
+              <span style="flex:1"></span>
+              <button type="button" class="btn small line" id="calToday">วันนี้</button>
+              <button type="button" class="btn small grad" id="addEv"><i data-ic="plus"></i> เพิ่มงาน / ปิดรถ</button>
             </div>
-            <p class="small muted" style="margin-top:8px">คลิกวันที่เพื่อดูรถว่าง/เต็ม · แถบทึบ = กันคิวแล้ว · แถบเส้นประ = รอยืนยัน · ตัวเลขสีแดง = วันหยุด</p>
+            <div class="evtypes" id="evTypes" role="group" aria-label="แสดงประเภทงานในปฏิทิน (กดเพื่อซ่อน/แสดง)"></div>
+            <p class="small muted" style="margin:8px 0 0">คลิกวันที่เพื่อดูรถว่างและงานของวันนั้น · แถบทึบ = กันคิวแล้ว · แถบเส้นประ = รอยืนยัน · แถบลาย = ปิดรถ · ตัวเลขสีแดง = วันหยุด</p>
+            <p class="small" id="evWarn" hidden></p>
             <div class="cal" id="cal"></div>
           </div>
           <div>
             <div class="card"><h3 id="dayTitle"></h3><div class="occ" id="occ"></div>
-              <button type="button" class="btn small line" id="printDay" style="margin-top:14px"><i data-ic="print"></i> พิมพ์รายการเดินทางวันนี้</button>
+              <div id="dayEvents"></div>
+              <div class="actions" style="margin-top:14px">
+                <button type="button" class="btn small line" id="printDay"><i data-ic="print"></i> พิมพ์รายการเดินทางวันนี้</button>
+                <button type="button" class="btn small soft" id="addEvDay"><i data-ic="plus"></i> เพิ่มงานวันนี้</button></div>
               <div id="dayPrint" hidden></div></div>
-            <div class="card" style="margin-top:20px"><h3>การเดินทางที่ใกล้ถึง</h3><div id="upcoming"></div></div>
+            <div class="card" style="margin-top:20px"><h3>งานที่จะถึง</h3><div id="upcoming"></div></div>
           </div>
         </div>
       </section>
@@ -73,11 +85,21 @@
       <section class="tab" id="t-requests" hidden>
         <div class="card">
           <div class="toolbar" style="margin-bottom:16px">
-            <label>ค้นหา <input id="q" placeholder="เลขอ้างอิง ชื่อ หน่วยงาน เบอร์โทร"></label>
+            <label>ค้นหา <input id="q" placeholder="เลขอ้างอิง ชื่อ หน่วยงาน เบอร์โทร สถานี"></label>
             <label>สถานะ <select id="fst"></select></label>
           </div>
           <div class="scroll" id="table"></div>
         </div>
+      </section>
+
+      <!-- แจ้งเตือน -->
+      <section class="tab" id="t-alerts" hidden>
+        <div class="toolbar" style="margin-bottom:16px;align-items:center">
+          <div class="tabs" id="alertTabs" role="group" aria-label="กรองการแจ้งเตือน" style="flex:1 1 400px"></div>
+          <button type="button" class="btn small line" id="alertsRead"><i data-ic="ok"></i> อ่านแล้วทั้งหมด</button>
+        </div>
+        <p class="small muted" style="margin-top:0">ระบบตรวจจากคิว ปฏิทิน และผลประเมินให้อัตโนมัติทุกครั้งที่ข้อมูลเปลี่ยน · จุดสีม่วง = ยังไม่ได้อ่าน</p>
+        <div id="alertList"></div>
       </section>
 
       <!-- นำเข้าคำขอ -->
@@ -200,7 +222,7 @@
 
       <!-- ปลายทางและสถานี -->
       <section class="tab" id="t-dests" hidden>
-        <div class="note info"><i data-ic="help"></i><div>ปลายทางแบ่งเป็น <b>กลุ่ม</b> แต่ละกลุ่มมีหลายสถานี ราคาคิดตาม <b>ระยะ</b> ของกลุ่ม (ใกล้/ไกล) ตามตารางอัตรา
+        <div class="note info"><i data-ic="help"></i><div>ลูกค้าเลือก <b>สถานีต้นทางและปลายทาง</b> ทีละสถานีจากรายการในกลุ่มด้านล่าง (ต้นทางเลือกสถานีในกรุงเทพได้ด้วย) ราคาคิดตาม <b>ระยะ</b> ของกลุ่มที่สถานีอยู่ (ใกล้/ไกล) ตามตารางอัตรา · ต้นทางนอกกรุงเทพใช้ระยะที่ไกลกว่า
           · เพิ่มสถานีพิมพ์ชื่อแล้วกด Enter · กด × เพื่อลบสถานี
           <br><span class="small">ลบทั้งกลุ่มไม่ได้ เพราะคำขอเก่าอ้างถึงกลุ่มนั้น ถ้าเลิกให้บริการให้ติ๊ก "ซ่อน" · การเปลี่ยนระยะจะเปลี่ยนราคาของคำขอใหม่ทันที</span></div></div>
         <div id="destList" class="dlist"></div>
@@ -270,6 +292,25 @@
         </div>
       </section>
 
+      <!-- ความพึงพอใจ -->
+      <section class="tab" id="t-ratings" hidden>
+        <div id="rtNote"></div>
+        <div id="rtBody">
+          <div class="stats" id="rtStats"></div>
+          <div class="grid">
+            <div class="card"><h3>คะแนนเฉลี่ยรายด้าน</h3><div class="occ" id="rtAspects"></div></div>
+            <div class="card"><h3>คะแนนรวมแยกตามกลุ่มรถ</h3><div class="occ" id="rtCars"></div></div>
+            <div class="card"><h3>สัดส่วนคะแนนรวม</h3><div class="occ" id="rtDist"></div></div>
+          </div>
+          <div class="card" style="margin-top:20px">
+            <div class="toolbar" style="margin-bottom:12px"><h3 style="margin:0;flex:1">ความคิดเห็นล่าสุด</h3>
+              <button type="button" class="btn small line" id="rtReload"><i data-ic="refresh"></i> โหลดใหม่</button>
+              <button type="button" class="btn small grad" id="rtCsv"><i data-ic="download"></i> ส่งออก CSV</button></div>
+            <div id="rtList"></div>
+          </div>
+        </div>
+      </section>
+
       <!-- GitHub -->
       <section class="tab" id="t-github" hidden>
         <div class="split">
@@ -309,7 +350,8 @@
       <section class="tab" id="t-sb" hidden>
         <div class="split">
           <form class="card" id="sbForm">
-            <h2>เข้าสู่ระบบเจ้าหน้าที่</h2>
+            <div class="loginhead"><img src="img/school-logo.png" alt="ตราโรงเรียนวิศวกรรมรถไฟ" width="64" height="64">
+              <div><span class="small muted">ระบบหลังบ้าน Rail Charter · โครงงานนักเรียนโรงเรียนวิศวกรรมรถไฟ</span><h2 style="margin:2px 0 0">เข้าสู่ระบบเจ้าหน้าที่</h2></div></div>
             <p class="muted">เว็บนี้ใช้ฐานข้อมูล Supabase แบบเรียลไทม์ <b id="sbHost"></b> · คำขอใหม่ การยืนยัน และการแก้ข้อมูล ทุกเครื่องเห็นทันที</p>
             <div id="sbIn">
               <label>อีเมล <input name="email" type="email" autocomplete="username" required></label>
@@ -332,6 +374,13 @@
             <p class="note"><i data-ic="alert"></i><span class="small">ผู้ที่ไม่ได้ล็อกอินดูคิวได้ แต่ไม่เห็นชื่อและเบอร์โทรผู้เช่า และแก้ข้อมูลไม่ได้ · ใช้เครื่องสาธารณะ กด "ออกจากระบบ" ทุกครั้ง</span></p>
           </div>
         </div>
+        <div class="card" style="margin-top:20px">
+          <div class="toolbar"><h3 style="margin:0;flex:1">ตรวจการเชื่อมต่อฐานข้อมูล</h3>
+            <button type="button" class="btn small grad" id="diagRun"><i data-ic="pulse"></i> เริ่มตรวจ</button>
+            <button type="button" class="btn small line" id="diagCopy" hidden><i data-ic="copy"></i> คัดลอกผลตรวจ</button></div>
+          <p class="small muted">ตรวจว่าเว็บต่อฐานข้อมูลได้ ตารางและฟังก์ชันครบ (รวมของที่เพิ่มใหม่) สิทธิ์ถูกต้อง และอัปเดตสดทำงาน · ไม่แก้ข้อมูลใด ๆ · ถ้ามีข้อที่ไม่ผ่าน ส่งผลตรวจให้ผู้ดูแลได้</p>
+          <div id="diagRes"></div>
+        </div>
         <div id="sbTools" hidden>
           <div class="card" style="margin-top:20px">
             <h3>ย้ายข้อมูลเดิมเข้าฐานข้อมูล (ทำครั้งแรกครั้งเดียว)</h3>
@@ -340,9 +389,15 @@
             <div id="migRes"></div>
           </div>
           <div class="card" style="margin-top:20px">
-            <div class="toolbar"><h3 style="margin:0;flex:1">ประวัติการแก้ไขข้อมูล</h3>
-              <button type="button" class="btn small line" id="sbLoadHist"><i data-ic="refresh"></i> โหลดประวัติ</button></div>
-            <p class="small muted">ทุกครั้งที่ยืนยันคิว แก้รถ อัตรา สถานี หรือประกาศ ฐานข้อมูลบันทึกว่าใครแก้อะไรเมื่อไร (30 รายการล่าสุด)</p>
+            <div class="toolbar"><h3 style="margin:0;flex:1">ประวัติการใช้งานระบบ</h3>
+              <button type="button" class="btn small line" id="sbLoadHist"><i data-ic="refresh"></i> โหลดประวัติ</button>
+              <button type="button" class="btn small line" id="histCsv" hidden><i data-ic="download"></i> ส่งออก CSV</button></div>
+            <p class="small muted">ทุกครั้งที่ยืนยันคิว แก้รถ อัตรา สถานี ประกาศ หรือปฏิทินงาน ฐานข้อมูลบันทึกว่าใครทำอะไรเมื่อไร (500 รายการล่าสุด)</p>
+            <div class="toolbar" id="histTools" hidden style="margin-bottom:12px">
+              <label>ค้นหา <input id="histQ" placeholder="เลขอ้างอิง ข้อความ หรืออีเมล"></label>
+              <label style="flex:0 1 220px">ประเภท <select id="histType"><option value="">ทุกประเภท</option></select></label>
+              <label style="flex:0 1 260px">ผู้ทำรายการ <select id="histWho"><option value="">ทุกคน</option></select></label>
+            </div>
             <div id="sbHist"></div>
           </div>
         </div>
@@ -350,6 +405,38 @@
     </main>
   </div>
 </div>
+
+<!-- เพิ่ม/แก้งานในปฏิทิน -->
+<dialog id="evDlg" aria-labelledby="evTitle">
+  <form id="evForm" method="dialog">
+    <h2 id="evTitle" style="margin-top:0">เพิ่มงาน</h2>
+    <div class="toolbar">
+      <label>ประเภท <select name="kind" required></select></label>
+      <label>กลุ่มรถ <select name="car"></select></label>
+    </div>
+    <label style="margin-top:12px">หัวข้อ <span class="hint" id="evTitleHint"></span><input name="title" maxlength="120"></label>
+    <div class="toolbar" style="margin-top:12px">
+      <label>ตั้งแต่วันที่ <input name="starts" type="date" required></label>
+      <label>ถึงวันที่ <input name="ends" type="date" required></label>
+    </div>
+    <label style="margin-top:12px" id="evNWrap">จำนวนที่ปิด <span class="hint">0 = ปิดทั้งกลุ่ม · ใส่จำนวนถ้าปิดบางคัน</span><input name="n" type="number" min="0" max="99" step="1" value="0"></label>
+    <label style="margin-top:12px">หมายเหตุ <span class="hint" id="evNoteHint"></span><textarea name="note" rows="2" maxlength="500"></textarea></label>
+    <div id="evRes"></div>
+    <div class="actions">
+      <button class="btn grad" value="save"><i data-ic="ok"></i> บันทึก</button>
+      <button type="button" class="btn danger" id="evDel" hidden><i data-ic="trash"></i> ลบงานนี้</button>
+      <button type="button" class="btn line" id="evCancel">ยกเลิก</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ค้นหาด่วน (Ctrl+K) -->
+<dialog id="findDlg" aria-label="ค้นหาคำขอและเมนู">
+  <label>ค้นหาคำขอ (เลขอ้างอิง ชื่อ หน่วยงาน เบอร์โทร) หรือเมนู
+    <input id="findIn" autocomplete="off" placeholder="พิมพ์แล้วกด Enter เพื่อเปิดรายการแรก"></label>
+  <div id="findRes" role="listbox" aria-label="ผลการค้นหา"></div>
+  <p class="small muted" style="margin-bottom:0">↑ ↓ เลือก · Enter เปิด · Esc ปิด</p>
+</dialog>
 <script src="js/data.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/core.js"></script>

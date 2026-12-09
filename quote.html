@@ -32,7 +32,8 @@
       <legend><span class="ib"><i data-ic="train"></i></span>2. การเดินทาง</legend>
       <div class="form">
         <label>กลุ่มรถ <select name="car"></select></label>
-        <label>ปลายทาง (ต้นทางกรุงเทพ) <select name="dest"></select></label>
+        <label>สถานีต้นทาง <span class="hint">(สถานีที่ขึ้นรถ)</span><select name="ori" required></select></label>
+        <label>สถานีปลายทาง <select name="dest" required></select></label>
         <label>วันเดินทาง <span class="hint"><a href="#availCard">ดูปฏิทินวันว่าง</a></span><input type="date" name="date" required></label>
         <label>รูปแบบ
           <select name="trip"><option value="0">เที่ยวเดียว</option><option value="1">ไป-กลับ</option></select>
