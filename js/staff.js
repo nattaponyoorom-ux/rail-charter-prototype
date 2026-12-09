@@ -598,7 +598,7 @@ function fleet() {
   $('#fleet').innerHTML = CARS.map((C, i) => `<article class="card ${C.hidden ? 'off' : ''}">
     ${C.imgs[0] ? `<img src="${esc(prevSrc(C.imgs[0]))}" alt="" loading="lazy">` : `<div class="noimg">${ic('train', 32)}</div>`}
     <div class="pad">
-      <div><span class="chip" style="--c:${C.color}">${esc(String(C.group || '').replace(/^กลุ่ม\s*/, '') || '–')}</span> ${C.hidden ? '<span class="badge bad">ซ่อนอยู่</span>' : ''}</div>
+      ${C.hidden ? '<div><span class="badge bad">ซ่อนอยู่</span></div>' : ''}
       <b>${esc(C.name)}</b>
       <span class="small muted">ให้เช่าได้ ${C.cap} ${esc(C.unit)}/วัน · ภาพ ${C.imgs.length} · สิ่งอำนวยความสะดวก ${C.features.length} รายการ</span>
       ${startPrice(C) ? '' : '<span class="small" style="color:var(--bad);font-weight:700">ยังไม่มีอัตราค่าเช่า</span>'}
@@ -615,8 +615,7 @@ function editCar(i) {
   const isNew = i >= CARS.length;
   draftIdx = i;
   draft = JSON.parse(JSON.stringify(isNew ? blankCar() : CARS[i]));
-  if (isNew) draft.group = 'กลุ่ม ' + (CARS.length + 1);
-  ['group', 'name', 'code', 'use', 'unit', 'cap'].forEach(k => CF(k).value = draft[k]);
+  ['name', 'code', 'use', 'unit', 'cap'].forEach(k => CF(k).value = draft[k]);
   CF('seats').value = draft.seats || 0;
   CF('wait').value = draft.wait || 0;
   CF('about').value = draft.about || '';
@@ -648,7 +647,7 @@ $('#carBack').onclick = $('#carCancel').onclick = closeCar;
 function readDraft() {
   const num = v => Math.max(0, Math.round(+v || 0)), t = (k, n) => cleanText(CF(k).value, n);
   Object.assign(draft, {
-    group: t('group', 40), name: t('name', 80), code: t('code', 200), use: t('use', 200),
+    name: t('name', 80), code: t('code', 200), use: t('use', 200),
     unit: t('unit', 30) || 'คัน', cap: Math.min(99, num(CF('cap').value)),
     color: ($('#carForm input[name=color]:checked') || {}).value || draft.color,
     features: CF('features').value.split('\n').map(s => cleanText(s, 120)).filter(Boolean).slice(0, 20),
