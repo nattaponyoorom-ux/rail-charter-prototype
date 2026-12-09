@@ -17,12 +17,15 @@ function show(tab) {
   $$('.si[data-tab]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab));
   $$('.tab').forEach(s => s.hidden = s.id !== 't-' + tab);
   $('#title').textContent = $(`.si[data-tab="${tab}"] .lbl`).textContent;
-  $('#side').classList.remove('open');
+  sideOpen(false);
   if (tab === 'ratings' && SB_ON && sbStaff && !RATINGS) loadRatings().then(() => { ratingsView(); alerts(); });
   if (tab === 'sb') accountViews();
 }
 $$('.si[data-tab]').forEach(b => b.onclick = () => show(b.dataset.tab));
-$('#burger').onclick = () => $('#side').classList.toggle('open');
+const sideOpen = on => { $('#side').classList.toggle('open', on); $('#burger').setAttribute('aria-expanded', String($('#side').classList.contains('open'))); };
+$('#burger').onclick = () => sideOpen();
+document.addEventListener('click', e => { if ($('#side').classList.contains('open') && !e.target.closest('#side, #burger')) sideOpen(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#side').classList.contains('open') && !document.querySelector('dialog[open]')) sideOpen(false); });
 try { if (localStorage.getItem('sideMini') === '1') $('#side').classList.add('mini'); } catch {}
 $('#collapse').onclick = () => { const m = $('#side').classList.toggle('mini'); try { localStorage.setItem('sideMini', m ? '1' : '0'); } catch {} };
 
@@ -77,7 +80,7 @@ $('#refresh').onclick = refresh;
 function cloudCard() {
   const on = canWrite(), tab = SB_ON ? 'sb' : 'github';
   const [title, text] = SB_ON
-    ? (on ? ['● เข้าสู่ระบบแล้ว', `${esc(sbUser?.email || '')}<br>ยืนยันคิวและแก้ข้อมูลแล้ว ทุกเครื่องเห็นทันที`]
+    ? (on ? ['● เข้าสู่ระบบแล้ว', `${esc(staffWho())}<br>ยืนยันคิวและแก้ข้อมูลแล้ว ทุกเครื่องเห็นทันที`]
       : sbUser ? ['○ บัญชีนี้ไม่ใช่เจ้าหน้าที่', 'ดูคิวได้ แต่ยืนยันและแก้ข้อมูลไม่ได้'] : ['○ ยังไม่เข้าสู่ระบบ', 'ดูคิวได้ แต่ยืนยันและแก้ข้อมูลไม่ได้'])
     : (on ? ['● เชื่อม GitHub แล้ว', 'การยืนยันและแก้อัตราจะอัปเดตขึ้น repo ทันที'] : ['○ ยังไม่เชื่อม GitHub', 'ตอนนี้แก้ได้เฉพาะในเครื่องนี้']);
   $('#ghCard').innerHTML = `<b>${title}</b> ${text}
@@ -276,7 +279,8 @@ $('#evForm').onsubmit = async e => {
       const n = Math.min(99, Math.max(0, Math.round(+EF('n').value || 0)));
       const rec = { id: evEdit.src?.id || newRef().slice(5).toLowerCase(), car, from: starts, to: ends, n, note: title };
       const clash = closureClash(rec, evEdit.src?.id);
-      if (clash.length && !confirm(`ช่วงนี้มีคิวที่ยืนยันแล้ว ${clash.length} รายการ (${clash.slice(0, 5).join(', ')}) ซึ่งรถจะไม่พอเมื่อปิด\nระบบจะไม่ยกเลิกให้ ต้องติดต่อผู้เช่าเอง — ปิดรถต่อหรือไม่?`)) return;
+      if (clash.length && !(await ask({ title: 'ปิดรถต่อหรือไม่?', ok: 'ปิดรถต่อ', no: 'ไม่ปิด กลับไปแก้',
+        body: `ช่วงนี้มีคิวที่ยืนยันแล้ว <b>${clash.length} รายการ</b> (${esc(clash.slice(0, 5).join(', '))}) ซึ่งรถจะไม่พอเมื่อปิด<br>ระบบจะไม่ยกเลิกให้ ต้องติดต่อผู้เช่าเอง` }))) return;
       res.innerHTML = note('', 'refresh', 'กำลังเผยแพร่…');
       showSync(await saveConfig(() => ({ closures: [...CLOSURES.filter(c => c.id !== rec.id), rec] }),
         `${evEdit.src ? 'แก้การปิดรถ' : 'ปิดรถ'}: ${CARS[car].name} ${starts}${ends !== starts ? ' ถึง ' + ends : ''}${n ? ` (${n} ${CARS[car].unit})` : ''}`));
@@ -293,7 +297,11 @@ $('#evForm').onsubmit = async e => {
 $('#evDel').onclick = async () => {
   if (!evEdit || !$('#evDlg').open) return;
   const { kind, src } = evEdit, res = $('#evRes');
-  if (evBusy || !src || !confirm(kind === 'close' ? `ยกเลิกการปิด ${CARS[src.car].name} ${rangeText(src.from, src.to)}?\nลูกค้าจะจองวันนั้นได้อีกครั้ง` : `ลบงาน "${src.title}"?`)) return;
+  if (evBusy || !src) return;
+  const yes = await ask(kind === 'close'
+    ? { title: 'ยกเลิกการปิดรถนี้ใช่ไหม?', ok: 'ยกเลิกการปิดรถ', body: `${esc(CARS[src.car].name)} ${esc(rangeText(src.from, src.to))}<br>ลูกค้าจะจองวันนั้นได้อีกครั้ง` }
+    : { title: 'ลบงานนี้ใช่ไหม?', ok: 'ลบงาน', body: `“${esc(src.title)}”` });
+  if (!yes || evBusy || !$('#evDlg').open) return;
   evBusy = true; $('#evDel').disabled = true;
   try {
     if (kind === 'close') {
@@ -321,9 +329,9 @@ const noContact = () => `<span class="muted">${SB_ON && !canWrite() ? 'เข้
 function actions(q) {
   const b = [];
   if (q.st >= 0 && q.st < 4) b.push(`<button type="button" class="btn grad" data-act="next" data-ref="${q.ref}">${ic('ok', 18)} ${NEXT_ACT[q.st]}</button>`);
+  if (!q.pub && q.st != null && canWrite() && !isSample(q)) b.push(`<button type="button" class="btn soft" data-act="push" data-ref="${q.ref}">${ic('cloud', 18)} อัปขึ้น${CLOUD}</button>`);
   if (q.st === 0) b.push(`<button type="button" class="btn danger" data-act="reject" data-ref="${q.ref}">${ic('x', 18)} ปฏิเสธ</button>`);
   if (q.st >= 1 && q.st < 4) b.push(`<button type="button" class="btn danger" data-act="cancel" data-ref="${q.ref}">${ic('x', 18)} ยกเลิกคิว</button>`);
-  if (!q.pub && q.st != null && canWrite() && !isSample(q)) b.push(`<button type="button" class="btn soft" data-act="push" data-ref="${q.ref}">${ic('cloud', 18)} อัปขึ้น${CLOUD}</button>`);
   return `<div class="actions" style="margin:0;gap:8px">${b.join('')}</div>`;
 }
 // ใครกดอะไรล่าสุด
@@ -771,12 +779,12 @@ function destForm() {
   $('#destList').innerHTML = rows.length ? `<table class="stntable"><thead><tr><th>รหัส</th><th>ชื่อสถานี</th><th>หลักกิโล (กม.)</th><th>สาย</th><th>ช่วงอัตรา</th><th>ซ่อน</th><th></th></tr></thead><tbody>
     ${rows.map(s => `<tr data-s="${esc(s.name)}" class="${s.hidden ? 'off' : ''}">
       <td class="code">${s.code ?? '–'}</td>
-      <td><input data-k="name" value="${esc(s.name)}" maxlength="60" aria-label="ชื่อสถานี ${esc(s.name)}"></td>
-      <td><input data-k="km" type="number" min="0" max="3000" step="0.01" value="${s.km ?? ''}" placeholder="ยังไม่ระบุ" aria-label="หลักกิโลของ ${esc(s.name)}"></td>
-      <td><select data-k="line" aria-label="สายของ ${esc(s.name)}">${LINES.map((l, i) => `<option value="${i}" ${i === s.line ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
-      <td><span class="badge ${bandOf(s) === 'far' ? 'warn' : 'ok'}">${BAND_NAME[bandOf(s)]}</span>${s.km == null ? '<br><span class="small" style="color:var(--bad)">กรุณาใส่หลักกิโล</span>' : ''}</td>
-      <td><input data-k="hidden" type="checkbox" ${s.hidden ? 'checked' : ''} aria-label="ซ่อน ${esc(s.name)}"></td>
-      <td>${isBook(s) ? '' : `<button type="button" class="btn small danger" data-del aria-label="ลบ ${esc(s.name)}" title="ลบสถานีที่เพิ่มเอง">${ic('trash', 16)}</button>`}</td></tr>`).join('')}
+      <td data-label="ชื่อสถานี"><input data-k="name" value="${esc(s.name)}" maxlength="60" aria-label="ชื่อสถานี ${esc(s.name)}"></td>
+      <td data-label="หลักกิโล (กม.)"><input data-k="km" type="number" min="0" max="3000" step="0.01" value="${s.km ?? ''}" placeholder="ยังไม่ระบุ" inputmode="decimal" aria-label="หลักกิโลของ ${esc(s.name)}"></td>
+      <td data-label="สาย"><select data-k="line" aria-label="สายของ ${esc(s.name)}">${LINES.map((l, i) => `<option value="${i}" ${i === s.line ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
+      <td data-label="ช่วงอัตรา"><span class="badge ${bandOf(s) === 'far' ? 'warn' : 'ok'}">${BAND_NAME[bandOf(s)]}</span>${s.km == null ? '<br><span class="small" style="color:var(--bad)">กรุณาใส่หลักกิโล</span>' : ''}</td>
+      <td class="hide"><label class="hidetog"><input data-k="hidden" type="checkbox" ${s.hidden ? 'checked' : ''} aria-label="ซ่อน ${esc(s.name)}"><span>ซ่อนสถานีนี้</span></label></td>
+      <td class="del">${isBook(s) ? '' : `<button type="button" class="btn small danger" data-del aria-label="ลบ ${esc(s.name)}" title="ลบสถานีที่เพิ่มเอง">${ic('trash', 16)}<span class="lbl"> ลบ</span></button>`}</td></tr>`).join('')}
     </tbody></table>` : `<p class="muted">${stnQuery ? 'ไม่พบสถานีที่ค้นหา' : 'ยังไม่มีสถานีในสายนี้ เพิ่มจากฟอร์มด้านบน'}</p>`;
   if (keep) stnRows().find(r => r.dataset.s === keep[0])?.querySelector(`[data-k="${keep[1]}"]`)?.focus();
 }
@@ -839,10 +847,11 @@ $('#destList').addEventListener('change', e => {
     } else st[k] = value;
   }, { name: `เปลี่ยนชื่อสถานี ${old} เป็น ${value}`, km: `แก้หลักกิโล ${old} เป็น ${value}`, line: `ย้าย ${old} ไป${LINES[value]}`, hidden: `${value ? 'ซ่อน' : 'เปิดแสดง'}สถานี ${old}` }[k]);
 });
-$('#destList').addEventListener('click', e => {
+$('#destList').addEventListener('click', async e => {
   const b = e.target.closest('[data-del]'); if (!b) return;
   const name = b.closest('[data-s]').dataset.s, n = stnUse(name);
-  if (!confirm(`ลบสถานี ${name} ใช่ไหม?${n ? `\nมีคำขอ ${n} รายการใช้สถานีนี้ ถ้าลบจะตรวจราคาคำขอเหล่านั้นไม่ได้ (แนะนำให้ติ๊ก "ซ่อน" แทน)` : ''}`)) return;
+  if (!(await ask({ title: `ลบสถานี ${name} ใช่ไหม?`, ok: 'ลบสถานี',
+    body: n ? `มีคำขอ <b>${n} รายการ</b>ใช้สถานีนี้ ถ้าลบจะตรวจราคาคำขอเหล่านั้นไม่ได้ (แนะนำให้ติ๊ก “ซ่อน” แทน)` : 'ลบแล้วลูกค้าจะเลือกสถานีนี้ไม่ได้' }))) return;
   saveStations(v => { v.stations = v.stations.filter(s => s.name !== name); v.cars.forEach(c => c.noStn = (c.noStn || []).filter(x => x !== name)); }, `ลบสถานี ${name}`);
 });
 
@@ -865,9 +874,12 @@ function placeForm(reset) {
 const placeRead = e => { const row = e.target.closest('[data-p]'), k = e.target.dataset.k; if (row && k) placeDraft[+row.dataset.p][k] = e.target.value; };
 $('#placeList').addEventListener('input', placeRead);
 $('#placeList').addEventListener('change', placeRead);
-$('#placeList').addEventListener('click', e => {
+$('#placeList').addEventListener('click', async e => {
   const del = e.target.closest('[data-del]'), up = e.target.closest('[data-up]');
-  if (del) { const p = placeDraft[+del.dataset.del]; if (confirm(`ลบ "${p.name || 'ที่เที่ยวนี้'}" ออกจากรายการ?`)) { placeDraft.splice(+del.dataset.del, 1); placeForm(); } }
+  if (del) {
+    const i = +del.dataset.del, p = placeDraft[i];
+    if (p && await ask({ title: `ลบ “${p.name || 'ที่เที่ยวนี้'}” ออกจากรายการ?`, ok: 'ลบออก', body: 'ยังไม่หายจากหน้าเว็บลูกค้าจนกว่าจะกด “บันทึกและเผยแพร่”' })) { placeDraft.splice(i, 1); placeForm(); }
+  }
   if (up) { const i = +up.dataset.up; [placeDraft[i - 1], placeDraft[i]] = [placeDraft[i], placeDraft[i - 1]]; placeForm(); }
 });
 $('#addPlace').onclick = () => {
@@ -997,7 +1009,7 @@ $('#seed').onclick = () => {
   view = new Date(base); view.setDate(1);
   render(); toast(`สร้างข้อมูลตัวอย่างในเครื่องนี้แล้ว (ไม่อัปขึ้น${CLOUD})`);
 };
-$('#wipe').onclick = () => { if (confirm(`ล้างคำขอทั้งหมดในเครื่องนี้? ข้อมูลใน${CLOUD}ไม่ถูกลบ`)) { save([]); refresh(); } };
+$('#wipe').onclick = async () => { if (await ask({ title: 'ล้างคำขอในเครื่องนี้ทั้งหมดใช่ไหม?', ok: 'ล้างในเครื่องนี้', body: `ข้อมูลใน${CLOUD}ไม่ถูกลบ` })) { save([]); refresh(); } };
 
 // ---------- ศูนย์แจ้งเตือน (คำนวณจากคิว ปฏิทิน และผลประเมิน) ----------
 const ALERT_CATS = [['', 'ทั้งหมด'], ['urgent', 'ด่วน'], ['request', 'คำขอ'], ['calendar', 'ปฏิทิน 7 วัน'], ['rating', 'ความพึงพอใจ'], ['system', 'ระบบ']];
@@ -1160,13 +1172,13 @@ $('#ghForm').onsubmit = async e => {
 };
 $('#ghLogout').onclick = () => { setGhToken(''); $('#ghRes').innerHTML = note('', 'help', 'ลบ token ออกจากเครื่องนี้แล้ว'); cloudCard(); };
 
-// ---------- ฐานข้อมูลกลาง (Supabase): เข้าสู่ระบบ ย้ายข้อมูล ประวัติ ----------
+// ---------- ฐานข้อมูลกลาง (Supabase): เข้าสู่ระบบ เจ้าหน้าที่ ย้ายข้อมูล ประวัติ ----------
 function sbPanel() {
   if (!SB_ON) return;
-  const email = sbUser?.email || '';
+  const who = staffWho(), login = staffLogin();
   $('#sbHost').textContent = new URL(SUPABASE.url).host;
-  $('#sbEmail').textContent = email;
-  $('#who').textContent = email; $('#who').title = email;
+  $('#sbWho').textContent = who; $('#sbLogin').textContent = login;
+  $('#who').textContent = who; $('#who').title = who === login ? login : `${who} (${login})`;
   $('#who').hidden = $('#logoutBtn').hidden = !sbUser;
   $('#sbTools').hidden = !sbStaff;
 }
@@ -1178,19 +1190,20 @@ function showGate(msg) {
   $('#gateWait').hidden = true; $('#gateForm').hidden = false;
   $('#gateRes').innerHTML = msg ? note('bad', 'alert', esc(msg)) : '';
   window.appReady?.();
-  $('#gateForm').elements.namedItem('email').focus();
+  $('#gateId').focus();
 }
 $('#gateForm').onsubmit = async e => {
   e.preventDefault();
-  const f = e.target, btn = e.submitter;
+  const f = e.target, btn = e.submitter, login = f.login.value.trim();
+  if (!login || !f.password.value) return $('#gateRes').innerHTML = note('bad', 'alert', 'กรุณากรอกรหัสพนักงาน/ชื่อผู้ใช้ และรหัสผ่าน');
   if (btn) btn.disabled = true;
   $('#gateRes').innerHTML = note('', 'refresh', 'กำลังเข้าสู่ระบบ…');
   icons($('#gate'));
   try {
-    const ok = await sbLogin(f.email.value.trim(), f.password.value);
+    const ok = await sbLogin(login, f.password.value);
     f.password.value = '';
     await sbLogLogin('login');   // บัญชีที่ไม่ใช่เจ้าหน้าที่ ฐานข้อมูลบันทึกเป็น "ถูกปฏิเสธ"
-    if (!ok) { await sbLogout(); throw new Error('บัญชีนี้ยังไม่ได้รับสิทธิ์เจ้าหน้าที่ ให้แอดมินเพิ่มบัญชีในเมนู ฐานข้อมูลกลาง'); }
+    if (!ok) { await sbLogout(); throw new Error('บัญชีนี้ยังไม่ได้รับสิทธิ์เจ้าหน้าที่ ให้เจ้าหน้าที่คนอื่นเพิ่มบัญชีในเมนู ฐานข้อมูลกลาง'); }
     $('#gateRes').innerHTML = '';
     await startApp();
   } catch (err) { $('#gateRes').innerHTML = note('bad', 'alert', esc(err.message)); icons($('#gate')); }
@@ -1205,81 +1218,201 @@ async function logout() {
 }
 $('#logoutBtn').onclick = $('#sbLogout').onclick = logout;
 
-// ---------- บัญชีแอดมิน ----------
+// ---------- กล่องถามยืนยัน (หน้าตาเหมือนกันทุกเครื่อง ใช้แทน confirm ของเบราว์เซอร์) ----------
+//   ask({ title, body(HTML), ok: ข้อความปุ่มยืนยัน, danger: ปุ่มแดง }) → Promise<true|false> · ปุ่ม "กลับไปก่อน" ได้โฟกัสก่อน กัน Enter พลาด
+function ask({ title, body = '', ok = 'ตกลง', danger = true, no = 'ไม่ใช่ กลับไปก่อน' }) {
+  return new Promise(done => {
+    const dlg = $('#askDlg'), okb = $('#askOk'), nob = $('#askNo');
+    $('#askTitle').textContent = title; $('#askBody').innerHTML = body;
+    okb.className = `btn ${danger ? 'danger solid' : 'grad'}`; okb.textContent = ok; nob.textContent = no;
+    let settled = false;
+    const finish = v => { if (settled) return; settled = true; dlg.removeEventListener('close', onClose); if (dlg.open) dlg.close(); done(v); };
+    const onClose = () => finish(false);   // กด Esc หรือปิดด้วยวิธีอื่น = ไม่ยืนยัน
+    okb.onclick = () => finish(true);
+    nob.onclick = () => finish(false);
+    dlg.addEventListener('close', onClose);
+    dlg.showModal(); nob.focus();
+  });
+}
+
+// ---------- ช่องรหัสผ่าน: แสดง/ซ่อน · สุ่มรหัสผ่าน · คัดลอก (ใช้ร่วมกันทุกกล่อง) ----------
+const pwProblem = (a, b) => a.length < 8 ? 'รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร'
+  : new TextEncoder().encode(a).length > 72 ? 'รหัสผ่านยาวเกินไป (ไม่เกิน 72 ไบต์ · ตัวอักษรไทยนับตัวละ 3 ไบต์ แนะนำให้ใช้ตัวอักษรอังกฤษกับตัวเลข)'
+  : a !== b ? 'รหัสผ่านสองช่องไม่ตรงกัน' : '';
+function genPassword(n = 12) {   // ไม่มีตัวที่อ่านสลับกันง่าย (0 O 1 l I) · มีตัวพิมพ์ใหญ่ ตัวพิมพ์เล็ก และตัวเลขเสมอ
+  const set = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  for (;;) {
+    const p = Array.from(crypto.getRandomValues(new Uint32Array(n)), x => set[x % set.length]).join('');
+    if (/[A-Z]/.test(p) && /[a-z]/.test(p) && /\d/.test(p)) return p;
+  }
+}
+function pwShow(input, show) {
+  input.type = show ? 'text' : 'password';
+  const t = input.parentElement.querySelector('.pwtoggle');
+  if (t) { t.setAttribute('aria-pressed', String(show)); t.setAttribute('aria-label', show ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'); t.innerHTML = ic(show ? 'eyeoff' : 'eye'); }
+}
+const pwReset = root => root.querySelectorAll('.pw input').forEach(i => pwShow(i, false));
+document.addEventListener('click', async e => {
+  const tg = e.target.closest('.pwtoggle'), gen = e.target.closest('[data-gen]'), cp = e.target.closest('[data-copy]');
+  if (tg) { const i = tg.parentElement.querySelector('input'); pwShow(i, i.type === 'password'); i.focus(); }
+  if (gen) {
+    const p = genPassword();
+    gen.dataset.gen.split(',').forEach(id => { const i = document.getElementById(id); i.value = p; pwShow(i, true); });
+    toast('สุ่มรหัสผ่านให้แล้ว กด "คัดลอกรหัสผ่าน" เพื่อแจ้งเจ้าหน้าที่');
+  }
+  if (cp) {
+    const v = document.getElementById(cp.dataset.copy).value;
+    if (!v) return toast('ยังไม่มีรหัสผ่านให้คัดลอก', true);
+    try { await navigator.clipboard.writeText(v); toast('คัดลอกรหัสผ่านแล้ว'); } catch { prompt('คัดลอกรหัสผ่าน', v); }
+  }
+});
+
+// ---------- เจ้าหน้าที่: รายชื่อ เพิ่ม แก้ไข ตั้งรหัสผ่าน ลบ ----------
 const dateTime = at => at ? new Date(at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : '-';
 let STAFF_LIST = [], LOGINS = [];
+const staffName = a => a.name || a.login;
+const staffRow = a => {
+  const id = esc(a.user_id), legacy = a.login.includes('@');
+  const sub = [a.name ? `รหัสพนักงาน/ชื่อผู้ใช้ <span class="idtag">${esc(a.login)}</span>` : '', legacy ? 'บัญชีเดิมที่ใช้อีเมล' : ''].filter(Boolean).join(' · ');
+  return `<tr role="row" data-id="${id}">
+    <td role="cell" data-label="เจ้าหน้าที่"><b>${esc(staffName(a))}</b>${a.is_me ? ' <span class="badge ok">คุณ</span>' : ''}${sub ? `<div class="small muted">${sub}</div>` : ''}</td>
+    <td role="cell" class="dt" data-label="เข้าสู่ระบบล่าสุด">${dateTime(a.last_sign_in_at)}</td>
+    <td role="cell" class="dt" data-label="เพิ่มเมื่อ">${dateTime(a.added_at)}</td>
+    <td role="cell" class="act"><div class="rowbtns">
+      <button type="button" class="btn small soft" data-edit="${id}">${ic('edit', 16)} แก้ไข</button>
+      <button type="button" class="btn small line" data-pw="${id}">${ic('key', 16)} ตั้งรหัสผ่านใหม่</button>
+      ${a.is_me ? '' : `<button type="button" class="btn small danger" data-rm="${id}">${ic('trash', 16)} ลบ</button>`}
+    </div></td></tr>`;
+};
 async function staffView() {
   if (!SB_ON || !sbStaff) return;
   try {
     STAFF_LIST = await withTimeout(sbStaffList(), 12000);
-    $('#staffList').innerHTML = `<table><thead><tr><th>อีเมล</th><th>เพิ่มเมื่อ</th><th>เข้าสู่ระบบล่าสุด</th><th></th></tr></thead><tbody>${STAFF_LIST.map(a => `<tr>
-      <td><b>${esc(a.email)}</b>${a.is_me ? ' <span class="badge ok">คุณ</span>' : ''}</td><td>${dateTime(a.added_at)}</td><td>${dateTime(a.last_sign_in_at)}</td>
-      <td><div class="actions" style="margin:0;gap:6px;justify-content:flex-end">
-        <button type="button" class="btn small line" data-pw="${esc(a.email)}">ตั้งรหัสใหม่</button>
-        ${a.is_me ? '' : `<button type="button" class="btn small danger" data-rm="${esc(a.email)}">${ic('trash', 16)} ลบ</button>`}</div></td></tr>`).join('')}</tbody></table>`;
-  } catch (e) { $('#staffList').innerHTML = note('bad', 'alert', `โหลดรายชื่อแอดมินไม่ได้: ${esc(e.message)}`); }
+    $('#staffCount').textContent = `${STAFF_LIST.length} คน`; $('#staffCount').hidden = false;
+    $('#staffList').innerHTML = `<table class="rt" role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader">เจ้าหน้าที่</th><th role="columnheader">เข้าสู่ระบบล่าสุด</th><th role="columnheader">เพิ่มเมื่อ</th><th role="columnheader"><span class="sr">จัดการ</span></th></tr></thead><tbody role="rowgroup">${STAFF_LIST.map(staffRow).join('')}</tbody></table>`;
+  } catch (e) {
+    STAFF_LIST = []; $('#staffCount').hidden = true;
+    const old = /schema\.sql/.test(e.message);
+    $('#staffList').innerHTML = note(old ? '' : 'bad', 'alert', old
+      ? `ฐานข้อมูลยังเป็นรุ่นเก่า จึงจัดการเจ้าหน้าที่แบบรหัสพนักงานไม่ได้<br><span class="small">รัน <b>supabase/schema.sql</b> ใหม่ทั้งไฟล์ใน Supabase → SQL Editor แล้วกด "โหลดใหม่" · บัญชีเดิมที่ใช้อีเมลเข้าสู่ระบบได้ตามปกติ</span>`
+      : `โหลดรายชื่อเจ้าหน้าที่ไม่ได้: ${esc(e.message)}`);
+  }
 }
-const EVENT_TH = { login: ['ok', 'เข้าสู่ระบบ'], logout: ['muted', 'ออกจากระบบ'], denied: ['bad', 'ถูกปฏิเสธ (ไม่ใช่แอดมิน)'] };
+const EVENT_TH = { login: ['ok', 'เข้าสู่ระบบ'], logout: ['muted', 'ออกจากระบบ'], denied: ['bad', 'ถูกปฏิเสธ (ไม่ใช่เจ้าหน้าที่)'] };
 async function loginView() {
   if (!SB_ON || !sbStaff) return;
   try {
     LOGINS = await withTimeout(sbLogins(200), 12000);
-    $('#loginList').innerHTML = LOGINS.length ? `<table><thead><tr><th>เวลา</th><th>อีเมล</th><th>รายการ</th><th>อุปกรณ์</th></tr></thead><tbody>${LOGINS.map(l => {
+    $('#loginList').innerHTML = LOGINS.length ? `<table class="rt" role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader">เวลา</th><th role="columnheader">ผู้ใช้</th><th role="columnheader">รายการ</th><th role="columnheader">อุปกรณ์</th></tr></thead><tbody role="rowgroup">${LOGINS.map(l => {
       const [cls, text] = EVENT_TH[l.event] || ['muted', l.event];
-      return `<tr><td>${dateTime(l.at)}</td><td>${esc(l.email)}</td><td><span class="badge ${cls}">${esc(text)}</span></td><td class="small">${esc(l.agent)}</td></tr>`;
+      return `<tr role="row"><td role="cell" class="dt" data-label="เวลา">${dateTime(l.at)}</td><td role="cell" data-label="ผู้ใช้">${esc(l.email)}</td><td role="cell" data-label="รายการ"><span class="badge ${cls}">${esc(text)}</span></td><td role="cell" data-label="อุปกรณ์" class="small">${esc(l.agent)}</td></tr>`;
     }).join('')}</tbody></table>` : '<p class="muted">ยังไม่มีประวัติ</p>';
     $('#loginCsv').hidden = !LOGINS.length;
   } catch (e) { LOGINS = []; $('#loginCsv').hidden = true; $('#loginList').innerHTML = note('bad', 'alert', `โหลดประวัติการเข้าสู่ระบบไม่ได้: ${esc(e.message)}`); }
 }
 const accountViews = async () => { await Promise.all([staffView(), loginView()]); icons($('#t-sb')); };
 $('#staffReload').onclick = $('#loginReload').onclick = accountViews;
-$('#loginCsv').onclick = () => csvDownload(`ประวัติเข้าสู่ระบบ-${iso(today())}.csv`, ['เวลา', 'อีเมล', 'รายการ', 'อุปกรณ์'],
+$('#loginCsv').onclick = () => csvDownload(`ประวัติเข้าสู่ระบบ-${iso(today())}.csv`, ['เวลา', 'ผู้ใช้', 'รายการ', 'อุปกรณ์'],
   LOGINS.map(l => [dateTime(l.at), l.email, EVENT_TH[l.event]?.[1] || l.event, l.agent]));
-const pwProblem = (a, b) => a.length < 8 ? 'รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร' : a.length > 72 ? 'รหัสผ่านยาวเกินไป' : a !== b ? 'รหัสผ่านสองช่องไม่ตรงกัน' : '';
+
+// เพิ่ม / แก้ไข (กล่องเดียวกัน)
+let staffEdit = null;   // เจ้าหน้าที่ที่กำลังแก้ · null = เพิ่มคนใหม่
+const LOGIN_HINT = '3–30 ตัว ใช้ตัวอักษรไทย/อังกฤษ ตัวเลข จุด ขีดล่าง ขีดกลาง (ห้ามเว้นวรรค) เช่น <b>SRT001</b> หรือ <b>สมชาย</b>';
+function openStaffDlg(a = null) {
+  staffEdit = a;
+  const f = $('#staffForm');
+  f.reset(); pwReset($('#staffDlg')); $('#sfRes').innerHTML = '';
+  $('#staffDlgTitle').textContent = a ? 'แก้ไขเจ้าหน้าที่' : 'เพิ่มเจ้าหน้าที่';
+  $('#sfSaveText').textContent = a ? 'บันทึกการแก้ไข' : 'เพิ่มเจ้าหน้าที่';
+  $('#sfPwBox').hidden = !!a;
+  $('#sfName').value = a?.name || ''; $('#sfLogin').value = a?.login || '';
+  $('#sfLoginHint').innerHTML = !a ? LOGIN_HINT
+    : a.login.includes('@') ? `บัญชีนี้ใช้อีเมลเข้าสู่ระบบ · ถ้าเปลี่ยนเป็นรหัสพนักงาน ครั้งหน้าต้องเข้าสู่ระบบด้วยรหัสใหม่ (รหัสผ่านเดิมยังใช้ได้)<br>${LOGIN_HINT}`
+    : `ถ้าเปลี่ยนรหัสพนักงาน ${a.is_me ? 'ครั้งหน้าคุณ' : 'เจ้าหน้าที่คนนี้'}ต้องเข้าสู่ระบบด้วยรหัสใหม่ (รหัสผ่านเดิมยังใช้ได้)<br>${LOGIN_HINT}`;
+  $('#staffDlg').showModal(); icons($('#staffDlg'));
+  $('#sfName').focus();
+}
+$('#staffAdd').onclick = () => openStaffDlg();
+$('#sfCancel').onclick = () => $('#staffDlg').close();
 $('#staffForm').onsubmit = async e => {
   e.preventDefault();
-  const f = e.target, res = $('#staffRes'), btn = e.submitter;
-  const email = f.email.value.trim().toLowerCase(), pw = f.password.value;
-  const bad = !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? 'อีเมลไม่ถูกต้อง' : pwProblem(pw, f.password2.value);
-  if (bad) return res.innerHTML = note('bad', 'alert', bad);
-  if (btn) btn.disabled = true;
-  res.innerHTML = note('', 'refresh', 'กำลังเพิ่มบัญชี…');
+  const f = e.target, res = $('#sfRes'), btn = $('#sfSave');
+  const name = $('#sfName').value.trim().replace(/\s+/g, ' '), login = $('#sfLogin').value.trim(), pw = $('#sfPw').value;
+  const keep = staffEdit && login === staffEdit.login && login.includes('@');   // บัญชีเดิมแบบอีเมล ไม่เปลี่ยน
+  const bad = !name ? 'กรุณากรอกชื่อ-นามสกุล' : name.length > 60 ? 'ชื่อ-นามสกุลยาวเกินไป (ไม่เกิน 60 ตัวอักษร)'
+    : (!keep && loginProblem(login)) || (!staffEdit && pwProblem(pw, $('#sfPw2').value)) || '';
+  if (bad) return res.innerHTML = note('bad', 'alert', esc(bad));
+  btn.disabled = true;
+  res.innerHTML = note('', 'refresh', staffEdit ? 'กำลังบันทึก…' : 'กำลังเพิ่มบัญชี…'); icons($('#staffDlg'));
   try {
-    const how = await sbAddStaff(email, pw);
-    f.reset();
-    res.innerHTML = note('ok', 'ok', `เพิ่ม <b>${esc(email)}</b> เป็นแอดมินแล้ว${how === 'restored' ? ' (อีเมลนี้มีบัญชีอยู่แล้ว จึงตั้งรหัสผ่านใหม่ให้)' : ''} ใช้เข้าสู่ระบบได้ทันที`);
-    toast('✔ เพิ่มบัญชีแอดมินแล้ว');
+    if (staffEdit) {
+      const me = staffEdit.is_me, renamed = login !== staffEdit.login;
+      await sbUpdateStaff(staffEdit.user_id, { login, name });
+      $('#staffDlg').close();
+      if (me) { await sbAuth(); sbPanel(); }   // ชื่อที่แสดงมุมขวาบนเปลี่ยนตาม
+      $('#staffRes').innerHTML = note('ok', 'ok', `บันทึกข้อมูลของ <b>${esc(name)}</b> แล้ว${renamed ? ` · ครั้งหน้า${me ? 'คุณ' : 'เจ้าหน้าที่คนนี้'}ต้องเข้าสู่ระบบด้วยรหัสพนักงาน <b>${esc(login)}</b>` : ''}`);
+      toast('✔ แก้ไขข้อมูลเจ้าหน้าที่แล้ว');
+    } else {
+      const how = await sbAddStaff({ login, name, password: pw });
+      f.reset();
+      $('#staffDlg').close();
+      $('#staffRes').innerHTML = note('ok', 'ok', `เพิ่ม <b>${esc(name)}</b> เป็นเจ้าหน้าที่แล้ว${how === 'restored' ? ' (มีบัญชีนี้ในระบบอยู่แล้ว จึงตั้งรหัสผ่านใหม่ให้)' : ''}<br><span class="small">เข้าสู่ระบบได้ทันทีด้วยรหัสพนักงาน/ชื่อผู้ใช้ <b>${esc(login)}</b> กับรหัสผ่านที่ตั้งไว้</span>`);
+      toast('✔ เพิ่มเจ้าหน้าที่แล้ว');
+    }
     await accountViews();
   } catch (err) { res.innerHTML = note('bad', 'alert', esc(err.message)); }
-  finally { if (btn) btn.disabled = false; icons($('#t-sb')); }
+  finally { btn.disabled = false; icons($('#staffDlg')); icons($('#t-sb')); }
 };
-let pwEmail = '';
+
+// ตั้งรหัสผ่านใหม่ (ของตัวเอง = ต้องใส่รหัสผ่านปัจจุบันด้วย)
+let pwTarget = null;
+function openPwDlg(a) {
+  pwTarget = a;
+  $('#pwForm').reset(); pwReset($('#pwDlg')); $('#pwRes').innerHTML = '';
+  $('#pwTitle').textContent = a.is_me ? 'ตั้งรหัสผ่านของฉัน' : 'ตั้งรหัสผ่านใหม่';
+  $('#pwWho').innerHTML = `สำหรับ <b>${esc(staffName(a))}</b>${a.name ? ` (${esc(a.login)})` : ''}`;
+  $('#pwCurBox').hidden = !a.is_me;
+  $('#pwDlg').showModal(); icons($('#pwDlg'));
+  (a.is_me ? $('#pwCur') : $('#pwNew')).focus();
+}
 $('#staffList').onclick = async e => {
-  const pw = e.target.closest('[data-pw]'), rm = e.target.closest('[data-rm]');
-  if (pw) {
-    pwEmail = pw.dataset.pw;
-    $('#pwForm').reset(); $('#pwRes').innerHTML = '';
-    $('#pwTitle').textContent = `ตั้งรหัสผ่านใหม่: ${pwEmail}`;
-    $('#pwDlg').showModal(); icons($('#pwDlg'));
-  }
+  const ed = e.target.closest('[data-edit]'), pw = e.target.closest('[data-pw]'), rm = e.target.closest('[data-rm]');
+  const find = id => STAFF_LIST.find(a => a.user_id === id);
+  if (ed && find(ed.dataset.edit)) openStaffDlg(find(ed.dataset.edit));
+  if (pw && find(pw.dataset.pw)) openPwDlg(find(pw.dataset.pw));
   if (rm) {
-    const email = rm.dataset.rm;
-    if (!confirm(`ลบบัญชีแอดมิน ${email} ใช่ไหม?\nบัญชีนี้จะเข้าหลังบ้านไม่ได้อีก`)) return;
+    const a = find(rm.dataset.rm);
+    if (!a) return;
+    const yes = await ask({ title: 'ลบเจ้าหน้าที่คนนี้ใช่ไหม?', ok: 'ลบเจ้าหน้าที่',
+      body: `<p><b>${esc(staffName(a))}</b>${a.name ? ` (${esc(a.login)})` : ''}<br>บัญชีนี้จะเข้าหลังบ้านไม่ได้อีก · ประวัติที่เคยทำไว้ยังอยู่</p>` });
+    if (!yes) return;
     rm.disabled = true;
-    try { await sbRemoveStaff(email); toast(`ลบบัญชี ${email} แล้ว`); }
+    try { await sbRemoveStaff(a.user_id); $('#staffRes').innerHTML = ''; toast(`ลบ ${staffName(a)} แล้ว`); }
     catch (err) { toast('ลบไม่สำเร็จ: ' + err.message, true); }
     await accountViews();
   }
 };
+$('#sbMyPw').onclick = async () => {
+  if (!STAFF_LIST.length) await staffView();
+  const me = STAFF_LIST.find(a => a.is_me);
+  if (me) openPwDlg(me); else toast('ยังโหลดข้อมูลบัญชีของคุณไม่ได้ ลองกด "โหลดใหม่" ที่รายชื่อเจ้าหน้าที่', true);
+};
 $('#pwCancel').onclick = () => $('#pwDlg').close();
 $('#pwForm').onsubmit = async e => {
   e.preventDefault();
-  const f = e.target, btn = e.submitter, bad = pwProblem(f.password.value, f.password2.value);
-  if (bad) return $('#pwRes').innerHTML = note('bad', 'alert', bad);
-  if (btn) btn.disabled = true;
-  try { await sbSetPassword(pwEmail, f.password.value); f.reset(); $('#pwDlg').close(); toast(`✔ เปลี่ยนรหัสผ่านของ ${pwEmail} แล้ว`); }
-  catch (err) { $('#pwRes').innerHTML = note('bad', 'alert', esc(err.message)); icons($('#pwDlg')); }
-  finally { if (btn) btn.disabled = false; }
+  const f = e.target, btn = $('#pwSave'), t = pwTarget, res = $('#pwRes');
+  const cur = $('#pwCur').value, pw = $('#pwNew').value;
+  const bad = (t.is_me && !cur ? 'กรุณากรอกรหัสผ่านปัจจุบัน' : '') || pwProblem(pw, $('#pwNew2').value);
+  if (bad) return res.innerHTML = note('bad', 'alert', esc(bad));
+  btn.disabled = true; res.innerHTML = note('', 'refresh', 'กำลังบันทึก…'); icons($('#pwDlg'));
+  try {
+    if (t.is_me) { try { await sbCheckLogin(t.login, cur); } catch { throw new Error('รหัสผ่านปัจจุบันไม่ถูกต้อง'); } }
+    await sbSetPassword(t.user_id, t.login, pw);
+    f.reset(); $('#pwDlg').close();
+    toast(`✔ เปลี่ยนรหัสผ่านของ ${staffName(t)} แล้ว`);
+    await accountViews();
+  } catch (err) { res.innerHTML = note('bad', 'alert', esc(err.message)); icons($('#pwDlg')); }
+  finally { btn.disabled = false; }
 };
 
 // ประวัติการใช้งาน: โหลด 500 รายการล่าสุด แล้วค้นหา/กรองในเครื่อง ส่งออก CSV ได้
@@ -1293,8 +1426,8 @@ function histRows() {
 function histView() {
   const rows = histRows();
   $('#sbHist').innerHTML = rows.length ? `<p class="small muted">${rows.length} รายการ${rows.length > histShow ? ` · แสดง ${histShow} รายการแรก` : ''}</p>
-    <div class="scroll"><table><thead><tr><th>เวลา</th><th>ประเภท</th><th>รายการ</th><th>ผู้ทำรายการ</th></tr></thead><tbody>${rows.slice(0, histShow).map(c =>
-      `<tr><td>${esc(histTime(c.at))}</td><td><span class="small">${esc(histType(c.message))}</span></td><td>${esc(c.message)}</td><td>${esc(c.by_email || '-')}</td></tr>`).join('')}</tbody></table></div>
+    <table class="rt" role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader">เวลา</th><th role="columnheader">ประเภท</th><th role="columnheader">รายการ</th><th role="columnheader">ผู้ทำรายการ</th></tr></thead><tbody role="rowgroup">${rows.slice(0, histShow).map(c =>
+      `<tr role="row"><td role="cell" data-label="เวลา">${esc(histTime(c.at))}</td><td role="cell" data-label="ประเภท"><span class="small">${esc(histType(c.message))}</span></td><td role="cell" class="long" data-label="รายการ">${esc(c.message)}</td><td role="cell" data-label="ผู้ทำรายการ">${esc(c.by_email || '-')}</td></tr>`).join('')}</tbody></table>
     ${rows.length > histShow ? '<button type="button" class="btn small line" id="histMore" style="margin-top:12px">แสดงเพิ่ม</button>' : ''}`
     : `<p class="muted">${HIST.length ? 'ไม่พบรายการที่ค้นหา' : 'ยังไม่มีประวัติ'}</p>`;
 }

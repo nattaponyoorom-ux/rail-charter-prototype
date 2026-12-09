@@ -357,7 +357,7 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeou
 // =====================================================================
 //  Supabase
 // =====================================================================
-let sbReady = null, sbClient = null, sbUser = null, sbStaff = false, sbLiveOn = false, sbSaving = false, cfgVersion = 0;
+let sbReady = null, sbClient = null, sbUser = null, sbProfile = null, sbStaff = false, sbLiveOn = false, sbSaving = false, cfgVersion = 0;
 const SB_MARK = { pub: true, sb: true };
 
 // โหลดไลบรารีเมื่อใช้ครั้งแรก (หน้าเว็บที่ใช้ GitHub ไม่ต้องโหลด)
@@ -377,9 +377,10 @@ function sbInit() {
 // แปลงข้อความผิดพลาดจากฐานข้อมูลเป็นภาษาคน
 const SB_ERR = [
   [/NOT_STAFF|row-level security|permission denied/i, 'บัญชีนี้ไม่มีสิทธิ์เจ้าหน้าที่'],
-  [/BAD_EMAIL/, 'อีเมลไม่ถูกต้อง (ใช้ตัวอักษรอังกฤษ ตัวเลข และต้องมี @ กับจุด)'],
+  [/BAD_LOGIN/, 'รหัสพนักงาน/ชื่อผู้ใช้ไม่ถูกต้อง (ยาว 3–30 ตัว ใช้ตัวอักษรไทย/อังกฤษ ตัวเลข . _ - ห้ามเว้นวรรค)'],
+  [/BAD_NAME/, 'ชื่อ-นามสกุลยาวเกินไป (ไม่เกิน 60 ตัวอักษร)'],
   [/BAD_PASSWORD/, 'รหัสผ่านต้องยาว 8–72 ตัวอักษร'],
-  [/DUP_STAFF/, 'อีเมลนี้เป็นแอดมินอยู่แล้ว'],
+  [/DUP_LOGIN|DUP_STAFF|staff_login_key/, 'รหัสพนักงานหรือชื่อผู้ใช้นี้มีคนใช้แล้ว'],
   [/DEL_SELF/, 'ลบบัญชีที่กำลังใช้อยู่ไม่ได้'],
   [/DUP_REF/, 'เลขอ้างอิงซ้ำ กรุณาตรวจคิวใหม่อีกครั้ง'],
   [/BAD_DATE/, 'วันเดินทางไม่ถูกต้อง'],
@@ -394,8 +395,8 @@ const SB_ERR = [
   [/BAD_RATING/, 'คะแนนไม่ถูกต้อง กรุณาให้คะแนน 1–5 ทุกข้อ'],
   [/NOT_FOUND/, 'ไม่พบคำขอนี้ในฐานข้อมูล'],
   [/CONFLICT 409/, 'มีการแก้ข้อมูลพร้อมกัน (409)'],
-  [/Invalid login credentials/i, 'อีเมลหรือรหัสผ่านไม่ถูกต้อง'],
-  [/Email not confirmed/i, 'อีเมลนี้ยังไม่ได้ยืนยัน'],
+  [/Invalid login credentials/i, 'รหัสพนักงาน/ชื่อผู้ใช้ หรือรหัสผ่านไม่ถูกต้อง'],
+  [/Email not confirmed/i, 'บัญชีนี้ยังไม่ได้ยืนยัน ให้ผู้ดูแลเพิ่มบัญชีใหม่'],
   [/does not exist|Could not find the (table|function)|schema cache/i, 'ยังไม่ได้สร้างตารางในฐานข้อมูล (รัน supabase/schema.sql)'],
   [/Invalid API key|No API key/i, 'SUPABASE.key ไม่ถูกต้อง'],
   [/Failed to fetch|NetworkError|Load failed/i, 'ติดต่อฐานข้อมูลไม่ได้ (ตรวจอินเทอร์เน็ต)'],
@@ -458,21 +459,52 @@ async function sbAuth() {
   const { data } = await sb.auth.getSession();
   sbUser = data?.session?.user || null;
   sbStaff = sbUser ? (await sb.rpc('is_staff')).data === true : false;
+  sbProfile = null;
+  if (sbStaff) {   // ชื่อและรหัสพนักงานของบัญชีนี้ (ยังไม่ได้รัน schema.sql ใหม่ = ไม่มีฟังก์ชัน → ใช้อีเมลแทน)
+    try { sbProfile = ((await withTimeout(sb.rpc('staff_me'), 6000)).data || [])[0] || null; } catch {}
+  }
   return sbStaff;
 }
-async function sbLogin(email, password) {
+// ชื่อที่แสดง (ชื่อ-นามสกุล) และรหัสพนักงาน/ชื่อผู้ใช้ของคนที่เข้าสู่ระบบอยู่
+const staffWho = () => sbProfile?.name || sbProfile?.login || sbUser?.email || '';
+const staffLogin = () => sbProfile?.login || sbUser?.email || '';
+
+// ---------- เข้าสู่ระบบด้วยรหัสพนักงาน/ชื่อผู้ใช้ (ไม่ต้องมีอีเมลจริง) ----------
+// Supabase Auth ระบุบัญชีด้วยอีเมล จึงแปลงรหัสพนักงานเป็น "อีเมลภายใน" ก่อนเข้าสู่ระบบ (ไม่มีการส่งอีเมลจริง)
+//   SRT001 → srt001@staff.railcharter.local · ชื่อภาษาไทย → u + SHA-256 (32 ตัวอักษรแรก) · พิมพ์เป็นอีเมล (มี @) = บัญชีเดิม ใช้ตามที่พิมพ์
+//   ★ ต้องตรงกับที่ฐานข้อมูลเก็บ (supabase/schema.sql ส่วน staff_add / staff_update ตรวจรูปแบบเดียวกัน) — แก้แล้วบัญชีเดิมจะเข้าไม่ได้
+const STAFF_DOMAIN = 'staff.railcharter.local';
+const LOGIN_RE = /^[A-Za-z0-9ก-ฺเ-๎๐-๙][A-Za-z0-9._ก-ฺเ-๎๐-๙-]{1,28}[A-Za-z0-9ก-ฺเ-๎๐-๙]$/;
+function loginProblem(v) {
+  v = String(v || '').trim();
+  if (!v) return 'กรุณากรอกรหัสพนักงานหรือชื่อผู้ใช้';
+  if (/\s/.test(v)) return 'ห้ามเว้นวรรคในรหัสพนักงาน/ชื่อผู้ใช้';
+  if (v.includes('@')) return 'ไม่ต้องใช้อีเมล พิมพ์รหัสพนักงานหรือชื่อสั้น ๆ';
+  if (v.length < 3 || v.length > 30) return 'รหัสพนักงาน/ชื่อผู้ใช้ต้องยาว 3–30 ตัวอักษร';
+  if (!LOGIN_RE.test(v) || v.includes('..')) return 'ใช้ได้เฉพาะตัวอักษรไทย/อังกฤษ ตัวเลข จุด ขีดล่าง ขีดกลาง และต้องขึ้นต้น-ลงท้ายด้วยตัวอักษรหรือตัวเลข';
+  return '';
+}
+async function staffAuthEmail(login) {
+  const v = String(login || '').trim().normalize('NFKC').toLowerCase();   // NFKC: สระอำที่พิมพ์ต่างแบบ (ำ / ํา) และตัวอักษรเต็มความกว้างให้ได้ผลเหมือนกัน
+  if (v.includes('@')) return v;
+  if (/^[a-z0-9._-]+$/.test(v)) return `${v}@${STAFF_DOMAIN}`;
+  if (!window.crypto?.subtle) throw new Error('เบราว์เซอร์นี้ใช้ชื่อภาษาไทยเข้าสู่ระบบไม่ได้ ให้ใช้รหัสพนักงานที่เป็นตัวอักษรอังกฤษหรือตัวเลข');
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
+  return `u${[...h.slice(0, 16)].map(b => b.toString(16).padStart(2, '0')).join('')}@${STAFF_DOMAIN}`;
+}
+async function sbLogin(login, password) {
   const sb = await sbInit();
-  sbData(await sb.auth.signInWithPassword({ email, password }));
+  sbData(await sb.auth.signInWithPassword({ email: await staffAuthEmail(login), password }));
   return sbAuth();
 }
 async function sbLogout() {
   const sb = await sbInit();
   await sb.auth.signOut({ scope: 'local' });   // ออกเฉพาะเครื่องนี้
-  sbUser = null; sbStaff = false;
+  sbUser = null; sbProfile = null; sbStaff = false;
   dropContacts(q => q.pub || q.dbc);   // ล็อกอินใหม่จะดึงกลับมา
 }
 
-// ---------- บัญชีแอดมินและประวัติการเข้าสู่ระบบ ----------
+// ---------- ประวัติการเข้าสู่ระบบ และชื่ออุปกรณ์ ----------
 // ชื่อเบราว์เซอร์และระบบปฏิบัติการแบบสั้น ๆ สำหรับประวัติ
 function deviceName() {
   const u = navigator.userAgent;
@@ -488,37 +520,48 @@ async function sbLogins(limit = 200) {
   const sb = await sbInit();
   return sbData(await sb.from('login_log').select('at,email,event,agent').order('at', { ascending: false }).limit(limit));
 }
+// ฟังก์ชันของเจ้าหน้าที่: NOT_FOUND หมายถึงไม่พบ "เจ้าหน้าที่" (ไม่ใช่ไม่พบคำขอ)
+const staffData = r => {
+  if (/NOT_FOUND/.test(r.error?.message || '')) throw new Error('ไม่พบเจ้าหน้าที่คนนี้ (อาจถูกลบไปแล้ว) กรุณากด "โหลดใหม่"');
+  return sbData(r);
+};
 async function sbStaffList() {
   const sb = await sbInit();
-  return sbData(await sb.rpc('list_staff'));
+  return sbData(await sb.rpc('staff_list'));
 }
 // ลองเข้าสู่ระบบด้วยบัญชีนั้นจริง ด้วยตัวเชื่อมต่อแยกที่ไม่จำ session (บัญชีของเราไม่เปลี่ยน)
-async function sbCheckLogin(email, password) {
+async function sbCheckLogin(login, password) {
   const tmp = window.supabase.createClient(SUPABASE.url, SUPABASE.key,
     { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'charter-check' } });
-  const r = await tmp.auth.signInWithPassword({ email, password });
+  const r = await tmp.auth.signInWithPassword({ email: await staffAuthEmail(login), password });
   if (r.error) throw new Error(sbErr(r.error));
   await tmp.auth.signOut({ scope: 'local' });
 }
-// เพิ่มแอดมิน → 'created' บัญชีใหม่ / 'restored' อีเมลมีบัญชีอยู่แล้ว (ตั้งรหัสใหม่ให้)
-async function sbAddStaff(email, password) {
+// เพิ่มเจ้าหน้าที่ → 'created' บัญชีใหม่ / 'restored' มีบัญชีนี้ในระบบอยู่แล้ว (ตั้งรหัสใหม่ให้)
+async function sbAddStaff({ login, name, password }) {
   const sb = await sbInit();
-  const how = sbData(await sb.rpc('add_staff_account', { p_email: email, p_password: password }));
-  try { await sbCheckLogin(email, password); }
+  const r = sbData(await sb.rpc('staff_add', { p_login: login, p_name: name, p_email: await staffAuthEmail(login), p_password: password }));
+  try { await sbCheckLogin(login, password); }
   catch (e) {
-    if (how === 'created') await sb.rpc('remove_staff', { p_email: email });
-    throw new Error(`สร้างบัญชีแล้วลองเข้าสู่ระบบไม่ได้ (${e.message})${how === 'created' ? ' จึงยกเลิกบัญชีนี้ให้' : ''} — ให้เพิ่มบัญชีที่ Supabase → Authentication → Users แทน`);
+    await sb.rpc('staff_remove', { p_user: r.id });
+    throw new Error(`สร้างบัญชีแล้วแต่ลองเข้าสู่ระบบไม่ได้ (${e.message}) จึงยกเลิกบัญชีนี้ให้ — ให้เพิ่มบัญชีที่ Supabase → Authentication → Users แทน`);
   }
-  return how;
+  return r.how;
 }
-async function sbSetPassword(email, password) {
+// แก้ชื่อและรหัสพนักงาน (รหัสผ่านไม่เปลี่ยน)
+async function sbUpdateStaff(id, { login, name }) {
   const sb = await sbInit();
-  sbData(await sb.rpc('set_staff_password', { p_email: email, p_password: password }));
-  await sbCheckLogin(email, password);
+  staffData(await sb.rpc('staff_update', { p_user: id, p_login: login, p_name: name, p_email: await staffAuthEmail(login) }));
 }
-async function sbRemoveStaff(email) {
+async function sbSetPassword(id, login, password) {
   const sb = await sbInit();
-  sbData(await sb.rpc('remove_staff', { p_email: email }));
+  staffData(await sb.rpc('staff_set_password', { p_user: id, p_password: password }));
+  try { await sbCheckLogin(login, password); }
+  catch (e) { throw new Error(`ตั้งรหัสผ่านแล้วแต่ลองเข้าสู่ระบบด้วยรหัสใหม่ไม่ได้ (${e.message}) กรุณาตั้งรหัสผ่านใหม่อีกครั้ง`); }
+}
+async function sbRemoveStaff(id) {
+  const sb = await sbInit();
+  staffData(await sb.rpc('staff_remove', { p_user: id }));
 }
 
 // ผู้เช่าส่งคำขอเข้าคิวโดยตรง (ฐานข้อมูลตรวจข้อมูลอีกชั้น)
@@ -643,7 +686,7 @@ async function sbDiagnose() {
   await probe('ฟังก์ชันส่งคำขอ (submit_request)', () => sb.rpc('submit_request', { p: { ref: 'x' } }), /BAD_INPUT/);
   await probe('ฟังก์ชันประเมินความพึงพอใจ (submit_rating)', () => sb.rpc('submit_rating', { p_ref: 'x', p_scores: [], p_overall: 0, p_comment: '' }), /BAD_RATING/);
   await step('ตารางผลประเมิน (ratings)', async () => { sbData(await sb.rpc('has_rating', { p_ref: 'DEMO-0000' })); return 'พร้อมใช้'; }, fix);
-  await probe('ฟังก์ชันจัดการบัญชีแอดมิน (list_staff)', () => sb.rpc('list_staff'), /NOT_STAFF/);
+  await probe('ฟังก์ชันจัดการบัญชีเจ้าหน้าที่ (staff_list)', () => sb.rpc('staff_list'), /NOT_STAFF/);
   await step('ประวัติการเข้าสู่ระบบ (login_log)', async () => {
     const r = await sb.from('login_log').select('email', { count: 'exact', head: true });
     if (r.error && !sbStaff && /permission denied/i.test(r.error.message)) return 'มีตาราง (ต้องเข้าสู่ระบบจึงจะเห็น)';
@@ -655,7 +698,8 @@ async function sbDiagnose() {
     sbData(r); return sbStaff ? `${r.count ?? 0} งาน` : 'มีตาราง';
   }, fix);
   add(sbLiveOn ? true : null, 'อัปเดตสด (Realtime)', sbLiveOn ? 'เชื่อมต่ออยู่' : 'ยังไม่เชื่อม (รอสักครู่แล้วตรวจใหม่ หรือดูว่าเปิด Realtime ในโปรเจกต์)');
-  add(sbUser ? sbStaff : null, 'สิทธิ์เจ้าหน้าที่', !sbUser ? 'ยังไม่ได้เข้าสู่ระบบ' : sbStaff ? `${sbUser.email} เป็นเจ้าหน้าที่` : `${sbUser.email} ยังไม่อยู่ในตาราง staff`);
+  add(sbUser ? sbStaff : null, 'สิทธิ์เจ้าหน้าที่', !sbUser ? 'ยังไม่ได้เข้าสู่ระบบ' : sbStaff ? `${staffWho()} (${staffLogin()}) เป็นเจ้าหน้าที่` : `${staffLogin()} ยังไม่อยู่ในตาราง staff`);
+  if (sbStaff) add(!!sbProfile, 'ชื่อและรหัสพนักงานของบัญชีนี้ (staff_me)', sbProfile ? `${sbProfile.name || '-'} · ${sbProfile.login}` : `ยังอ่านไม่ได้ → ${fix}`);
   return out;
 }
 async function sbContactOf(ref) {

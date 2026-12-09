@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>หลังบ้าน · เช่ารถโดยสารจัดเฉพาะ</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261209d">
+<link rel="stylesheet" href="css/style.css?v=20261209e">
 <link rel="icon" href="img/school-logo.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
@@ -17,12 +17,15 @@
     <div class="loginhead"><img src="img/school-logo.png" alt="ตราโรงเรียนวิศวกรรมรถไฟ" width="64" height="64">
       <div><span class="small muted">ระบบหลังบ้าน Rail Charter · โครงงานนักเรียนโรงเรียนวิศวกรรมรถไฟ</span><h2 style="margin:2px 0 0">เข้าสู่ระบบเจ้าหน้าที่</h2></div></div>
     <p class="muted" id="gateWait">กำลังตรวจการเข้าสู่ระบบ…</p>
-    <form id="gateForm" hidden>
-      <label>อีเมล <input name="email" type="email" autocomplete="username" required></label>
-      <label style="margin-top:12px">รหัสผ่าน <input name="password" type="password" autocomplete="current-password" required></label>
+    <form id="gateForm" hidden novalidate>
+      <label for="gateId">รหัสพนักงาน หรือ ชื่อผู้ใช้</label>
+      <input id="gateId" name="login" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="120" required>
+      <label for="gatePw" style="margin-top:14px">รหัสผ่าน</label>
+      <div class="pw"><input id="gatePw" name="password" type="password" autocomplete="current-password" enterkeyhint="go" maxlength="72" required>
+        <button type="button" class="pwtoggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><i data-ic="eye"></i></button></div>
       <div id="gateRes" role="alert"></div>
       <div class="actions"><button class="btn grad"><i data-ic="shield"></i> เข้าสู่ระบบ</button><a class="btn line" href="index.html">กลับหน้าเว็บลูกค้า</a></div>
-      <p class="small muted" style="margin:14px 0 0">เข้าได้เฉพาะบัญชีที่ผู้ดูแลเพิ่มให้ · ระบบบันทึกว่าใครเข้าสู่ระบบเมื่อไร · ปิดแท็บแล้วต้องเข้าใหม่</p>
+      <p class="small muted" style="margin:16px 0 0">เข้าได้เฉพาะบัญชีที่ผู้ดูแลเพิ่มให้ · ไม่ต้องใช้อีเมล (บัญชีเดิมที่ใช้อีเมลยังพิมพ์อีเมลได้) · ระบบบันทึกว่าใครเข้าสู่ระบบเมื่อไร · ปิดแท็บแล้วต้องเข้าใหม่</p>
     </form>
   </div>
 </div>
@@ -57,14 +60,18 @@
 
   <div class="content">
     <header class="topbar">
-      <button class="iconbtn burger" id="burger" aria-label="เปิดเมนู"><i data-ic="menu"></i></button>
+      <button class="iconbtn burger" id="burger" aria-label="เปิดเมนู" aria-controls="side" aria-expanded="false"><i data-ic="menu"></i></button>
       <h1 id="title">ภาพรวมและปฏิทิน</h1>
-      <span class="sync" id="sync">กำลังโหลด…</span>
-      <span class="who small" id="who" hidden></span>
-      <button class="btn small line" id="logoutBtn" hidden><i data-ic="logout"></i> ออกจากระบบ</button>
-      <button class="iconbtn" id="findBtn" aria-label="ค้นหาคำขอและเมนู (Ctrl+K)" title="ค้นหาคำขอและเมนู (Ctrl+K)"><i data-ic="search"></i></button>
-      <button class="iconbtn" id="refresh" aria-label="ดึงข้อมูลล่าสุด" title="ดึงข้อมูลล่าสุด"><i data-ic="refresh"></i></button>
-      <button class="iconbtn" id="zoom" aria-label="ขยายตัวอักษร">ก+</button>
+      <div class="tbmeta">
+        <span class="sync" id="sync">กำลังโหลด…</span>
+        <span class="who small" id="who" hidden></span>
+        <button class="btn small line" id="logoutBtn" hidden><i data-ic="logout"></i> ออกจากระบบ</button>
+      </div>
+      <div class="tbtools">
+        <button class="iconbtn" id="findBtn" aria-label="ค้นหาคำขอและเมนู (Ctrl+K)" title="ค้นหาคำขอและเมนู (Ctrl+K)"><i data-ic="search"></i></button>
+        <button class="iconbtn" id="refresh" aria-label="ดึงข้อมูลล่าสุด" title="ดึงข้อมูลล่าสุด"><i data-ic="refresh"></i></button>
+        <button class="iconbtn" id="zoom" aria-label="ขยายตัวอักษร">ก+</button>
+      </div>
     </header>
     <main id="main">
 
@@ -79,8 +86,8 @@
               <h2 id="month" style="margin:0"></h2>
               <button class="iconbtn" id="next" aria-label="เดือนถัดไป"><i data-ic="chev"></i></button>
               <span style="flex:1"></span>
-              <button type="button" class="btn small line" id="calToday">วันนี้</button>
               <button type="button" class="btn small grad" id="addEv"><i data-ic="plus"></i> เพิ่มงาน / ปิดรถ</button>
+              <button type="button" class="btn small line" id="calToday">วันนี้</button>
             </div>
             <div class="evtypes" id="evTypes" role="group" aria-label="แสดงประเภทงานในปฏิทิน (กดเพื่อซ่อน/แสดง)"></div>
             <p class="small muted" style="margin:8px 0 0">คลิกวันที่เพื่อดูรถว่างและงานของวันนั้น · แถบทึบ = กันคิวแล้ว · แถบเส้นประ = รอยืนยัน · แถบลาย = ปิดรถ · ตัวเลขสีแดง = วันหยุด</p>
@@ -91,8 +98,8 @@
             <div class="card"><h3 id="dayTitle"></h3><div class="occ" id="occ"></div>
               <div id="dayEvents"></div>
               <div class="actions" style="margin-top:14px">
-                <button type="button" class="btn small line" id="printDay"><i data-ic="print"></i> พิมพ์รายการเดินทางวันนี้</button>
-                <button type="button" class="btn small soft" id="addEvDay"><i data-ic="plus"></i> เพิ่มงานวันนี้</button></div>
+                <button type="button" class="btn small soft" id="addEvDay"><i data-ic="plus"></i> เพิ่มงานวันนี้</button>
+                <button type="button" class="btn small line" id="printDay"><i data-ic="print"></i> พิมพ์รายการเดินทางวันนี้</button></div>
               <div id="dayPrint" hidden></div></div>
             <div class="card" style="margin-top:20px"><h3>งานที่จะถึง</h3><div id="upcoming"></div></div>
           </div>
@@ -257,8 +264,8 @@
         <div class="note info"><i data-ic="help"></i><div>สถานที่ท่องเที่ยวแสดงในหน้าแรกและหน้าที่เที่ยว ผูกกับสถานีปลายทางเพื่อแสดงระยะทางและราคาเริ่มต้น · ไอคอนใช้อีโมจิ 1 ตัว เช่น 🏯 🏖️ ⛰️</div></div>
         <div id="placeList"></div>
         <div class="actions">
-          <button type="button" class="btn line" id="addPlace"><i data-ic="plus"></i> เพิ่มที่เที่ยว</button>
           <button type="button" class="btn grad" id="savePlaces"><i data-ic="cloud"></i> เผยแพร่</button>
+          <button type="button" class="btn line" id="addPlace"><i data-ic="plus"></i> เพิ่มที่เที่ยว</button>
           <button type="button" class="btn line" id="resetPlaces">คืนค่าจากไฟล์ล่าสุด</button>
         </div>
         <div id="placeRes"></div>
@@ -322,8 +329,8 @@
           </div>
           <div class="card" style="margin-top:20px">
             <div class="toolbar" style="margin-bottom:12px"><h3 style="margin:0;flex:1">ความคิดเห็นล่าสุด</h3>
-              <button type="button" class="btn small line" id="rtReload"><i data-ic="refresh"></i> โหลดใหม่</button>
-              <button type="button" class="btn small grad" id="rtCsv"><i data-ic="download"></i> ส่งออก CSV</button></div>
+              <button type="button" class="btn small grad" id="rtCsv"><i data-ic="download"></i> ส่งออก CSV</button>
+              <button type="button" class="btn small line" id="rtReload"><i data-ic="refresh"></i> โหลดใหม่</button></div>
             <div id="rtList"></div>
           </div>
         </div>
@@ -364,36 +371,38 @@
         <div class="note info" style="margin-top:20px"><i data-ic="cloud"></i><div>ต้องการให้ทุกหน้าอัปเดตเองแบบเรียลไทม์ และให้ผู้เช่าส่งคำขอเข้าคิวได้เอง? เชื่อมฐานข้อมูล Supabase ตามหัวข้อ <b>เชื่อม Supabase</b> ใน README แล้วใส่ url และ key ใน <code>js/data.js</code></div></div>
       </section>
 
-      <!-- ฐานข้อมูลกลาง (Supabase): บัญชีแอดมิน ประวัติเข้าระบบ ตรวจการเชื่อมต่อ -->
+      <!-- ฐานข้อมูลกลาง (Supabase): จัดการเจ้าหน้าที่ (เพิ่ม/แก้/รหัสผ่าน/ลบ) ประวัติเข้าระบบ ตรวจการเชื่อมต่อ -->
       <section class="tab" id="t-sb" hidden>
-        <div class="split">
-          <form class="card" id="staffForm" autocomplete="off">
-            <h2 style="margin-top:0">เพิ่มบัญชีแอดมิน</h2>
-            <label>อีเมล <span class="hint">ใช้เป็นชื่อสำหรับเข้าสู่ระบบ</span><input name="email" type="email" maxlength="120" autocomplete="off" required></label>
-            <label style="margin-top:12px">รหัสผ่าน <span class="hint">อย่างน้อย 8 ตัวอักษร</span><input name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
-            <label style="margin-top:12px">พิมพ์รหัสผ่านอีกครั้ง <input name="password2" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
-            <div class="actions"><button class="btn grad"><i data-ic="plus"></i> เพิ่มบัญชีแอดมิน</button></div>
-            <div id="staffRes" role="status" aria-live="polite"></div>
-          </form>
-          <div class="card">
-            <h3>บัญชีที่ใช้อยู่</h3>
-            <p><b id="sbEmail"></b> <span class="badge ok">✔ เจ้าหน้าที่</span></p>
-            <p class="small muted">ฐานข้อมูล Supabase แบบเรียลไทม์ <b id="sbHost"></b></p>
-            <button type="button" class="btn danger" id="sbLogout"><i data-ic="logout"></i> ออกจากระบบ</button>
-            <p class="note" style="margin-bottom:0"><i data-ic="alert"></i><span class="small">แอดมินทุกบัญชีมีสิทธิ์เท่ากัน รวมถึงเพิ่มและลบแอดมินคนอื่น · ใช้เครื่องสาธารณะให้กด "ออกจากระบบ" ทุกครั้ง</span></p>
+        <div class="card">
+          <div class="cardhead">
+            <div class="grow">
+              <h2>เจ้าหน้าที่ <span class="badge muted" id="staffCount" hidden></span></h2>
+              <p class="small muted">เข้าสู่ระบบด้วยรหัสพนักงานหรือชื่อผู้ใช้ ไม่ต้องใช้อีเมล · ทุกบัญชีมีสิทธิ์เท่ากัน รวมถึงเพิ่ม แก้ไข และลบเจ้าหน้าที่คนอื่น</p>
+            </div>
+            <div class="actions">
+              <button type="button" class="btn grad" id="staffAdd"><i data-ic="plus"></i> เพิ่มเจ้าหน้าที่</button>
+              <button type="button" class="btn line" id="staffReload"><i data-ic="refresh"></i> โหลดใหม่</button>
+            </div>
           </div>
+          <div id="staffRes" role="status" aria-live="polite"></div>
+          <div id="staffList" class="rt-box"><p class="muted">กำลังโหลด…</p></div>
         </div>
         <div class="card" style="margin-top:20px">
-          <div class="toolbar"><h3 style="margin:0;flex:1">บัญชีแอดมินทั้งหมด</h3>
-            <button type="button" class="btn small line" id="staffReload"><i data-ic="refresh"></i> โหลดใหม่</button></div>
-          <div id="staffList" class="scroll"><p class="muted">กำลังโหลด…</p></div>
+          <h3 style="margin-top:0">บัญชีที่ใช้อยู่</h3>
+          <p style="margin-bottom:4px"><b id="sbWho"></b> <span class="badge ok">✔ เจ้าหน้าที่</span></p>
+          <p class="small muted" style="margin-top:0">รหัสพนักงาน/ชื่อผู้ใช้ <b id="sbLogin"></b> · ฐานข้อมูล Supabase แบบเรียลไทม์ <b id="sbHost"></b></p>
+          <div class="actions">
+            <button type="button" class="btn line" id="sbMyPw"><i data-ic="key"></i> ตั้งรหัสผ่านของฉัน</button>
+            <button type="button" class="btn line" id="sbLogout"><i data-ic="logout"></i> ออกจากระบบ</button>
+          </div>
+          <p class="note" style="margin-bottom:0"><i data-ic="alert"></i><span class="small">ใช้เครื่องสาธารณะให้กด "ออกจากระบบ" ทุกครั้ง · ปิดแท็บแล้วต้องเข้าสู่ระบบใหม่</span></p>
         </div>
         <div class="card" style="margin-top:20px">
-          <div class="toolbar"><h3 style="margin:0;flex:1">ใครเข้าสู่ระบบบ้าง</h3>
-            <button type="button" class="btn small line" id="loginReload"><i data-ic="refresh"></i> โหลดใหม่</button>
-            <button type="button" class="btn small line" id="loginCsv" hidden><i data-ic="download"></i> ส่งออก CSV</button></div>
+          <div class="cardhead"><h3 class="grow" style="margin:0">ใครเข้าสู่ระบบบ้าง</h3>
+            <div class="actions"><button type="button" class="btn small line" id="loginReload"><i data-ic="refresh"></i> โหลดใหม่</button>
+            <button type="button" class="btn small line" id="loginCsv" hidden><i data-ic="download"></i> ส่งออก CSV</button></div></div>
           <p class="small muted">บันทึกทุกครั้งที่เข้าหรือออกจากระบบ (200 รายการล่าสุด) · การพิมพ์รหัสผิดดูได้ที่ Supabase → Logs → Auth</p>
-          <div id="loginList" class="scroll"><p class="muted">กำลังโหลด…</p></div>
+          <div id="loginList" class="rt-box"><p class="muted">กำลังโหลด…</p></div>
         </div>
         <div class="card" style="margin-top:20px">
           <div class="toolbar"><h3 style="margin:0;flex:1">ตรวจการเชื่อมต่อฐานข้อมูล</h3>
@@ -415,11 +424,11 @@
               <button type="button" class="btn small line" id="histCsv" hidden><i data-ic="download"></i> ส่งออก CSV</button></div>
             <p class="small muted">ทุกครั้งที่ยืนยันคิว แก้รถ อัตรา สถานี ประกาศ หรือปฏิทินงาน ฐานข้อมูลบันทึกว่าใครทำอะไรเมื่อไร (500 รายการล่าสุด)</p>
             <div class="toolbar" id="histTools" hidden style="margin-bottom:12px">
-              <label>ค้นหา <input id="histQ" placeholder="เลขอ้างอิง ข้อความ หรืออีเมล"></label>
+              <label>ค้นหา <input id="histQ" placeholder="เลขอ้างอิง ข้อความ หรือชื่อผู้ทำรายการ"></label>
               <label style="flex:0 1 220px">ประเภท <select id="histType"><option value="">ทุกประเภท</option></select></label>
               <label style="flex:0 1 260px">ผู้ทำรายการ <select id="histWho"><option value="">ทุกคน</option></select></label>
             </div>
-            <div id="sbHist"></div>
+            <div id="sbHist" class="rt-box"></div>
           </div>
         </div>
       </section>
@@ -445,8 +454,8 @@
     <div id="evRes"></div>
     <div class="actions">
       <button class="btn grad" value="save"><i data-ic="ok"></i> บันทึก</button>
-      <button type="button" class="btn danger" id="evDel" hidden><i data-ic="trash"></i> ลบงานนี้</button>
       <button type="button" class="btn line" id="evCancel">ยกเลิก</button>
+      <button type="button" class="btn danger" id="evDel" hidden><i data-ic="trash"></i> ลบงานนี้</button>
     </div>
   </form>
 </dialog>
@@ -462,15 +471,68 @@
   </div>
 </dialog>
 
-<!-- ตั้งรหัสผ่านใหม่ของแอดมิน -->
-<dialog id="pwDlg" aria-labelledby="pwTitle">
-  <form id="pwForm" autocomplete="off">
-    <h2 id="pwTitle" style="margin-top:0">ตั้งรหัสผ่านใหม่</h2>
-    <label>รหัสผ่านใหม่ <span class="hint">อย่างน้อย 8 ตัวอักษร</span><input name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
-    <label style="margin-top:12px">พิมพ์อีกครั้ง <input name="password2" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
-    <div id="pwRes" role="alert"></div>
-    <div class="actions"><button class="btn grad"><i data-ic="ok"></i> บันทึกรหัสใหม่</button><button type="button" class="btn line" id="pwCancel">ยกเลิก</button></div>
+<!-- เพิ่ม / แก้ไขเจ้าหน้าที่ -->
+<dialog id="staffDlg" aria-labelledby="staffDlgTitle">
+  <form id="staffForm" autocomplete="off" novalidate>
+    <h2 id="staffDlgTitle" style="margin-top:0">เพิ่มเจ้าหน้าที่</h2>
+    <label for="sfName">ชื่อ-นามสกุล <span class="hint">แสดงในประวัติการทำงาน</span></label>
+    <input id="sfName" name="name" maxlength="60" autocomplete="off" required>
+    <label for="sfLogin" style="margin-top:14px">รหัสพนักงาน หรือ ชื่อผู้ใช้ <span class="hint">ใช้เข้าสู่ระบบ ไม่ต้องเป็นอีเมล</span></label>
+    <input id="sfLogin" name="login" maxlength="120" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+    <p class="small muted fieldhint" id="sfLoginHint">3–30 ตัว ใช้ตัวอักษรไทย/อังกฤษ ตัวเลข จุด ขีดล่าง ขีดกลาง (ห้ามเว้นวรรค) เช่น <b>SRT001</b> หรือ <b>สมชาย</b></p>
+    <div id="sfPwBox">
+      <label for="sfPw" style="margin-top:14px">รหัสผ่าน <span class="hint">อย่างน้อย 8 ตัวอักษร</span></label>
+      <div class="pw"><input id="sfPw" name="password" type="password" maxlength="72" autocomplete="new-password">
+        <button type="button" class="pwtoggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><i data-ic="eye"></i></button></div>
+      <label for="sfPw2" style="margin-top:14px">พิมพ์รหัสผ่านอีกครั้ง</label>
+      <div class="pw"><input id="sfPw2" name="password2" type="password" maxlength="72" autocomplete="new-password">
+        <button type="button" class="pwtoggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><i data-ic="eye"></i></button></div>
+      <div class="actions tight">
+        <button type="button" class="btn small soft" data-gen="sfPw,sfPw2"><i data-ic="refresh"></i> สุ่มรหัสผ่านให้</button>
+        <button type="button" class="btn small line" data-copy="sfPw"><i data-ic="copy"></i> คัดลอกรหัสผ่าน</button>
+      </div>
+    </div>
+    <div id="sfRes" role="alert"></div>
+    <div class="actions">
+      <button class="btn grad" id="sfSave" type="submit"><i data-ic="ok"></i> <span id="sfSaveText">เพิ่มเจ้าหน้าที่</span></button>
+      <button type="button" class="btn line" id="sfCancel">ยกเลิก</button>
+    </div>
   </form>
+</dialog>
+
+<!-- ตั้งรหัสผ่านใหม่ของเจ้าหน้าที่ (ของตัวเอง = ต้องใส่รหัสผ่านปัจจุบันด้วย) -->
+<dialog id="pwDlg" aria-labelledby="pwTitle">
+  <form id="pwForm" autocomplete="off" novalidate>
+    <h2 id="pwTitle" style="margin-top:0">ตั้งรหัสผ่านใหม่</h2>
+    <p class="small muted" id="pwWho" style="margin-top:0"></p>
+    <div id="pwCurBox" hidden>
+      <label for="pwCur">รหัสผ่านปัจจุบัน</label>
+      <div class="pw"><input id="pwCur" name="current" type="password" maxlength="72" autocomplete="current-password">
+        <button type="button" class="pwtoggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><i data-ic="eye"></i></button></div>
+    </div>
+    <label for="pwNew" style="margin-top:14px">รหัสผ่านใหม่ <span class="hint">อย่างน้อย 8 ตัวอักษร</span></label>
+    <div class="pw"><input id="pwNew" name="password" type="password" maxlength="72" autocomplete="new-password">
+      <button type="button" class="pwtoggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><i data-ic="eye"></i></button></div>
+    <label for="pwNew2" style="margin-top:14px">พิมพ์อีกครั้ง</label>
+    <div class="pw"><input id="pwNew2" name="password2" type="password" maxlength="72" autocomplete="new-password">
+      <button type="button" class="pwtoggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><i data-ic="eye"></i></button></div>
+    <div class="actions tight">
+      <button type="button" class="btn small soft" data-gen="pwNew,pwNew2"><i data-ic="refresh"></i> สุ่มรหัสผ่านให้</button>
+      <button type="button" class="btn small line" data-copy="pwNew"><i data-ic="copy"></i> คัดลอกรหัสผ่าน</button>
+    </div>
+    <div id="pwRes" role="alert"></div>
+    <div class="actions"><button class="btn grad" id="pwSave" type="submit"><i data-ic="ok"></i> บันทึกรหัสผ่านใหม่</button><button type="button" class="btn line" id="pwCancel">ยกเลิก</button></div>
+  </form>
+</dialog>
+
+<!-- ถามยืนยันก่อนลบหรือทำสิ่งที่ย้อนกลับไม่ได้ (ใช้แทนกล่อง confirm ของเบราว์เซอร์ ให้หน้าตาเหมือนกันทุกเครื่อง) -->
+<dialog id="askDlg" aria-labelledby="askTitle">
+  <h2 id="askTitle" style="margin-top:0"></h2>
+  <div id="askBody"></div>
+  <div class="actions">
+    <button type="button" class="btn danger solid" id="askOk"></button>
+    <button type="button" class="btn line" id="askNo">ไม่ใช่ กลับไปก่อน</button>
+  </div>
 </dialog>
 
 <!-- ค้นหาด่วน (Ctrl+K) -->
@@ -480,13 +542,13 @@
   <div id="findRes" role="listbox" aria-label="ผลการค้นหา"></div>
   <p class="small muted" style="margin-bottom:0">↑ ↓ เลือก · Enter เปิด · Esc ปิด</p>
 </dialog>
-<script src="js/guard.js?v=20261209d"></script>
-<script src="js/stations.js?v=20261209d"></script>
-<script src="js/data.js?v=20261209d"></script>
-<script src="js/icons.js?v=20261209d"></script>
-<script src="js/core.js?v=20261209d"></script>
-<script src="js/picker.js?v=20261209d"></script>
-<script src="js/cloud.js?v=20261209d"></script>
-<script src="js/staff.js?v=20261209d"></script>
+<script src="js/guard.js?v=20261209e"></script>
+<script src="js/stations.js?v=20261209e"></script>
+<script src="js/data.js?v=20261209e"></script>
+<script src="js/icons.js?v=20261209e"></script>
+<script src="js/core.js?v=20261209e"></script>
+<script src="js/picker.js?v=20261209e"></script>
+<script src="js/cloud.js?v=20261209e"></script>
+<script src="js/staff.js?v=20261209e"></script>
 </body>
 </html>

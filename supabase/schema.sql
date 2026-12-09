@@ -7,12 +7,12 @@
 --    site_config       ค่าเว็บ (รถ อัตรา สถานี ที่เที่ยว ประกาศ เงื่อนไข) 1 แถว · ทุกคนอ่านได้
 --    bookings          คิวรถ (ไม่มีชื่อ/เบอร์โทร) · ทุกคนอ่านได้ ใช้ตรวจวันว่าง · ori/stn = สถานีต้นทาง/ปลายทางที่เลือก
 --    booking_contacts  ชื่อ หน่วยงาน เบอร์โทร · เฉพาะเจ้าหน้าที่
---    staff             บัญชีที่เป็นเจ้าหน้าที่ · อ่านผ่าน API ไม่ได้
+--    staff             บัญชีที่เป็นเจ้าหน้าที่ (รหัสพนักงาน/ชื่อผู้ใช้ + ชื่อ-นามสกุล) · อ่านผ่าน API ไม่ได้ ใช้ผ่าน staff_list
 --    changes           ประวัติการแก้ไข (ใคร ทำอะไร เมื่อไร) · เฉพาะเจ้าหน้าที่
 --    staff_events      ปฏิทินงานของเจ้าหน้าที่ (นัดหมาย ประชุม) · เฉพาะเจ้าหน้าที่
 --    ratings           ผลประเมินความพึงพอใจหลังเดินทาง · เฉพาะเจ้าหน้าที่อ่านได้
---    login_log         ใครเข้า/ออกระบบหลังบ้านเมื่อไร · เฉพาะเจ้าหน้าที่อ่านได้ เขียนผ่าน log_login
---  แอดมินเพิ่ม/ลบบัญชีและตั้งรหัสผ่านจากหน้าเว็บผ่าน add_staff_account / remove_staff / set_staff_password
+--    login_log         ใครเข้า/ออกระบบหลังบ้านเมื่อไร (ชื่อ + รหัสพนักงาน) · เฉพาะเจ้าหน้าที่อ่านได้ เขียนผ่าน log_login
+--  เจ้าหน้าที่เพิ่ม/แก้/ลบบัญชีและตั้งรหัสผ่านจากหน้าเว็บผ่าน staff_add / staff_update / staff_remove / staff_set_password
 --  ผู้เช่าส่งคำขอผ่านฟังก์ชัน submit_request และส่งผลประเมินผ่าน submit_rating เท่านั้น (เขียนตารางตรงไม่ได้)
 --  เจ้าหน้าที่เปลี่ยนสถานะผ่าน set_booking_status (ตรวจคิวเต็มและวันปิดรถในฐานข้อมูล กันยืนยันซ้อน)
 --  วันปิดรถ (ซ่อมบำรุง) เก็บใน site_config.data.closures เพราะหน้าลูกค้าต้องเห็นว่าวันนั้นไม่ว่าง
@@ -60,9 +60,13 @@ create table if not exists public.booking_contacts (
 
 create table if not exists public.staff (
   user_id  uuid primary key references auth.users (id) on delete cascade,
-  email    text,
+  email    text,                                  -- อีเมลที่ใช้ในระบบเข้าสู่ระบบ (บัญชีแบบรหัสพนักงาน = อีเมลภายใน ...@staff.railcharter.local)
   added_at timestamptz not null default now()
 );
+-- รหัสพนักงาน/ชื่อผู้ใช้ที่พิมพ์ตอนเข้าสู่ระบบ (บัญชีเดิมแบบอีเมล = ว่าง ใช้ email แทน) และชื่อ-นามสกุลที่แสดง
+alter table public.staff add column if not exists login text check (login is null or length(login) between 3 and 120);
+alter table public.staff add column if not exists name  text not null default '' check (length(name) <= 60);
+create unique index if not exists staff_login_key on public.staff (lower(login)) where login is not null;
 
 create table if not exists public.changes (
   id       bigint generated always as identity primary key,
@@ -396,45 +400,85 @@ language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.ratings where ref = p_ref);
 $$;
 
+-- ---------- บัญชีเจ้าหน้าที่: เข้าสู่ระบบด้วยรหัสพนักงานหรือชื่อผู้ใช้ (ไม่ต้องใช้อีเมลจริง) ----------
+--  Supabase Auth ระบุบัญชีด้วยอีเมล จึงให้หน้าเว็บแปลงรหัสพนักงาน/ชื่อผู้ใช้เป็น "อีเมลภายใน" แล้วเก็บใน auth.users.email
+--    ตัวอย่าง  SRT001 → srt001@staff.railcharter.local   (ไม่มีการส่งอีเมลจริงไปที่นี่)
+--    ชื่อภาษาไทย → u + แฮช SHA-256 ตัดเหลือ 32 ตัวอักษร   (คำนวณในหน้าเว็บ js/cloud.js ฟังก์ชัน staffAuthEmail)
+--  staff.login = สิ่งที่พิมพ์ตอนเข้าสู่ระบบ · staff.name = ชื่อ-นามสกุลที่แสดงในประวัติ
+--  บัญชีเดิมที่ใช้อีเมลจริง (staff.login ว่าง) ยังเข้าสู่ระบบด้วยอีเมลได้ตามเดิม
+--  รหัสผ่านเก็บแบบเข้ารหัส bcrypt แบบเดียวกับ Supabase Auth (ไม่มีใครอ่านรหัสจริงได้)
+
+-- ชื่อผู้ทำรายการที่แสดงในประวัติ: "ชื่อ (รหัสพนักงาน)" · บัญชีเดิมแบบอีเมลแสดงอีเมล
+create or replace function public.staff_label() returns text
+language sql stable security definer set search_path = '' as $$
+  select left(coalesce(
+    (select case when btrim(s.name) <> '' then s.name || ' (' || coalesce(s.login, s.email) || ')' else coalesce(s.login, s.email) end
+       from public.staff s where s.user_id = auth.uid()),
+    nullif(auth.jwt() ->> 'email', ''), ''), 200)
+$$;
+alter table public.changes      alter column by_email   set default public.staff_label();
+alter table public.staff_events alter column created_by set default public.staff_label();
+
 -- ---------- ประวัติการเข้าสู่ระบบ ----------
--- เรียกหลังเข้าสู่ระบบและก่อนออก · อีเมลอ่านจาก token ไม่รับจากหน้าเว็บ · บัญชีที่ไม่ใช่เจ้าหน้าที่บันทึกเป็น 'denied'
+-- เรียกหลังเข้าสู่ระบบและก่อนออก · ชื่อผู้ใช้อ่านจาก token ไม่รับจากหน้าเว็บ · บัญชีที่ไม่ใช่เจ้าหน้าที่บันทึกเป็น 'denied'
 create or replace function public.log_login(p_event text, p_agent text default '') returns void
 language plpgsql security definer set search_path = '' as $$
-declare v_email text := left(coalesce(auth.jwt() ->> 'email', ''), 200);
+declare v_label text := public.staff_label();
 begin
   if auth.uid() is null then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
   if p_event is null or p_event not in ('login', 'logout') then raise exception 'BAD_INPUT event' using errcode = '22023'; end if;
-  if (select count(*) from public.login_log l where l.email = v_email and l.at > now() - interval '10 minutes') >= 30 then return; end if;
+  if (select count(*) from public.login_log l where l.email = v_label and l.at > now() - interval '10 minutes') >= 30 then return; end if;
   insert into public.login_log (email, event, agent)
-  values (v_email, case when public.is_staff() then p_event else 'denied' end, left(coalesce(p_agent, ''), 120));
+  values (v_label, case when public.is_staff() then p_event else 'denied' end, left(coalesce(p_agent, ''), 120));
 end $$;
 
--- ---------- บัญชีแอดมิน (เฉพาะเจ้าหน้าที่เรียกได้ ทุกคนมีสิทธิ์เท่ากัน) ----------
-create or replace function public.list_staff()
-returns table (email text, added_at timestamptz, last_sign_in_at timestamptz, is_me boolean)
+-- ---------- จัดการบัญชีเจ้าหน้าที่ (เฉพาะเจ้าหน้าที่เรียกได้ ทุกคนมีสิทธิ์เท่ากัน) ----------
+-- ฟังก์ชันรุ่นเก่าที่ใช้อีเมล (ถ้ามี) ลบทิ้ง เปลี่ยนมาใช้ชุด staff_* ด้านล่าง
+drop function if exists public.list_staff();
+drop function if exists public.add_staff_account(text, text);
+drop function if exists public.set_staff_password(text, text);
+drop function if exists public.remove_staff(text);
+
+-- บัญชีของตัวเอง (ชื่อที่แสดงมุมขวาบน) · ไม่ใช่เจ้าหน้าที่ = ไม่มีแถว
+create or replace function public.staff_me() returns table (login text, name text)
+language sql stable security definer set search_path = '' as $$
+  select coalesce(s.login, s.email), s.name from public.staff s where s.user_id = auth.uid()
+$$;
+
+create or replace function public.staff_list()
+returns table (user_id uuid, login text, name text, added_at timestamptz, last_sign_in_at timestamptz, is_me boolean)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
   return query
-    select u.email::text, s.added_at, u.last_sign_in_at, s.user_id = auth.uid()
+    select s.user_id, coalesce(s.login, s.email), s.name, s.added_at, u.last_sign_in_at, s.user_id = auth.uid()
       from public.staff s join auth.users u on u.id = s.user_id
-     order by s.added_at, u.email;
+     order by s.added_at, s.user_id;
 end $$;
 
--- เพิ่มแอดมิน → 'created' สร้างบัญชีใหม่ (ยืนยันอีเมลแล้ว ใช้เข้าได้เลย) / 'restored' อีเมลมีบัญชีอยู่แล้ว ตั้งรหัสใหม่ให้
--- รหัสผ่านเก็บแบบเข้ารหัส bcrypt แบบเดียวกับ Supabase Auth (ไม่มีใครอ่านรหัสจริงได้)
-create or replace function public.add_staff_account(p_email text, p_password text) returns text
+-- เพิ่มเจ้าหน้าที่ → {how: 'created' สร้างบัญชีใหม่ | 'restored' มีบัญชีนี้ในระบบอยู่แล้ว ตั้งรหัสใหม่ให้, id}
+--   p_email = อีเมลภายในที่หน้าเว็บคำนวณจากรหัสพนักงาน (ตรวจรูปแบบ <ตัวอักษร>@staff.railcharter.local) · หน้าเว็บลองเข้าสู่ระบบจริงทันทีหลังสร้าง
+--   รหัสพนักงาน 3–30 ตัว: ตัวอักษรไทย/อังกฤษ ตัวเลข . _ - (ขึ้นต้นและลงท้ายด้วยตัวอักษรหรือตัวเลข ห้ามเว้นวรรค)
+create or replace function public.staff_add(p_login text, p_name text, p_email text, p_password text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
+  v_login text := btrim(coalesce(p_login, ''));
+  v_name  text := btrim(coalesce(p_name, ''));
   v_email text := lower(btrim(coalesce(p_email, '')));
   v_id    uuid;
   v_new   boolean := false;
 begin
   if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
-  if length(v_email) > 120 or v_email !~ '^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$' then raise exception 'BAD_EMAIL' using errcode = '22023'; end if;
+  if v_login !~ '^[A-Za-z0-9ก-ฺเ-๎๐-๙][A-Za-z0-9._ก-ฺเ-๎๐-๙-]{1,28}[A-Za-z0-9ก-ฺเ-๎๐-๙]$'
+     or v_login ~ '\.\.'
+     or v_email !~ '^[a-z0-9][a-z0-9._-]{0,62}@staff\.railcharter\.local$' then
+    raise exception 'BAD_LOGIN' using errcode = '22023';
+  end if;
+  if length(v_name) > 60 then raise exception 'BAD_NAME' using errcode = '22023'; end if;
   if p_password is null or length(p_password) < 8 or octet_length(p_password) > 72 then raise exception 'BAD_PASSWORD' using errcode = '22023'; end if;
+  if exists (select 1 from public.staff s where lower(s.login) = lower(v_login)) then raise exception 'DUP_LOGIN' using errcode = '23505'; end if;
   select u.id into v_id from auth.users u where lower(u.email) = v_email limit 1;
-  if v_id is not null and exists (select 1 from public.staff s where s.user_id = v_id) then raise exception 'DUP_STAFF' using errcode = '23505'; end if;
+  if v_id is not null and exists (select 1 from public.staff s where s.user_id = v_id) then raise exception 'DUP_LOGIN' using errcode = '23505'; end if;
   if v_id is null then
     v_new := true;
     v_id := gen_random_uuid();
@@ -451,50 +495,93 @@ begin
     update auth.users set encrypted_password = extensions.crypt(p_password, extensions.gen_salt('bf', 10)),
       email_confirmed_at = coalesce(email_confirmed_at, now()), updated_at = now() where id = v_id;
   end if;
-  insert into public.staff (user_id, email) values (v_id, v_email);
-  insert into public.changes (message) values ('เพิ่มบัญชีเจ้าหน้าที่ ' || v_email);
-  return case when v_new then 'created' else 'restored' end;
+  insert into public.staff (user_id, email, login, name) values (v_id, v_email, v_login, v_name);
+  insert into public.changes (message) values ('เพิ่มบัญชีเจ้าหน้าที่ ' || v_login || coalesce(' (' || nullif(v_name, '') || ')', ''));
+  return jsonb_build_object('how', case when v_new then 'created' else 'restored' end, 'id', v_id);
 end $$;
 
-create or replace function public.set_staff_password(p_email text, p_password text) returns void
+-- แก้ชื่อและรหัสพนักงาน (รหัสพนักงานเปลี่ยน = อีเมลภายในเปลี่ยนตาม · ครั้งหน้าเข้าสู่ระบบด้วยรหัสใหม่) · เปลี่ยนรหัสผ่านใช้ staff_set_password
+create or replace function public.staff_update(p_user uuid, p_login text, p_name text, p_email text) returns void
 language plpgsql security definer set search_path = '' as $$
-declare v_email text := lower(btrim(coalesce(p_email, ''))); v_id uuid;
+declare
+  v_login text := btrim(coalesce(p_login, ''));
+  v_name  text := btrim(coalesce(p_name, ''));
+  v_email text := lower(btrim(coalesce(p_email, '')));
+  s       public.staff%rowtype;
+begin
+  if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
+  select * into s from public.staff where user_id = p_user;
+  if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
+  if length(v_name) > 60 then raise exception 'BAD_NAME' using errcode = '22023'; end if;
+  if position('@' in v_login) > 0 then
+    -- บัญชีเดิมที่ใช้อีเมลจริง: ล็อกอินต้องเป็นอีเมลและตรงกับอีเมลที่เก็บ
+    if length(v_login) > 120 or v_login !~* '^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$' or v_email <> lower(v_login) then
+      raise exception 'BAD_LOGIN' using errcode = '22023';
+    end if;
+  elsif v_login !~ '^[A-Za-z0-9ก-ฺเ-๎๐-๙][A-Za-z0-9._ก-ฺเ-๎๐-๙-]{1,28}[A-Za-z0-9ก-ฺเ-๎๐-๙]$'
+     or v_login ~ '\.\.'
+     or v_email !~ '^[a-z0-9][a-z0-9._-]{0,62}@staff\.railcharter\.local$' then
+    raise exception 'BAD_LOGIN' using errcode = '22023';
+  end if;
+  if exists (select 1 from public.staff x where x.user_id <> p_user and lower(coalesce(x.login, x.email)) = lower(v_login))
+     or exists (select 1 from auth.users u where lower(u.email) = v_email and u.id <> p_user) then
+    raise exception 'DUP_LOGIN' using errcode = '23505';
+  end if;
+  update public.staff set login = v_login, name = v_name, email = v_email where user_id = p_user;
+  update auth.users set email = v_email, updated_at = now() where id = p_user and lower(coalesce(email, '')) <> v_email;
+  begin
+    update auth.identities set identity_data = identity_data || jsonb_build_object('email', v_email)
+     where user_id = p_user and provider = 'email';
+  exception when others then null;   -- ตารางตัวตนของ Supabase รุ่นอื่นอาจต่างกัน: เข้าสู่ระบบใช้ auth.users.email อยู่แล้ว
+  end;
+  insert into public.changes (message) values ('แก้ไขบัญชีเจ้าหน้าที่ ' || v_login || coalesce(' (' || nullif(v_name, '') || ')', ''));
+end $$;
+
+create or replace function public.staff_set_password(p_user uuid, p_password text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_login text; v_name text;
 begin
   if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
   if p_password is null or length(p_password) < 8 or octet_length(p_password) > 72 then raise exception 'BAD_PASSWORD' using errcode = '22023'; end if;
-  select s.user_id into v_id from public.staff s join auth.users u on u.id = s.user_id where lower(u.email) = v_email limit 1;
-  if v_id is null then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
-  update auth.users set encrypted_password = extensions.crypt(p_password, extensions.gen_salt('bf', 10)), updated_at = now() where id = v_id;
-  insert into public.changes (message) values ('เปลี่ยนรหัสผ่านของบัญชีเจ้าหน้าที่ ' || v_email);
+  select coalesce(s.login, s.email), s.name into v_login, v_name from public.staff s where s.user_id = p_user;
+  if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
+  update auth.users set encrypted_password = extensions.crypt(p_password, extensions.gen_salt('bf', 10)), updated_at = now() where id = p_user;
+  insert into public.changes (message) values ('เปลี่ยนรหัสผ่านของบัญชีเจ้าหน้าที่ ' || v_login || coalesce(' (' || nullif(v_name, '') || ')', ''));
 end $$;
 
--- ลบแอดมิน (ลบตัวเองไม่ได้ จึงเหลืออย่างน้อย 1 คนเสมอ) · ประวัติที่คนนั้นเคยทำยังอยู่
-create or replace function public.remove_staff(p_email text) returns void
+-- ลบเจ้าหน้าที่ (ลบตัวเองไม่ได้ จึงเหลืออย่างน้อย 1 คนเสมอ) · ประวัติที่คนนั้นเคยทำยังอยู่
+create or replace function public.staff_remove(p_user uuid) returns void
 language plpgsql security definer set search_path = '' as $$
-declare v_email text := lower(btrim(coalesce(p_email, ''))); v_id uuid;
+declare v_login text; v_name text;
 begin
   if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
-  select s.user_id into v_id from public.staff s join auth.users u on u.id = s.user_id where lower(u.email) = v_email limit 1;
-  if v_id is null then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
-  if v_id = auth.uid() then raise exception 'DEL_SELF' using errcode = '22023'; end if;
-  delete from public.staff where user_id = v_id;
+  select coalesce(s.login, s.email), s.name into v_login, v_name from public.staff s where s.user_id = p_user;
+  if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
+  if p_user = auth.uid() then raise exception 'DEL_SELF' using errcode = '22023'; end if;
+  delete from public.staff where user_id = p_user;
   begin
-    delete from auth.users where id = v_id;   -- ลบบัญชีเข้าสู่ระบบด้วย
-  exception when others then null;            -- ลบบัญชีไม่ได้ก็ไม่เป็นไร หมดสิทธิ์เจ้าหน้าที่แล้ว
+    delete from auth.users where id = p_user;   -- ลบบัญชีเข้าสู่ระบบด้วย
+  exception when others then null;              -- ลบบัญชีไม่ได้ก็ไม่เป็นไร หมดสิทธิ์เจ้าหน้าที่แล้ว
   end;
-  insert into public.changes (message) values ('ลบบัญชีเจ้าหน้าที่ ' || v_email);
+  insert into public.changes (message) values ('ลบบัญชีเจ้าหน้าที่ ' || v_login || coalesce(' (' || nullif(v_name, '') || ')', ''));
 end $$;
 
 revoke all on function public.log_login(text, text) from public, anon;
-revoke all on function public.list_staff() from public, anon;
-revoke all on function public.add_staff_account(text, text) from public, anon;
-revoke all on function public.set_staff_password(text, text) from public, anon;
-revoke all on function public.remove_staff(text) from public, anon;
+revoke all on function public.staff_label() from public, anon;
+revoke all on function public.staff_me() from public, anon;
+revoke all on function public.staff_list() from public, anon;
+revoke all on function public.staff_add(text, text, text, text) from public, anon;
+revoke all on function public.staff_update(uuid, text, text, text) from public, anon;
+revoke all on function public.staff_set_password(uuid, text) from public, anon;
+revoke all on function public.staff_remove(uuid) from public, anon;
 grant execute on function public.log_login(text, text) to authenticated;
-grant execute on function public.list_staff() to authenticated;
-grant execute on function public.add_staff_account(text, text) to authenticated;
-grant execute on function public.set_staff_password(text, text) to authenticated;
-grant execute on function public.remove_staff(text) to authenticated;
+grant execute on function public.staff_label() to authenticated;
+grant execute on function public.staff_me() to authenticated;
+grant execute on function public.staff_list() to authenticated;
+grant execute on function public.staff_add(text, text, text, text) to authenticated;
+grant execute on function public.staff_update(uuid, text, text, text) to authenticated;
+grant execute on function public.staff_set_password(uuid, text) to authenticated;
+grant execute on function public.staff_remove(uuid) to authenticated;
 
 revoke all on function public.submit_request(jsonb) from public;
 revoke all on function public.set_booking_status(text, int, text, int, text) from public, anon;
@@ -534,11 +621,19 @@ create policy "staff uploads car images" on storage.objects for insert to authen
   with check (bucket_id = 'car-images' and (select public.is_staff()));
 
 -- =====================================================================
---  เจ้าหน้าที่คนแรก (ทำหลังสร้างบัญชีที่ Authentication → Users → Add user)
---  คนต่อไปเพิ่มจากหลังบ้าน เมนู ฐานข้อมูลกลาง ได้เลย
---  เปลี่ยนอีเมลแล้วรันเฉพาะบรรทัดนี้:
+--  เจ้าหน้าที่คนแรก (ทำหลังสร้างบัญชีที่ Authentication → Users → Add user · ติ๊ก Auto Confirm User)
+--  คนต่อไปเพิ่มจากหลังบ้าน เมนู ฐานข้อมูลกลาง → เจ้าหน้าที่ → เพิ่มเจ้าหน้าที่ ได้เลย (ใช้รหัสพนักงานหรือชื่อ ไม่ต้องมีอีเมล)
+--
+--  แบบ ก. ใช้อีเมลจริง  (เปลี่ยนอีเมลแล้วรันเฉพาะส่วนนี้):
 --
 --  insert into public.staff (user_id, email)
 --  select id, email from auth.users where email = 'staff@example.com'
 --  on conflict (user_id) do nothing;
+--
+--  แบบ ข. ใช้รหัสพนักงาน  (สร้างบัญชีที่ Add user ด้วยอีเมล  admin@staff.railcharter.local  แล้วรัน):
+--
+--  insert into public.staff (user_id, email, login, name)
+--  select id, email, 'admin', 'ผู้ดูแลระบบ' from auth.users where email = 'admin@staff.railcharter.local'
+--  on conflict (user_id) do nothing;
+--  → เข้าสู่ระบบที่หน้าหลังบ้านด้วยรหัสพนักงาน  admin  และรหัสผ่านที่ตั้งไว้
 -- =====================================================================
