@@ -48,16 +48,14 @@ const stationOf = name => STATIONS.find(s => s.name === name) || STATIONS.find(s
 // ช่วงอัตรา: ตามหลักกิโล · สถานีจากค่าเว็บรุ่นเดิมที่ยังไม่ใส่หลักกิโล ใช้ช่วงเดิม (far)
 const bandOf = s => s.km == null ? (s.far ? 'far' : 'near') : s.km > FARE_KM ? 'far' : 'near';
 const kmText = km => km == null ? '' : `${Number(km).toLocaleString('th-TH', { maximumFractionDigits: 2 })}\u00a0กม.`;
-const byLine = (a, b) => a.line - b.line || (a.km ?? 1e9) - (b.km ?? 1e9) || a.name.localeCompare(b.name, 'th');
-// สถานีที่ลูกค้าเลือกได้ เรียงตามสายและหลักกิโล
+// เรียงตามสาย แล้วตามลำดับในสมุดรหัส (ord) · สถานีที่เพิ่มเองต่อท้ายสาย
+const byLine = (a, b) => a.line - b.line || (a.ord ?? 1e9) - (b.ord ?? 1e9) || (a.km ?? 1e9) - (b.km ?? 1e9) || a.name.localeCompare(b.name, 'th');
+// สถานีที่ลูกค้าเลือกได้ เรียงตามสายและลำดับในสมุดรหัส
 const shownStations = () => STATIONS.filter(s => !s.hidden).sort(byLine);
-// <optgroup> แยกตามสาย — label(s) = ข้อความของตัวเลือก
-const stationOptions = (list, label = s => `${s.name}${s.km == null ? '' : ' · ' + kmText(s.km)}`) => LINES.map((line, i) => {
-  const o = list.filter(s => s.line === i).map(s => `<option value="${esc(s.name)}">${esc(label(s))}</option>`).join('');
-  return o ? `<optgroup label="${line}">${o}</optgroup>` : '';
-}).join('');
 // เลขกลุ่มที่เก็บในคำขอ (ฐานข้อมูลใช้ตรวจว่าสถานีมีจริง)
 const destCode = stn => Math.max(0, DESTS.findIndex(d => !d.hidden && d.stations.includes(stn)));
+// ฐานข้อมูลรู้จักสถานีนี้แล้วหรือยัง (ใช้ Supabase: รายชื่อสถานีในฐานข้อมูลอาจยังเป็นรุ่นเก่า จนกว่าเจ้าหน้าที่จะอัปเดต)
+const dbKnows = stn => DESTS.some(d => !d.hidden && d.stations.includes(stn));
 // ชื่อปลายทางของคำขอ = สถานีที่เลือก (คำขอเก่าที่ยังไม่มีการเลือกสถานี แสดงทั้งกลุ่มเดิม)
 const destName = q => q.stn || OLD_GROUPS[q.dest]?.join(', ') || '';
 // สถานีต้นทาง: ว่าง (คำขอเก่า) = กรุงเทพ · สถานีในกรุงเทพไม่มีผลต่อราคา

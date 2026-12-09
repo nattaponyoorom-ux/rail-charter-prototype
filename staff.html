@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>หลังบ้าน · เช่ารถโดยสารจัดเฉพาะ</title>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261209c">
+<link rel="stylesheet" href="css/style.css?v=20261209d">
 <link rel="icon" href="img/school-logo.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
@@ -238,14 +238,16 @@
       <!-- สถานีและหลักกิโล -->
       <section class="tab" id="t-dests" hidden>
         <div class="note info"><i data-ic="help"></i><div>ค่าเช่าคิดตาม <b>หลักกิโล</b> ของสถานี (ระยะจากสถานีกรุงเทพ) 2 ช่วง คือ 1–500 กม. และ 501 กม. ขึ้นไป · เพิ่มหรือแก้แล้ว<b>อัปเดตฐานข้อมูลให้ทันที</b> ไม่ต้องกดเผยแพร่
-          <br><span class="small">เลิกให้บริการให้ติ๊ก "ซ่อน" (ดีกว่าลบ เพราะคำขอเก่ายังคิดราคาได้) · หลักกิโลเริ่มต้นนำมาจากวิกิพีเดีย ควรตรวจกับตารางระยะทางของการรถไฟฯ</span></div></div>
+          <br><span class="small">รายชื่อ เลขรหัส และหลักกิโลเริ่มต้นมาจาก <b>สมุดเลขรหัสแทนชื่อสถานีและที่หยุดรถ</b> ของการรถไฟฯ (สายใต้เพิ่มระยะทาง 16 กม.) ควรตรวจกับเอกสารต้นฉบับ · เลิกให้บริการให้ติ๊ก "ซ่อน" (ลบได้เฉพาะสถานีที่เพิ่มเอง) · ค่าที่แก้เก็บแยก ไม่ทับสมุดรหัส</span></div></div>
+        <div id="stnSync" role="status" aria-live="polite"></div>
         <form class="card toolbar" id="stnForm" novalidate>
-          <label>ชื่อสถานีใหม่ <input name="name" maxlength="40" placeholder="พิมพ์ชื่อสถานี" autocomplete="off"></label>
+          <label>ชื่อสถานีใหม่ <input name="name" maxlength="60" placeholder="พิมพ์ชื่อสถานี" autocomplete="off"></label>
           <label style="flex:0 1 200px">หลักกิโล (กม.) <input name="km" type="number" min="0" max="3000" step="0.01" placeholder="เช่น 125.50" inputmode="decimal"></label>
           <label style="flex:0 1 260px">สาย <select name="line"></select></label>
           <button class="btn grad"><i data-ic="plus"></i> เพิ่มสถานี</button>
         </form>
-        <div class="tabs" id="lineTabs" role="group" aria-label="เลือกสาย" style="margin:16px 0 10px"></div>
+        <div class="stnbar" style="margin-top:16px"><input id="stnSearch" type="search" placeholder="ค้นหารหัสหรือชื่อ (ทุกสาย)" aria-label="ค้นหาสถานีในตาราง" autocomplete="off"><span class="small muted" id="stnCount" aria-live="polite"></span></div>
+        <div class="tabs" id="lineTabs" role="group" aria-label="เลือกสาย" style="margin:0 0 10px"></div>
         <p id="destRes" role="status" aria-live="polite" style="margin:0 0 8px"></p>
         <div class="card scroll" id="destList"><p class="muted">กำลังโหลดสถานี…</p></div>
       </section>
@@ -478,11 +480,13 @@
   <div id="findRes" role="listbox" aria-label="ผลการค้นหา"></div>
   <p class="small muted" style="margin-bottom:0">↑ ↓ เลือก · Enter เปิด · Esc ปิด</p>
 </dialog>
-<script src="js/guard.js?v=20261209c"></script>
-<script src="js/data.js?v=20261209c"></script>
-<script src="js/icons.js?v=20261209c"></script>
-<script src="js/core.js?v=20261209c"></script>
-<script src="js/cloud.js?v=20261209c"></script>
-<script src="js/staff.js?v=20261209c"></script>
+<script src="js/guard.js?v=20261209d"></script>
+<script src="js/stations.js?v=20261209d"></script>
+<script src="js/data.js?v=20261209d"></script>
+<script src="js/icons.js?v=20261209d"></script>
+<script src="js/core.js?v=20261209d"></script>
+<script src="js/picker.js?v=20261209d"></script>
+<script src="js/cloud.js?v=20261209d"></script>
+<script src="js/staff.js?v=20261209d"></script>
 </body>
 </html>

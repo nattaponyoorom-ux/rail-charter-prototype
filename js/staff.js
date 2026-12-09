@@ -626,7 +626,7 @@ function editCar(i) {
     if (!st.length) return '';
     return `<details class="ndline" ${off ? 'open' : ''}><summary><b>${line}</b> <span class="small muted">${off ? `ไม่ให้บริการ ${off} จาก ${st.length} สถานี` : `ให้บริการทั้ง ${st.length} สถานี`}</span></summary>
       <label class="check small"><input type="checkbox" data-all ${off === st.length ? 'checked' : ''}> <b>ทั้งสาย</b></label>
-      ${st.map(s => `<label class="check small"><input type="checkbox" name="nd" value="${esc(s.name)}" ${draft.noStn.includes(s.name) ? 'checked' : ''}> ${esc(s.name)}${s.km == null ? '' : ` <span class="muted">${kmText(s.km)}</span>`}${s.hidden ? ' <span class="muted">(ซ่อนอยู่)</span>' : ''}</label>`).join('')}</details>`;
+      ${st.map(s => `<label class="check small"><input type="checkbox" name="nd" value="${esc(s.name)}" ${draft.noStn.includes(s.name) ? 'checked' : ''}> <span class="muted">${s.code ?? '–'}</span> ${esc(s.name)}${s.km == null ? '' : ` <span class="muted">${kmText(s.km)}</span>`}${s.hidden ? ' <span class="muted">(ซ่อนอยู่)</span>' : ''}</label>`).join('')}</details>`;
   }).join('');
   $('#carRes').innerHTML = '';
   upHint(); thumbs(); preview();
@@ -729,31 +729,55 @@ $('#carForm').onsubmit = async e => {
 // ---------- สถานีและหลักกิโล ----------
 // เพิ่ม/แก้/ซ่อน/ลบแล้วอัปเดตฐานข้อมูลทันที (ทำทีละคำสั่งตามลำดับ)
 const clone = o => JSON.parse(JSON.stringify(o));
-let stnLine = 0, stnSaving = Promise.resolve();
+let stnLine = 0, stnSaving = Promise.resolve(), stnQuery = '';
 const stnKm = v => { const n = Number(v); return String(v).trim() !== '' && Number.isFinite(n) && n >= 0 && n <= 3000 ? Math.round(n * 100) / 100 : null; };
 const stnUse = name => load().filter(q => q.st >= 0 && (q.stn === name || q.ori === name)).length;
 const stnMsg = (text, bad) => $('#destRes').innerHTML = text ? `<span style="color:var(${bad ? '--bad' : '--ok'});font-weight:700">${bad ? '✖' : '✔'} ${esc(text)}</span>` : '';
 const stnRows = () => $$('#destList tr[data-s]');
+const isBook = s => s.code != null && BASE_BY_CODE.has(s.code);               // สถานีจากสมุดรหัส (ลบไม่ได้ ซ่อนได้)
+const nextCode = list => Math.max(9000, ...list.map(s => s.code || 0)) + 1;   // สถานีที่เพิ่มเอง ใช้เลขรหัสตั้งแต่ 9001
+const stnMatch = (s, q) => fold(s.name).includes(fold(q)) || (/^\d+$/.test(q.trim()) && String(s.code ?? '').startsWith(q.trim()));
+// รายชื่อสถานีในฐานข้อมูลตรงกับเว็บหรือยัง (ฐานข้อมูลใช้ตรวจสถานีของคำขอ) · ยังไม่ตรง = อัปเดตให้ (บันทึกค่าเว็บทุกครั้งอัปเดตรายชื่อนี้ด้วย)
+let stnSyncing = false;
+function stnSyncView(msg, bad) {
+  const box = $('#stnSync'); if (!box) return;
+  if (!SB_ON) { box.innerHTML = ''; return; }
+  box.innerHTML = msg ? note(bad ? 'bad' : '', bad ? 'alert' : 'refresh', esc(msg))
+    : stationsStale() ? note('bad', 'alert', 'รายชื่อสถานีในฐานข้อมูลยังเป็นรุ่นเก่า ลูกค้าจึงส่งคำขอที่ใช้สถานีใหม่ไม่ได้จนกว่าจะอัปเดต <button type="button" class="btn small grad" id="stnSyncBtn">อัปเดตรายชื่อสถานีตอนนี้</button>')
+    : `<p class="small muted" style="margin:0 0 10px">✔ รายชื่อสถานีในฐานข้อมูลตรงกับเว็บแล้ว (${STATIONS.filter(x => !x.hidden).length} สถานีที่เปิดให้เลือก)</p>`;
+}
+async function syncStations() {
+  if (stnSyncing || !canWrite() || !stationsStale()) return;
+  stnSyncing = true; stnSyncView('กำลังอัปเดตรายชื่อสถานีขึ้นฐานข้อมูล…');
+  let msg = '';
+  try { showSync(await saveConfig(() => ({}), 'อัปเดตรายชื่อสถานีตามสมุดเลขรหัสแทนชื่อสถานี')); toast('อัปเดตรายชื่อสถานีขึ้นฐานข้อมูลแล้ว'); }
+  catch (err) { msg = 'อัปเดตรายชื่อสถานีไม่สำเร็จ: ' + err.message; toast(msg, true); }
+  finally { stnSyncing = false; destForm(); icons($('#t-dests')); if (msg) stnSyncView(msg, true); }
+}
+$('#stnSync')?.addEventListener('click', e => { if (e.target.closest('#stnSyncBtn')) syncStations(); });
 let stnStale = false;   // มีข้อมูลใหม่แต่ยังไม่ได้วาด เพราะกำลังพิมพ์อยู่ในตาราง
 function destForm() {
   const f = $('#stnForm');
   if (!f.line.options.length) f.line.innerHTML = LINES.map((l, i) => `<option value="${i}">${l}</option>`).join('');
-  $('#lineTabs').innerHTML = LINES.map((l, i) => `<button type="button" class="tabbtn" data-line="${i}" aria-pressed="${i === stnLine}">${l} <b>${STATIONS.filter(s => s.line === i).length}</b></button>`).join('');
+  stnSyncView();
+  $('#lineTabs').innerHTML = LINES.map((l, i) => `<button type="button" class="tabbtn" data-line="${i}" aria-pressed="${!stnQuery && i === stnLine}">${l} <b>${STATIONS.filter(s => s.line === i).length}</b></button>`).join('');
   const a = document.activeElement, inTable = $('#destList').contains(a);
   // ไม่วาดทับช่องที่กำลังพิมพ์ค้างอยู่ (จะวาดเมื่อออกจากตาราง)
   if (inTable && a.matches('input[type=number], input[data-k=name]') && a.value !== a.defaultValue) { stnStale = true; return; }
   stnStale = false;
   const keep = inTable && [a.closest('tr[data-s]')?.dataset.s, a.dataset.k];
-  const rows = STATIONS.filter(s => s.line === stnLine).sort(byLine);
-  $('#destList').innerHTML = rows.length ? `<table class="stntable"><thead><tr><th>ชื่อสถานี</th><th>หลักกิโล (กม.)</th><th>สาย</th><th>ช่วงอัตรา</th><th>ซ่อน</th><th></th></tr></thead><tbody>
+  const rows = STATIONS.filter(s => stnQuery ? stnMatch(s, stnQuery) : s.line === stnLine).sort(byLine);
+  $('#stnCount').textContent = stnQuery ? `พบ ${rows.length} สถานี (ค้นทุกสาย)` : `${rows.length} สถานีในสายนี้`;
+  $('#destList').innerHTML = rows.length ? `<table class="stntable"><thead><tr><th>รหัส</th><th>ชื่อสถานี</th><th>หลักกิโล (กม.)</th><th>สาย</th><th>ช่วงอัตรา</th><th>ซ่อน</th><th></th></tr></thead><tbody>
     ${rows.map(s => `<tr data-s="${esc(s.name)}" class="${s.hidden ? 'off' : ''}">
-      <td><input data-k="name" value="${esc(s.name)}" maxlength="40" aria-label="ชื่อสถานี ${esc(s.name)}"></td>
+      <td class="code">${s.code ?? '–'}</td>
+      <td><input data-k="name" value="${esc(s.name)}" maxlength="60" aria-label="ชื่อสถานี ${esc(s.name)}"></td>
       <td><input data-k="km" type="number" min="0" max="3000" step="0.01" value="${s.km ?? ''}" placeholder="ยังไม่ระบุ" aria-label="หลักกิโลของ ${esc(s.name)}"></td>
       <td><select data-k="line" aria-label="สายของ ${esc(s.name)}">${LINES.map((l, i) => `<option value="${i}" ${i === s.line ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
       <td><span class="badge ${bandOf(s) === 'far' ? 'warn' : 'ok'}">${BAND_NAME[bandOf(s)]}</span>${s.km == null ? '<br><span class="small" style="color:var(--bad)">กรุณาใส่หลักกิโล</span>' : ''}</td>
       <td><input data-k="hidden" type="checkbox" ${s.hidden ? 'checked' : ''} aria-label="ซ่อน ${esc(s.name)}"></td>
-      <td><button type="button" class="btn small danger" data-del aria-label="ลบ ${esc(s.name)}" title="ลบสถานี">${ic('trash', 16)}</button></td></tr>`).join('')}
-    </tbody></table>` : '<p class="muted">ยังไม่มีสถานีในสายนี้ เพิ่มจากฟอร์มด้านบน</p>';
+      <td>${isBook(s) ? '' : `<button type="button" class="btn small danger" data-del aria-label="ลบ ${esc(s.name)}" title="ลบสถานีที่เพิ่มเอง">${ic('trash', 16)}</button>`}</td></tr>`).join('')}
+    </tbody></table>` : `<p class="muted">${stnQuery ? 'ไม่พบสถานีที่ค้นหา' : 'ยังไม่มีสถานีในสายนี้ เพิ่มจากฟอร์มด้านบน'}</p>`;
   if (keep) stnRows().find(r => r.dataset.s === keep[0])?.querySelector(`[data-k="${keep[1]}"]`)?.focus();
 }
 $('#destList').addEventListener('focusout', () => setTimeout(() => { if (stnStale && !$('#destList').contains(document.activeElement)) { destForm(); icons(); } }));
@@ -772,10 +796,11 @@ function saveStations(change, message) {
     return ok;
   });
 }
-$('#lineTabs').onclick = e => { const b = e.target.closest('[data-line]'); if (!b) return; stnLine = +b.dataset.line; $('#stnForm').line.value = stnLine; destForm(); stnMsg(''); };
+$('#stnSearch').oninput = e => { stnQuery = e.target.value.trim(); destForm(); icons($('#t-dests')); };
+$('#lineTabs').onclick = e => { const b = e.target.closest('[data-line]'); if (!b) return; stnQuery = ''; $('#stnSearch').value = ''; stnLine = +b.dataset.line; $('#stnForm').line.value = stnLine; destForm(); stnMsg(''); };
 $('#stnForm').onsubmit = async e => {
   e.preventDefault();
-  const f = e.target, name = cleanText(f.elements.namedItem('name').value, 40), km = stnKm(f.km.value), line = +f.line.value;
+  const f = e.target, name = cleanText(f.elements.namedItem('name').value, 60), km = stnKm(f.km.value), line = +f.line.value;
   const bad = !name ? 'กรุณาใส่ชื่อสถานี' : ORIGIN_BKK.includes(name) ? `${name} เป็นสถานีต้นทางในกรุงเทพอยู่แล้ว`
     : STATIONS.some(s => s.name === name) ? `มีสถานี "${name}" อยู่แล้ว แก้ไขในตารางได้เลย` : km == null ? 'หลักกิโลต้องเป็นตัวเลข 0–3000' : '';
   if (bad) return stnMsg(bad, true);
@@ -783,7 +808,7 @@ $('#stnForm').onsubmit = async e => {
   const ok = await saveStations(v => {
     if (v.stations.some(s => s.name === name)) throw new Error(`มีสถานี "${name}" อยู่แล้ว`);
     if (v.stations.length >= MAX_STATIONS) throw new Error(`มีสถานีครบ ${MAX_STATIONS} แล้ว`);
-    v.stations.push({ name, km, line, hidden: false });
+    v.stations.push({ code: nextCode(v.stations), name, km, line, hidden: false });
   }, `เพิ่มสถานี ${name} กม. ${km} (${LINES[line]})`);
   if (ok) { f.reset(); f.line.value = stnLine; f.elements.namedItem('name').focus(); }
 };
@@ -791,7 +816,7 @@ $('#destList').addEventListener('change', e => {
   const row = e.target.closest('[data-s]'), k = e.target.dataset.k; if (!row || !k) return;
   const old = row.dataset.s;
   if (e.target.matches('input[type=number], input[data-k=name]')) e.target.defaultValue = e.target.value;   // ส่งบันทึกแล้ว ไม่นับว่าพิมพ์ค้าง
-  const value = k === 'hidden' ? e.target.checked : k === 'line' ? +e.target.value : k === 'km' ? stnKm(e.target.value) : cleanText(e.target.value, 40);
+  const value = k === 'hidden' ? e.target.checked : k === 'line' ? +e.target.value : k === 'km' ? stnKm(e.target.value) : cleanText(e.target.value, 60);
   if (k === 'name' && value === old) return;
   const bad = k === 'km' && value == null ? 'หลักกิโลต้องเป็นตัวเลข 0–3000'
     : k === 'name' && (!value || ORIGIN_BKK.includes(value) || STATIONS.some(s => s.name === value)) ? (value ? `ใช้ชื่อ "${value}" ไม่ได้ (ซ้ำกับที่มีอยู่)` : 'ชื่อสถานีว่างไม่ได้') : '';
@@ -823,20 +848,19 @@ $('#destList').addEventListener('click', e => {
 
 // ---------- ที่เที่ยว ----------
 let placeDraft = [];
-const placeOptions = sel => (stationOf(sel) ? '' : `<option value="${esc(sel)}" selected>${esc(sel)} (ไม่มีในรายการสถานี)</option>`)
-  + stationOptions(STATIONS.slice().sort(byLine), s => `${s.name}${s.km == null ? '' : ' · ' + kmText(s.km)}${s.hidden ? ' (ซ่อน)' : ''}`)
-    .replace(`value="${esc(sel)}"`, `value="${esc(sel)}" selected`);
+const placeStations = () => STATIONS.slice().sort(byLine);
 function placeForm(reset) {
   if (reset) placeDraft = clone(PLACES);
   $('#placeList').innerHTML = placeDraft.length ? placeDraft.map((p, i) => `<div class="card prow" data-p="${i}">
     <label class="pi">ไอคอน <input data-k="icon" value="${esc(p.icon)}" maxlength="8"></label>
     <label>ชื่อสถานที่ <input data-k="name" value="${esc(p.name)}" maxlength="60"></label>
-    <label>สถานีปลายทาง <select data-k="stn">${placeOptions(p.stn)}</select></label>
+    <div class="lab"><label for="pstn${i}">สถานีปลายทาง</label><div class="pst" data-i="${i}"></div>${stationOf(p.stn) ? '' : `<span class="small" style="color:var(--bad)">สถานี "${esc(p.stn)}" ไม่มีในรายการแล้ว กรุณาเลือกใหม่</span>`}</div>
     <label class="pd">คำอธิบายสั้น <input data-k="desc" value="${esc(p.desc)}" maxlength="200"></label>
     <div class="pa">
       <button type="button" class="btn small line" data-up="${i}" ${i ? '' : 'disabled'} aria-label="เลื่อนขึ้น">${ic('up', 16)}</button>
       <button type="button" class="btn small danger" data-del="${i}" aria-label="ลบ ${esc(p.name)}">${ic('trash', 16)} ลบ</button></div>
   </div>`).join('') : '<p class="muted">ยังไม่มีที่เที่ยว</p>';
+  $$('#placeList .pst').forEach(h => { const i = +h.dataset.i; stationPicker(h, { id: 'pstn' + i, data: { k: 'stn' }, list: placeStations, hiddenMark: true }).set(placeDraft[i].stn); });
 }
 const placeRead = e => { const row = e.target.closest('[data-p]'), k = e.target.dataset.k; if (row && k) placeDraft[+row.dataset.p][k] = e.target.value; };
 $('#placeList').addEventListener('input', placeRead);
@@ -1366,7 +1390,8 @@ async function startApp() {
   rateForm(currentRates()); destForm(); placeForm(true); setForm();
   render();
   icons();
-  window.appReady?.();   // วาดหน้าเสร็จ (js/guard.js ไม่ต้องเตือน)
+  window.appReady?.();
+  syncStations();   // รายชื่อสถานีในฐานข้อมูลเป็นรุ่นเก่า (เช่น เพิ่งเปลี่ยนเป็นสมุดรหัส) → อัปเดตให้อัตโนมัติ   // วาดหน้าเสร็จ (js/guard.js ไม่ต้องเตือน)
   if (SB_ON && sbClient) {
     // อัปเดตสด: คำขอใหม่จากผู้เช่า การยืนยันของเจ้าหน้าที่คนอื่น และการแก้ค่าเว็บ
     sbLive((kind, r, was) => {

@@ -137,11 +137,16 @@ const okRates = a => Array.isArray(a) && a.length === 4 && a.every(n => typeof n
 const blankCar = () => ({ group: '', name: '', code: '', unit: 'คัน', cap: 1, color: CAR_COLORS[CARS.length % CAR_COLORS.length], use: '',
   imgs: [], features: [], rates: { near: [0, 0, 0, 0], far: [0, 0, 0, 0] }, noStn: [], hidden: false, seats: 0, wait: 0, about: '', src: null });
 const okSrc = s => Array.isArray(s) && s.length === 2 && cleanText(s[0], 120) && /^https:\/\/[^\s"'<>()`]+$/.test(s[1] || '') && s[1].length <= 400;
-const MAX_DESTS = 40, MAX_PLACES = 40, MAX_STATIONS = 300;
+const MAX_DESTS = 40, MAX_PLACES = 40, MAX_STATIONS = 1500;
 // เพดานของเงื่อนไข (กันพิมพ์ผิดจนระบบนับวันไม่จบ เช่น ยื่นล่วงหน้า 1,000,000 วัน)
 const RULE_MAX = { leadWorkdays: 120, depositPct: 100, payDays: 60, cancelDays: 120, cancelPct: 100, cancelMin: 1e6, changeFee: 1e6, soundFee: 1e6, waitHours: 240 };
 
-const cleanNames = a => [...new Set(a.map(n => cleanText(n, 40)).filter(Boolean))].slice(0, MAX_STATIONS);
+const cleanNames = a => [...new Set(a.map(n => cleanText(n, 60)).filter(Boolean))].slice(0, MAX_STATIONS);
+// ชื่อสถานีที่ใช้อยู่ตอนนี้ (ชื่อเดิม aka → ชื่อปัจจุบัน) เช่น หาดใหญ่ → ชุมทางหาดใหญ่
+const nowNames = a => [...new Set(a.map(n => stationOf(n)?.name ?? n))];
+// ค่าเริ่มต้นเดิมของรถโอทอป (ก่อนใช้สมุดรหัส): ไม่ไป 5 สถานีปลายใต้ — ถ้าค่าเว็บยังเป็นรายการนี้พอดี (ยังไม่เคยแก้) ใช้ค่าเริ่มต้นใหม่ = ทุกสถานีที่ไกลเท่ากันหรือกว่า
+const OLD_OTOP_NOSTN = ['ตรัง', 'หาดใหญ่', 'พัทลุง', 'ปาดังเบซาร์', 'สุไหงโก-ลก'];
+const sameNames = (a, b) => a.length === b.length && a.every(n => b.includes(n));
 // รวมค่าจาก config เข้ากับรถเดิม (ช่องที่ไม่มีหรือผิดรูปแบบ ใช้ค่าเดิม)
 function mergeCar(base, c) {
   const out = { ...base };
@@ -154,8 +159,15 @@ function mergeCar(base, c) {
   if (Array.isArray(c.imgs)) out.imgs = c.imgs.filter(okImg).slice(0, 12);
   if (Array.isArray(c.features)) out.features = c.features.map(f => cleanText(f, 120)).filter(Boolean).slice(0, 20);
   if (c.rates && okRates(c.rates.near) && okRates(c.rates.far)) out.rates = { near: [...c.rates.near], far: [...c.rates.far] };
-  if (Array.isArray(c.noStn)) out.noStn = cleanNames(c.noStn);
-  else if (Array.isArray(c.noDest)) out.noStn = cleanNames(c.noDest.flatMap(i => DESTS[i]?.stations || []));   // ค่าเว็บรุ่นเดิม: ลำดับกลุ่ม
+  if (Array.isArray(c.noStn)) {
+    const names = nowNames(cleanNames(c.noStn));
+    out.noStn = base.noStn?.length > names.length && sameNames(names, nowNames(OLD_OTOP_NOSTN)) ? base.noStn : names;
+  }
+  else if (Array.isArray(c.noDest)) {   // ค่าเว็บรุ่นเดิม: ลำดับกลุ่ม → กลุ่มที่รถไม่ไปคือกลุ่มไกล ๆ จึงไม่ไปสถานีที่ไกลตั้งแต่สถานีใกล้สุดของกลุ่มนั้นขึ้นไปด้วย
+    const names = cleanNames(c.noDest.flatMap(i => DESTS[i]?.stations || []));
+    const kms = names.map(n => stationOf(n)?.km).filter(k => k != null);
+    out.noStn = nowNames(kms.length ? [...names, ...STATIONS.filter(s => s.km != null && s.km >= Math.min(...kms)).map(s => s.name)] : names);
+  }
   if (typeof c.hidden === 'boolean') out.hidden = c.hidden;
   if (isInt(c.seats, 0, 9999)) out.seats = c.seats;
   if (isInt(c.wait, 0, 1e6)) out.wait = c.wait;
@@ -168,39 +180,60 @@ function cleanDest(d) {
   const stations = Array.isArray(d?.stations) ? cleanNames(d.stations) : [];
   return { zone: d?.zone === 'far' ? 'far' : 'near', stations, hidden: !stations.length || d.hidden === true };
 }
-// สถานี: ชื่อ หลักกิโล (กม. จากสถานีกรุงเทพ) สาย
+// สถานี: เลขรหัส ชื่อ หลักกิโล (กม. จากสถานีกรุงเทพ) สาย
 function cleanStation(s) {
   if (!s || typeof s !== 'object') return null;
-  const name = cleanText(s.name, 40);
-  if (!name || ORIGIN_BKK.includes(name)) return null;
+  const name = cleanText(s.name, 60);
+  if (!name) return null;
   const km = typeof s.km === 'number' && s.km >= 0 && s.km <= 3000 ? Math.round(s.km * 100) / 100 : null;
   const aka = Array.isArray(s.aka) ? cleanNames(s.aka).slice(-10) : [];
-  return { name, km, line: isInt(s.line, 0, LINES.length - 1) ? s.line : 0, hidden: s.hidden === true,
+  return { ...(isInt(s.code, 1, 99999) ? { code: s.code } : {}), name, km, line: isInt(s.line, 0, LINES.length - 1) ? s.line : 0, hidden: s.hidden === true,
     ...(km == null && s.far === true ? { far: true } : {}), ...(aka.length ? { aka } : {}) };
 }
-const uniqueStations = list => list.filter((s, i) => s && list.findIndex(x => x?.name === s.name) === i);
-// ค่าเว็บรุ่นเดิม (กลุ่มใกล้/ไกล ไม่มีหลักกิโล) → รายชื่อสถานี: เติมหลักกิโลจากค่าเริ่มต้น สถานีที่ไม่รู้จักคงช่วงอัตราเดิมของกลุ่ม
-function stationsFromGroups(groups) {
-  return uniqueStations(groups.flatMap(g => {
-    const line = BASE_STATIONS.find(b => g.stations.includes(b.name))?.line ?? 0;
-    return g.stations.map(name => {
-      const b = BASE_STATIONS.find(x => x.name === name);
-      return b ? { ...b, hidden: g.hidden } : { name, km: null, line, hidden: g.hidden, ...(g.zone === 'far' ? { far: true } : {}) };
-    });
-  }));
+const uniqueStations = list => list.filter((s, i) => s && list.findIndex(x => x?.name === s.name || (s.code != null && x?.code === s.code)) === i);
+const BASE_BY_CODE = new Map(BASE_STATIONS.map(s => [s.code, s]));
+// ค่าเว็บเก็บเฉพาะสถานีที่ต่างจากสมุดรหัส (ซ่อน แก้ชื่อ แก้กม. ย้ายสาย) และสถานีที่เพิ่มเอง · สถานีอื่นใช้ค่าจากสมุดรหัสใน js/stations.js
+const stationEdits = list => list.map(cleanStation).filter(s => {
+  const b = s && BASE_BY_CODE.get(s.code);
+  return s && (!b || b.name !== s.name || b.km !== s.km || b.line !== s.line || b.hidden !== s.hidden || (s.aka || []).join('|') !== (b.aka || []).join('|'));
+}).filter(Boolean);
+// สมุดรหัส + ค่าที่แก้ (edits) → รายชื่อสถานีทั้งหมด · hideNames = ค่าเว็บรุ่นเดิมที่ซ่อนทั้งกลุ่ม
+function mergeStations(edits, hideNames = []) {
+  const list = BASE_STATIONS.map(s => ({ ...s, ...(s.aka ? { aka: [...s.aka] } : {}) }));
+  const at = new Map(list.map((s, i) => [s.code, i]));
+  const custom = [];
+  edits.forEach(e => {
+    if (e.code == null) {   // ค่าเว็บรุ่นก่อนสมุดรหัสเก็บสถานีทั้งรายการ (ไม่มีเลขรหัส): ที่ตรงกับสมุดรหัสใช้ชื่อ ระยะทาง สายจากสมุดรหัส รับแค่สถานะซ่อน · ที่ไม่ตรง = สถานีที่เพิ่มเอง
+      const j = list.findIndex(s => s.name === e.name || s.aka?.includes(e.name));
+      if (j >= 0) { if (e.hidden) list[j] = { ...list[j], hidden: true }; } else custom.push({ ...e, ord: 100000 + custom.length });
+      return;
+    }
+    const i = at.get(e.code);
+    if (i == null) { custom.push({ ...e, ord: 100000 + custom.length }); return; }
+    const b = list[i];
+    list[i] = { ...b, name: e.name, km: e.km ?? b.km, line: e.line, hidden: e.hidden, ...(e.aka || b.aka ? { aka: e.aka || b.aka } : {}),
+      ...(e.line !== b.line ? { ord: 50000 + b.ord } : {}) };
+  });
+  const hide = new Set(hideNames);
+  return uniqueStations(list.concat(custom)).map(s => hide.has(s.name) || s.aka?.some(n => hide.has(n)) ? { ...s, hidden: true } : s).sort(byLine);
 }
-// สำเนากลุ่มจากรายชื่อสถานี: สายละ 2 กลุ่ม (ตามช่วงอัตรา)
+// สำเนากลุ่มจากรายชื่อสถานี: สายละ 2 กลุ่ม (ตามช่วงอัตรา) ฐานข้อมูลใช้ตรวจว่าสถานีที่ส่งมามีจริง
 const groupsOf = stations => LINES.flatMap((_, line) => ['near', 'far'].map(zone => {
   const names = stations.filter(s => !s.hidden && s.line === line && bandOf(s) === zone).map(s => s.name);
   return { zone, stations: names, hidden: !names.length };
 }));
+DESTS.splice(0, DESTS.length, ...groupsOf(STATIONS));
+// กลุ่มสถานีที่ฐานข้อมูลถืออยู่ (null = ยังไม่มีค่าเว็บในฐานข้อมูล) · ตรงกับรายชื่อสถานีของเว็บหรือยัง (ไม่ตรง = ต้องอัปเดตขึ้นฐานข้อมูล ไม่งั้นคำขอที่ใช้สถานีใหม่จะถูกปฏิเสธ)
+let cfgDests = null;
+const destsKey = g => JSON.stringify(g.map(x => [x.zone, !!x.hidden, [...x.stations].sort()]));
+const stationsStale = () => SB_ON && Array.isArray(cfgDests) && destsKey(cfgDests) !== destsKey(groupsOf(STATIONS));
 function cleanPlace(p) {
   if (!p || typeof p !== 'object') return null;
   const name = cleanText(p.name, 60); if (!name) return null;
   // ค่าเว็บรุ่นเดิมอ้างลำดับกลุ่ม (dest) — ใช้สถานีชื่อเดียวกับที่เที่ยว หรือสถานีแรกของกลุ่ม
   const group = DESTS[p.dest]?.stations || [];
-  const stn = cleanText(p.stn, 40) || (group.includes(name) ? name : group[0]);
-  return stn ? { icon: cleanText(p.icon, 8) || '📍', name, stn, desc: cleanText(p.desc, 200) || '' } : null;
+  const stn = cleanText(p.stn, 60) || (group.includes(name) ? name : group[0]);
+  return stn ? { icon: cleanText(p.icon, 8) || '📍', name, stn: stationOf(stn)?.name || stn, desc: cleanText(p.desc, 200) || '' } : null;
 }
 // วันปิดรถ: กลุ่มรถต้องมีอยู่ ช่วงวันถูกต้อง (ไม่เกิน 1 ปี) · n = จำนวนที่ปิด (0 = ทั้งกลุ่ม)
 const MAX_CLOSURES = 200;
@@ -215,11 +248,13 @@ function applyConfig(cfg) {
   if (!cfg || typeof cfg !== 'object') return;
   if (typeof cfg.rateVersion === 'string' && cfg.rateVersion) SITE.rateVersion = cleanText(cfg.rateVersion, 120);
   // สถานีก่อน เพราะรถและที่เที่ยวอ้างถึง (ค่าเว็บรุ่นเดิมมีแต่กลุ่ม dests)
+  //   ค่าเว็บรุ่นเดิมมีแต่กลุ่ม dests (ไม่มี stations): ใช้สมุดรหัสทั้งหมด ซ่อนเฉพาะสถานีในกลุ่มที่เคยซ่อนไว้
   const groups = Array.isArray(cfg.dests) && cfg.dests.length ? cfg.dests.slice(0, MAX_DESTS).map(cleanDest) : null;
   if (groups) DESTS.splice(0, DESTS.length, ...groups);
-  const stations = Array.isArray(cfg.stations) ? uniqueStations(cfg.stations.slice(0, MAX_STATIONS).map(cleanStation))
-    : groups ? stationsFromGroups(groups) : [];
-  if (stations.length) STATIONS.splice(0, STATIONS.length, ...stations);
+  cfgDests = groups;
+  const edits = Array.isArray(cfg.stations) ? cfg.stations.slice(0, MAX_STATIONS).map(cleanStation).filter(Boolean) : [];
+  const hidden = Array.isArray(cfg.stations) || !groups ? [] : groups.filter(g => g.hidden).flatMap(g => g.stations);
+  STATIONS.splice(0, STATIONS.length, ...mergeStations(edits, hidden));
   (Array.isArray(cfg.cars) ? cfg.cars : []).slice(0, MAX_CARS).forEach((c, i) => {
     if (!c || typeof c !== 'object') return;
     if (CARS[i]) CARS[i] = mergeCar(CARS[i], c);
@@ -248,8 +283,9 @@ function buildConfig(over = {}) {
     cars: CARS, stations: STATIONS, places: PLACES, holidaysExtra: HOLIDAYS.extra, closures: CLOSURES,
     notice: NOTICE, rules: RULES, contact: { phone: SITE.phone, office: SITE.office }, ...over,
   };
-  cfg.stations = cfg.stations.map(cleanStation).filter(Boolean).sort(byLine);
-  cfg.dests = groupsOf(cfg.stations);
+  const full = cfg.stations.map(cleanStation).filter(Boolean);   // รายชื่อสถานีทั้งหมดตอนนี้
+  cfg.dests = groupsOf(full);
+  cfg.stations = stationEdits(full);                               // เก็บเฉพาะที่ต่างจากสมุดรหัส
   cfg.cars = cfg.cars.map(c => carConfig(c, cfg.dests));
   cfg.places = cfg.places.map(p => ({ ...p, dest: Math.max(0, cfg.dests.findIndex(g => g.stations.includes(p.stn))) }));
   return JSON.parse(JSON.stringify(cfg));
@@ -587,6 +623,8 @@ async function sbDiagnose() {
     catch (e) { add(false, name, sbErr(e) + (hint ? ` → ${hint}` : '')); }
   };
   await step('อ่านค่าเว็บ (site_config)', async () => { const c = sbData(await sb.from('site_config').select('version').eq('id', 1).maybeSingle()); return c ? `รุ่นที่ ${c.version}` : 'ยังไม่มีแถวค่าเว็บ'; }, fix);
+  add(!stationsStale(), 'รายชื่อสถานีในฐานข้อมูลตรงกับเว็บ',
+    stationsStale() ? 'ยังเป็นรุ่นเก่า → เข้าเมนู "สถานีและหลักกิโล" กด "อัปเดตรายชื่อสถานีตอนนี้" (ไม่งั้นลูกค้าส่งคำขอที่ใช้สถานีใหม่ไม่ได้)' : `${STATIONS.filter(s => !s.hidden).length} สถานีที่เปิดให้เลือก`);
   await step('อ่านคิวรถ (bookings)', async () => { const r = await sb.from('bookings').select('ref', { count: 'exact', head: true }); sbData(r); return `${r.count ?? 0} รายการ`; }, fix);
   await step('ช่องสถานีต้นทางและปลายทาง (bookings.ori, stn)', async () => { sbData(await sb.from('bookings').select('ori,stn').limit(1)); return 'พร้อมใช้'; }, fix);
   await step('ข้อมูลผู้ติดต่อปิดสำหรับคนทั่วไป', async () => {

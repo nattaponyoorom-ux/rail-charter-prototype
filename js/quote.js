@@ -11,28 +11,16 @@ boot('quote.html', () => {
   const pick = (sel, v) => { if (v != null && [...sel.options].some(o => o.value === v)) sel.value = v; };   // ค่าที่ไม่มีในรายการ (เช่น รถที่ซ่อน) ไม่เลือก
   pick(f.car, params.get('car'));
 
-  // สถานีปลายทาง: แยกตามสาย เรียงตามหลักกิโล · ค่า = ชื่อสถานี
-  function fillDest(keep = f.dest.value) {
-    f.dest.innerHTML = '<option value="">— เลือกสถานีปลายทาง —</option>' + stationOptions(shownStations());
-    pick(f.dest, keep);
-    kmHint();
-  }
-  // สถานีต้นทาง: สถานีในกรุงเทพ (ค่าเริ่มต้น กรุงเทพ) + สถานีอื่นแยกตามสาย
-  function fillOri(keep = f.ori.value || ORIGIN_BKK[0]) {
-    f.ori.innerHTML = `<optgroup label="สถานีในกรุงเทพ">${ORIGIN_BKK.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</optgroup>` +
-      stationOptions(shownStations().filter(s => !isBkk(s.name)));
-    pick(f.ori, keep);
-    kmHint();
-  }
+  // สถานีต้นทางและปลายทาง: ช่องพิมพ์ค้นหา (ตรงตัว/ใกล้เคียง) หรือเลื่อนเลือก แสดง เลขรหัส · ชื่อสถานี · ระยะทาง (js/picker.js) · ค่า = ชื่อสถานี
+  const oriPick = stationPicker($('#oriPick'), { name: 'ori', id: 'oriIn', placeholder: 'ค้นหารหัสหรือชื่อสถานี' });
+  const destPick = stationPicker($('#destPick'), { name: 'dest', id: 'destIn', placeholder: 'ค้นหารหัสหรือชื่อสถานี' });
   // บอกระยะและช่วงอัตราของสถานีที่เลือก
-  function kmHint() {
-    $('#kmHint').textContent = f.dest.value ? fareText({ stn: f.dest.value, ori: f.ori.value }) : '';
-  }
-  fillDest('');
-  fillOri();
-  pick(f.ori, params.get('ori'));
+  const kmHint = () => { $('#kmHint').textContent = f.dest.value ? fareText({ stn: f.dest.value, ori: f.ori.value }) : ''; };
+  oriPick.set(ORIGIN_BKK[0]);                                   // ค่าเริ่มต้น กรุงเทพ
+  if (params.get('ori')) oriPick.set(params.get('ori'));
   // ลิงก์จากหน้าที่เที่ยว: ?stn=สถานี · ลิงก์เก่า ?dest=กลุ่ม (&stn=สถานี) = เลือกสถานีแรกของกลุ่มเดิม
-  pick(f.dest, params.get('stn') || OLD_GROUPS[params.get('dest')]?.[0]);
+  const wantStn = params.get('stn') || OLD_GROUPS[params.get('dest')]?.[0];
+  if (wantStn) destPick.set(wantStn);
   kmHint();
   f.dest.addEventListener('change', kmHint);
   f.ori.addEventListener('change', kmHint);
@@ -107,10 +95,13 @@ boot('quote.html', () => {
 
     const C = CARS[car];
     if (!C || C.hidden) return say('กรุณาเลือกกลุ่มรถ', 'bad'), f.car.focus();
-    if (!to) return say('กรุณาเลือกสถานีปลายทาง', 'bad'), f.dest.focus();
-    const stn = to.name, dest = destCode(stn), ori = v.ori || ORIGIN_BKK[0];
-    if (!isBkk(ori) && !stationOf(ori)) return say('กรุณาเลือกสถานีต้นทาง', 'bad'), f.ori.focus();
-    if (ori === stn) return say('สถานีต้นทางและปลายทางต้องไม่ใช่สถานีเดียวกัน', 'bad'), f.ori.focus();
+    if (!v.ori || (!isBkk(v.ori) && !stationOf(v.ori))) return say('กรุณาเลือกสถานีต้นทาง (พิมพ์รหัสหรือชื่อ แล้วกดเลือกจากรายการ)', 'bad'), oriPick.focus();
+    if (!to) return say('กรุณาเลือกสถานีปลายทาง (พิมพ์รหัสหรือชื่อ แล้วกดเลือกจากรายการ)', 'bad'), destPick.focus();
+    const stn = to.name, dest = destCode(stn), ori = v.ori;
+    if (ori === stn) return say('สถานีต้นทางและปลายทางต้องไม่ใช่สถานีเดียวกัน', 'bad'), oriPick.focus();
+    // ฐานข้อมูลตรวจสถานีด้วยรายชื่อที่เจ้าหน้าที่อัปเดตไว้ ถ้ายังเป็นรุ่นเก่าจะปฏิเสธสถานีใหม่ จึงแจ้งก่อนส่ง
+    const unknown = [[stn, destPick], [ori, oriPick]].find(([n]) => SB_ON && !isBkk(n) && !dbKnows(n));
+    if (unknown) return say(`สถานี${esc(unknown[0])} ยังไม่เปิดรับคำขอทางเว็บในขณะนี้ (รายชื่อสถานีกำลังอัปเดต) กรุณาเลือกสถานีอื่น ลองใหม่ภายหลัง หรือติดต่อเจ้าหน้าที่ โทร ${esc(SITE.phone)}`, 'bad'), unknown[1].focus();
     if (!startPrice(C)) return say(`<b>${esc(C.name)}</b> ยังไม่มีตารางอัตราในเว็บ กรุณาสอบถามราคาและวันว่างจากเจ้าหน้าที่ โทร ${esc(SITE.phone)}
       <br><span class="small">ดูวันที่รถว่างได้จากปฏิทินด้านล่าง</span>`, 'bad');
     // วันกลับ (ไป-กลับ): ว่าง = กลับวันเดียวกัน
@@ -230,7 +221,7 @@ boot('quote.html', () => {
 
   // ข้อมูลเปลี่ยนแบบเรียลไทม์ (Supabase): วาดปฏิทินวันว่างใหม่ ไม่ล้างสิ่งที่กรอกไว้
   return kinds => {
-    if (kinds.has('config')) { fillDest(); fillOri(); }   // หลังบ้านเพิ่ม/แก้สถานี: อัปเดตรายการ คงสถานีที่เลือกไว้ถ้ายังมี
+    if (kinds.has('config')) { destPick.refresh(); oriPick.refresh(); kmHint(); }   // หลังบ้านเพิ่ม/แก้สถานี: อัปเดตรายการ คงสถานีที่เลือกไว้ถ้ายังมี
     availCal();
     if (kinds.has('config')) toast('ข้อมูลรถหรืออัตรามีการอัปเดต ราคาจะคำนวณใหม่เมื่อกดตรวจคิว');
   };
