@@ -5,7 +5,7 @@ boot('quote.html', () => {
   $('#first').textContent = thDate(iso(first));
   $('#lead').textContent = RULES.leadWorkdays;
 
-  f.car.innerHTML = shownCars().map(([c, i]) => `<option value="${i}">${esc(c.group)} ${esc(c.name)}</option>`).join('');
+  f.car.innerHTML = shownCars().map(([c, i]) => `<option value="${i}">${esc(c.name)}</option>`).join('');
   f.date.min = iso(first);
   const params = new URLSearchParams(location.search);
   const pick = (sel, v) => { if (v != null && [...sel.options].some(o => o.value === v)) sel.value = v; };   // ค่าที่ไม่มีในรายการ (เช่น รถที่ซ่อน) ไม่เลือก
@@ -29,15 +29,15 @@ boot('quote.html', () => {
   let calView = new Date(first); calView.setDate(1);
   function availCal() {
     const car = +f.car.value, C = CARS[car]; if (!C) return;
-    $('#calCar').textContent = `${C.group} ${C.name} · ให้เช่าได้ ${C.cap} ${C.unit} ต่อวัน`;
+    $('#calCar').textContent = `${C.name} · ให้เช่าได้ ${C.cap} ${C.unit} ต่อวัน`;
     $('#calMonth').textContent = calView.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
     const ym = iso(calView).slice(0, 7), days = new Date(calView.getFullYear(), calView.getMonth() + 1, 0).getDate();
     let g = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map(d => `<div class="dow">${d}</div>`).join('') + '<div></div>'.repeat(calView.getDay());
     for (let d = 1; d <= days; d++) {
       const day = `${ym}-${String(d).padStart(2, '0')}`, dt = toDate(day), left = free(car, day);
       const [cls, txt] = dt < first ? ['past', 'จองไม่ทัน'] : left > 0 ? ['free', `ว่าง ${left}`] : isClosed(car, day) ? ['full closed', 'ปิด'] : ['full', 'เต็ม'];
-      g += `<button type="button" class="aday ${cls} ${isWeekend(day) ? 'we' : ''} ${f.date.value === day ? 'sel' : ''}" data-day="${day}" ${cls === 'free' ? '' : 'disabled'}
-        aria-label="${thDate(day)} ${txt}"><b>${d}</b><span>${txt}</span></button>`;
+      g += `<button type="button" class="aday ${cls} ${isWeekend(day) ? 'we' : ''} ${day === iso(today()) ? 'today' : ''} ${f.date.value === day ? 'sel' : ''}" data-day="${day}" ${cls === 'free' ? '' : 'disabled'}
+        aria-label="${thDate(day)} ${txt}"><b>${d}</b>${cls === 'past' ? '' : `<span>${txt}</span>`}</button>`;
     }
     $('#acal').innerHTML = g;
     $('#calPrev').disabled = calView <= new Date(today().getFullYear(), today().getMonth(), 1);
@@ -94,7 +94,7 @@ boot('quote.html', () => {
     if (toDate(v.date) < first) return say(`ต้องยื่นล่วงหน้าไม่น้อยกว่า ${RULES.leadWorkdays} วันทำการ วันแรกที่เลือกได้คือ <b>${thDate(iso(first))}</b>`, 'bad');
 
     const C = CARS[car];
-    if (!C || C.hidden) return say('กรุณาเลือกกลุ่มรถ', 'bad'), f.car.focus();
+    if (!C || C.hidden) return say('กรุณาเลือกประเภทรถ', 'bad'), f.car.focus();
     if (!v.ori || (!isBkk(v.ori) && !stationOf(v.ori))) return say('กรุณาเลือกสถานีต้นทาง (พิมพ์รหัสหรือชื่อ แล้วกดเลือกจากรายการ)', 'bad'), oriPick.focus();
     if (!to) return say('กรุณาเลือกสถานีปลายทาง (พิมพ์รหัสหรือชื่อ แล้วกดเลือกจากรายการ)', 'bad'), destPick.focus();
     const stn = to.name, dest = destCode(stn), ori = v.ori;

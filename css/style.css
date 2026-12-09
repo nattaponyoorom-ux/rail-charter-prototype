@@ -350,8 +350,10 @@ td input { margin: 0; padding: 6px 8px; text-align: right; min-width: 90px; }
 @media (max-width: 1100px) { .split { grid-template-columns: 1fr; } }
 .calhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 16px; }
-.cal .dow { text-align: center; color: var(--muted); font-size: .8rem; font-weight: 700; }
-.cal .day { min-height: 84px; border: 1px solid var(--line); border-radius: 12px; padding: 6px; background: #F8F8FC; font-size: .8rem; text-align: left; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+/* พื้นรองปฏิทิน: ให้ช่องวันเป็นแผ่น ๆ บนพื้นสีอ่อน ไม่ดูลอย */
+.cal, .acal { background: #EEEDF8; border: 1px solid #E1DFF2; border-radius: 16px; padding: 10px; }
+.cal .dow { text-align: center; color: var(--brand-2); font-size: .8rem; font-weight: 700; padding: 6px 0; background: #fff; border: 1px solid #D9D7EC; border-radius: 10px; box-shadow: 0 1px 2px rgba(60, 50, 120, .08); }
+.cal .day { min-height: 84px; border: 1px solid #D9D7EC; border-radius: 12px; padding: 6px; background: #fff; box-shadow: 0 1px 2px rgba(60, 50, 120, .08); font-size: .8rem; text-align: left; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .cal .day.off b { color: var(--bad); }
 .cal .day.today { border: 2px solid var(--brand-2); }
 .cal .day.sel { box-shadow: 0 0 0 3px #A78BFA; background: #fff; }
@@ -421,19 +423,33 @@ details.about summary { cursor: pointer; }
 /* ---------- ปฏิทินรถว่าง (ลูกค้า) ---------- */
 .acal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .acal + p { margin-top: 14px; }
-.acal .dow { text-align: center; color: var(--muted); font-size: .8rem; font-weight: 700; padding: 4px 0; }
-.aday { min-height: 64px; border-radius: 12px; border: 1px solid var(--line); background: #fff; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px 8px; font-size: .78rem; text-align: left; color: var(--ink); }
-.aday b { font-size: 1rem; }
-.aday.free { background: var(--ok-bg); border-color: #A7DEC4; color: #065F46; cursor: pointer; }
-.aday.free:hover { outline: 2px solid var(--ok); }
+.acal .dow { text-align: center; color: var(--brand-2); font-size: .8rem; font-weight: 700; padding: 6px 0; background: #fff; border: 1px solid #D9D7EC; border-radius: 10px; box-shadow: 0 1px 2px rgba(60, 50, 120, .08); }
+.aday { min-height: 70px; border-radius: 12px; border: 1px solid #D9D7EC; background: #fff; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 2px; padding: 7px 8px; font-size: .74rem; font-weight: 600; text-align: left; color: var(--ink); box-shadow: 0 1px 2px rgba(60, 50, 120, .08); }
+.aday b { font-size: 1.15rem; line-height: 1.1; }
+.aday span { display: inline-block; padding: 1px 7px; border-radius: 999px; background: rgba(255, 255, 255, .7); line-height: 1.5; white-space: nowrap; }
+.aday.free { background: #DDF6EA; border-color: #6FCFA0; color: #065F46; cursor: pointer; }
+.aday.free span { background: #059669; color: #fff; }
+@media (hover: hover) { .aday.free:hover { background: #C6F0DC; outline: 2px solid var(--ok); } }
 .aday.full { background: var(--bad-bg); border-color: #F3B4B4; color: #991B1B; }
-.aday.past { background: #F1F1F6; color: #6B6B80; }
-.aday.we b { text-decoration: underline dotted; }
-.aday.sel { outline: 3px solid var(--brand); outline-offset: 1px; }
-.lg { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin: 0 4px 0 10px; border: 1px solid var(--line); }
-.lg:first-child { margin-left: 0; }
-.lg.free { background: var(--ok-bg); border-color: #A7DEC4; } .lg.full { background: var(--bad-bg); border-color: #F3B4B4; } .lg.past { background: #F1F1F6; }
-@media (max-width: 560px) { .aday span { display: none; } .aday { min-height: 44px; align-items: center; } }
+.aday.past { background: transparent; border-color: transparent; box-shadow: none; color: #A3A3B5; font-weight: 500; }
+.aday.we b { text-decoration: underline dotted; text-underline-offset: 3px; }
+.aday.today { border: 2px solid var(--brand-2); }
+.aday.sel { background: var(--brand-2); border-color: var(--brand-2); color: #fff; outline: 3px solid #C4B5FD; outline-offset: 1px; }
+.aday.sel span { background: #fff; color: var(--brand-2); }
+.callegend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 10px 0 14px; font-size: .85rem; color: var(--muted); }
+.callegend span { display: inline-flex; align-items: center; gap: 6px; }
+.lg { display: inline-block; width: 16px; height: 16px; border-radius: 5px; border: 1px solid #D9D7EC; flex: none; background: #fff; }
+.lg.free { background: #DDF6EA; border-color: #6FCFA0; } .lg.full { background: var(--bad-bg); border-color: #F3B4B4; }
+.lg.closed { background: repeating-linear-gradient(135deg, var(--bad-bg) 0 4px, #F9D5D5 4px 8px); border-color: #F3B4B4; }
+.lg.past { background: #F1F1F6; border-color: transparent; }
+.lgu { font-weight: 700; color: var(--ink); text-decoration: underline dotted; text-underline-offset: 3px; }
+#calMonth { font-size: 1.15rem; }
+.calnav { display: flex; align-items: center; gap: 8px; flex: none; margin-left: auto; }
+@media (max-width: 560px) {
+  .aday { min-height: 54px; align-items: center; justify-content: center; padding: 4px 2px; gap: 3px; }
+  .aday b { font-size: 1rem; }
+  .aday span { font-size: .58rem; padding: 0 3px; line-height: 1.6; }
+}
 
 /* ---------- หลังบ้าน: ปลายทาง ที่เที่ยว ตั้งค่า ---------- */
 .dlist { display: grid; gap: 14px; }
@@ -770,7 +786,7 @@ table.rt td.dt { white-space: nowrap; }
 @media (max-width: 360px) { .stats { grid-template-columns: 1fr; } }
 @media (max-width: 350px) {   /* จอเล็กมาก (iPhone SE รุ่นแรก ฯลฯ): ลดระยะขอบให้ช่องปฏิทินกว้างพอแตะ */
   .card { padding-left: 12px; padding-right: 12px; }
-  .cal { gap: 3px; }
+  .cal { gap: 3px; padding: 6px; } .acal { padding: 6px; }
   .cal .day { padding: 5px 3px; }
 }
 .linkish { min-height: 40px; }
@@ -780,3 +796,40 @@ table.rt td.dt { white-space: nowrap; }
   .stnpick .pk-x { width: 40px; height: 40px; top: 8px; }
   .st button { width: 36px; height: 36px; }
 }
+
+/* ---------- ตัวนับจำนวนผู้เดินทาง (Number stepper · หน้าตรวจคิว) ----------
+   ค่าสปริงอยู่ใน js/stepper.js · สี มุมโค้ง ฟอนต์ ใช้ของเว็บนี้ */
+.stpbox { flex: 1 1 340px; grid-column: 1 / -1; }   /* กว้างพอให้อยู่คนละแถว ไม่บีบข้อความ */
+.stpbox > .lbl { display: block; font-weight: 700; }
+.stpbox > .lbl .hint { font-weight: 400; color: var(--muted); font-size: .85rem; }
+.stp { position: relative; margin-top: 6px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px; border: 1px solid #C5C7DF; border-radius: 16px; background: var(--soft); }
+.stp .txt { min-width: 0; }
+.stp .txt b { display: block; font-size: 1rem; font-weight: 700; color: var(--ink); }
+.stp .txt span { display: block; font-size: .8rem; color: var(--muted); line-height: 1.35; margin-top: 2px; }
+.stp .ctl { display: flex; align-items: center; gap: 4px; flex: none; }
+.stp .b { width: 48px; height: 48px; border: 0; border-radius: 50%; background: #fff; color: var(--brand); display: grid; place-items: center; cursor: pointer; box-shadow: 0 1px 3px #14142B22; transition: opacity .2s; will-change: transform; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.stp .b svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.4; }
+.stp .b[aria-disabled="true"] { opacity: .4; }
+@media (hover: hover) { .stp .b:hover { background: #F3F2FF; } }
+.stp .b:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.stpnum { position: relative; width: 68px; height: 40px; overflow: hidden; will-change: transform; }
+.stpnum input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 10px; background: transparent; text-align: center; font: inherit; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); -moz-appearance: textfield; appearance: textfield; }
+.stpnum input::-webkit-outer-spin-button, .stpnum input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.stpnum input::placeholder { color: #8A8BA6; font-weight: 500; }
+.stpnum input:focus-visible { outline: 2px solid var(--brand); }
+.stpnum span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); visibility: hidden; pointer-events: none; will-change: transform, opacity; }
+.stpnum.rolling span { visibility: visible; }
+.stpnum.rolling input { color: transparent; }
+.sronly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 380px) { .stp .txt span { display: none; } }
+
+/* ---------- ปุ่มลิงก์ไปปฏิทินรถว่าง (ใต้ช่องวันเดินทาง) ---------- */
+.calpill { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; min-height: 44px; padding: 8px 14px; border-radius: 999px; background: var(--grad-soft); border: 1px solid #C9C6F5; color: var(--brand); font-weight: 700; font-size: .92rem; text-decoration: none; }
+.calpill svg { width: 18px; height: 18px; flex: none; }
+.calpill .bob { animation: calbob 1.6s ease-in-out infinite; }
+@keyframes calbob { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(3px); } }
+@media (hover: hover) { .calpill:hover { background: var(--soft); border-color: var(--brand); } }
+.calpill:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+#availCard:target { animation: calflash 1.4s ease-out; }
+@keyframes calflash { 0% { box-shadow: 0 0 0 4px #A78BFA; } 100% { box-shadow: var(--shadow); } }
+@media (prefers-reduced-motion: reduce) { .calpill .bob, #availCard:target { animation: none; } }
