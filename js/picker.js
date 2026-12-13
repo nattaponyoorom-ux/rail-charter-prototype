@@ -75,7 +75,7 @@ function searchStations(list, text) {
 }
 
 // ---------- ช่องเลือก ----------
-const stationLabel = s => `${s.code ?? '–'} · ${s.name}${s.km == null ? '' : ' · ' + kmText(s.km)}`;
+const stationLabel = s => `${s.code ?? '–'} · ${window.I18N ? I18N.stn(s.name) : s.name}${s.km == null ? '' : ' · ' + (window.I18N ? I18N.t(kmText(s.km)) : kmText(s.km))}`;
 let pickerSeq = 0;
 // host = กล่องที่จะใส่ช่อง · opts: { name, id, placeholder, list: () => [สถานี], hiddenMark: ติดป้าย (ซ่อน) ให้สถานีที่ซ่อนอยู่, data: { k: 'stn' } }
 function stationPicker(host, opts = {}) {

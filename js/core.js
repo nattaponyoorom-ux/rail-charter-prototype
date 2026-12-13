@@ -28,12 +28,13 @@ const PILLBAR = [['index.html', 'home', 'หน้าแรก'], ['cars.html', 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const LOC = () => (window.I18N && I18N.loc) || 'th-TH';   // รูปแบบวันที่ตามภาษาที่เลือก (js/lang.js)
 const baht = n => Number(n).toLocaleString('th-TH') + ' บาท';
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const toDate = s => new Date(s + 'T00:00');
-const thDate = s => toDate(s).toLocaleDateString('th-TH', { dateStyle: 'long' });
-const thShort = s => toDate(s).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });   // 11 ธ.ค. 69
-const nowText = () => new Date().toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
+const thDate = s => toDate(s).toLocaleDateString(LOC(), { dateStyle: 'long' });
+const thShort = s => toDate(s).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: '2-digit' });   // 11 ธ.ค. 69
+const nowText = () => new Date().toLocaleString(LOC(), { dateStyle: 'medium', timeStyle: 'short' });
 // ภาพ: ลิงก์เต็ม / ภาพที่มากับเว็บ (img/...) / ภาพที่อัปโหลดจากหลังบ้าน (images/...) อ่านตรงจาก repo จึงขึ้นทันที / ชื่อไฟล์บนเว็บการรถไฟฯ
 const imgUrl = f => /^(https?:|data:|img\/)/.test(f) ? f
   : f.includes('/') ?`https://raw.githubusercontent.com/${GITHUB.owner}/${GITHUB.repo}/${GITHUB.branch}/${f}`
@@ -272,6 +273,7 @@ function layout(active) {
         </div></div>
     </nav>
     <span class="sync" id="sync">กำลังโหลดคิว…</span>
+    ${window.I18N ? I18N.switcher() : ''}
     <button class="iconbtn" id="zoom" aria-label="ขยายตัวอักษร" title="ขยายตัวอักษร">ก+</button>
     <a class="btn cta" href="quote.html">ตรวจคิวและราคา ${ic('arrow')}</a>
     <button class="iconbtn burger" aria-label="เปิดเมนู" aria-expanded="false" aria-controls="drawer">${ic('menu')}</button>
@@ -280,6 +282,7 @@ function layout(active) {
     <nav class="panel" aria-label="เมนู">
       <div class="head"><a class="logo" href="index.html">${MARK()}<b>${SITE.brand}</b></a>
         <button class="iconbtn" id="closeDrawer" aria-label="ปิดเมนู">${ic('x')}</button></div>
+      ${window.I18N ? I18N.switcher('in-drawer') : ''}
       ${mi(['index.html', 'home', 'หน้าแรก', 'ภาพรวมบริการ'])}
       <h4>เช่ารถ</h4>${MENU.service.map(mi).join('')}
       <h4>วางแผนเดินทาง</h4>${MENU.plan.map(mi).join('')}

@@ -99,6 +99,14 @@ dialog .actions #evDel { margin-left: auto; }   /* กล่องแก้ง�
 .feat > * { position: relative; }
 .feat .tag { color: var(--brand); font-weight: 700; font-size: .75rem; letter-spacing: .08em; }
 .iconbtn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--ink); }
+/* ปุ่มเลือกภาษา (ไทย / English / 中文) — js/lang.js */
+.nav .langsel, .panel .langsel { display: inline-block; width: auto; margin-top: 0; }
+.langsel { flex: none; min-width: 92px; appearance: none; -webkit-appearance: none; min-height: 44px; padding: 0 30px 0 12px !important; border-radius: 12px; border: 1px solid var(--line); color: var(--ink); font-weight: 700; font-size: .85rem; cursor: pointer;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234B4B63' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center / 16px; }
+.langsel:hover { border-color: #C5C7DF; }
+.panel .langsel { display: block; width: 100%; margin: 0 0 12px; }
+@media (max-width: 560px) { .nav .langsel { display: none; } }   /* จอเล็ก: ใช้ตัวเลือกในเมนูลิ้นชักแทน (ที่ในแถบเมนูไม่พอ) */
+html:lang(zh-CN) body { font-family: Sarabun, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif; }
 .burger { display: none; }
 .sync { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 12px; font-size: .78rem; font-weight: 700; background: #ECEDF4; color: var(--muted); white-space: nowrap; }
 .sync::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }

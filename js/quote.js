@@ -30,7 +30,7 @@ boot('quote.html', () => {
   function availCal() {
     const car = +f.car.value, C = CARS[car]; if (!C) return;
     $('#calCar').textContent = `${C.name} · ให้เช่าได้ ${C.cap} ${C.unit} ต่อวัน`;
-    $('#calMonth').textContent = calView.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
+    $('#calMonth').textContent = calView.toLocaleDateString(LOC(), { month: 'long', year: 'numeric' });
     const ym = iso(calView).slice(0, 7), days = new Date(calView.getFullYear(), calView.getMonth() + 1, 0).getDate();
     let g = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map(d => `<div class="dow">${d}</div>`).join('') + '<div></div>'.repeat(calView.getDay());
     for (let d = 1; d <= days; d++) {
