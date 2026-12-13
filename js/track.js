@@ -6,6 +6,7 @@ boot('track.html', () => {
   function show(ref) {
     const q = findRef(ref);
     $('#result').hidden = !q;
+    $('#guide').hidden = !!q;   // มีผลแสดงแล้ว ไม่ต้องโชว์วิธีใช้
     rateBox(q);
     if (!q) {
       $('#msg').innerHTML = note('bad', 'alert', `ไม่พบเลขอ้างอิง <b>${esc(ref)}</b> ในระบบ ถ้าเพิ่งส่งคำขอ เจ้าหน้าที่อาจยังไม่ได้บันทึกเข้าคิว หรือติดต่อ ${SITE.phone}`);
@@ -73,7 +74,116 @@ boot('track.html', () => {
   }
 
   let shown = null;   // เลขอ้างอิงที่แสดงอยู่
-  f.onsubmit = async e => { e.preventDefault(); showSync(await syncAll()); shown = f.ref.value; show(shown); };
+  async function lookup(v) { $('#scanMsg').innerHTML = ''; f.ref.value = v; showSync(await syncAll()); shown = v; show(v); }
+  f.onsubmit = e => { e.preventDefault(); lookup(f.ref.value); };
+
+  // ---------- สแกน QR (กล้อง หรือรูปภาพ) ----------
+  // อ่านในเครื่องนี้ทั้งหมด ไม่ส่งภาพออกไปไหน · เบราว์เซอร์ที่มี BarcodeDetector ใช้ตัวนั้น ที่เหลือโหลดตัวอ่าน jsQR (ตรวจ SRI) ตอนกดสแกนครั้งแรก
+  const JSQR_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/jsqr/1.4.0/jsQR.js', JSQR_SRI = 'sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx';
+  const scanBox = $('#scan'), video = $('#scanVideo'), scanMsg = $('#scanMsg'), hint = t => { $('#scanHint').textContent = t; };
+  const LOADFAIL = 'โหลดตัวอ่าน QR ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่ หรือพิมพ์เลขอ้างอิงแทน';
+  let stream = null, timer = 0, session = 0, native;   // native: undefined = ยังไม่ตรวจ · null = ใช้ไม่ได้ (ใช้ jsQR แทน)
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  const warn = text => { scanMsg.innerHTML = note('bad', 'alert', text); };
+  // ในลิงก์ QR มี ?ref=… ส่วน QR ที่เป็นเลขอ้างอิงล้วน ๆ ก็ใช้ได้ · อย่างอื่น (เช่น QR ของเว็บอื่น) ไม่รับ
+  const refOf = text => {
+    let t = String(text || '').trim();
+    const m = t.match(/[?&#]ref=([A-Za-z0-9-]+)/i); if (m) t = m[1];
+    t = t.toUpperCase();
+    return /^[A-Z0-9][A-Z0-9-]{3,23}$/.test(t) ? t : '';
+  };
+  const loadJsQR = () => window.jsQR ? Promise.resolve() : new Promise((ok, no) => {
+    const el = document.createElement('script');
+    el.src = JSQR_SRC; el.integrity = JSQR_SRI; el.crossOrigin = 'anonymous';
+    el.onload = ok; el.onerror = () => { el.remove(); no(new Error('JSQR_LOAD')); };
+    document.head.append(el);
+  });
+  async function prepare() {
+    if (native === undefined) {
+      try { native = 'BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats()).includes('qr_code') ? new BarcodeDetector({ formats: ['qr_code'] }) : null; }
+      catch { native = null; }
+    }
+    if (!native) await loadJsQR();
+  }
+  async function decode(src, w, h, max = 1000, deep = false) {
+    // ตัวอ่านของเบราว์เซอร์ค้าง/ใช้ไม่ได้ (เช่นเครื่องที่ไม่มีบริการอ่านบาร์โค้ด) → เปลี่ยนไปใช้ jsQR
+    if (native) {
+      try { return (await Promise.race([native.detect(src), new Promise((_, no) => setTimeout(() => no(new Error('TIMEOUT')), 3000))]))[0]?.rawValue || ''; }
+      catch { native = null; await loadJsQR(); }
+    }
+    const k = Math.min(1, max / Math.max(w, h));
+    cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
+    cx.drawImage(src, 0, 0, cv.width, cv.height);
+    const im = cx.getImageData(0, 0, cv.width, cv.height);
+    return (window.jsQR(im.data, im.width, im.height, { inversionAttempts: deep ? 'attemptBoth' : 'dontInvert' }) || {}).data || '';
+  }
+  function stopCam() {
+    clearTimeout(timer);
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = null; video.srcObject = null; scanBox.hidden = true;
+    return ++session;
+  }
+  function camFail(e) {
+    const n = e && e.name;
+    warn(n === 'NotAllowedError' || n === 'SecurityError' ? 'เบราว์เซอร์ไม่ให้ใช้กล้อง กรุณาอนุญาตกล้องสำหรับเว็บนี้แล้วลองใหม่ หรือเลือกรูป QR แทน'
+      : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'ไม่พบกล้องในเครื่องนี้ ลองเลือกรูป QR แทน'
+      : n === 'NotReadableError' ? 'เปิดกล้องไม่ได้ อาจมีแอปอื่นใช้กล้องอยู่ ปิดแอปนั้นแล้วลองใหม่'
+      : n === 'NoCameraApi' ? 'เบราว์เซอร์นี้เปิดกล้องจากหน้าเว็บไม่ได้ ใช้แอปกล้องของมือถือสแกน QR หรือเลือกรูป QR แทน'
+      : e && e.message === 'JSQR_LOAD' ? LOADFAIL
+      : 'เปิดกล้องไม่สำเร็จ ลองเลือกรูป QR แทน');
+  }
+  async function gotCode(text) {
+    const r = refOf(text);
+    if (!r) return warn('อ่าน QR ได้ แต่ไม่ใช่ QR ติดตามสถานะ ลองสแกน QR ที่มุมขวาบนของใบประเมิน');
+    toast('สแกน QR สำเร็จ');
+    await lookup(r);
+    $('#msg').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  async function startCam() {
+    const my = stopCam(); scanMsg.innerHTML = '';
+    scanBox.hidden = false; hint('กำลังเปิดกล้อง…');
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw Object.assign(new Error('no camera api'), { name: 'NoCameraApi' });
+      await prepare();
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      if (my !== session) { s.getTracks().forEach(t => t.stop()); return; }   // ปิดไปแล้วระหว่างรอกดอนุญาตกล้อง
+      stream = s; video.srcObject = s; await video.play();
+      hint('หันกล้องไปที่ QR บนใบประเมิน ให้อยู่ในกรอบ');
+      const tick = async () => {
+        if (my !== session) return;
+        if (video.readyState >= 2 && video.videoWidth) {
+          let v = '';
+          try { v = await decode(video, video.videoWidth, video.videoHeight); }
+          catch (e) { if (my === session) { stopCam(); camFail(e); } return; }
+          if (my !== session) return;
+          if (v) { stopCam(); gotCode(v); return; }
+        }
+        timer = setTimeout(tick, 150);
+      };
+      tick();
+    } catch (e) { if (my === session) { stopCam(); camFail(e); } }
+  }
+  async function scanFile(file) {
+    if (!file) return;
+    stopCam(); scanMsg.innerHTML = note('', 'help', 'กำลังอ่าน QR จากรูป…');
+    const url = URL.createObjectURL(file);
+    try {
+      await prepare();
+      const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+      let v = '';
+      for (const m of [1600, 1000, 600]) { v = await decode(img, img.naturalWidth, img.naturalHeight, m, true); if (v) break; }
+      scanMsg.innerHTML = '';
+      if (v) gotCode(v); else warn('ไม่พบ QR ในรูปนี้ ลองถ่ายหรือแคปให้เห็น QR ชัดและเต็มรูป แล้วเลือกใหม่');
+    } catch (e) { warn(e && e.message === 'JSQR_LOAD' ? LOADFAIL : 'เปิดรูปนี้ไม่ได้ ลองใช้ไฟล์ JPG หรือ PNG'); }
+    finally { URL.revokeObjectURL(url); $('#scanFile').value = ''; }
+  }
+  $('#scanCam').onclick = startCam;
+  $('#scanStop').onclick = () => { stopCam(); scanMsg.innerHTML = ''; };
+  $('#scanPick').onclick = () => $('#scanFile').click();
+  $('#scanFile').onchange = e => scanFile(e.target.files[0]);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && stream) stopCam(); });
+  addEventListener('pagehide', stopCam);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !scanBox.hidden) stopCam(); });
   const ref = new URLSearchParams(location.search).get('ref');
   if (ref) { f.ref.value = ref; shown = ref; show(ref); }
 

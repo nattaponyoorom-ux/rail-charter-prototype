@@ -139,6 +139,15 @@ html:lang(zh-CN) body { font-family: Sarabun, "PingFang SC", "Hiragino Sans GB",
 
 .nav .cta { white-space: nowrap; }
 @media (max-width: 1180px) { .nav .sync { display: none; } }
+/* ภาษาอังกฤษข้อความยาวกว่า: ย่อช่องไฟในแถบเมนู และซ่อนป้าย Live ให้พอดีกรอบ 1180px */
+html:lang(en) .nav { gap: 6px; }
+html:lang(en) .links > a, html:lang(en) .links .link { padding: 8px 10px; }
+html:lang(en) .nav .sync, html:lang(en) .nav .cta .ic { display: none; }
+/* เมนูบนจอใหญ่ไม่พอที่ → core.js (fitNav) ใส่ nav-tight ให้ใช้เมนูแบบมือถือ (ชุดเดียวกับ ≤1000px ด้านล่าง) */
+html.nav-tight .links, html.nav-tight .nav .cta { display: none; }
+html.nav-tight .burger { display: grid; }
+html.nav-tight .pillbar { display: flex; }
+html.nav-tight body { padding-bottom: 96px; }
 @media (max-width: 1000px) {
   .links, .nav .cta { display: none; }
   .burger { display: grid; }
@@ -841,3 +850,55 @@ table.rt td.dt { white-space: nowrap; }
 #availCard:target { animation: calflash 1.4s ease-out; }
 @keyframes calflash { 0% { box-shadow: 0 0 0 4px #A78BFA; } 100% { box-shadow: var(--shadow); } }
 @media (prefers-reduced-motion: reduce) { .calpill .bob, #availCard:target { animation: none; } }
+
+/* ---------- หน้าติดตามสถานะ: สแกน QR + ภาพแนะนำ ---------- */
+.lookup .or { display: flex; align-items: center; gap: 12px; margin: 20px 0 14px; color: var(--muted); font-size: .85rem; font-weight: 700; }
+.lookup .or::before, .lookup .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.scanrow { display: flex; flex-wrap: wrap; gap: 12px; }
+.scanrow .btn { flex: 1 1 220px; }
+.scanbox { margin-top: 16px; display: flex; flex-direction: column; align-items: center; }
+.scanbox .small { margin: 0 0 6px; text-align: center; }
+.scanbox .btn { margin-top: 8px; }
+.scanview { position: relative; width: 100%; max-width: 440px; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden; background: var(--dark); margin-bottom: 12px; }
+.scanview video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scanframe { position: absolute; left: 50%; top: 50%; width: 56%; aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none;
+  background: linear-gradient(#fff, #fff) left top / 26px 4px, linear-gradient(#fff, #fff) left top / 4px 26px,
+    linear-gradient(#fff, #fff) right top / 26px 4px, linear-gradient(#fff, #fff) right top / 4px 26px,
+    linear-gradient(#fff, #fff) left bottom / 26px 4px, linear-gradient(#fff, #fff) left bottom / 4px 26px,
+    linear-gradient(#fff, #fff) right bottom / 26px 4px, linear-gradient(#fff, #fff) right bottom / 4px 26px;
+  background-repeat: no-repeat; }
+.scanline { position: absolute; left: 25%; right: 25%; top: 24%; height: 3px; border-radius: 2px; background: #A5A0FF; pointer-events: none; animation: scanmove 2.4s ease-in-out infinite alternate; }
+@keyframes scanmove { to { top: 76%; } }
+@media (prefers-reduced-motion: reduce) { .scanline { animation: none; top: 50%; } }
+#scanMsg:not(:empty) { margin-top: 16px; }
+#scanMsg .note { margin: 0; }
+
+.guide { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: stretch; margin-top: 20px; }
+@media (max-width: 900px) { .guide { grid-template-columns: 1fr; } }
+.guide h2 { font-size: 1.4rem; margin-bottom: 16px; }
+.ill-card { background: var(--soft); border-color: transparent; box-shadow: none; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+.ill-card p { margin: 0; text-align: center; }
+.ill { width: 100%; height: auto; display: block; }
+.ill .i-paper { fill: #fff; stroke: #D5D8EE; stroke-width: 1.5; }
+.ill .i-brand { fill: var(--brand); }
+.ill .i-ink, .ill .i-qr { fill: var(--ink); }
+.ill .i-line { fill: #E1E3F3; }
+.ill .i-bar { fill: #B4B8DA; }
+.ill .i-soft { fill: var(--soft); }
+.ill .i-ring { fill: none; stroke: var(--brand); stroke-width: 3; }
+.ill .i-label { fill: var(--muted); font-size: 17px; }
+.ill .i-ref { fill: var(--ink); font-size: 18px; font-weight: 700; letter-spacing: .06em; }
+.ill .i-chip { fill: #fff; font-size: 22px; font-weight: 700; }
+.ill .i-phone { fill: var(--dark); }
+.ill .i-screen { fill: #2C2E52; }
+.ill .i-white { fill: #fff; }
+.ill .i-corner { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.ill .i-arrow { fill: none; stroke: var(--brand); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 8; }
+.ill .i-scan { fill: #A5A0FF; animation: illscan 2.4s ease-in-out infinite alternate; }
+@keyframes illscan { from { transform: translateY(-34px); } to { transform: translateY(34px); } }
+@media (prefers-reduced-motion: reduce) { .ill .i-scan { animation: none; } }
+.howto { list-style: none; counter-reset: s; margin: 0; padding: 0; display: grid; gap: 20px; }
+.howto li { counter-increment: s; position: relative; padding-left: 48px; }
+.howto li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); color: var(--brand); font-weight: 700; }
+.howto b { display: block; }
+.howto span { color: var(--muted); font-size: .92rem; }

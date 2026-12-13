@@ -313,12 +313,26 @@ function layout(active) {
   $('#closeDrawer').onclick = $('.scrim').onclick = () => setDrawer(false);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { setDrawer(false); $$('.has-mega').forEach(x => x.classList.remove('open')); } });
   zoomControl();
+  fitNav();
+  addEventListener('resize', () => requestAnimationFrame(fitNav));
+  addEventListener('load', fitNav);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitNav);
+  // ข้อความในแถบเมนูเปลี่ยนความกว้าง (แปลภาษา โหลดฟอนต์) → ตรวจใหม่
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => fitNav()); $$('.nav .logo, .nav .links, .nav .cta, .nav .langsel').forEach(e => ro.observe(e)); }
+}
+
+// เมนูบนจอใหญ่ล้นแถบ (ภาษาอังกฤษ ตัวอักษรขยาย A+ หน้าต่างแคบ) → ใส่คลาส nav-tight ให้ใช้เมนูแบบมือถือ (ปุ่มเมนู + แถบล่าง) แทน ปุ่มจะไม่ถูกตัดขอบ
+function fitNav() {
+  const nav = $('.nav'); if (!nav) return;
+  const root = document.documentElement;
+  root.classList.toggle('nav-tight', false);
+  if (nav.scrollWidth > nav.clientWidth + 1) root.classList.toggle('nav-tight', true);
 }
 
 function zoomControl() {
   const sizes = [18, 22, 26];
   let z = 0; try { z = +localStorage.getItem('charterZoom') || 0; } catch {}
-  const apply = () => { document.documentElement.style.fontSize = sizes[z] + 'px'; $('#zoom').textContent = ['ก+', 'ก++', 'ก−'][z]; };
+  const apply = () => { document.documentElement.style.fontSize = sizes[z] + 'px'; $('#zoom').textContent = ['ก+', 'ก++', 'ก−'][z]; fitNav(); };
   $('#zoom').onclick = () => { z = (z + 1) % 3; try { localStorage.setItem('charterZoom', z); } catch {} apply(); };
   apply();
 }
@@ -332,6 +346,7 @@ function showSync(info) {
     sberr: ['', 'ข้อมูลในเครื่องนี้', `เชื่อมฐานข้อมูลไม่ได้: ${info.err || ''} · ใช้ข้อมูลในเครื่องนี้เท่านั้น`] };
   const [cls, text, full] = map[info.source] || map.none;
   el.className = 'sync ' + cls; el.textContent = text; el.title = full;
+  fitNav();
 }
 
 // ประกาศจากหลังบ้าน (แสดงใต้เมนูทุกหน้า) และข้อมูลติดต่อที่อาจถูกแก้จาก config
