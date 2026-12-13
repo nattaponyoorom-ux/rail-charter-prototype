@@ -810,4 +810,6 @@ window.LANGROWS = (window.LANGROWS || []).concat([
 ['กำลังอ่าน QR จากรูป…','Reading the QR from the image…','正在从图片中读取二维码…'],
 ['ไม่พบ QR ในรูปนี้ ลองถ่ายหรือแคปให้เห็น QR ชัดและเต็มรูป แล้วเลือกใหม่','No QR found in this image. Try a clearer photo or screenshot with the whole QR visible, then choose it again','此图片中未找到二维码。请使用更清晰、完整显示二维码的照片或截图，然后重新选择'],
 ['เปิดรูปนี้ไม่ได้ ลองใช้ไฟล์ JPG หรือ PNG','Could not open this image. Try a JPG or PNG file','无法打开此图片。请尝试 JPG 或 PNG 文件'],
+// ชื่อเอกสารตอนพิมพ์ (หัวกระดาษของเบราว์เซอร์และชื่อไฟล์ PDF)
+['ร่างหนังสือขอเช่า','Draft rental letter','租车申请函草稿'],
 ]);

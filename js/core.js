@@ -233,13 +233,41 @@ function letterHTML(q) {
 function drawQR(box, text, size = 120) {
   if (!box || !window.QRCode) return;
   box.innerHTML = '';
+  box.dataset.qr = text;   // เก็บข้อความไว้ วาดซ้ำให้ใหญ่และคมตอนพิมพ์ (printEl)
   new QRCode(box, { text, width: size, height: size, correctLevel: QRCode.CorrectLevel.L });
 }
-function printEl(el) {
-  const d = el.closest('details'); if (d) d.open = true;
-  document.body.classList.add('printing'); el.classList.add('print-me');
-  print();
-  document.body.classList.remove('printing'); el.classList.remove('print-me');
+
+// ---------- พิมพ์เฉพาะ "กระดาษ" (ใบประเมิน · ร่างหนังสือ · ใบงานหลังบ้าน) ----------
+// ทำสำเนากระดาษไปไว้ใน #printRoot (ลูกของ body) แล้วใส่ class "printing" ให้ body · ตอนพิมพ์ CSS (@media print ใน style.css) ซ่อนทุกอย่างอื่น
+// ไม่ล้างทันทีหลัง print(): Safari/มือถือสร้างตัวอย่างหลังคำสั่งคืนค่าแล้ว ถ้าล้างเร็วไปจะพิมพ์ทั้งหน้าเว็บ
+// จึงล้างเมื่อผู้ใช้กลับมาใช้หน้าเว็บ (แตะ/คลิก/กดแป้น) หรือเมื่อสั่งพิมพ์ใบใหม่ · ไม่ใช้ afterprint เพราะแต่ละเบราว์เซอร์ยิงเวลาไม่ตรงกัน (บางตัวยิงก่อนตัวอย่างพิมพ์สร้างเสร็จ หรือไม่ยิงบนมือถือ)
+// name/ref = ชื่อเอกสาร (ขึ้นในหัวกระดาษและเป็นชื่อไฟล์ PDF)
+let endPrint = null;
+function printEl(el, name = '', ref = '') {
+  if (!el) return;
+  if (endPrint) endPrint();
+  const root = document.createElement('div');
+  root.id = 'printRoot'; root.setAttribute('aria-hidden', 'true');
+  const copy = el.cloneNode(true);
+  copy.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+  const src = el.querySelectorAll('canvas'), dst = copy.querySelectorAll('canvas');
+  src.forEach((c, i) => { try { dst[i].getContext('2d').drawImage(c, 0, 0); } catch {} });   // cloneNode ไม่คัดลอกภาพใน canvas
+  root.append(copy);
+  $$('.qr[data-qr]', copy).forEach(b => drawQR(b, b.dataset.qr, 300));                       // QR ของกระดาษพิมพ์ใหญ่ขึ้น ขอบคม
+  document.body.append(root);
+  const title0 = document.title;
+  if (name) document.title = [window.I18N ? I18N.t(name) : name, ref].filter(Boolean).join(' ');
+  document.body.classList.add('printing');
+  const EV = ['pointerdown', 'keydown', 'touchstart'];   // ไม่ใช้ wheel: แทร็กแพดยังส่งแรงเฉื่อยตามหลังการคลิกได้ ทำให้ล้างเร็วเกินไป
+  const end = () => {
+    EV.forEach(t => removeEventListener(t, end, true)); removeEventListener('pagehide', end);
+    document.body.classList.remove('printing'); root.remove(); document.title = title0;
+    if (endPrint === end) endPrint = null;
+  };
+  endPrint = end;
+  try { print(); } catch (e) { end(); throw e; }
+  EV.forEach(t => addEventListener(t, end, { capture: true, passive: true }));
+  addEventListener('pagehide', end);
 }
 
 // ---------- ส่วนหัว เมนู และส่วนท้าย (หน้าบ้าน) ----------

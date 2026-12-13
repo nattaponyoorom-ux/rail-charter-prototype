@@ -656,11 +656,37 @@ dialog::backdrop { background: #14142B66; }
 .stnbar input { margin: 0; max-width: 360px; }
 .stntable td.code { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
 
-/* ---------- พิมพ์ ---------- */
+/* ---------- พิมพ์: เฉพาะกระดาษ (ใบประเมิน · ร่างหนังสือ · ใบงานหลังบ้าน) ----------
+   printEl (js/core.js) ทำสำเนากระดาษไปไว้ใน #printRoot ที่เป็นลูกของ body แล้วใส่ class "printing" ให้ body
+   ตอนพิมพ์ซ่อนทุกอย่างอื่นด้วย display:none (ไม่ใช้ visibility เพราะยังกินที่ ทำให้ได้หน้าว่างต่อท้าย) */
+#printRoot { display: none; }
+@page { size: A4 portrait; margin: 14mm; }
+@page day { size: A4 landscape; margin: 12mm; }   /* ใบงานหลังบ้าน: แนวนอน */
+@page paper { size: A4 portrait; margin: 0; }     /* ใบประเมิน/หนังสือ: ไม่มีขอบหน้า เบราว์เซอร์จึงไม่พิมพ์วันที่ ชื่อหน้า และ URL ที่หัวท้ายกระดาษ (ระยะขอบใช้ padding แทน) */
 @media print {
-  body.printing * { visibility: hidden; }
-  body.printing .print-me, body.printing .print-me * { visibility: visible; }
-  body.printing .print-me { position: absolute; inset: 0 0 auto 0; border: 0; box-shadow: none; }
+  html { font-size: 15px !important; }   /* ขนาดคงที่ ไม่ขึ้นกับปุ่ม ก+ บนจอ */
+  html, body { background: #fff !important; height: auto !important; min-height: 0 !important; overflow: visible !important; }
+  body { margin: 0 !important; padding: 0 !important; }
+  body.printing > *:not(#printRoot) { display: none !important; }
+  body.printing > #printRoot { display: block; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* กระดาษเปล่า ไม่มีกรอบการ์ด เงา หรือมุมโค้ง */
+  #printRoot .quote, #printRoot .letter, #printRoot .dayprint { margin: 0; border: 0; border-radius: 0; box-shadow: none; background: #fff; }
+  #printRoot .quote, #printRoot .dayprint { padding: 0; }
+  #printRoot .quote-head, #printRoot .meta, #printRoot tr { break-inside: avoid; }
+  #printRoot .quote-head .qr { min-width: 0; }
+  #printRoot .qr img, #printRoot .qr canvas { width: 34mm !important; height: 34mm !important; image-rendering: pixelated; }
+  #printRoot .letter { padding: 6mm 6mm 0 10mm; font-size: 13pt; line-height: 1.75; }   /* ใช้เมื่อเบราว์เซอร์ไม่รู้จัก @page paper (ระยะขอบหน้า 14mm + ค่านี้) */
+  @supports (page: paper) {
+    #printRoot .quote, #printRoot .letter { page: paper; -webkit-box-decoration-break: clone; box-decoration-break: clone; }   /* clone = ทุกหน้าของกระดาษมีระยะขอบ */
+    #printRoot .quote { padding: 14mm; }
+    #printRoot .letter { padding: 20mm 20mm 20mm 24mm; }
+  }
+  #printRoot th, #printRoot td { border-bottom-color: #C4C4D0; }   /* เส้นเข้มขึ้นให้เห็นบนกระดาษ */
+  #printRoot .dayprint { page: day; }   /* ใบงานพิมพ์แนวนอน (ตารางกว้าง) */
+  #printRoot .dayprint table { font-size: 10pt; }
+  #printRoot .dayprint th, #printRoot .dayprint td { padding: 5px 8px; }
+  #printRoot .dayprint td:first-child { white-space: nowrap; }
+  #printRoot .dayprint thead { display: table-header-group; }   /* หัวตารางซ้ำทุกหน้า */
 }
 @media (max-width: 640px) { #compare .use { display: none; } }   /* มือถือ: ตารางเปรียบเทียบไม่เบียด (ดู "เหมาะกับ" ได้ในหัวข้อของรถแต่ละคัน) */
 

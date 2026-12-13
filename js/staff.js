@@ -956,7 +956,7 @@ $('#printDay').onclick = () => {
     <table><thead><tr><th>เลขอ้างอิง</th><th>สถานะ</th><th>รถ</th><th>เส้นทาง</th><th>รูปแบบ</th><th>ผู้ติดต่อ</th><th>โทร</th><th>คน</th></tr></thead><tbody>
     ${rows.map(q => `<tr><td>${q.ref}</td><td>${statusName(q.st)}</td><td>${esc(CARS[q.car].name)}</td><td>${esc(routeName(q))}</td><td>${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'}${lastDay(q) !== q.date ? `<br>${q.date === selDay ? 'กลับ ' + thDate(lastDay(q)) : 'ออก ' + thDate(q.date) + ' (ยังไม่กลับ)'}` : ''}</td><td>${esc(q.name || '-')}${q.org ? '<br>' + esc(q.org) : ''}</td><td>${esc(q.phone || '-')}</td><td>${q.people || '-'}</td></tr>`).join('') || '<tr><td colspan="8">ไม่มีรายการ</td></tr>'}
     </tbody></table></div>`;
-  $('#dayPrint').hidden = false; printEl($('#dayPrint .dayprint')); $('#dayPrint').hidden = true;
+  printEl($('#dayPrint .dayprint'), 'รายการเดินทาง', thDate(selDay));
 };
 
 // ---------- รายงาน ----------

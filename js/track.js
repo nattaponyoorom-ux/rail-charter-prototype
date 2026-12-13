@@ -21,8 +21,8 @@ boot('track.html', () => {
       ${q.st >= 0 ? `<button class="btn line" id="printLetter">${ic('file')} พิมพ์ร่างหนังสือขอเช่า</button>` : ''}</div>
       <div id="letterBox" hidden>${letterHTML(q)}</div>`;
     drawQR($('#quote .qr'), trackLink(q.ref));
-    $('#print').onclick = () => printEl($('#quote .quote'));
-    if ($('#printLetter')) $('#printLetter').onclick = () => { $('#letterBox').hidden = false; printEl($('#letterBox .letter')); $('#letterBox').hidden = true; };
+    $('#print').onclick = () => printEl($('#quote .quote'), 'ใบประเมินราคาเบื้องต้น', q.ref);
+    if ($('#printLetter')) $('#printLetter').onclick = () => printEl($('#letterBox .letter'), 'ร่างหนังสือขอเช่า', q.ref);
     $('#syncNote').textContent = lastSync.source === 'live' ? 'อัปเดตสด · แสดงเมื่อ ' + nowText() : 'อัปเดตเมื่อ ' + lastSync.time;
     $('#steps').innerHTML = FLOW.map((s, i) =>
       `<li class="${q.st > i || q.st === FLOW.length - 1 ? 'done' : q.st === i ? 'now' : ''}">${s}</li>`).join('');

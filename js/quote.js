@@ -180,8 +180,8 @@ boot('quote.html', () => {
     }
     drawQR($('#quoteBox .qr'), trackLink(q.ref));
     drawQR($('#sendQR'), q.pub ? trackLink(q.ref) : importLink(q), 200);
-    $('#printQuote').onclick = () => printEl($('#quoteBox .quote'));
-    $('#printLetter').onclick = () => printEl($('#letterBox .letter'));
+    $('#printQuote').onclick = () => printEl($('#quoteBox .quote'), 'ใบประเมินราคาเบื้องต้น', q.ref);
+    $('#printLetter').onclick = () => printEl($('#letterBox .letter'), 'ร่างหนังสือขอเช่า', q.ref);
     const link = q.pub ? trackLink(q.ref) : importLink(q);
     $('#copy').onclick = async () => {
       try { await navigator.clipboard.writeText(link); toast('คัดลอกลิงก์แล้ว'); }

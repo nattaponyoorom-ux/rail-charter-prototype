@@ -44,7 +44,7 @@
       if (!s.includes(p.lit)) continue;
       const m = p.re.exec(s); if (!m) continue;
       const t = p.row[idx]; if (t == null) continue;
-      return t.replace(/\{(\d)(?::(\w+))?\}/g, (_, i, f) => { const v = tr(norm(m[+i] ?? '')); return f === 'ce' ? ce(v) : f === 'lc' ? v.charAt(0).toLowerCase() + v.slice(1) : v; });
+      return t.replace(/\{(\d+)(?::(\w+))?\}/g, (_, i, f) => { const v = tr(norm(m[+i] ?? '')); return f === 'ce' ? ce(v) : f === 'lc' ? v.charAt(0).toLowerCase() + v.slice(1) : v; });
     }
     const st = STN.get(s); if (st) return st;
     if (s.includes(' · ')) { const r = s.split(' · ').map(tr).join(' · '); if (r !== s) return r; }
