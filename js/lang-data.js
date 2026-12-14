@@ -819,5 +819,11 @@ window.LANGROWS = (window.LANGROWS || []).concat([
 ['ข้อมูลเพิ่มเติม {} (เปิดแท็บใหม่)','More info about {1} (opens in a new tab)','在新标签页中查看{1}的更多信息'],
 ['ภาพ:','Photo:','图片：'],
 ['ดูต้นฉบับและสัญญาอนุญาตของภาพ','View the original photo and its license','查看原图及授权协议'],
-['ภาพประกอบเป็นของผู้ถ่ายตามที่ระบุบนภาพ ใช้ตามสัญญาอนุญาตแบบเปิดของ Wikimedia Commons (ย่อขนาดและตัดขอบภาพ) กดชื่อผู้ถ่ายบนภาพเพื่อดูต้นฉบับและเงื่อนไขการใช้','Photos belong to the photographers credited on each image and are used under open licenses from Wikimedia Commons (resized and cropped). Select the credit on a photo to see the original and its terms of use.','图片版权归各图所注明的摄影师所有，依据 Wikimedia Commons 的开放授权使用（已缩放并裁剪）。点击图片上的署名可查看原图及使用条款。'],
+// เครดิตภาพและสัญญาอนุญาต (หน้าที่เที่ยว) + หมายเหตุใต้การ์ดหน้าแรก
+['เครดิตภาพและสัญญาอนุญาต','Photo credits and licenses','图片来源与授权'],
+['ภาพประกอบที่มากับเว็บไซต์นี้นำมาจาก Wikimedia Commons โดยย่อขนาดและตัดขอบภาพ ใช้ตามสัญญาอนุญาตที่ผู้ถ่ายกำหนด (สาธารณสมบัติหรือ Creative Commons) ผู้ถ่ายไม่ได้รับรองหรือมีส่วนเกี่ยวข้องกับเว็บไซต์นี้ ภาพต้นฉบับที่ใช้สัญญาอนุญาต CC BY-SA ภาพที่ย่อและตัดแล้วบนเว็บนี้เผยแพร่ภายใต้สัญญาอนุญาตเดียวกัน (CC BY-SA 4.0)','The photos that come with this website are from Wikimedia Commons and have been resized and cropped. They are used under the license set by each photographer (public domain or Creative Commons). The photographers do not endorse and are not affiliated with this website. Where the original photo is licensed under CC BY-SA, the resized and cropped copy on this website is shared under the same license (CC BY-SA 4.0).','本网站自带的图片来自 Wikimedia Commons，已缩放并裁剪，按各摄影师指定的授权使用（公有领域或 Creative Commons）。摄影师并未为本网站背书，也与本网站无关。原图采用 CC BY-SA 授权的，本网站上缩放并裁剪后的图片以相同授权（CC BY-SA 4.0）发布。'],
+['ย่อขนาดและตัดภาพ','resized and cropped','已缩放并裁剪'],
+['จาก Wikimedia Commons โดย','from Wikimedia Commons by','来自 Wikimedia Commons，作者：'],
+['ภาพประกอบเป็นของผู้ถ่ายตามที่ระบุบนภาพ ย่อขนาดและตัดขอบภาพ','Photos belong to the photographers credited on each image and have been resized and cropped','图片归各图所注明的摄影师所有，已缩放并裁剪'],
+['ดูเครดิตและสัญญาอนุญาตของภาพทั้งหมด','See all photo credits and licenses','查看全部图片来源与授权'],
 ]);

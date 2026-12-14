@@ -219,7 +219,7 @@ legend .ib { width: 36px; height: 36px; border-radius: 10px; }
 .place .ph .noimg { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; font-size: 3.2rem; }   /* ใต้รูป: ระหว่างรอโหลด / รูปโหลดไม่ขึ้น / ที่เที่ยวที่ยังไม่มีรูป */
 .place .pimg { position: absolute; inset: 0; display: block; }
 .place .pimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.place .pby { position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 20px); padding: 2px 10px; border-radius: 14px; background: #14142BCC; color: #fff; font-size: .72rem; line-height: 1.5; text-decoration: none; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }   /* เครดิตยาว/ตัวอักษรขยาย = ขึ้นบรรทัดใหม่ (ไม่ตัดชื่อผู้ถ่าย) */
+.place .pby { position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 20px); padding: 2px 10px; border-radius: 14px; background: #14142BCC; color: #fff; font-size: .72rem; line-height: 1.5; text-decoration: none; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; }   /* เครดิตยาว/ตัวอักษรขยาย = ขึ้นบรรทัดใหม่ (ไม่ตัดชื่อผู้ถ่ายหรือสัญญาอนุญาต · เครดิตที่ตั้งเองจำกัด 80 ตัวอักษร) */
 .place a.pby:hover { text-decoration: underline; }
 .place a.pby:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .place .ph.off .pimg, .place .ph.off .pby { display: none; }
@@ -228,6 +228,14 @@ legend .ib { width: 36px; height: 36px; border-radius: 10px; }
 .place .actions { margin-top: auto; padding-top: 12px; gap: 8px; }
 .card.place .actions > .btn { flex: 1 1 auto; }   /* ปุ่มกว้างเท่าเนื้อหา แล้วขยายเต็มแถว (ชนะกฎมือถือที่แบ่งครึ่งตายตัว) */
 @media (max-width: 560px) { .place .pad { padding: 16px 16px 20px; } }
+/* เครดิตภาพและสัญญาอนุญาต (ใต้การ์ดหน้าที่เที่ยว) · หมายเหตุภาพใต้การ์ดหน้าแรก */
+.credits { margin-top: 24px; font-size: .85rem; color: var(--muted); scroll-margin-top: 90px; }
+.credits h2 { margin: 0 0 6px; font-size: 1rem; color: var(--ink); }
+.credits p { margin: 0 0 8px; }
+.credits ul { margin: 0; padding-left: 1.2em; }
+.credits li { margin: 3px 0; overflow-wrap: anywhere; }
+.credits li b { color: var(--ink); font-weight: 600; }
+.pnote { margin: 12px 0 0; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .place .pimg img { transition: transform .35s; }
   .place:hover .pimg img { transform: scale(1.04); }

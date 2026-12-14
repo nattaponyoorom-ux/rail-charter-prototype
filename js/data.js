@@ -217,7 +217,7 @@ const PLACE_EXTRA = {
   'พัทยา': { img: 'photos/places/pattaya.jpg', by: 'Don Ramey Logan · CC BY-SA 4.0', src: 'https://commons.wikimedia.org/wiki/File:Pattaya_City_Oceanfront_Bang_Lamung_District_Chon_Buri_Thailand_by_Don_Ramey_Logan.jpg', q: 'หาดพัทยา' },
   'เชียงใหม่': { img: 'photos/places/chiangmai.jpg', by: 'Philip Nalangan · CC BY 4.0', src: 'https://commons.wikimedia.org/wiki/File:Doi_Suthep_Temple_Chiang_Mai_Thailand.jpg', q: 'วัดพระธาตุดอยสุเทพ' },
   'นครศรีธรรมราช': { img: 'photos/places/nakhon.jpg', by: 'Preecha.MJ · CC BY-SA 4.0', src: 'https://commons.wikimedia.org/wiki/File:Wat_Phra_Mahathat_Woramahawihan,_Nakhon_Si_Thammarat.jpg', q: 'วัดพระมหาธาตุวรมหาวิหาร' },
-  'หนองคาย': { img: 'photos/places/nongkhai.jpg', by: 'Jim Holmes/AusAID · CC BY 2.0', src: 'https://commons.wikimedia.org/wiki/File:Thai-Lao_Friendship_Bridge_(10729268664).jpg', q: 'สะพานมิตรภาพไทย-ลาว แห่งที่ 1 หนองคาย' },
+  'หนองคาย': { img: 'photos/places/nongkhai.jpg', by: '©AusAID/Jim Holmes · CC BY 2.0', src: 'https://commons.wikimedia.org/wiki/File:Thai-Lao_Friendship_Bridge_(10729268664).jpg', q: 'สะพานมิตรภาพไทย-ลาว แห่งที่ 1 หนองคาย' },
 };
 
 // สถานะคำขอ (ลำดับสำคัญ) ตั้งแต่ลำดับ 1 ขึ้นไปนับว่ารถถูกจอง

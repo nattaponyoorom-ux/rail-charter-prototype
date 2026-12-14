@@ -492,10 +492,11 @@ function carCard(C, i) {
 // รูป ลิงก์ และเครดิตของที่เที่ยว: ที่ตั้งไว้ที่ตัวสถานที่ (หลังบ้าน) มาก่อน ไม่มีก็ใช้ค่ามาตรฐาน PLACE_EXTRA ที่ชื่อตรงกัน
 // ไม่ตั้งลิงก์เอง = เปิด Google Maps ค้นหาสถานที่นั้น
 function placeInfo(p) {
-  const d = PLACE_EXTRA[p.name] || {}, own = !!p.img;   // ตั้งรูปเอง → ใช้เครดิตของตัวเอง ไม่ยืมของค่ามาตรฐาน
+  const d = PLACE_EXTRA[p.name] || {}, own = !!(p.img && p.by);   // ตั้งรูปเองพร้อมเครดิต → ใช้ของตัวเอง · รูปที่ไม่มีเครดิตไม่แสดง
   const q = d.q || [...new Set([p.name, p.stn])].join(' ');
-  return { img: p.img || d.img || '', by: own ? p.by || '' : d.by || '', src: own ? '' : d.src || '', custom: !!p.link,
-    url: p.link || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}` };
+  let enc; try { enc = encodeURIComponent(q); } catch { enc = encodeURIComponent(q.replace(/[\uD800-\uDFFF]/g, '')); }   // มีครึ่งอีโมจิ (surrogate เดี่ยว) → ตัดทิ้ง ไม่ให้ทั้งหน้าพัง
+  return { img: own ? p.img : d.img || '', by: own ? p.by : d.by || '', src: own ? '' : d.src || '', custom: !!p.link,
+    url: p.link || `https://www.google.com/maps/search/?api=1&query=${enc}` };
 }
 function placeCard(p) {
   const prices = shownCars().map(([c, i]) => priceOf({ car: i, stn: p.stn, date: '2001-01-01', trip: 0 })).filter(Boolean); // 1 ม.ค. 2001 เป็นวันจันทร์ ใช้หาอัตราวันธรรมดา
@@ -518,6 +519,19 @@ function placeCard(p) {
       </div>
     </div>
   </article>`;
+}
+// รายการเครดิตภาพใต้การ์ดที่เที่ยว: ชื่อไฟล์ต้นฉบับ ผู้ถ่าย สัญญาอนุญาต (ลิงก์ไปเนื้อหาสัญญา) และบอกว่าย่อ/ตัดภาพ
+// สร้างจาก PLACE_EXTRA และเครดิตที่ตั้งเองในหลังบ้าน จึงตรงกับภาพบนการ์ดเสมอ (ผู้ถ่ายบางคนขอรูปแบบเครดิตไว้ เช่น ภาพพัทยา: ชื่อไฟล์ + from Wikimedia Commons + ผู้ถ่าย + สัญญา + ระบุว่าตัดภาพ)
+const LICENSE_URL = { 'CC BY 4.0': 'https://creativecommons.org/licenses/by/4.0/', 'CC BY-SA 4.0': 'https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY 2.0': 'https://creativecommons.org/licenses/by/2.0/' };
+function creditList(list) {
+  const out = 'target="_blank" rel="noopener noreferrer"';
+  return list.map(p => {
+    const pi = placeInfo(p); if (!pi.img || !pi.by) return '';
+    const i = pi.by.lastIndexOf(' · '), who = i > 0 ? pi.by.slice(0, i) : pi.by, lic = i > 0 ? pi.by.slice(i + 3) : '';
+    let file = ''; try { file = pi.src ? decodeURIComponent(pi.src.split('/wiki/File:')[1] || '').replace(/_/g, ' ') : ''; } catch { file = ''; }
+    const licHtml = !lic ? '' : ' · ' + (Object.prototype.hasOwnProperty.call(LICENSE_URL, lic) ? `<a href="${LICENSE_URL[lic]}" ${out}>${esc(lic)}</a>` : esc(lic));
+    return `<li><b>${esc(p.name)}</b> · ${file ? `<a href="${esc(pi.src)}" ${out} translate="no">“${esc(file)}”</a> จาก Wikimedia Commons โดย ` : ''}<span translate="no">${esc(who)}${licHtml}</span>${pi.src ? ' · <span>ย่อขนาดและตัดภาพ</span>' : ''}</li>`;
+  }).join('');
 }
 // รูปที่เที่ยวโหลดไม่ขึ้น (ออฟไลน์ ไฟล์หาย) → ซ่อนรูปกับเครดิต เหลือพื้นอ่อนและอีโมจิของการ์ด
 document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.hasAttribute('data-ph')) t.closest('.ph')?.classList.add('off'); }, true);

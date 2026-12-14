@@ -130,7 +130,7 @@ const publicView = q => cleanRecord(q);
 
 // ---------- ข้อมูลรถจาก config.json ----------
 const MAX_CARS = 30;
-const cleanText = (v, n) => typeof v === 'string' ? v.replace(/[<>"`]/g, '').trim().slice(0, n) : null;
+const cleanText = (v, n) => typeof v === 'string' ? v.replace(/[<>"`]/g, '').trim().slice(0, n).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g, m => m.length === 2 ? m : '').trim() : null;   // ตัดกลางอีโมจิแล้วเหลือครึ่งตัว (surrogate เดี่ยว) → ทิ้ง ไม่งั้น encodeURIComponent ล้มและหน้าว่าง
 const okImg = s => typeof s === 'string' && s.length <= 400 && !s.includes('..') &&
   (/^https:\/\/[^\s"'<>()`]+$/.test(s) || /^[\w.\/-]+\.(jpe?g|png|webp|gif)$/i.test(s));
 const okRates = a => Array.isArray(a) && a.length === 4 && a.every(n => typeof n === 'number' && n >= 0 && n < 1e8);
@@ -228,7 +228,7 @@ let cfgDests = null;
 const destsKey = g => JSON.stringify(g.map(x => [x.zone, !!x.hidden, [...x.stations].sort()]));
 const stationsStale = () => SB_ON && Array.isArray(cfgDests) && destsKey(cfgDests) !== destsKey(groupsOf(STATIONS));
 // ลิงก์ที่รับได้: https เท่านั้น (กัน javascript: / data:) · รูปรับเพิ่มไฟล์ที่มากับเว็บ (photos/...)
-const httpsUrl = v => { const s = typeof v === 'string' ? v.trim() : ''; try { const u = s && s.length <= 400 && new URL(s); return u && u.protocol === 'https:' ? u.href : ''; } catch { return ''; } };   // ยาวเกิน 400 = ไม่รับ (ไม่ตัดจนลิงก์เพี้ยน)
+const httpsUrl = v => { const s = typeof v === 'string' ? v.trim() : ''; try { const u = s && s.length <= 2000 && new URL(s); return u && u.protocol === 'https:' && !u.username && !u.password && u.href.length <= 2000 ? u.href : ''; } catch { return ''; } };   // ยาวเกิน 2000 = ไม่รับ (นับทั้งก่อนและหลังเข้ารหัสอักษรไทย ไม่ตัดจนลิงก์เพี้ยน และอ่านซ้ำได้ผลเดิม) · ลิงก์ที่ฝังชื่อผู้ใช้/รหัสผ่าน (user:pass@) ไม่รับ
 const cleanImg = v => { const s = typeof v === 'string' ? v.trim() : ''; return /^photos\/[\w\-./]{1,200}$/.test(s) && !s.includes('..') ? s : httpsUrl(v); };
 function cleanPlace(p) {
   if (!p || typeof p !== 'object') return null;
@@ -236,7 +236,7 @@ function cleanPlace(p) {
   // ค่าเว็บรุ่นเดิมอ้างลำดับกลุ่ม (dest) — ใช้สถานีชื่อเดียวกับที่เที่ยว หรือสถานีแรกของกลุ่ม
   const group = DESTS[p.dest]?.stations || [];
   const stn = cleanText(p.stn, 60) || (group.includes(name) ? name : group[0]);
-  const img = cleanImg(p.img), by = cleanText(p.by, 120) || '', link = httpsUrl(p.link);   // รูป เครดิตรูป ลิงก์ (ไม่บังคับ · เครดิตมีเมื่อมีรูป)
+  const img = cleanImg(p.img), by = cleanText(p.by, 80) || '', link = httpsUrl(p.link);   // รูป เครดิตรูป ลิงก์ (ไม่บังคับ · เครดิตเก็บเมื่อมีรูป · หลังบ้านไม่ให้บันทึกรูปที่ไม่มีเครดิต)
   return stn ? { icon: cleanText(p.icon, 8) || '📍', name, stn: stationOf(stn)?.name || stn, desc: cleanText(p.desc, 200) || '',
     ...(img && { img }), ...(img && by && { by }), ...(link && { link }) } : null;
 }

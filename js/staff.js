@@ -867,9 +867,9 @@ function placeForm(reset) {
     <div class="pa">
       <button type="button" class="btn small line" data-up="${i}" ${i ? '' : 'disabled'} aria-label="เลื่อนขึ้น">${ic('up', 16)}</button>
       <button type="button" class="btn small danger" data-del="${i}" aria-label="ลบ ${esc(p.name)}">${ic('trash', 16)} ลบ</button></div>
-    <label class="pm">รูปภาพ (ลิงก์ https) <input data-k="img" type="url" inputmode="url" value="${esc(p.img || '')}" maxlength="400" placeholder="${PLACE_EXTRA[p.name] ? 'ว่าง = ใช้รูปมาตรฐานของระบบ' : 'https://…'}"></label>
-    <label>เครดิตรูป <input data-k="by" value="${esc(p.by || '')}" maxlength="120" placeholder="เช่น ชื่อผู้ถ่าย · CC BY 4.0"></label>
-    <label class="pl">ลิงก์สถานที่ (ว่าง = เปิด Google Maps ให้เอง) <input data-k="link" type="url" inputmode="url" value="${esc(p.link || '')}" maxlength="400" placeholder="https://…"></label>
+    <label class="pm">รูปภาพ (ลิงก์ https) <input data-k="img" type="url" inputmode="url" value="${esc(p.img || '')}" maxlength="2000" placeholder="${PLACE_EXTRA[p.name] ? 'ว่าง = ใช้รูปมาตรฐานของระบบ' : 'https://…'}"></label>
+    <label>เครดิตรูป (ต้องใส่ถ้ามีรูป) <input data-k="by" value="${esc(p.by || '')}" maxlength="80" placeholder="เช่น ชื่อผู้ถ่าย · CC BY 4.0"></label>
+    <label class="pl">ลิงก์สถานที่ (ว่าง = เปิด Google Maps ให้เอง) <input data-k="link" type="url" inputmode="url" value="${esc(p.link || '')}" maxlength="2000" placeholder="https://…"></label>
   </div>`).join('') : '<p class="muted">ยังไม่มีที่เที่ยว</p>';
   $$('#placeList .pst').forEach(h => { const i = +h.dataset.i; stationPicker(h, { id: 'pstn' + i, data: { k: 'stn' }, list: placeStations, hiddenMark: true }).set(placeDraft[i].stn); });
 }
@@ -894,6 +894,13 @@ $('#savePlaces').onclick = async () => {
   const res = $('#placeRes'), list = placeDraft.map(cleanPlace);
   const bad = list.findIndex(p => !p);
   if (bad >= 0) return res.innerHTML = note('bad', 'alert', `แถวที่ ${bad + 1}: กรุณาใส่ชื่อสถานที่`);
+  // ตัวกรองทิ้งรูป/ลิงก์ที่ไม่ใช่ https เงียบ ๆ และรูปที่ไม่มีเครดิตจะขึ้นเว็บโดยไม่มีชื่อผู้ถ่าย → บอกแถวที่มีปัญหาและไม่เผยแพร่
+  for (const [i, d] of placeDraft.entries()) {
+    const typed = k => typeof d[k] === 'string' && d[k].trim() !== '', c = list[i], row = `แถวที่ ${i + 1}: `;
+    if (typed('img') && !c.img) return res.innerHTML = note('bad', 'alert', row + 'ลิงก์รูปต้องขึ้นต้นด้วย https:// (ยาวไม่เกิน 2000 ตัวอักษร) หรือเป็นไฟล์ photos/…');
+    if (typed('link') && !c.link) return res.innerHTML = note('bad', 'alert', row + 'ลิงก์สถานที่ต้องขึ้นต้นด้วย https:// (ยาวไม่เกิน 2000 ตัวอักษร ไม่ฝังชื่อผู้ใช้/รหัสผ่าน)');
+    if (c.img && !c.by) return res.innerHTML = note('bad', 'alert', row + 'ใส่รูปแล้วต้องใส่เครดิตผู้ถ่ายและสัญญาอนุญาตด้วย (เช่น ชื่อผู้ถ่าย · CC BY 4.0)');
+  }
   res.innerHTML = note('', 'refresh', 'กำลังเผยแพร่…');
   try {
     showSync(await saveConfig(() => ({ places: list }), 'แก้ไขสถานที่ท่องเที่ยว'));

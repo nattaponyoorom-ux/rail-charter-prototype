@@ -17,5 +17,7 @@ boot('index.html', () => {
     tile(['about.html', 'book', 'เกี่ยวกับโครงงาน', 'ที่มา ความสอดคล้องกับยุทธศาสตร์องค์กร และหลักการออกแบบ'], 'dark');
 
   $('#cars').innerHTML = shownCars().map(([c, i]) => carCard(c, i)).join('');
-  $('#places').innerHTML = shownPlaces().slice(0, 4).map(placeCard).join('');
+  const homePlaces = shownPlaces().slice(0, 4);
+  $('#places').innerHTML = homePlaces.map(placeCard).join('');
+  const pnote = $('.pnote'); if (pnote && typeof creditList === 'function') pnote.hidden = !creditList(homePlaces);   // หมายเหตุภาพ (ย่อ/ตัด + ลิงก์ไปเครดิตทั้งหมด) แสดงเมื่อมีรูปบนการ์ดอย่างน้อยหนึ่งใบ
 });
