@@ -227,13 +227,18 @@ DESTS.splice(0, DESTS.length, ...groupsOf(STATIONS));
 let cfgDests = null;
 const destsKey = g => JSON.stringify(g.map(x => [x.zone, !!x.hidden, [...x.stations].sort()]));
 const stationsStale = () => SB_ON && Array.isArray(cfgDests) && destsKey(cfgDests) !== destsKey(groupsOf(STATIONS));
+// ลิงก์ที่รับได้: https เท่านั้น (กัน javascript: / data:) · รูปรับเพิ่มไฟล์ที่มากับเว็บ (photos/...)
+const httpsUrl = v => { const s = typeof v === 'string' ? v.trim() : ''; try { const u = s && s.length <= 400 && new URL(s); return u && u.protocol === 'https:' ? u.href : ''; } catch { return ''; } };   // ยาวเกิน 400 = ไม่รับ (ไม่ตัดจนลิงก์เพี้ยน)
+const cleanImg = v => { const s = typeof v === 'string' ? v.trim() : ''; return /^photos\/[\w\-./]{1,200}$/.test(s) && !s.includes('..') ? s : httpsUrl(v); };
 function cleanPlace(p) {
   if (!p || typeof p !== 'object') return null;
   const name = cleanText(p.name, 60); if (!name) return null;
   // ค่าเว็บรุ่นเดิมอ้างลำดับกลุ่ม (dest) — ใช้สถานีชื่อเดียวกับที่เที่ยว หรือสถานีแรกของกลุ่ม
   const group = DESTS[p.dest]?.stations || [];
   const stn = cleanText(p.stn, 60) || (group.includes(name) ? name : group[0]);
-  return stn ? { icon: cleanText(p.icon, 8) || '📍', name, stn: stationOf(stn)?.name || stn, desc: cleanText(p.desc, 200) || '' } : null;
+  const img = cleanImg(p.img), by = cleanText(p.by, 120) || '', link = httpsUrl(p.link);   // รูป เครดิตรูป ลิงก์ (ไม่บังคับ · เครดิตมีเมื่อมีรูป)
+  return stn ? { icon: cleanText(p.icon, 8) || '📍', name, stn: stationOf(stn)?.name || stn, desc: cleanText(p.desc, 200) || '',
+    ...(img && { img }), ...(img && by && { by }), ...(link && { link }) } : null;
 }
 // วันปิดรถ: กลุ่มรถต้องมีอยู่ ช่วงวันถูกต้อง (ไม่เกิน 1 ปี) · n = จำนวนที่ปิด (0 = ทั้งกลุ่ม)
 const MAX_CLOSURES = 200;

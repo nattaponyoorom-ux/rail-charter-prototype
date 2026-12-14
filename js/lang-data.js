@@ -812,4 +812,12 @@ window.LANGROWS = (window.LANGROWS || []).concat([
 ['เปิดรูปนี้ไม่ได้ ลองใช้ไฟล์ JPG หรือ PNG','Could not open this image. Try a JPG or PNG file','无法打开此图片。请尝试 JPG 或 PNG 文件'],
 // ชื่อเอกสารตอนพิมพ์ (หัวกระดาษของเบราว์เซอร์และชื่อไฟล์ PDF)
 ['ร่างหนังสือขอเช่า','Draft rental letter','租车申请函草稿'],
+// หน้าที่เที่ยว: รูป เครดิตรูป และลิงก์ไปสถานที่
+['ดูแผนที่','View map','查看地图'],
+['ข้อมูลเพิ่มเติม','More info','更多信息'],
+['ดูแผนที่ {} (เปิดแท็บใหม่)','View {1} on the map (opens in a new tab)','在新标签页中查看{1}的地图'],
+['ข้อมูลเพิ่มเติม {} (เปิดแท็บใหม่)','More info about {1} (opens in a new tab)','在新标签页中查看{1}的更多信息'],
+['ภาพ:','Photo:','图片：'],
+['ดูต้นฉบับและสัญญาอนุญาตของภาพ','View the original photo and its license','查看原图及授权协议'],
+['ภาพประกอบเป็นของผู้ถ่ายตามที่ระบุบนภาพ ใช้ตามสัญญาอนุญาตแบบเปิดของ Wikimedia Commons (ย่อขนาดและตัดขอบภาพ) กดชื่อผู้ถ่ายบนภาพเพื่อดูต้นฉบับและเงื่อนไขการใช้','Photos belong to the photographers credited on each image and are used under open licenses from Wikimedia Commons (resized and cropped). Select the credit on a photo to see the original and its terms of use.','图片版权归各图所注明的摄影师所有，依据 Wikimedia Commons 的开放授权使用（已缩放并裁剪）。点击图片上的署名可查看原图及使用条款。'],
 ]);

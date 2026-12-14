@@ -867,6 +867,9 @@ function placeForm(reset) {
     <div class="pa">
       <button type="button" class="btn small line" data-up="${i}" ${i ? '' : 'disabled'} aria-label="เลื่อนขึ้น">${ic('up', 16)}</button>
       <button type="button" class="btn small danger" data-del="${i}" aria-label="ลบ ${esc(p.name)}">${ic('trash', 16)} ลบ</button></div>
+    <label class="pm">รูปภาพ (ลิงก์ https) <input data-k="img" type="url" inputmode="url" value="${esc(p.img || '')}" maxlength="400" placeholder="${PLACE_EXTRA[p.name] ? 'ว่าง = ใช้รูปมาตรฐานของระบบ' : 'https://…'}"></label>
+    <label>เครดิตรูป <input data-k="by" value="${esc(p.by || '')}" maxlength="120" placeholder="เช่น ชื่อผู้ถ่าย · CC BY 4.0"></label>
+    <label class="pl">ลิงก์สถานที่ (ว่าง = เปิด Google Maps ให้เอง) <input data-k="link" type="url" inputmode="url" value="${esc(p.link || '')}" maxlength="400" placeholder="https://…"></label>
   </div>`).join('') : '<p class="muted">ยังไม่มีที่เที่ยว</p>';
   $$('#placeList .pst').forEach(h => { const i = +h.dataset.i; stationPicker(h, { id: 'pstn' + i, data: { k: 'stn' }, list: placeStations, hiddenMark: true }).set(placeDraft[i].stn); });
 }

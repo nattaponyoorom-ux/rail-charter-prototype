@@ -489,15 +489,36 @@ function carCard(C, i) {
     </div>
   </article>`;
 }
+// รูป ลิงก์ และเครดิตของที่เที่ยว: ที่ตั้งไว้ที่ตัวสถานที่ (หลังบ้าน) มาก่อน ไม่มีก็ใช้ค่ามาตรฐาน PLACE_EXTRA ที่ชื่อตรงกัน
+// ไม่ตั้งลิงก์เอง = เปิด Google Maps ค้นหาสถานที่นั้น
+function placeInfo(p) {
+  const d = PLACE_EXTRA[p.name] || {}, own = !!p.img;   // ตั้งรูปเอง → ใช้เครดิตของตัวเอง ไม่ยืมของค่ามาตรฐาน
+  const q = d.q || [...new Set([p.name, p.stn])].join(' ');
+  return { img: p.img || d.img || '', by: own ? p.by || '' : d.by || '', src: own ? '' : d.src || '', custom: !!p.link,
+    url: p.link || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}` };
+}
 function placeCard(p) {
   const prices = shownCars().map(([c, i]) => priceOf({ car: i, stn: p.stn, date: '2001-01-01', trip: 0 })).filter(Boolean); // 1 ม.ค. 2001 เป็นวันจันทร์ ใช้หาอัตราวันธรรมดา
-  const st = stationOf(p.stn);
+  const st = stationOf(p.stn), pi = placeInfo(p), name = esc(p.name), url = esc(pi.url), out = 'target="_blank" rel="noopener noreferrer"';
+  const by = pi.by && `ภาพ: <span translate="no">${esc(pi.by)}</span>`;
+  const credit = !pi.img || !by ? '' : pi.src ? `<a class="pby" href="${esc(pi.src)}" ${out} title="ดูต้นฉบับและสัญญาอนุญาตของภาพ">${by}</a>` : `<span class="pby">${by}</span>`;
+  const more = pi.custom ? 'ข้อมูลเพิ่มเติม' : 'ดูแผนที่';
   return `<article class="card place">
-    <div class="emoji" aria-hidden="true">${esc(p.icon)}</div>
-    <h3 style="margin-top:8px">${esc(p.name)}</h3>
-    <p class="muted">${esc(p.desc)}</p>
-    <p class="small">${ic('map')} สถานีปลายทาง ${esc(p.stn)}${st?.km != null ? ` · ${kmText(st.km)}` : ''}${prices.length ? `<br>เริ่มต้น <b class="price">${baht(Math.min(...prices))}</b>` : ''}</p>
-    <a class="btn soft" href="quote.html?stn=${encodeURIComponent(st?.name || p.stn)}">ตรวจคิวไปที่นี่ ${ic('arrow')}</a>
+    <div class="ph">
+      <span class="noimg" aria-hidden="true">${esc(p.icon)}</span>
+      ${pi.img ? `<a class="pimg" href="${url}" ${out} tabindex="-1" aria-hidden="true"><img src="${esc(pi.img)}" alt="${name}" width="800" height="533" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-ph></a>` : ''}${credit}
+    </div>
+    <div class="pad">
+      <h3>${name}</h3>
+      <p class="muted">${esc(p.desc)}</p>
+      <p class="small">${ic('map')} สถานีปลายทาง ${esc(p.stn)}${st?.km != null ? ` · ${kmText(st.km)}` : ''}${prices.length ? `<br>เริ่มต้น <b class="price">${baht(Math.min(...prices))}</b>` : ''}</p>
+      <div class="actions tight">
+        <a class="btn soft" href="quote.html?stn=${encodeURIComponent(st?.name || p.stn)}">ตรวจคิวไปที่นี่ ${ic('arrow')}</a>
+        <a class="btn line small" href="${url}" ${out} aria-label="${more} ${name} (เปิดแท็บใหม่)">${more} ${ic('ext', 16)}</a>
+      </div>
+    </div>
   </article>`;
 }
+// รูปที่เที่ยวโหลดไม่ขึ้น (ออฟไลน์ ไฟล์หาย) → ซ่อนรูปกับเครดิต เหลือพื้นอ่อนและอีโมจิของการ์ด
+document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.hasAttribute('data-ph')) t.closest('.ph')?.classList.add('off'); }, true);
 const shownPlaces = () => PLACES.filter(p => { const st = stationOf(p.stn); return st && !st.hidden; });

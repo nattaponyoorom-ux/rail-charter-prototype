@@ -206,6 +206,19 @@ const PLACES = [
   { icon: '🛕', name: 'นครศรีธรรมราช', stn: 'นครศรีธรรมราช', desc: 'วัดพระมหาธาตุวรมหาวิหาร' },
   { icon: '🌅', name: 'หนองคาย', stn: 'หนองคาย', desc: 'ริมโขงและสะพานมิตรภาพไทย–ลาว' },
 ];
+// รูปและจุดค้นแผนที่ของที่เที่ยวมาตรฐาน (จับคู่จาก "ชื่อ" ที่เที่ยว) — ที่เที่ยวที่เพิ่มจากหลังบ้านใส่ img / by / link ของตัวเองได้
+//   img = ไฟล์ใน photos/places/ (ย่อและตัดเป็น 3:2 จากภาพ Wikimedia Commons ที่สัญญาอนุญาตเปิด) · by = ผู้ถ่าย · สัญญาอนุญาต · src = หน้าต้นฉบับ
+//   q = คำค้น Google Maps (เจาะจงกว่าชื่อเมือง) · ถ้าสัญญาอนุญาตเป็น CC BY-SA ภาพที่ย่อ/ตัดแล้วต้องคงสัญญาเดิมและระบุผู้ถ่ายเสมอ
+const PLACE_EXTRA = {
+  'อยุธยา': { img: 'photos/places/ayutthaya.jpg', by: 'Evilarry · Public domain', src: 'https://commons.wikimedia.org/wiki/File:Ayutthaya_Thailand_2004.jpg', q: 'อุทยานประวัติศาสตร์พระนครศรีอยุธยา' },
+  'เขื่อนป่าสักชลสิทธิ์': { img: 'photos/places/pasak.jpg', by: 'Reversemos.sapanaht · CC BY 4.0', src: 'https://commons.wikimedia.org/wiki/File:Pasak_Jolasit_Dam_Excursion_Train_in_2019_-_รถไฟนำเที่ยวเขื่อนป่าสักฯ.jpg', q: 'เขื่อนป่าสักชลสิทธิ์' },
+  'หัวหิน': { img: 'photos/places/huahin.jpg', by: 'Suikotei · CC BY 4.0', src: 'https://commons.wikimedia.org/wiki/File:Hua_Hin_Railway_Station_20240113_18.jpg', q: 'สถานีรถไฟหัวหิน' },
+  'กาญจนบุรี': { img: 'photos/places/kanchanaburi.jpg', by: 'Krzysztof Golik · CC BY-SA 4.0', src: 'https://commons.wikimedia.org/wiki/File:River_Kwai_Bridge.jpg', q: 'สะพานข้ามแม่น้ำแคว กาญจนบุรี' },
+  'พัทยา': { img: 'photos/places/pattaya.jpg', by: 'Don Ramey Logan · CC BY-SA 4.0', src: 'https://commons.wikimedia.org/wiki/File:Pattaya_City_Oceanfront_Bang_Lamung_District_Chon_Buri_Thailand_by_Don_Ramey_Logan.jpg', q: 'หาดพัทยา' },
+  'เชียงใหม่': { img: 'photos/places/chiangmai.jpg', by: 'Philip Nalangan · CC BY 4.0', src: 'https://commons.wikimedia.org/wiki/File:Doi_Suthep_Temple_Chiang_Mai_Thailand.jpg', q: 'วัดพระธาตุดอยสุเทพ' },
+  'นครศรีธรรมราช': { img: 'photos/places/nakhon.jpg', by: 'Preecha.MJ · CC BY-SA 4.0', src: 'https://commons.wikimedia.org/wiki/File:Wat_Phra_Mahathat_Woramahawihan,_Nakhon_Si_Thammarat.jpg', q: 'วัดพระมหาธาตุวรมหาวิหาร' },
+  'หนองคาย': { img: 'photos/places/nongkhai.jpg', by: 'Jim Holmes/AusAID · CC BY 2.0', src: 'https://commons.wikimedia.org/wiki/File:Thai-Lao_Friendship_Bridge_(10729268664).jpg', q: 'สะพานมิตรภาพไทย-ลาว แห่งที่ 1 หนองคาย' },
+};
 
 // สถานะคำขอ (ลำดับสำคัญ) ตั้งแต่ลำดับ 1 ขึ้นไปนับว่ารถถูกจอง
 const FLOW = [
