@@ -106,6 +106,8 @@ dialog .actions #evDel { margin-left: auto; }   /* กล่องแก้ง�
 .langsel:hover { border-color: #C5C7DF; }
 .panel .langsel { display: block; width: 100%; margin: 0 0 12px; }
 @media (max-width: 560px) { .nav .langsel { display: none; } }   /* จอเล็ก: ใช้ตัวเลือกในเมนูลิ้นชักแทน (ที่ในแถบเมนูไม่พอ) */
+@media (max-width: 400px) { .nav .logo { min-width: 0; white-space: normal; line-height: 1.15; } .nav .logo img, .nav .logo svg { flex: none; } }   /* จอแคบ+ขยายตัวอักษร: ชื่อเว็บตัดบรรทัด ปุ่มไม่ล้นจอ */
+@media (max-width: 400px) { .split > * { min-width: 0; overflow-wrap: anywhere; } main a[href^="http"] { overflow-wrap: anywhere; } }   /* การ์ดสองคอลัมน์และลิงก์ยาวไม่ดันหน้าให้ล้น */
 html:lang(zh-CN) body { font-family: Sarabun, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif; }
 .burger { display: none; }
 .sync { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 12px; font-size: .78rem; font-weight: 700; background: #ECEDF4; color: var(--muted); white-space: nowrap; }
@@ -468,7 +470,7 @@ details.about summary { cursor: pointer; }
 .aday b { font-size: 1.15rem; line-height: 1.1; }
 .aday span { display: inline-block; padding: 1px 7px; border-radius: 999px; background: rgba(255, 255, 255, .7); line-height: 1.5; white-space: nowrap; }
 .aday.free { background: #DDF6EA; border-color: #6FCFA0; color: #065F46; cursor: pointer; }
-.aday.free span { background: #059669; color: #fff; }
+.aday.free span { background: #047857; color: #fff; }
 @media (hover: hover) { .aday.free:hover { background: #C6F0DC; outline: 2px solid var(--ok); } }
 .aday.full { background: var(--bad-bg); border-color: #F3B4B4; color: #991B1B; }
 .aday.past { background: transparent; border-color: transparent; box-shadow: none; color: #A3A3B5; font-weight: 500; }

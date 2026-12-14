@@ -336,7 +336,12 @@ function layout(active) {
   });
   document.addEventListener('click', e => { if (!e.target.closest('.has-mega')) $$('.has-mega').forEach(x => x.classList.remove('open')); });
   const drawer = $('#drawer'), burger = $('.burger');
-  const setDrawer = o => { drawer.classList.toggle('open', o); burger.setAttribute('aria-expanded', o); if (o) $('#closeDrawer').focus(); };
+  const setDrawer = o => {
+    const was = drawer.classList.contains('open');
+    drawer.classList.toggle('open', o); burger.setAttribute('aria-expanded', o);
+    [...drawer.parentElement.children].forEach(el => { if (el !== drawer) el.inert = o; });   // เมนูเปิดอยู่ โฟกัสไม่หลุดไปหน้าด้านหลัง
+    if (o) $('#closeDrawer').focus(); else if (was) burger.focus();
+  };
   burger.onclick = () => setDrawer(true);
   $('#closeDrawer').onclick = $('.scrim').onclick = () => setDrawer(false);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { setDrawer(false); $$('.has-mega').forEach(x => x.classList.remove('open')); } });
