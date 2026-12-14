@@ -164,6 +164,37 @@ function unpackRequest(s) {
 const importLink = q => new URL('staff.html#import=' + packRequest(q), location.href).href;
 const trackLink = ref => new URL('track.html?ref=' + ref, location.href).href;
 
+// ---------- ปฏิทินมือถือ (.ics) ----------
+// ไฟล์ปฏิทินของคำขอ: วันเดินทาง และวันสุดท้ายที่ต้องยื่นหนังสือ (ถ้ายังไม่ได้ยื่น) · ไม่ใส่ชื่อหรือเบอร์โทร
+function icsFor(q) {
+  const text = v => String(v).replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
+  // RFC 5545: บรรทัดยาวไม่เกิน 75 ไบต์ ตัดโดยไม่ผ่ากลางตัวอักษร
+  const fold = line => { const enc = new TextEncoder(); let out = '', len = 0;
+    for (const ch of line) { const n = enc.encode(ch).length; if (len + n > 74) { out += '\r\n '; len = 1; } out += ch; len += n; }
+    return out; };
+  const ymd = d => d.replace(/-/g, '');
+  const stamp = new Date().toISOString().replace(/[-:]|\.\d{3}/g, '');
+  const C = CARS[q.car], car = C ? C.name : 'รถจัดเฉพาะ';
+  const event = (id, from, to, title, desc, alarm) => ['BEGIN:VEVENT', `UID:${q.ref}-${id}@rail-charter`, `DTSTAMP:${stamp}`,
+    `DTSTART;VALUE=DATE:${ymd(from)}`, `DTEND;VALUE=DATE:${ymd(iso(addDays(toDate(to), 1)))}`,
+    `SUMMARY:${text(title)}`, `DESCRIPTION:${text(desc)}`, `URL:${trackLink(q.ref)}`, 'TRANSP:TRANSPARENT',
+    ...(alarm ? ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${text(title)}`, `TRIGGER:${alarm}`, 'END:VALARM'] : []), 'END:VEVENT'];
+  const note = `เลขอ้างอิง ${q.ref}\nสถานะตอนบันทึก: ${statusName(q.st)}\nตัวอย่างเพื่อการศึกษา ตรวจสถานะล่าสุดได้ที่\n${trackLink(q.ref)}`;
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Rail Charter student project//TH', 'CALSCALE:GREGORIAN',
+    ...event('trip', q.date, lastDay(q), `เดินทาง: ${car} ${routeName(q)}`, note, '-P1D')];
+  const due = submitDeadline(q.date);
+  if (q.st < 2 && due >= iso(today())) lines.push(...event('due', due, due, `ยื่นหนังสือขอเช่า (วันสุดท้าย) ${q.ref}`, note, '-P2D'));
+  return [...lines, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+}
+function saveIcs(q) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([icsFor(q)], { type: 'text/calendar;charset=utf-8' }));
+  a.download = `rail-charter-${q.ref}.ics`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  toast('บันทึกไฟล์ปฏิทินแล้ว เปิดไฟล์เพื่อเพิ่มลงปฏิทิน');
+}
+
 // ---------- ใบประเมินราคา ----------
 const rateName = d => isWeekend(d) ? 'อัตราเสาร์-อาทิตย์' : 'อัตราจันทร์-ศุกร์';
 // ค่าเสียประโยชน์รอคอยโดยประมาณ (ข้อ 45): รอฟรี 24 ชม. แรก เกินคิดเป็นช่วงละ 24 ชม. ขึ้นกับเวลารถถึงและออกจริง
@@ -325,8 +356,8 @@ function layout(active) {
     <div><a class="logo" href="index.html" style="color:var(--ink)">${MARK()}<b>${SITE.brand}</b></a>
       <p class="muted small" style="margin-top:10px"><span id="footContact">${esc(SITE.office)}<br>โทร ${esc(SITE.phone)}</span><br>ข้อมูลอัตราและเงื่อนไขสรุปจาก railway.co.th · ภาพตู้โดยสาร: การรถไฟแห่งประเทศไทย</p>
       <a class="school" href="about.html">${MARK(44, 'ตรา' + SITE.school)}<span>โครงงานนักเรียน<br><b>${esc(SITE.school)}</b></span></a></div>
-    <div><h4>บริการ</h4>${[...MENU.service, MENU.plan[0]].map(([h, , t]) => `<a href="${h}">${t}</a>`).join('')}</div>
-    <div><h4>ข้อมูล</h4>${[...MENU.plan.slice(1), ...MENU.info].map(([h, , t]) => `<a href="${h}">${t}</a>`).join('')}</div>
+    <div><h2>บริการ</h2>${[...MENU.service, MENU.plan[0]].map(([h, , t]) => `<a href="${h}">${t}</a>`).join('')}</div>
+    <div><h2>ข้อมูล</h2>${[...MENU.plan.slice(1), ...MENU.info].map(([h, , t]) => `<a href="${h}">${t}</a>`).join('')}</div>
   </div></footer>`);
 
   // เปิด/ปิดเมกะเมนูด้วยการคลิก (สำหรับจอสัมผัสและคีย์บอร์ด)

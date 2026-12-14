@@ -3,11 +3,45 @@ boot('track.html', () => {
   const f = $('#f');
   const note = (cls, icon, html) => `<div class="note ${cls}">${ic(icon)}<div>${html}</div></div>`;
 
+  // ---------- ขั้นต่อไปของผู้เช่า (ตามสถานะ กำหนดเวลาจาก RULES) ----------
+  function nextSteps(q) {
+    const box = $('#next');
+    box.hidden = !q || !(q.st >= 0 && q.st < 4);
+    if (box.hidden) return;
+    const now = iso(today()), due = submitDeadline(q.date);
+    const left = d => { const n = Math.round((toDate(d) - today()) / 864e5); return n === 0 ? 'ภายในวันนี้' : n === 1 ? 'เหลือ 1 วัน' : `เหลือ ${n} วัน`; };
+    const deposit = Math.round(q.price * RULES.depositPct / 100), call = `โทร ${esc(SITE.phone)}`;
+    const items = [];
+    if (q.date < now) items.push(`เลยวันเดินทางตามคำขอแล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
+    else if (q.st < 2) {
+      if (!q.pub && q.st === 0) items.push('ส่งลิงก์หรือ QR ของคำขอให้เจ้าหน้าที่ เพื่อบันทึกเข้าคิว');
+      else if (q.st === 0) items.push('รอเจ้าหน้าที่ยืนยันคิว คิวจะถูกกันให้เมื่อยืนยันแล้ว');
+      items.push(due >= now
+        ? `ยื่นหนังสือขอเช่าพร้อมเงินมัดจำ <b>${baht(deposit)}</b> ภายใน <b>${thDate(due)}</b> <span class="badge warn">${left(due)}</span>`
+        : `เลยกำหนดยื่นหนังสือ (${thDate(due)}) แล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
+      if (due >= now) items.push(`ยื่นที่ ${esc(SITE.office)} · พิมพ์ร่างหนังสือได้จากปุ่มใต้ใบประเมิน`);
+    } else if (q.st === 2) {
+      items.push('รอผลการอนุมัติจากการรถไฟฯ');
+      items.push(`เมื่อได้รับอนุมัติ ชำระค่าเช่าส่วนที่เหลือ <b>${baht(q.price - deposit)}</b> ภายใน <b>${RULES.payDays} วันทำการ</b> มิฉะนั้นจะยกเลิกการเช่าและริบเงินมัดจำ`);
+    } else {
+      items.push(q.date === now ? 'วันนี้เป็นวันเดินทาง ขอให้เดินทางปลอดภัย' : `ชำระครบแล้ว เตรียมเดินทางวันที่ <b>${thDate(q.date)}</b> <span class="badge ok">${left(q.date)}</span>`);
+      if (lastDay(q) !== q.date) items.push(`รถรอรับกลับที่ปลายทางฟรีไม่เกิน ${RULES.waitHours} ชั่วโมง เกินจากนั้นมีค่าเสียประโยชน์รอคอย`);
+    }
+    const cancelBy = iso(addDays(toDate(q.date), -RULES.cancelDays));
+    if (q.st >= 1 && q.date >= now) items.push(cancelBy >= now
+      ? `หากต้องการยกเลิก แจ้งภายใน ${thDate(cancelBy)} ค่าธรรมเนียม ${RULES.cancelPct}% ของค่าเช่า (ไม่ต่ำกว่า ${baht(RULES.cancelMin)}) พ้นกำหนดจะไม่คืนค่าเช่า`
+      : 'พ้นกำหนดยกเลิกแบบคืนเงินแล้ว');
+    box.innerHTML = `<h2 id="nextH" style="margin-top:0;font-size:1.15rem">ขั้นต่อไปของคุณ</h2>
+      <ul style="margin:0;padding-left:1.2em">${items.map(t => `<li style="margin-bottom:6px">${t}</li>`).join('')}</ul>
+      <p class="small muted" style="margin-bottom:0"><a href="info.html#rules">อ่านเงื่อนไขทั้งหมด</a></p>`;
+  }
+
   function show(ref) {
     const q = findRef(ref);
     $('#result').hidden = !q;
     $('#guide').hidden = !!q;   // มีผลแสดงแล้ว ไม่ต้องโชว์วิธีใช้
     rateBox(q);
+    nextSteps(q);
     if (!q) {
       $('#msg').innerHTML = note('bad', 'alert', `ไม่พบเลขอ้างอิง <b>${esc(ref)}</b> ในระบบ ถ้าเพิ่งส่งคำขอ เจ้าหน้าที่อาจยังไม่ได้บันทึกเข้าคิว หรือติดต่อ ${SITE.phone}`);
       return;
@@ -18,10 +52,12 @@ boot('track.html', () => {
       : note('', 'help', 'คำขอนี้ยังอยู่ในเครื่องนี้เท่านั้น เจ้าหน้าที่ยังไม่ได้บันทึกเข้าคิว กรุณาส่งลิงก์หรือ QR จากหน้าตรวจคิวให้เจ้าหน้าที่');
     $('#quote').innerHTML = quoteHTML(q) + `<div class="actions">
       <button class="btn grad" id="print">${ic('print')} พิมพ์ใบประเมิน</button>
-      ${q.st >= 0 ? `<button class="btn line" id="printLetter">${ic('file')} พิมพ์ร่างหนังสือขอเช่า</button>` : ''}</div>
+      ${q.st >= 0 ? `<button class="btn line" id="printLetter">${ic('file')} พิมพ์ร่างหนังสือขอเช่า</button>` : ''}
+      ${q.st >= 0 && q.st < 4 && lastDay(q) >= iso(today()) ? `<button class="btn line" id="addCal">${ic('calendar')} เพิ่มลงปฏิทิน</button>` : ''}</div>
       <div id="letterBox" hidden>${letterHTML(q)}</div>`;
     drawQR($('#quote .qr'), trackLink(q.ref));
     $('#print').onclick = () => printEl($('#quote .quote'), 'ใบประเมินราคาเบื้องต้น', q.ref);
+    if ($('#addCal')) $('#addCal').onclick = () => saveIcs(q);
     if ($('#printLetter')) $('#printLetter').onclick = () => printEl($('#letterBox .letter'), 'ร่างหนังสือขอเช่า', q.ref);
     $('#syncNote').textContent = lastSync.source === 'live' ? 'อัปเดตสด · แสดงเมื่อ ' + nowText() : 'อัปเดตเมื่อ ' + lastSync.time;
     $('#steps').innerHTML = FLOW.map((s, i) =>

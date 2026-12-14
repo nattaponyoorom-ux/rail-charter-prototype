@@ -36,12 +36,79 @@ boot('quote.html', () => {
     for (let d = 1; d <= days; d++) {
       const day = `${ym}-${String(d).padStart(2, '0')}`, dt = toDate(day), left = free(car, day);
       const [cls, txt] = dt < first ? ['past', 'จองไม่ทัน'] : left > 0 ? ['free', `ว่าง ${left}`] : isClosed(car, day) ? ['full closed', 'ปิด'] : ['full', 'เต็ม'];
-      g += `<button type="button" class="aday ${cls} ${isWeekend(day) ? 'we' : ''} ${day === iso(today()) ? 'today' : ''} ${f.date.value === day ? 'sel' : ''}" data-day="${day}" ${cls === 'free' ? '' : 'disabled'}
+      g += `<button type="button" class="aday ${cls} ${isWeekend(day) ? 'we' : ''} ${day === iso(today()) ? 'today' : ''} ${f.date.value === day ? 'sel' : ''}" data-day="${day}" aria-pressed="${f.date.value === day}" ${cls === 'free' ? '' : 'disabled'}
         aria-label="${thDate(day)} ${txt}"><b>${d}</b>${cls === 'past' ? '' : `<span>${txt}</span>`}</button>`;
     }
     $('#acal').innerHTML = g;
     $('#calPrev').disabled = calView <= new Date(today().getFullYear(), today().getMonth(), 1);
+    compare();
   }
+
+  // ---------- เทียบรถทุกแบบ: เส้นทาง วัน และจำนวนคนเดียวกัน ----------
+  let cmpDrawn = '';   // วาดตารางใหม่เฉพาะเมื่อเนื้อหาเปลี่ยน (ไม่ให้ปุ่มหายระหว่างกด)
+  function compare() {
+    const box = $('#compare'); if (!box) return;
+    const stn = f.dest.value, ori = f.ori.value, trip = +f.trip.value;
+    if (!shownStations().some(s => s.name === stn) || !ori || ori === stn) { box.hidden = true; return; }
+    const people = Math.max(0, parseInt(f.people.value, 10) || 0);
+    const date = f.date.value && toDate(f.date.value) >= first ? f.date.value : '';
+    let back = trip && date && f.back.value >= date ? f.back.value : date;
+    if (date && (toDate(back) - toDate(date)) / 864e5 > MAX_TRIP_DAYS) back = date;
+    let noGo = 0;
+    const rows = shownCars().map(([C, i]) => {
+      // ยังไม่เลือกวัน: ใช้อัตราจันทร์–ศุกร์ (1 ม.ค. 2001 เป็นวันจันทร์)
+      const price = startPrice(C) ? priceOf({ car: i, stn, dest: destCode(stn), ori, trip, date: date || '2001-01-01', back: trip && date ? back : undefined }) : null;
+      if (price == null && startPrice(C)) { noGo++; return null; }   // มีอัตราแต่ไม่ไปสถานีนี้
+      const units = people && C.seats ? Math.ceil(people / C.seats) : 1;
+      const { left, closed } = date ? freeSpan(i, date, back) : { left: null };
+      const seatsOk = !people || C.seats > 0;
+      // รถที่ยังไม่มีตารางอัตรา: แสดงด้วย (ให้สอบถามราคา) แต่ไม่จัดอันดับราคา
+      return { C, i, price, units, total: price == null ? Infinity : price * units, left, closed, seatsOk,
+        ok: price != null && seatsOk && units <= C.cap && (left == null || left >= units) };
+    }).filter(Boolean).sort((a, b) => (b.price != null) - (a.price != null) || b.ok - a.ok || b.seatsOk - a.seatsOk || a.total - b.total || a.i - b.i);
+    if (!rows.length) { box.hidden = true; return; }
+    box.hidden = false;
+    const status = r => r.units > r.C.cap ? ['bad', `มีให้เช่าสูงสุด ${r.C.cap} ${r.C.unit}`]
+      : !date ? ['muted', 'เลือกวันเพื่อดูคิว']
+      : r.left <= 0 ? ['bad', r.closed ? 'ปิดให้เช่า' : 'เต็ม'] : r.left < r.units ? ['warn', `ว่าง ${r.left} ไม่พอ`] : ['ok', `ว่าง ${r.left}`];
+    const best = rows.find(r => r.ok);
+    $('#cmpSub').textContent = `สถานี${ori} – ${stn} · ${trip ? 'ไป-กลับ' : 'เที่ยวเดียว'}${date ? ` · ${thDate(date)}` : ''}${trip && date && back !== date ? ` ถึง ${thDate(back)}` : ''}${people ? ` · ${people} คน` : ''}`;
+    const html = `<thead><tr><th>รถ</th><th class="num">ที่นั่ง</th><th class="num">ต้องใช้</th><th class="num">ราคาต่อหน่วย</th><th class="num">รวมประมาณ</th><th>คิว</th><th></th></tr></thead><tbody>${rows.map(r => {
+      const [cls, txt] = status(r), cur = +f.car.value === r.i, priced = r.price != null;
+      return `<tr>
+        <td><b>${esc(r.C.name)}</b>${r === best && rows.length > 1 ? ' <span class="badge ok">ถูกที่สุดที่ใช้ได้</span>' : ''}</td>
+        <td class="num" data-label="ที่นั่ง">${r.C.seats ? `${r.C.seats}/${esc(r.C.unit)}` : 'ไม่ระบุ'}</td>
+        <td class="num" data-label="ต้องใช้">${r.seatsOk ? `${r.units} ${esc(r.C.unit)}` : 'สอบถาม'}</td>
+        <td class="num" data-label="ราคาต่อหน่วย">${priced ? baht(r.price) : 'สอบถาม'}</td>
+        <td class="num" data-label="รวมประมาณ"><span><b>${priced ? baht(r.total) : 'สอบถามราคา'}</b>${priced && !r.seatsOk ? `<br><span class="small muted">ต่อ 1 ${esc(r.C.unit)}</span>` : ''}</span></td>
+        <td data-label="คิว"><span class="badge ${cls}">${esc(txt)}</span></td>
+        <td class="act">${priced
+          ? `<button type="button" class="btn small ${cur ? 'line' : 'soft'}" data-car="${r.i}" aria-pressed="${cur}" aria-label="เลือก ${esc(r.C.name)}">${cur ? 'เลือกอยู่' : 'เลือกรถนี้'}</button>`
+          : `<a class="btn small line" href="cars.html#car${r.i}" aria-label="รายละเอียด ${esc(r.C.name)}">รายละเอียด</a>`}</td></tr>`;
+    }).join('')}</tbody>`;
+    if (html !== cmpDrawn) $('#cmpTable').innerHTML = cmpDrawn = html;
+    $('#cmpNote').textContent = [date ? '' : 'ยังไม่ได้เลือกวัน จึงแสดงอัตราวันจันทร์–ศุกร์',
+      people ? '' : 'ใส่จำนวนผู้เดินทางเพื่อช่วยคำนวณจำนวนคัน',
+      people && rows.some(r => !r.seatsOk) ? 'รถที่ยังไม่ระบุจำนวนที่นั่งคำนวณจำนวนคันไม่ได้ กรุณาสอบถามความจุจากเจ้าหน้าที่' : '',
+      noGo ? `รถ ${noGo} กลุ่มไม่ให้บริการเส้นทางนี้` : '',
+      rows.some(r => r.price == null) ? 'รถที่ยังไม่มีอัตราในเว็บ กรุณาสอบถามราคาจากเจ้าหน้าที่' : '',
+      rows.some(r => r.price != null && r.units > 1) ? 'คำขอหนึ่งรายการเช่าได้ 1 หน่วย ถ้าต้องใช้หลายหน่วยให้ส่งคำขอทีละรายการหรือติดต่อเจ้าหน้าที่' : ''].filter(Boolean).join(' · ');
+  }
+  $('#cmpTable').onclick = e => {
+    const b = e.target.closest('[data-car]'); if (!b) return;
+    f.car.value = b.dataset.car; clear(); availCal();
+    toast('เลือก ' + CARS[+b.dataset.car].name + ' แล้ว');
+    $('#calc').scrollIntoView({ block: 'center' }); $('#calc').focus({ preventScroll: true });
+  };
+  $('#shareTrip').onclick = async () => {
+    const p = new URLSearchParams({ car: f.car.value, ori: f.ori.value, stn: f.dest.value });
+    if (f.date.value) p.set('date', f.date.value);
+    if (f.trip.value === '1') { p.set('trip', '1'); if (f.back.value) p.set('back', f.back.value); }
+    if (+f.people.value > 0) p.set('people', f.people.value);
+    const link = new URL('quote.html?' + p, location.href).href;   // ไม่มีชื่อหรือเบอร์โทรในลิงก์
+    try { await navigator.clipboard.writeText(link); toast('คัดลอกลิงก์แล้ว'); }
+    catch { prompt('คัดลอกลิงก์นี้', link); }
+  };
   $('#calPrev').onclick = () => { calView.setMonth(calView.getMonth() - 1); availCal(); };
   $('#calNext').onclick = () => { calView.setMonth(calView.getMonth() + 1); availCal(); };
   $('#acal').onclick = e => {
@@ -62,8 +129,16 @@ boot('quote.html', () => {
     if (rt && f.date.value && (!f.back.value || f.back.value < f.date.value)) f.back.value = f.date.value;
   }
   f.trip.addEventListener('change', syncBack);
+  // ลิงก์ที่แชร์ (?date=&trip=&back=&people=) · ค่าที่ไม่ถูกต้องหรือจองไม่ทันจะไม่เติม
+  const dayParam = k => { const v = params.get(k) || ''; return /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(toDate(v)) && v >= iso(first) ? v : ''; };
+  if (params.get('trip') === '1') f.trip.value = '1';
+  if (dayParam('date')) { f.date.value = dayParam('date'); calView = toDate(f.date.value); calView.setDate(1); }
+  if (dayParam('back') && dayParam('back') >= f.date.value) f.back.value = dayParam('back');
+  const wantPeople = parseInt(params.get('people'), 10);
+  if (wantPeople >= 1 && wantPeople <= 999) { f.people.value = wantPeople; f.people.dispatchEvent(new Event('input', { bubbles: true })); }
   syncBack();
   availCal();
+  ['input', 'change'].forEach(ev => [f, f.dest, f.ori].forEach(el => el.addEventListener(ev, compare)));
 
   const say = (html, cls = '') => {
     const icon = cls === 'ok' ? 'ok' : cls === 'bad' ? 'alert' : 'help';
@@ -182,6 +257,7 @@ boot('quote.html', () => {
     drawQR($('#sendQR'), q.pub ? trackLink(q.ref) : importLink(q), 200);
     $('#printQuote').onclick = () => printEl($('#quoteBox .quote'), 'ใบประเมินราคาเบื้องต้น', q.ref);
     $('#printLetter').onclick = () => printEl($('#letterBox .letter'), 'ร่างหนังสือขอเช่า', q.ref);
+    $('#result .addcal').onclick = () => saveIcs(q);
     const link = q.pub ? trackLink(q.ref) : importLink(q);
     $('#copy').onclick = async () => {
       try { await navigator.clipboard.writeText(link); toast('คัดลอกลิงก์แล้ว'); }
@@ -200,6 +276,7 @@ boot('quote.html', () => {
       <div class="actions" style="margin:0">
         <button class="btn grad" id="printQuote">${ic('print')} พิมพ์ใบประเมิน</button>
         <a class="btn line" href="track.html?ref=${q.ref}">${ic('search')} ติดตามสถานะ</a>
+        <button class="btn line addcal" type="button">${ic('calendar')} เพิ่มลงปฏิทิน</button>
       </div>
     </div>`;
     const text = `ขอเช่ารถโดยสารจัดเฉพาะ เลขอ้างอิง ${q.ref}\n${importLink(q)}`;
@@ -215,6 +292,7 @@ boot('quote.html', () => {
       <div class="actions" style="margin:0">
         <button class="btn grad" id="printQuote">${ic('print')} พิมพ์ใบประเมิน</button>
         <a class="btn line" href="track.html?ref=${q.ref}">${ic('search')} ติดตามสถานะ</a>
+        <button class="btn line addcal" type="button">${ic('calendar')} เพิ่มลงปฏิทิน</button>
       </div>
     </div>`;
   }
