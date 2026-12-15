@@ -455,6 +455,7 @@ window.LANGROWS = (window.LANGROWS || []).concat([
 ['วันทำการ)','working days ahead)','个工作日递交）'],
 ['1. ผู้ติดต่อ','1. Contact person','1. 联系人'],
 ['2. การเดินทาง','2. Journey','2. 行程'],
+['การเดินทาง','Journey','行程'],
 ['ชื่อผู้ติดต่อ','Contact name','联系人姓名'],
 ['หน่วยงาน / บริษัท','Organisation / company','单位 / 公司'],
 ['(ถ้ามี)','(if any)','（如有）'],

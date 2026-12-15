@@ -10,7 +10,7 @@ boot('track.html', () => {
     if (box.hidden) return;
     const now = iso(today()), due = submitDeadline(q.date);
     const left = d => { const n = Math.round((toDate(d) - today()) / 864e5); return n === 0 ? 'ภายในวันนี้' : n === 1 ? 'เหลือ 1 วัน' : `เหลือ ${n} วัน`; };
-    const deposit = Math.round(q.price * RULES.depositPct / 100), call = `โทร ${esc(SITE.phone)}`;
+    const deposit = Math.round(q.price * RULES.depositPct / 100), call = `โทร ${officeTel()}`;
     const items = [];
     if (q.date < now) items.push(`เลยวันเดินทางตามคำขอแล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
     else if (q.st < 2) {
@@ -36,12 +36,34 @@ boot('track.html', () => {
       <p class="small muted" style="margin-bottom:0"><a href="info.html#rules">อ่านเงื่อนไขทั้งหมด</a></p>`;
   }
 
+  // ---------- คำขอที่ส่งจากเครื่องนี้ ----------
+  function drawMine() {
+    const refs = mineRefs();
+    $('#mine').hidden = !refs.length;
+    $('#mineList').innerHTML = refs.map(ref => {
+      const q = findRef(ref);
+      return `<li><button type="button" data-ref="${ref}"${ref === shown ? ' aria-current="true"' : ''}>
+        <span><b>${ref}</b>${q ? `<br><span class="small muted">${esc(routeName(q))} · ${thDate(q.date)}</span>` : ''}</span>
+        ${q ? badge(q.st) : '<span class="badge muted">ไม่พบในคิว</span>'}</button></li>`;
+    }).join('');
+  }
+  $('#mineList').onclick = async e => {
+    const b = e.target.closest('[data-ref]'); if (!b) return;
+    await lookup(b.dataset.ref);
+    $('#msg').scrollIntoView({ block: 'start' });
+  };
+  $('#mineClear').onclick = () => {
+    if (!confirm('ล้างรายการคำขอ และลบชื่อกับเบอร์โทรออกจากเครื่องนี้? คำขอที่ส่งให้เจ้าหน้าที่แล้วยังอยู่ตามเดิม')) return;
+    forgetMine(); drawMine(); toast('ล้างรายการจากเครื่องนี้แล้ว');
+  };
+
   function show(ref) {
     const q = findRef(ref);
     $('#result').hidden = !q;
     $('#guide').hidden = !!q;   // มีผลแสดงแล้ว ไม่ต้องโชว์วิธีใช้
     rateBox(q);
     nextSteps(q);
+    drawMine();
     if (!q) {
       $('#msg').innerHTML = note('bad', 'alert', `ไม่พบเลขอ้างอิง <b>${esc(ref)}</b> ในระบบ ถ้าเพิ่งส่งคำขอ เจ้าหน้าที่อาจยังไม่ได้บันทึกเข้าคิว หรือติดต่อ ${SITE.phone}`);
       return;
@@ -222,10 +244,11 @@ boot('track.html', () => {
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !scanBox.hidden) stopCam(); });
   const ref = new URLSearchParams(location.search).get('ref');
   if (ref) { f.ref.value = ref; shown = ref; show(ref); }
+  else drawMine();
 
   // ข้อมูลเปลี่ยนแบบเรียลไทม์ (Supabase): ถ้าเป็นคำขอที่เปิดอยู่ แสดงสถานะใหม่ทันที
   return (kinds, recs) => {
-    if (!shown) return;
+    if (!shown) return drawMine();
     const id = String(shown).trim().toUpperCase(), r = recs.filter(x => x.ref === id).pop();
     if (r || kinds.has('config') || kinds.has('resync')) show(shown);
     if (r) toast(r.deleted ? 'คำขอนี้ถูกลบออกจากระบบแล้ว' : `สถานะอัปเดตแล้ว: ${statusName(r.st)}`);

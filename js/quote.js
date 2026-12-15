@@ -129,13 +129,16 @@ boot('quote.html', () => {
     if (rt && f.date.value && (!f.back.value || f.back.value < f.date.value)) f.back.value = f.date.value;
   }
   f.trip.addEventListener('change', syncBack);
-  // ลิงก์ที่แชร์ (?date=&trip=&back=&people=) · ค่าที่ไม่ถูกต้องหรือจองไม่ทันจะไม่เติม
-  const dayParam = k => { const v = params.get(k) || ''; return /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(toDate(v)) && v >= iso(first) ? v : ''; };
-  if (params.get('trip') === '1') f.trip.value = '1';
-  if (dayParam('date')) { f.date.value = dayParam('date'); calView = toDate(f.date.value); calView.setDate(1); }
-  if (dayParam('back') && dayParam('back') >= f.date.value) f.back.value = dayParam('back');
-  const wantPeople = parseInt(params.get('people'), 10);
-  if (wantPeople >= 1 && wantPeople <= 999) { f.people.value = wantPeople; f.people.dispatchEvent(new Event('input', { bubbles: true })); }
+  // เติมวัน รูปแบบ และจำนวนคน จากลิงก์ที่แชร์หรือการค้นหาครั้งก่อน · ค่าที่ไม่ถูกต้องหรือจองไม่ทันจะไม่เติม
+  function fillTrip(p) {
+    const day = k => { const v = String(p.get(k) || ''); return /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(toDate(v)) && v >= iso(first) ? v : ''; };
+    if (p.get('trip') === '1') f.trip.value = '1';
+    if (day('date')) { f.date.value = day('date'); calView = toDate(f.date.value); calView.setDate(1); }
+    if (day('back') && day('back') >= f.date.value) f.back.value = day('back');
+    const n = parseInt(p.get('people'), 10);
+    if (n >= 1 && n <= 999) { f.people.value = n; f.people.dispatchEvent(new Event('input', { bubbles: true })); }
+  }
+  fillTrip(params);
   syncBack();
   availCal();
   ['input', 'change'].forEach(ev => [f, f.dest, f.ori].forEach(el => el.addEventListener(ev, compare)));
@@ -144,9 +147,73 @@ boot('quote.html', () => {
     const icon = cls === 'ok' ? 'ok' : cls === 'bad' ? 'alert' : 'help';
     $('#msg').innerHTML = html ? `<div class="note ${cls}">${ic(icon)}<div>${html}</div></div>` : '';
   };
-  const clear = () => { say(''); $('#result').innerHTML = ''; };
+  // ---------- ข้อความผิดพลาดติดกับช่องที่ผิด ----------
+  const holderOf = el => el.closest('.checkbox') || el.closest('.lab, label');
+  function unmark(holder) {
+    if (!holder) return;
+    holder.querySelector('.ferr')?.remove();
+    holder.querySelectorAll('[aria-invalid]').forEach(x => { x.removeAttribute('aria-invalid'); x.removeAttribute('aria-describedby'); });
+  }
+  function fail(el, text, focus = () => el.focus()) {
+    const holder = holderOf(el);
+    unmark(holder);
+    const m = document.createElement('span');
+    m.className = 'ferr'; m.id = 'err-' + (el.name || el.id); m.innerHTML = text;
+    const picker = el.closest('#oriPick, #destPick');   // วางข้อความใต้ช่องที่ผิดพอดี
+    if (picker) picker.after(m); else if (el.type === 'checkbox') holder.append(m); else el.after(m);
+    el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', m.id);
+    if (!cf.contains(el)) say(text, 'bad');   // ช่องในแบบส่งคำขอ: ไม่ทับผลว่าง/ราคาด้านบน (โฟกัสที่ช่องแล้วอ่านข้อความให้)
+    focus();
+  }
 
-  f.addEventListener('input', clear);
+  // แถบบอกขั้นตอน: 0 = กรอกการเดินทาง · 1 = เห็นราคาแล้ว · 2 = ส่งคำขอแล้ว
+  const step = n => $$('#progress li').forEach((li, i) => {
+    li.toggleAttribute('data-done', i < n);
+    if (i === n) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+  });
+
+  const cf = $('#cf');
+  let pending = null;   // ใบประเมินที่รอกรอกชื่อแล้วส่ง
+  const parkContact = () => { cf.hidden = true; $('#cfHome').append(cf); };   // ย้ายแบบฟอร์มออกก่อนวาดผลใหม่ (ค่าที่กรอกไว้ไม่หาย)
+  const clear = () => { say(''); pending = null; parkContact(); $('#result').innerHTML = ''; step(0); };
+
+  f.addEventListener('input', e => { unmark(holderOf(e.target)); clear(); });
+  f.addEventListener('change', e => unmark(holderOf(e.target)));
+  [f.dest, f.ori].forEach(h => h.addEventListener('change', () => { unmark(holderOf(h)); clear(); }));
+  ['input', 'change'].forEach(ev => cf.addEventListener(ev, e => unmark(holderOf(e.target))));
+
+  // ---------- ปลายทางแนะนำ (จากที่เที่ยว) กดแทนการพิมพ์ ----------
+  function drawPop() {
+    const names = [...new Set(shownPlaces().map(p => stationOf(p.stn)?.name).filter(Boolean))].slice(0, 6);
+    $('#popDest').innerHTML = names.length ? `<span class="small muted">ปลายทางแนะนำ:</span> ` +
+      names.map(n => `<button type="button" class="qchip" data-stn="${esc(n)}" aria-pressed="${f.dest.value === n}">${esc(n)}</button>`).join('') : '';
+  }
+  drawPop();
+  $('#popDest').onclick = e => {
+    const b = e.target.closest('[data-stn]'); if (!b) return;
+    destPick.set(b.dataset.stn, false);
+  };
+  f.dest.addEventListener('change', drawPop);
+
+  // ---------- ค้นหาครั้งล่าสุดบนเครื่องนี้ (ไม่มีชื่อหรือเบอร์โทร) ----------
+  const LAST = 'charterLast';
+  (() => {
+    if ([...params.keys()].length) return;   // มาจากลิงก์ ไม่ต้องเสนอ
+    let last; try { last = JSON.parse(localStorage.getItem(LAST)); } catch {}
+    if (!last || typeof last !== 'object') return;
+    const p = new URLSearchParams(Object.entries(last).filter(([, v]) => v != null && v !== ''));
+    const stn = stationOf(p.get('stn'))?.name;
+    if (!stn || String(p.get('date')) < iso(first)) return;
+    $('#recent').hidden = false;
+    $('#recent').innerHTML = `<span class="small muted">ค้นหาครั้งก่อน:</span> <button type="button" class="qchip">${esc(stn)} · ${thDate(p.get('date'))}</button>`;
+    $('#recent button').onclick = () => {
+      pick(f.car, p.get('car'));
+      if (p.get('ori')) oriPick.set(p.get('ori'), false);
+      destPick.set(stn, false);
+      fillTrip(p); syncBack(); availCal();
+      $('#recent').hidden = true; $('#calc').focus();
+    };
+  })();
 
   // วันที่ว่างใกล้เคียง (สูงสุด 3 วัน) — ไป-กลับ ต้องว่างทุกวันตลอดช่วงเท่าเดิม (len = จำนวนคืน)
   function nearbyFree(car, date, len = 0) {
@@ -162,18 +229,17 @@ boot('quote.html', () => {
     clear();
     const v = Object.fromEntries(new FormData(f));
     const car = +v.car, trip = +v.trip, to = shownStations().find(s => s.name === v.dest);
+    $$('.ferr', f).forEach(m => unmark(holderOf(m)));
 
-    if (!v.name.trim()) return say('กรุณากรอกชื่อผู้ติดต่อ', 'bad'), f.name.focus();
-    if (!v.phone || !f.phone.checkValidity()) return say('กรุณากรอกเบอร์โทรศัพท์ 9–10 หลัก', 'bad'), f.phone.focus();
-    if (!v.date) return say('กรุณาเลือกวันเดินทาง', 'bad'), f.date.focus();
+    if (!v.date) return fail(f.date, 'กรุณาเลือกวันเดินทาง');
     if (toDate(v.date) < first) return say(`ต้องยื่นล่วงหน้าไม่น้อยกว่า ${RULES.leadWorkdays} วันทำการ วันแรกที่เลือกได้คือ <b>${thDate(iso(first))}</b>`, 'bad');
 
     const C = CARS[car];
-    if (!C || C.hidden) return say('กรุณาเลือกประเภทรถ', 'bad'), f.car.focus();
-    if (!v.ori || (!isBkk(v.ori) && !stationOf(v.ori))) return say('กรุณาเลือกสถานีต้นทาง (พิมพ์รหัสหรือชื่อ แล้วกดเลือกจากรายการ)', 'bad'), oriPick.focus();
-    if (!to) return say('กรุณาเลือกสถานีปลายทาง (พิมพ์รหัสหรือชื่อ แล้วกดเลือกจากรายการ)', 'bad'), destPick.focus();
+    if (!C || C.hidden) return fail(f.car, 'กรุณาเลือกประเภทรถ');
+    if (!v.ori || (!isBkk(v.ori) && !stationOf(v.ori))) return fail(oriPick.input, 'กรุณาเลือกสถานีต้นทาง (พิมพ์รหัสหรือชื่อ แล้วกดเลือกจากรายการ)', () => oriPick.focus());
+    if (!to) return fail(destPick.input, 'กรุณาเลือกสถานีปลายทาง (พิมพ์รหัสหรือชื่อ แล้วกดเลือกจากรายการ)', () => destPick.focus());
     const stn = to.name, dest = destCode(stn), ori = v.ori;
-    if (ori === stn) return say('สถานีต้นทางและปลายทางต้องไม่ใช่สถานีเดียวกัน', 'bad'), oriPick.focus();
+    if (ori === stn) return fail(oriPick.input, 'สถานีต้นทางและปลายทางต้องไม่ใช่สถานีเดียวกัน', () => oriPick.focus());
     // ฐานข้อมูลตรวจสถานีด้วยรายชื่อที่เจ้าหน้าที่อัปเดตไว้ ถ้ายังเป็นรุ่นเก่าจะปฏิเสธสถานีใหม่ จึงแจ้งก่อนส่ง
     const unknown = [[stn, destPick], [ori, oriPick]].find(([n]) => SB_ON && !isBkk(n) && !dbKnows(n));
     if (unknown) return say(`สถานี${esc(unknown[0])} ยังไม่เปิดรับคำขอทางเว็บในขณะนี้ (รายชื่อสถานีกำลังอัปเดต) กรุณาเลือกสถานีอื่น ลองใหม่ภายหลัง หรือติดต่อเจ้าหน้าที่ โทร ${esc(SITE.phone)}`, 'bad'), unknown[1].focus();
@@ -181,7 +247,7 @@ boot('quote.html', () => {
       <br><span class="small">ดูวันที่รถว่างได้จากปฏิทินด้านล่าง</span>`, 'bad');
     // วันกลับ (ไป-กลับ): ว่าง = กลับวันเดียวกัน
     const back = trip ? (v.back || v.date) : v.date;
-    if (back < v.date) return say('วันเดินทางกลับต้องไม่ก่อนวันเดินทางไป', 'bad'), f.back.focus();
+    if (back < v.date) return fail(f.back, 'วันเดินทางกลับต้องไม่ก่อนวันเดินทางไป');
     const len = Math.round((toDate(back) - toDate(v.date)) / 864e5);
     if (len > MAX_TRIP_DAYS) return say(`วันเดินทางกลับห่างจากวันไปได้ไม่เกิน ${MAX_TRIP_DAYS} วัน กรณีนานกว่านี้กรุณาติดต่อเจ้าหน้าที่`, 'bad'), f.back.focus();
     const want = { car, stn, dest, ori, date: v.date, trip, back };
@@ -191,6 +257,7 @@ boot('quote.html', () => {
       return say(`${esc(C.name)} ไม่ให้บริการ${noOri ? `ที่สถานีต้นทาง${esc(ori)}` : `ไปสถานี${esc(stn)}`} กรุณาเลือกสถานีหรือกลุ่มรถอื่น หรือติดต่อเจ้าหน้าที่`, 'bad');
     }
 
+    try { localStorage.setItem('charterLast', JSON.stringify({ car, ori, stn, date: v.date, trip: trip || '', back: trip ? back : '', people: v.people })); } catch {}
     say('กำลังตรวจคิวล่าสุด…');
     showSync(await syncAll());               // ดึงคิวล่าสุดก่อนตอบ
     availCal();                              // ปฏิทินวันว่างใช้คิวล่าสุดด้วย
@@ -210,13 +277,16 @@ boot('quote.html', () => {
 
     showQuote({
       ref: newRef(), made: nowText(), st: null,
-      name: v.name.trim(), org: v.org.trim(), phone: v.phone.trim(), people: +v.people || 0,
+      name: '', org: '', phone: '', people: +v.people || 0,
       car, dest, stn, ori, trip, date: v.date, ...(len ? { back } : {}), price, rateVersion: SITE.rateVersion,
     });
+    $('#msg .note > div')?.insertAdjacentHTML('beforeend', `<br><button type="button" class="btn small soft" data-tosend>กรอกชื่อและส่งคำขอ</button>`);
+    $('#msg').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   };
 
   // กดวันว่างใกล้เคียง: เลื่อนวันไป (ไป-กลับ เลื่อนวันกลับตามให้จำนวนคืนเท่าเดิม)
   $('#msg').onclick = e => {
+    if (e.target.closest('[data-tosend]')) { cf.scrollIntoView({ block: 'start' }); return cf.elements.name.focus({ preventScroll: true }); }
     const d = e.target.closest('[data-date]')?.dataset.date;
     if (!d) return;
     const len = f.trip.value === '1' && f.back.value && f.date.value ? Math.round((toDate(f.back.value) - toDate(f.date.value)) / 864e5) : 0;
@@ -225,34 +295,17 @@ boot('quote.html', () => {
 
   function showQuote(q) {
     const sent = q.st != null;
+    pending = sent ? null : q;
+    parkContact();
+    step(sent ? 2 : 1);
     $('#result').innerHTML = `<div class="split" style="margin-top:20px">
       <div id="quoteBox">${quoteHTML(q)}</div>
-      <div>${sent ? sendBox(q) : `<div class="card"><h3>ส่งคำขอ</h3><p class="muted">ตรวจข้อมูลให้ถูกต้องก่อนส่ง ระบบจะสร้างลิงก์และ QR สำหรับส่งให้เจ้าหน้าที่</p>
-        <button class="btn grad" id="send">${ic('send')} ส่งคำขอให้เจ้าหน้าที่</button></div>`}</div>
+      <div id="sendCol">${sent ? sendBox(q) : ''}</div>
     </div>
     ${sent ? `<details class="card" style="margin-top:20px"><summary><b>${ic('file')} ร่างหนังสือขอเช่า (พิมพ์แล้วลงนาม)</b></summary>
       <div id="letterBox" style="margin-top:16px">${letterHTML(q)}</div>
       <div class="actions"><button class="btn line" id="printLetter">${ic('print')} พิมพ์หนังสือ</button></div></details>` : ''}`;
-    if (!sent) {
-      $('#send').onclick = async () => {
-        const btn = $('#send'); btn.disabled = true;
-        q.st = 0;
-        q.log = [{ t: q.made, st: 0, by: 'ผู้เช่า (ส่งผ่านเว็บ)' }];
-        // Supabase: ส่งเข้าคิวกลางทันที · ไม่สำเร็จ (หรือใช้ GitHub) = ส่งลิงก์/QR ให้เจ้าหน้าที่แทน
-        let err = '';
-        if (SB_ON) {
-          btn.textContent = 'กำลังส่ง…';
-          try { await sbSubmit(q); q.pub = true; } catch (e) { err = sbErr(e); }
-        }
-        save([...load().filter(x => x.ref !== q.ref), q]);
-        showQuote(q);
-        if (q.pub) say(`<b>ส่งคำขอเข้าคิวแล้ว</b> เลขอ้างอิง <b>${q.ref}</b> เจ้าหน้าที่เห็นคำขอทันที
-          ติดตามสถานะได้ที่หน้าติดตามสถานะ (อัปเดตเองเมื่อเจ้าหน้าที่ยืนยัน) · คิวจะถูกกันเมื่อเจ้าหน้าที่ยืนยันแล้วเท่านั้น`, 'ok');
-        else if (err) say(`<b>ส่งเข้าระบบอัตโนมัติไม่สำเร็จ</b> (${esc(err)}) เลขอ้างอิง <b>${q.ref}</b> กรุณาส่งลิงก์หรือแสดง QR ให้เจ้าหน้าที่แทน`, 'bad');
-        else say(`<b>สร้างคำขอแล้ว</b> เลขอ้างอิง <b>${q.ref}</b> ขั้นต่อไป: ส่งลิงก์หรือแสดง QR ให้เจ้าหน้าที่ เพื่อบันทึกเข้าคิว`, 'ok');
-      };
-      return;
-    }
+    if (!sent) { $('#sendCol').append(cf); cf.hidden = false; return; }
     drawQR($('#quoteBox .qr'), trackLink(q.ref));
     drawQR($('#sendQR'), q.pub ? trackLink(q.ref) : importLink(q), 200);
     $('#printQuote').onclick = () => printEl($('#quoteBox .quote'), 'ใบประเมินราคาเบื้องต้น', q.ref);
@@ -264,6 +317,36 @@ boot('quote.html', () => {
       catch { prompt('คัดลอกลิงก์นี้', link); }
     };
   }
+
+  cf.onsubmit = async e => {
+    e.preventDefault();
+    const q = pending, c = cf.elements, btn = $('#send');
+    if (!q || btn.disabled) return;
+    $$('.ferr', cf).forEach(m => unmark(holderOf(m)));
+    if (!c.name.value.trim()) return fail(c.name, 'กรุณากรอกชื่อผู้ติดต่อ');
+    if (!c.phone.value || !c.phone.checkValidity()) return fail(c.phone, 'กรุณากรอกเบอร์โทรศัพท์ 9–10 หลัก');
+    if (!c.consent.checked) return fail(c.consent, 'กรุณาติ๊กยินยอมให้ใช้ข้อมูลติดต่อ ก่อนส่งคำขอ');
+    Object.assign(q, { name: c.name.value.trim(), org: c.org.value.trim(), phone: c.phone.value.trim() });
+    btn.disabled = true;
+    q.st = 0;
+    q.log = [{ t: q.made, st: 0, by: 'ผู้เช่า (ส่งผ่านเว็บ)' }];
+    // Supabase: ส่งเข้าคิวกลางทันที · ไม่สำเร็จ (หรือใช้ GitHub) = ส่งลิงก์/QR ให้เจ้าหน้าที่แทน
+    let err = '';
+    const label = btn.innerHTML;
+    if (SB_ON) {
+      btn.textContent = 'กำลังส่ง…';
+      try { await sbSubmit(q); q.pub = true; } catch (x) { err = sbErr(x); }
+    }
+    btn.innerHTML = label; btn.disabled = false;
+    save([...load().filter(x => x.ref !== q.ref), q]);
+    rememberMine(q.ref);
+    showQuote(q);
+    if (q.pub) say(`<b>ส่งคำขอเข้าคิวแล้ว</b> เลขอ้างอิง <b>${q.ref}</b> เจ้าหน้าที่เห็นคำขอทันที
+      ติดตามสถานะได้ที่หน้าติดตามสถานะ (อัปเดตเองเมื่อเจ้าหน้าที่ยืนยัน) · คิวจะถูกกันเมื่อเจ้าหน้าที่ยืนยัน`, 'ok');
+    else if (err) say(`<b>ส่งเข้าระบบอัตโนมัติไม่สำเร็จ</b> (${esc(err)}) เลขอ้างอิง <b>${q.ref}</b> กรุณาส่งลิงก์หรือแสดง QR ให้เจ้าหน้าที่แทน`, 'bad');
+    else say(`<b>สร้างคำขอแล้ว</b> เลขอ้างอิง <b>${q.ref}</b> ขั้นต่อไป: ส่งลิงก์หรือแสดง QR ให้เจ้าหน้าที่ เพื่อบันทึกเข้าคิว`, 'ok');
+    $('#msg').scrollIntoView({ block: 'start' });
+  };
 
   function sendBox(q) {
     // ส่งเข้าคิวกลางแล้ว (Supabase): ไม่ต้องส่งลิงก์ให้เจ้าหน้าที่ QR ใช้เปิดหน้าติดตามสถานะ
@@ -299,7 +382,7 @@ boot('quote.html', () => {
 
   // ข้อมูลเปลี่ยนแบบเรียลไทม์ (Supabase): วาดปฏิทินวันว่างใหม่ ไม่ล้างสิ่งที่กรอกไว้
   return kinds => {
-    if (kinds.has('config')) { destPick.refresh(); oriPick.refresh(); kmHint(); }   // หลังบ้านเพิ่ม/แก้สถานี: อัปเดตรายการ คงสถานีที่เลือกไว้ถ้ายังมี
+    if (kinds.has('config')) { destPick.refresh(); oriPick.refresh(); kmHint(); drawPop(); }   // หลังบ้านเพิ่ม/แก้สถานี: อัปเดตรายการ คงสถานีที่เลือกไว้ถ้ายังมี
     availCal();
     if (kinds.has('config')) toast('ข้อมูลรถหรืออัตรามีการอัปเดต ราคาจะคำนวณใหม่เมื่อกดตรวจคิว');
   };

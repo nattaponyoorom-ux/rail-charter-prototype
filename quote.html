@@ -12,7 +12,7 @@
 <meta property="og:url" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/quote.html">
 <meta property="og:image" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/img/school-logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261209u">
+<link rel="stylesheet" href="css/style.css?v=20261209v">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
@@ -22,25 +22,20 @@
     <p>จองได้ตั้งแต่วันที่ <b id="first"></b> เป็นต้นไป (ยื่นล่วงหน้าไม่น้อยกว่า <span id="lead"></span> วันทำการ)</p>
   </div>
 
-  <form id="f" class="card" novalidate>
-    <fieldset>
-      <legend><span class="ib"><i data-ic="users"></i></span>1. ผู้ติดต่อ</legend>
-      <div class="form">
-        <label>ชื่อผู้ติดต่อ <input name="name" autocomplete="name" required></label>
-        <label>หน่วยงาน / บริษัท <span class="hint">(ถ้ามี)</span><input name="org" autocomplete="organization"></label>
-        <label>เบอร์โทรศัพท์ <input name="phone" type="tel" autocomplete="tel" inputmode="tel" required pattern="[0-9\s\-]{9,12}"></label>
-      </div>
-      <div class="note info"><i data-ic="baht"></i>
-        <div><b>ส่วนลดและกรณีพิเศษ</b><br><span class="discount"></span></div>
-      </div>
-    </fieldset>
+  <ol class="progress" id="progress" aria-label="ขั้นตอนการจอง">
+    <li aria-current="step"><span aria-hidden="true">1</span>เลือกการเดินทาง</li>
+    <li><span aria-hidden="true">2</span>ดูราคา กรอกชื่อ</li>
+    <li><span aria-hidden="true">3</span>ส่งคำขอแล้ว</li>
+  </ol>
 
+  <form id="f" class="card" novalidate>
+    <div id="recent" class="quick" hidden></div>
     <fieldset>
-      <legend><span class="ib"><i data-ic="train"></i></span>2. การเดินทาง</legend>
+      <legend><span class="ib"><i data-ic="train"></i></span>การเดินทาง</legend>
       <div class="form">
         <label>ประเภทรถ <select name="car"></select></label>
         <div class="lab"><label for="oriIn">สถานีต้นทาง <span class="hint">(สถานีที่ขึ้นรถ)</span></label><div id="oriPick"><input class="pk-in" disabled placeholder="กำลังโหลดสถานี…"></div></div>
-        <div class="lab"><label for="destIn">สถานีปลายทาง</label><div id="destPick"><input class="pk-in" disabled placeholder="กำลังโหลดสถานี…"></div><span class="hint" id="kmHint"></span></div>
+        <div class="lab"><label for="destIn">สถานีปลายทาง</label><div id="destPick"><input class="pk-in" disabled placeholder="กำลังโหลดสถานี…"></div><span class="hint" id="kmHint"></span><div class="quick" id="popDest"></div></div>
         <label>วันเดินทาง <input type="date" name="date" required><a class="calpill" href="#availCard"><i data-ic="calendar"></i><span>ดูปฏิทินวันว่างด้านล่าง</span><i data-ic="down" class="bob"></i></a></label>
         <label>รูปแบบ
           <select name="trip"><option value="0">เที่ยวเดียว</option><option value="1">ไป-กลับ</option></select>
@@ -61,10 +56,31 @@
       </div>
     </fieldset>
     <div class="actions"><button class="btn grad" id="calc"><i data-ic="search"></i> ตรวจคิวและราคา</button></div>
+    <p class="small muted helpline">ดูราคาได้โดยยังไม่ต้องกรอกชื่อ · สอบถามเรื่องการเช่ากับการรถไฟฯ โทร <span class="tel"></span></p>
   </form>
 
   <div id="msg" role="status" aria-live="polite"></div>
   <div id="result"></div>
+
+  <div id="cfHome">
+    <form id="cf" class="card" novalidate hidden aria-labelledby="cfH">
+      <h2 id="cfH" class="cfh">ส่งคำขอ</h2>
+      <p class="muted">กรอกชื่อและเบอร์โทรเพื่อให้เจ้าหน้าที่ติดต่อกลับ ยังไม่ต้องชำระเงินตอนนี้</p>
+      <div class="form one">
+        <label>ชื่อผู้ติดต่อ <input name="name" autocomplete="name" required></label>
+        <label>หน่วยงาน / บริษัท <span class="hint">(ถ้ามี)</span><input name="org" autocomplete="organization"></label>
+        <label>เบอร์โทรศัพท์ <input name="phone" type="tel" autocomplete="tel" inputmode="tel" required pattern="[0-9\s\-]{9,12}"></label>
+      </div>
+      <div class="checkbox">
+        <label class="check"><input type="checkbox" name="consent"> <span>ยินยอมให้ใช้ชื่อ หน่วยงาน และเบอร์โทร เพื่อติดต่อเรื่องคำขอนี้</span></label>
+        <a class="small" href="info.html#privacy" target="_blank" rel="noopener">อ่านว่าข้อมูลถูกใช้อย่างไร</a>
+      </div>
+      <div class="note info"><i data-ic="baht"></i>
+        <div><b>ส่วนลดและกรณีพิเศษ</b><br><span class="discount"></span></div>
+      </div>
+      <button class="btn grad" id="send"><i data-ic="send"></i> ส่งคำขอให้เจ้าหน้าที่</button>
+    </form>
+  </div>
 
   <section class="card" id="compare" style="margin-top:24px" aria-labelledby="cmpH" hidden>
     <h2 id="cmpH" style="margin:0">เทียบรถทุกแบบสำหรับการเดินทางนี้</h2>
@@ -94,16 +110,16 @@
     <p class="small muted">คิวในปฏิทินรวมคำขอที่เจ้าหน้าที่ยืนยันแล้ว เปลี่ยนประเภทรถได้ที่ช่อง "ประเภทรถ" ด้านบน</p>
   </section>
 </main>
-<script src="js/guard.js?v=20261209u"></script>
-<script src="js/stations.js?v=20261209u"></script>
-<script src="js/data.js?v=20261209u"></script>
-<script src="js/lang-data.js?v=20261209u"></script>
-<script src="js/lang.js?v=20261209u"></script>
-<script src="js/icons.js?v=20261209u"></script>
-<script src="js/core.js?v=20261209u"></script>
-<script src="js/picker.js?v=20261209u"></script>
-<script src="js/cloud.js?v=20261209u"></script>
-<script src="js/quote.js?v=20261209u"></script>
-<script src="js/stepper.js?v=20261209u"></script>
+<script src="js/guard.js?v=20261209v"></script>
+<script src="js/stations.js?v=20261209v"></script>
+<script src="js/data.js?v=20261209v"></script>
+<script src="js/lang-data.js?v=20261209v"></script>
+<script src="js/lang.js?v=20261209v"></script>
+<script src="js/icons.js?v=20261209v"></script>
+<script src="js/core.js?v=20261209v"></script>
+<script src="js/picker.js?v=20261209v"></script>
+<script src="js/cloud.js?v=20261209v"></script>
+<script src="js/quote.js?v=20261209v"></script>
+<script src="js/stepper.js?v=20261209v"></script>
 </body>
 </html>

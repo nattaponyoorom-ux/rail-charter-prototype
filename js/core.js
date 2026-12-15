@@ -164,6 +164,27 @@ function unpackRequest(s) {
 const importLink = q => new URL('staff.html#import=' + packRequest(q), location.href).href;
 const trackLink = ref => new URL('track.html?ref=' + ref, location.href).href;
 
+// ---------- โทรหาเจ้าหน้าที่ (กดแล้วโทรได้บนมือถือ) ----------
+function officeTel() {
+  const n = (String(SITE.phone).match(/\d[\d -]{6,}\d/)?.[0] || '').replace(/\D/g, '');
+  return n ? `<a class="tellink" href="tel:${n}">${esc(SITE.phone)}</a>` : esc(SITE.phone);
+}
+
+// ---------- คำขอที่ส่งจากเครื่องนี้ (เก็บเฉพาะเลขอ้างอิง) ----------
+const MINE = 'charterMine';
+function mineRefs() {
+  try { const a = JSON.parse(localStorage.getItem(MINE)); return Array.isArray(a) ? a.filter(r => typeof r === 'string' && /^[A-Z0-9-]{4,24}$/.test(r)) : []; } catch { return []; }
+}
+function rememberMine(ref) {
+  try { localStorage.setItem(MINE, JSON.stringify([ref, ...mineRefs().filter(r => r !== ref)].slice(0, 20))); } catch {}
+}
+// ล้างรายการ: ลบชื่อและเบอร์โทรของคำขอเหล่านั้นออกจากเบราว์เซอร์นี้ด้วย (สำหรับเครื่องที่ใช้ร่วมกัน)
+function forgetMine() {
+  const refs = new Set(mineRefs());
+  save(load().map(q => { if (!refs.has(q.ref)) return q; const { name, org, phone, ...rest } = q; return rest; }));
+  try { localStorage.removeItem(MINE); localStorage.removeItem('charterLast'); } catch {}
+}
+
 // ---------- ปฏิทินมือถือ (.ics) ----------
 // ไฟล์ปฏิทินของคำขอ: วันเดินทาง และวันสุดท้ายที่ต้องยื่นหนังสือ (ถ้ายังไม่ได้ยื่น) · ไม่ใส่ชื่อหรือเบอร์โทร
 function icsFor(q) {
@@ -207,7 +228,7 @@ function quoteHTML(q) {
   const deposit = baht(Math.round(q.price * RULES.depositPct / 100));
   const legs = q.trip ? legsOf(q) : null, showLegs = legs && legs[0] + legs[1] === q.price;
   const w = waitEstimate(q);
-  const contact = q.name ? `${esc(q.name)}${q.org ? ' · ' + esc(q.org) : ''}<br>${esc(q.phone)}` : '<span class="muted">เก็บไว้กับเจ้าหน้าที่ (ไม่เผยแพร่)</span>';
+  const contact = q.name ? `${esc(q.name)}${q.org ? ' · ' + esc(q.org) : ''}<br>${esc(q.phone)}` : `<span class="muted">${q.st == null ? 'กรอกตอนส่งคำขอ' : 'เก็บไว้กับเจ้าหน้าที่ (ไม่เผยแพร่)'}</span>`;
   return `<article class="quote">
     <div class="quote-head">
       <div>
@@ -354,7 +375,7 @@ function layout(active) {
     `<a href="${h}"${cur(h)}${i === 'plus' ? ` class="fab" aria-label="${t}"` : ''}>${ic(i)}${i === 'plus' ? '' : t}</a>`).join('')}</nav>
   <footer class="foot"><div class="wrap">
     <div><a class="logo" href="index.html" style="color:var(--ink)">${MARK()}<b>${SITE.brand}</b></a>
-      <p class="muted small" style="margin-top:10px"><span id="footContact">${esc(SITE.office)}<br>โทร ${esc(SITE.phone)}</span><br>ข้อมูลอัตราและเงื่อนไขสรุปจาก railway.co.th · ภาพตู้โดยสาร: การรถไฟแห่งประเทศไทย</p>
+      <p class="muted small" style="margin-top:10px"><span id="footContact">${esc(SITE.office)}<br>โทร ${officeTel()}</span><br>ข้อมูลอัตราและเงื่อนไขสรุปจาก railway.co.th · ภาพตู้โดยสาร: การรถไฟแห่งประเทศไทย</p>
       <a class="school" href="about.html">${MARK(44, 'ตรา' + SITE.school)}<span>โครงงานนักเรียน<br><b>${esc(SITE.school)}</b></span></a></div>
     <div><h2>บริการ</h2>${[...MENU.service, MENU.plan[0]].map(([h, , t]) => `<a href="${h}">${t}</a>`).join('')}</div>
     <div><h2>ข้อมูล</h2>${[...MENU.plan.slice(1), ...MENU.info].map(([h, , t]) => `<a href="${h}">${t}</a>`).join('')}</div>
@@ -421,7 +442,8 @@ function siteBits() {
     nav?.insertAdjacentHTML('afterend', `<div id="notice" class="notice ${NOTICE.level === 'warn' ? 'warn' : ''}" role="${NOTICE.level === 'warn' ? 'alert' : 'status'}">
       ${ic(NOTICE.level === 'warn' ? 'alert' : 'megaphone')}<span>${esc(NOTICE.text)}</span></div>`);
   }
-  const fc = $('#footContact'); if (fc) fc.innerHTML = `${esc(SITE.office)}<br>โทร ${esc(SITE.phone)}`;
+  const fc = $('#footContact'); if (fc) fc.innerHTML = `${esc(SITE.office)}<br>โทร ${officeTel()}`;
+  $$('.tel').forEach(e => e.innerHTML = officeTel());
   $$('.discount').forEach(e => e.textContent = `${DISCOUNT_NOTE} โทร ${SITE.phone}`);   // หมายเหตุส่วนลด (ทุกหน้าที่มี)
 }
 
