@@ -84,17 +84,31 @@ const KEY = 'charterDemo.v3';
 let memory = [];
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || memory; } catch { return memory; } }
 function save(list) { memory = list; try { localStorage.setItem(KEY, JSON.stringify(list)); } catch {} }
-const findRef = ref => load().find(q => q.ref === String(ref).trim().toUpperCase());
+// สิ่งที่คนพิมพ์จริง: เลขไทย ตัวเลขเต็มความกว้าง เว้นวรรค ขีดสั้น/ขีดยาว วงเล็บ → แปลงให้ก่อนตรวจ
+const asciiText = v => String(v ?? '').normalize('NFKC').replace(/[๐-๙]/g, c => c.charCodeAt(0) - 0x0E50);
+// เบอร์โทร → ตัวเลขล้วน 9–10 หลัก (+66 = 0) · ไม่ใช่เบอร์ = ''
+const normPhone = v => {
+  const s = asciiText(v).replace(/[\s\-.()‐-―]/g, '').replace(/^(\+|00)660?(?=\d{8,9}$)/, '0').replace(/^66(?=\d{9}$)/, '0');
+  return /^\d{9,10}$/.test(s) ? s : '';
+};
+// เลขอ้างอิง → DEMO-XXXXXX (ไม่พิมพ์ DEMO ก็ได้ ตัวเล็กก็ได้) · รูปแบบอื่นคืนตามที่พิมพ์
+const normRef = v => {
+  const raw = asciiText(v).trim().toUpperCase(), s = raw.replace(/[^A-Z0-9]/g, '');
+  const m = s.match(/^DEMO([A-Z0-9]{4,8})$/) || s.match(/^([A-Z0-9]{6})$/);   // ไม่มี DEMO นำหน้า = ต้องครบ 6 ตัว ไม่เดาจากข้อความอื่น
+  return m ? 'DEMO-' + m[1] : raw;
+};
+const findRef = ref => { const r = normRef(ref); return load().find(q => q.ref === r); };
 
 // ---------- วันทำการ ----------
-const isHoliday = d => HOLIDAYS.fixed.includes(iso(d).slice(5)) || HOLIDAYS.extra.includes(iso(d));
+const isHoliday = d => HOLIDAYS.fixed.includes(iso(d).slice(5)) || HOLIDAYS.yearly.includes(iso(d)) || HOLIDAYS.extra.includes(iso(d));
 const isWorkday = d => d.getDay() % 6 !== 0 && !isHoliday(d);
 const isWeekend = s => toDate(s).getDay() % 6 === 0;
 function today() { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }
 function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
 function workdaysBetween(from, to) { let n = 0; for (let d = addDays(from, 1); d < to; d = addDays(d, 1)) if (isWorkday(d)) n++; return n; }
-function firstBookable() { let d = today(); while (workdaysBetween(today(), d) < RULES.leadWorkdays) d = addDays(d, 1); return d; }
-function submitDeadline(s) { let d = addDays(toDate(s), -1); while (workdaysBetween(d, toDate(s)) < RULES.leadWorkdays) d = addDays(d, -1); return iso(d); }
+// หนังสือยื่นได้เฉพาะวันทำการ: วันนี้เป็นวันหยุดให้เริ่มนับจากวันทำการถัดไป · กำหนดยื่นที่ตกวันหยุดเลื่อนมาเป็นวันทำการก่อนหน้า
+function firstBookable() { let s = today(); while (!isWorkday(s)) s = addDays(s, 1); let d = s; while (workdaysBetween(s, d) < RULES.leadWorkdays) d = addDays(d, 1); return d; }
+function submitDeadline(s) { let d = addDays(toDate(s), -1); while (workdaysBetween(d, toDate(s)) < RULES.leadWorkdays) d = addDays(d, -1); while (!isWorkday(d)) d = addDays(d, -1); return iso(d); }
 
 // ---------- ราคาและคิว ----------
 // ค่าเช่า: เที่ยวเดียวใช้อัตราของวันเดินทาง
@@ -136,7 +150,8 @@ function freeSpan(car, from, to, except) {
   return best;
 }
 const nights = q => q.trip && q.back ? Math.round((toDate(q.back) - toDate(q.date)) / 864e5) : 0;
-function newRef() { const a = crypto.getRandomValues(new Uint32Array(2)); return 'DEMO-' + (a[0].toString(36) + a[1].toString(36)).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6).padEnd(6, '0'); }
+const REF_ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';   // ไม่มี 0 O 1 I L: อ่านทางโทรศัพท์หรือจดตามแล้วไม่สับสน
+function newRef() { return 'DEMO-' + [...crypto.getRandomValues(new Uint8Array(6))].map(n => REF_ABC[n % REF_ABC.length]).join(''); }
 
 // ---------- สถานะ ----------
 const statusName = st => st == null ? 'ยังไม่ได้ส่งคำขอ' : (OFF[st] || FLOW[st]);
@@ -254,6 +269,7 @@ function quoteHTML(q) {
       ${q.people ? `<tr><td>จำนวนผู้เดินทาง</td><td>${q.people} คน</td></tr>` : ''}
       ${showLegs ? `<tr><td>ขาไป (ครึ่งหนึ่งของราคาไป-กลับ)</td><td>${baht(legs[0])}</td></tr><tr><td>ขากลับ (ครึ่งหนึ่งของราคาไป-กลับ)</td><td>${baht(legs[1])}</td></tr>` : ''}
       <tr class="total"><td>ค่าเช่า (ต่อ${C.unit})</td><td>${baht(q.price)}</td></tr>
+      ${q.people > 1 && (!C.seats || q.people <= C.seats) ? `<tr><td>เฉลี่ยต่อคน (${q.people} คน)</td><td>ประมาณ ${baht(Math.ceil(q.price / q.people))}${C.seats ? '' : `<br><span class="small muted">ถ้านั่งได้ครบใน 1 ${C.unit} กรุณาสอบถามจำนวนที่นั่ง</span>`}</td></tr>` : ''}
       <tr><td>เงินมัดจำ ${RULES.depositPct}% (หักเป็นส่วนหนึ่งของค่าเช่า)</td><td>${deposit}</td></tr>
       <tr><td>เงินประกันความเสียหาย</td><td>ยกเว้น <span class="small muted">(ตั้งแต่ 1 พ.ย. 2565)</span></td></tr>
       ${w ? `<tr><td>รถรอที่ปลายทาง ${w.n} คืน (ฟรี ${RULES.waitHours} ชม. แรก)</td><td>${w.fee ? `ค่ารอคอยประมาณ ${w.lo ? w.lo.toLocaleString('th-TH') + '–' : 'ไม่เกิน '}${baht(w.hi)}<br><span class="small muted">${C.unit}ละ ${baht(w.fee)} ต่อ 24 ชม. คิดตามเวลาจริง</span>` : 'เจ้าหน้าที่ประเมินค่ารอคอย'}</td></tr>` : ''}
@@ -282,6 +298,28 @@ function letterHTML(q) {
   </article>`;
 }
 
+// ร่างหนังสือขอเลื่อน (kind = 'change') หรือขอยกเลิก (kind = 'cancel') การเช่า ตามข้อ 44
+function amendHTML(q, kind) {
+  const C = CARS[q.car], blank = '..............................', change = kind === 'change';
+  const who = q.org ? esc(q.org) : (q.name ? esc(q.name) : blank);
+  return `<article class="letter">
+    <p class="r">เขียนที่ ${q.org ? esc(q.org) : blank}<br>วันที่ ${blank}</p>
+    <p><b>เรื่อง</b> ${change ? 'ขอเปลี่ยนแปลงการเดินทาง' : 'ขอยกเลิกการเช่ารถโดยสาร'}<br><b>เรียน</b> ผู้อำนวยการฝ่ายบริการโดยสาร การรถไฟแห่งประเทศไทย<br>
+    <b>อ้างถึง</b> คำขอเช่าตามใบประเมินราคาเบื้องต้น เลขอ้างอิง ${q.ref}</p>
+    <p class="indent">ตามที่ ${who} ได้ยื่นคำขอเช่า${C.name} (${C.group}) จำนวน 1 ${C.unit}
+    เดินทาง${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'} จากสถานี${esc(oriName(q))} ถึง ${esc(destName(q))}
+    ${q.trip ? `ไปวันที่ ${thDate(q.date)} กลับวันที่ ${thDate(lastDay(q))}` : `ในวันที่ ${thDate(q.date)}`} ค่าเช่า ${baht(q.price)} นั้น</p>
+    ${change ? `<p class="indent">เนื่องจาก ${blank}${blank} จึงขอเปลี่ยนแปลงการเดินทางเป็น</p>
+    <p class="indent">วันเดินทาง ${blank}${q.trip ? ` วันเดินทางกลับ ${blank}` : ''}</p>
+    <p class="indent" style="margin-top:-8px">สถานีต้นทาง ${blank} สถานีปลายทาง ${blank}</p>
+    <p class="indent">โดยรับทราบค่าธรรมเนียมการเปลี่ยนแปลง ${baht(RULES.changeFee)} ต่อ${C.unit} ตามระเบียบ</p>`
+    : `<p class="indent">เนื่องจาก ${blank}${blank} จึงขอยกเลิกการเช่าดังกล่าว โดยรับทราบค่าธรรมเนียมการยกเลิกตามระเบียบ และขอรับเงินส่วนที่มีสิทธิ์ได้คืน (ถ้ามี)</p>`}
+    <p class="indent">จึงเรียนมาเพื่อโปรดพิจารณา</p>
+    <p class="c" style="margin-top:40px">ขอแสดงความนับถือ<br><br><br>(${q.name ? esc(q.name) : blank})<br>ตำแหน่ง ${blank}</p>
+    <p class="small">ผู้ติดต่อ ${q.name ? esc(q.name) : blank} โทร ${q.phone ? esc(q.phone) : blank}</p>
+  </article>`;
+}
+
 function drawQR(box, text, size = 120) {
   if (!box || !window.QRCode) return;
   box.innerHTML = '';
@@ -296,7 +334,8 @@ function drawQR(box, text, size = 120) {
 // name/ref = ชื่อเอกสาร (ขึ้นในหัวกระดาษและเป็นชื่อไฟล์ PDF)
 let endPrint = null;
 function printEl(el, name = '', ref = '') {
-  if (!el) return;
+  if (!el) { toast('ยังไม่พบเอกสารที่จะพิมพ์ ลองโหลดหน้านี้ใหม่แล้วกดอีกครั้ง', true); return; }
+  if (typeof window.print !== 'function') { toast('เบราว์เซอร์นี้สั่งพิมพ์ไม่ได้ ลองเปิดหน้านี้ด้วย Chrome หรือ Safari', true); return; }
   if (endPrint) endPrint();
   const root = document.createElement('div');
   root.id = 'printRoot'; root.setAttribute('aria-hidden', 'true');
@@ -317,9 +356,19 @@ function printEl(el, name = '', ref = '') {
     if (endPrint === end) endPrint = null;
   };
   endPrint = end;
-  try { print(); } catch (e) { end(); throw e; }
-  EV.forEach(t => addEventListener(t, end, { capture: true, passive: true }));
-  addEventListener('pagehide', end);
+  const t0 = performance.now();
+  try { print(); } catch (e) { end(); toast('สั่งพิมพ์ไม่สำเร็จ ลองเปิดหน้านี้ด้วย Chrome หรือ Safari', true); return; }
+  // เบราว์เซอร์มือถือคืนค่า print() ทันทีแล้วค่อยสร้างตัวอย่าง: แตะซ้ำสองสามวินาทีแรกต้องไม่ล้างกระดาษ ไม่งั้นได้หน้าว่าง
+  // (เดสก์ท็อปค้างรอจนปิดตัวอย่างแล้ว จึงเริ่มฟังได้เลย)
+  const arm = () => {
+    if (endPrint !== end) return;
+    EV.forEach(t => addEventListener(t, end, { capture: true, passive: true }));
+    addEventListener('pagehide', end);
+  };
+  if (performance.now() - t0 > 400) arm(); else setTimeout(arm, 2500);
+  // เบราว์เซอร์ในแอป (LINE/Facebook/Instagram ฯลฯ) มักสั่งพิมพ์ไม่ได้และไม่แจ้งอะไร
+  if (/\bLine\/|FBAN|FBAV|FB_IAB|Instagram|MicroMessenger|TikTok|; wv\)/i.test(navigator.userAgent))
+    toast('ถ้าหน้าต่างพิมพ์ไม่ขึ้น ให้เปิดหน้านี้ด้วย Chrome หรือ Safari แล้วกดพิมพ์อีกครั้ง', true);
 }
 
 // ---------- ส่วนหัว เมนู และส่วนท้าย (หน้าบ้าน) ----------
@@ -447,13 +496,21 @@ function siteBits() {
   $$('.discount').forEach(e => e.textContent = `${DISCOUNT_NOTE} โทร ${SITE.phone}`);   // หมายเหตุส่วนลด (ทุกหน้าที่มี)
 }
 
+// รอข้อมูลนาน (เน็ตช้า) ให้บอกว่ากำลังโหลด ไม่ให้เข้าใจว่าเว็บเสีย · รอไม่ถึง ms ไม่ขึ้นอะไรเลย
+async function slowNote(p, ms = 1500) {
+  const t = setTimeout(() => document.body.insertAdjacentHTML('beforeend',
+    '<div class="loadnote" role="status">กำลังโหลดข้อมูลล่าสุด… อินเทอร์เน็ตช้าอาจใช้เวลาสักครู่</div>'), ms);
+  try { return await p; }
+  finally { clearTimeout(t); $$('.loadnote').forEach(e => e.remove()); }
+}
+
 // เริ่มหน้า: วางเมนู → โหลดคิวและอัตรา → วาดเนื้อหา → (Supabase) ฟังการเปลี่ยนแปลงแบบเรียลไทม์
 //   render คืนฟังก์ชันได้ ใช้แทนการวาดใหม่ทั้งหน้าเมื่อข้อมูลเปลี่ยน: live(ชนิดที่เปลี่ยน, รายการคิวที่เปลี่ยน)
 //   ไม่คืน = วาดใหม่ทั้งหน้าเมื่อค่าเว็บเปลี่ยน (รถ อัตรา สถานี ประกาศ)
 async function boot(active, render) {
   layout(active);
   icons();
-  showSync(await syncAll());
+  showSync(await slowNote(syncAll()));
   siteBits();
   const live = render() || (kinds => { if (kinds.has('config') || kinds.has('resync')) render(); });
   icons();

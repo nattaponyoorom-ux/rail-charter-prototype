@@ -570,12 +570,26 @@ async function sbRemoveStaff(id) {
 }
 
 // ผู้เช่าส่งคำขอเข้าคิวโดยตรง (ฐานข้อมูลตรวจข้อมูลอีกชั้น)
+// เน็ตช้าหรือหลุด: รอไม่เกิน SUBMIT_WAIT แล้วถามฐานข้อมูลว่าคำขอนี้ถึงแล้วหรือยัง (ถึงแล้วแต่คำตอบหายกลางทาง / กดลองส่งซ้ำ = ถือว่าสำเร็จ)
+let SUBMIT_WAIT = 20000;
 async function sbSubmit(q) {
-  const sb = await sbInit();
-  return sbData(await sb.rpc('submit_request', { p: {
-    ref: q.ref, car: q.car, dest: q.dest, stn: q.stn || '', ori: q.ori || '', trip: q.trip, date: q.date, back: q.back || '', people: q.people || 0, price: q.price,
-    made: q.made, rateVersion: q.rateVersion || '', name: q.name, org: q.org || '', phone: q.phone,
-  } }));
+  const send = async () => {
+    const sb = await sbInit();
+    return sbData(await sb.rpc('submit_request', { p: {
+      ref: q.ref, car: q.car, dest: q.dest, stn: q.stn || '', ori: q.ori || '', trip: q.trip, date: q.date, back: q.back || '', people: q.people || 0, price: q.price,
+      made: q.made, rateVersion: q.rateVersion || '', name: q.name, org: q.org || '', phone: q.phone,
+    } }));
+  };
+  const arrived = async () => {
+    const sb = await sbInit();
+    const d = sbData(await sb.from('bookings').select('ref,car,date,price,made').eq('ref', q.ref).maybeSingle());
+    return !!d && d.car === q.car && d.date === q.date && d.price === q.price && d.made === String(q.made || '').slice(0, 40);
+  };
+  try { return await withTimeout(send(), SUBMIT_WAIT); }
+  catch (e) {
+    if (await withTimeout(arrived(), SUBMIT_WAIT / 2).catch(() => false)) return q.ref;
+    throw e;
+  }
 }
 // เจ้าหน้าที่เปลี่ยนสถานะ (ฐานข้อมูลตรวจคิวเต็มและลำดับขั้นอีกครั้ง) → รายการที่อัปเดตแล้ว
 async function sbSetStatus(q, st, msg) {

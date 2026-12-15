@@ -29,6 +29,18 @@ $('#specialList').innerHTML = [
   'ไป-กลับ รถรอฟรีไม่เกิน 12 ชั่วโมง เกินคิดค่าเสียประโยชน์ทั้งรถจักร รถพ่วง และรถทำการพนักงาน',
 ].map(t => `<li>${t}</li>`).join('');
 $('#contactText').innerHTML = `${SITE.office}<br>ถนนรองเมือง เขตปทุมวัน กรุงเทพฯ 10330<br>โทร <b>${SITE.phone}</b> · Call Center 1690`;
-$('#faqList').innerHTML = FAQ.map(([q, a]) => `<details class="card" style="margin-bottom:12px"><summary><b>${q}</b></summary><p>${a}</p></details>`).join('');
+const more = [
+  ['ต้องการเลื่อนหรือยกเลิกการเดินทาง ทำอย่างไร', `แจ้งเป็นลายลักษณ์อักษรอย่างน้อย ${R.cancelDays} วันก่อนเดินทาง เลื่อนหรือเปลี่ยนได้ 1 ครั้ง ค่าธรรมเนียม ${baht(R.changeFee)} ต่อคัน ส่วนการยกเลิกคิดค่าธรรมเนียม ${R.cancelPct}% ของค่าเช่า (ไม่ต่ำกว่าคันละ ${baht(R.cancelMin)}) พ้นกำหนดจะไม่คืนค่าเช่า · เมื่อยื่นหนังสือและมัดจำแล้ว พิมพ์ร่างหนังสือได้ที่<a href="track.html">หน้าติดตามสถานะ</a>`],
+  ['ส่งคำขอแล้ว ดูความคืบหน้าได้ที่ไหน', `เปิด<a href="track.html">หน้าติดตามสถานะ</a> แล้วกรอกเลขอ้างอิง (พิมพ์เฉพาะ 6 ตัวท้ายก็ได้) หรือสแกน QR บนใบประเมิน`],
+  ['ลืมเลขอ้างอิง ทำอย่างไร', `เครื่องที่ใช้ส่งคำขอจะมีรายการ "คำขอที่ส่งจากเครื่องนี้" ใน<a href="track.html">หน้าติดตามสถานะ</a> ถ้าใช้เครื่องอื่น โทร ${esc(SITE.phone)} แล้วแจ้งชื่อ เบอร์โทร และวันเดินทาง`],
+];
+$('#faqList').innerHTML = [...FAQ, ...more].map(([q, a]) => `<details class="card" style="margin-bottom:12px"><summary><b>${q}</b></summary><p>${a}</p></details>`).join('');
+$('#faqFind').oninput = () => {
+  const k = $('#faqFind').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const all = $$('#faqList details');
+  const hits = all.filter(d => k.every(w => d.textContent.toLowerCase().includes(w)));
+  all.forEach(d => { d.hidden = !hits.includes(d); d.open = k.length > 0 && hits.length === 1 && hits[0] === d; });
+  $('#faqNone').hidden = !k.length || hits.length > 0;
+};
 $('#refs').innerHTML = REFS.map(([t, u]) => `<li>${t}.${u ? ` <a href="${u}">${u}</a>` : ''}</li>`).join('');
 });

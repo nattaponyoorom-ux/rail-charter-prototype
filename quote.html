@@ -6,20 +6,23 @@
 <title>ตรวจคิวและราคา · เช่ารถโดยสารจัดเฉพาะ</title>
 <meta name="description" content="ตรวจวันที่รถว่าง เทียบราคารถทุกแบบ และส่งคำขอเช่ารถโดยสารจัดเฉพาะ">
 <meta name="theme-color" content="#4338CA">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ตรวจคิวและราคา · เช่ารถโดยสารจัดเฉพาะ">
 <meta property="og:description" content="ตรวจวันที่รถว่าง เทียบราคารถทุกแบบ และส่งคำขอเช่ารถโดยสารจัดเฉพาะ">
 <meta property="og:url" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/quote.html">
 <meta property="og:image" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/img/school-logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261209v">
+<link rel="stylesheet" href="css/style.css?v=20261209z">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
+<noscript><p style="margin:0;padding:16px;background:#FEF3C7;color:#1F2937;font:500 1rem/1.6 Sarabun,sans-serif;text-align:center">หน้านี้ต้องเปิดใช้ JavaScript ในเบราว์เซอร์จึงจะแสดงผลได้ หากใช้ไม่ได้ โทร Call Center 1690</p></noscript>
 <main id="main">
   <div class="page-title">
     <h1>ตรวจคิวและราคา</h1>
-    <p>จองได้ตั้งแต่วันที่ <b id="first"></b> เป็นต้นไป (ยื่นล่วงหน้าไม่น้อยกว่า <span id="lead"></span> วันทำการ)</p>
+    <p>จองได้ตั้งแต่วันที่ <b id="first">…</b> เป็นต้นไป (ยื่นล่วงหน้าไม่น้อยกว่า <span id="lead">…</span> วันทำการ)</p>
   </div>
 
   <ol class="progress" id="progress" aria-label="ขั้นตอนการจอง">
@@ -33,14 +36,39 @@
     <fieldset>
       <legend><span class="ib"><i data-ic="train"></i></span>การเดินทาง</legend>
       <div class="form">
+        <div class="full tripbox" role="radiogroup" aria-labelledby="tripLbl">
+          <span class="lbl" id="tripLbl">รูปแบบการเดินทาง</span>
+          <div class="seg">
+            <label><input type="radio" name="trip" value="0" checked><span class="opt"><i data-ic="arrow"></i><span>เที่ยวเดียว</span></span></label>
+            <label><input type="radio" name="trip" value="1"><span class="opt"><i data-ic="swap"></i><span>ไป-กลับ</span></span></label>
+          </div>
+        </div>
         <label>ประเภทรถ <select name="car"></select></label>
         <div class="lab"><label for="oriIn">สถานีต้นทาง <span class="hint">(สถานีที่ขึ้นรถ)</span></label><div id="oriPick"><input class="pk-in" disabled placeholder="กำลังโหลดสถานี…"></div></div>
-        <div class="lab"><label for="destIn">สถานีปลายทาง</label><div id="destPick"><input class="pk-in" disabled placeholder="กำลังโหลดสถานี…"></div><span class="hint" id="kmHint"></span><div class="quick" id="popDest"></div></div>
-        <label>วันเดินทาง <input type="date" name="date" required><a class="calpill" href="#availCard"><i data-ic="calendar"></i><span>ดูปฏิทินวันว่างด้านล่าง</span><i data-ic="down" class="bob"></i></a></label>
-        <label>รูปแบบ
-          <select name="trip"><option value="0">เที่ยวเดียว</option><option value="1">ไป-กลับ</option></select>
-        </label>
+        <div class="lab"><label for="destIn">สถานีปลายทาง</label><div id="destPick"><input class="pk-in" disabled placeholder="กำลังโหลดสถานี…"></div><span class="hint" id="kmHint"></span></div>
+        <label>วันเดินทาง <input type="date" name="date" required></label>
         <label id="backWrap" hidden>วันเดินทางกลับ <span class="hint">(กลับวันเดียวกันได้)</span><input type="date" name="back"></label>
+        <div class="full availbox" id="availCard" role="group" aria-labelledby="calTitle">
+    <div class="toolbar">
+      <div style="flex:1 1 260px"><h2 id="calTitle" style="margin:0;font-size:1.15rem">ปฏิทินรถว่าง · กดวันที่ต้องการ</h2><p class="small muted" id="calCar" style="margin:0"></p></div>
+      <div class="calnav">
+        <button type="button" class="iconbtn" id="calPrev" aria-label="เดือนก่อน"><i data-ic="left"></i></button>
+        <b id="calMonth" aria-live="polite" aria-atomic="true" style="min-width:0;flex:1;text-align:center"></b>
+        <button type="button" class="iconbtn" id="calNext" aria-label="เดือนถัดไป"><i data-ic="right"></i></button>
+      </div>
+    </div>
+    <div class="callegend" aria-label="คำอธิบายสีในปฏิทิน">
+      <span><i class="lg free"></i>ว่าง (กดเพื่อเลือกวัน)</span>
+      <span><i class="lg few"></i>เหลือน้อย (ตัวเลขคือจำนวนที่เหลือ)</span>
+      <span><i class="lg full"></i>เต็ม</span>
+      <span><i class="lg closed"></i>ปิดให้เช่า</span>
+      <span><i class="lg past"></i>จองไม่ทัน</span>
+      <span><u class="lgu">12</u>เสาร์–อาทิตย์ (ใช้อัตราเสาร์–อาทิตย์ วันหยุดนักขัตฤกษ์ใช้อัตราจันทร์–ศุกร์)</span>
+    </div>
+    <div class="acal" id="acal"><p class="muted" style="grid-column:1/-1">กำลังโหลดปฏิทิน…</p></div>
+        <p class="calpick empty" id="calPick" role="status" aria-live="polite"></p>
+    <p class="small muted">คิวในปฏิทินรวมคำขอที่เจ้าหน้าที่ยืนยันแล้ว เปลี่ยนประเภทรถได้ที่ช่อง "ประเภทรถ" ด้านบน</p>
+        </div>
         <div class="stpbox">
           <span class="lbl" id="stpLbl">จำนวนผู้เดินทาง <span class="hint">(โดยประมาณ)</span></span>
           <div class="stp" id="stp">
@@ -69,7 +97,7 @@
       <div class="form one">
         <label>ชื่อผู้ติดต่อ <input name="name" autocomplete="name" required></label>
         <label>หน่วยงาน / บริษัท <span class="hint">(ถ้ามี)</span><input name="org" autocomplete="organization"></label>
-        <label>เบอร์โทรศัพท์ <input name="phone" type="tel" autocomplete="tel" inputmode="tel" required pattern="[0-9\s\-]{9,12}"></label>
+        <label>เบอร์โทรศัพท์ <input name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="20"></label>
       </div>
       <div class="checkbox">
         <label class="check"><input type="checkbox" name="consent"> <span>ยินยอมให้ใช้ชื่อ หน่วยงาน และเบอร์โทร เพื่อติดต่อเรื่องคำขอนี้</span></label>
@@ -85,41 +113,22 @@
   <section class="card" id="compare" style="margin-top:24px" aria-labelledby="cmpH" hidden>
     <h2 id="cmpH" style="margin:0">เทียบรถทุกแบบสำหรับการเดินทางนี้</h2>
     <p class="small muted" id="cmpSub" style="margin:4px 0 12px"></p>
-    <div class="rt-box"><table class="rt" id="cmpTable"></table></div>
+    <div class="cmp-box"><table class="cmp" id="cmpTable"></table></div>
     <p class="small muted" id="cmpNote"></p>
     <div class="actions"><button type="button" class="btn line small" id="shareTrip">คัดลอกลิงก์การเดินทางนี้</button></div>
   </section>
 
-  <section class="card" id="availCard" style="margin-top:24px">
-    <div class="toolbar">
-      <div style="flex:1 1 260px"><h2 style="margin:0">ปฏิทินรถว่าง</h2><p class="small muted" id="calCar" style="margin:0"></p></div>
-      <div class="calnav">
-        <button type="button" class="iconbtn" id="calPrev" aria-label="เดือนก่อน"><i data-ic="left"></i></button>
-        <b id="calMonth" style="min-width:140px;text-align:center"></b>
-        <button type="button" class="iconbtn" id="calNext" aria-label="เดือนถัดไป"><i data-ic="right"></i></button>
-      </div>
-    </div>
-    <div class="callegend" aria-label="คำอธิบายสีในปฏิทิน">
-      <span><i class="lg free"></i>ว่าง (กดเพื่อเลือกวัน)</span>
-      <span><i class="lg full"></i>เต็ม</span>
-      <span><i class="lg closed"></i>ปิดให้เช่า</span>
-      <span><i class="lg past"></i>จองไม่ทัน</span>
-      <span><u class="lgu">12</u>เสาร์–อาทิตย์ (ใช้อัตราเสาร์–อาทิตย์ วันหยุดนักขัตฤกษ์ใช้อัตราจันทร์–ศุกร์)</span>
-    </div>
-    <div class="acal" id="acal"><p class="muted" style="grid-column:1/-1">กำลังโหลดปฏิทิน…</p></div>
-    <p class="small muted">คิวในปฏิทินรวมคำขอที่เจ้าหน้าที่ยืนยันแล้ว เปลี่ยนประเภทรถได้ที่ช่อง "ประเภทรถ" ด้านบน</p>
-  </section>
 </main>
-<script src="js/guard.js?v=20261209v"></script>
-<script src="js/stations.js?v=20261209v"></script>
-<script src="js/data.js?v=20261209v"></script>
-<script src="js/lang-data.js?v=20261209v"></script>
-<script src="js/lang.js?v=20261209v"></script>
-<script src="js/icons.js?v=20261209v"></script>
-<script src="js/core.js?v=20261209v"></script>
-<script src="js/picker.js?v=20261209v"></script>
-<script src="js/cloud.js?v=20261209v"></script>
-<script src="js/quote.js?v=20261209v"></script>
-<script src="js/stepper.js?v=20261209v"></script>
+<script src="js/guard.js?v=20261209z"></script>
+<script src="js/stations.js?v=20261209z"></script>
+<script src="js/data.js?v=20261209z"></script>
+<script src="js/lang-data.js?v=20261209z"></script>
+<script src="js/lang.js?v=20261209z"></script>
+<script src="js/icons.js?v=20261209z"></script>
+<script src="js/core.js?v=20261209z"></script>
+<script src="js/picker.js?v=20261209z"></script>
+<script src="js/cloud.js?v=20261209z"></script>
+<script src="js/quote.js?v=20261209z"></script>
+<script src="js/stepper.js?v=20261209z"></script>
 </body>
 </html>

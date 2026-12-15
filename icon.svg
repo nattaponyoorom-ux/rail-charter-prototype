@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="เช่ารถโดยสารจัดเฉพาะ">
+  <rect width="512" height="512" rx="112" fill="#4338CA"/>
+  <rect x="136" y="104" width="240" height="256" rx="48" fill="#fff"/>
+  <rect x="168" y="144" width="176" height="96" rx="16" fill="#4338CA"/>
+  <circle cx="200" cy="296" r="20" fill="#4338CA"/>
+  <circle cx="312" cy="296" r="20" fill="#4338CA"/>
+  <path d="M168 408l-32 40M344 408l32 40M128 424h256" stroke="#fff" stroke-width="24" stroke-linecap="round" fill="none"/>
+</svg>

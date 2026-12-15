@@ -464,6 +464,7 @@ window.LANGROWS = (window.LANGROWS || []).concat([
 ['(สถานีที่ขึ้นรถ)','(where you board)','（上车的车站）'],
 ['วันเดินทาง','Travel date','出行日期'],
 ['ดูปฏิทินวันว่างด้านล่าง','See the free-day calendar below','查看下方空档日历'],
+['รูปแบบการเดินทาง','Trip type','行程类型'],
 ['รูปแบบ','Trip type','类型'],
 ['เที่ยวเดียว','One way','单程'],
 ['ไป-กลับ','Round trip','往返'],

@@ -1,0 +1,12 @@
+{
+  "name": "เช่ารถโดยสารจัดเฉพาะ (ต้นแบบโครงงาน)",
+  "short_name": "เช่ารถจัดเฉพาะ",
+  "description": "ตรวจคิว เทียบราคา และติดตามสถานะการเช่ารถโดยสารจัดเฉพาะ",
+  "lang": "th",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#4338CA",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

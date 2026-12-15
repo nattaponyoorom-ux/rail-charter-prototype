@@ -28,11 +28,28 @@ boot('track.html', () => {
       if (lastDay(q) !== q.date) items.push(`รถรอรับกลับที่ปลายทางฟรีไม่เกิน ${RULES.waitHours} ชั่วโมง เกินจากนั้นมีค่าเสียประโยชน์รอคอย`);
     }
     const cancelBy = iso(addDays(toDate(q.date), -RULES.cancelDays));
+    const fee = Math.min(q.price, Math.max(Math.round(q.price * RULES.cancelPct / 100), RULES.cancelMin));
     if (q.st >= 1 && q.date >= now) items.push(cancelBy >= now
-      ? `หากต้องการยกเลิก แจ้งภายใน ${thDate(cancelBy)} ค่าธรรมเนียม ${RULES.cancelPct}% ของค่าเช่า (ไม่ต่ำกว่า ${baht(RULES.cancelMin)}) พ้นกำหนดจะไม่คืนค่าเช่า`
+      ? `หากต้องการยกเลิก แจ้งภายใน ${thDate(cancelBy)} ค่าธรรมเนียมประมาณ <b>${baht(fee)}</b> (${RULES.cancelPct}% ของค่าเช่า ไม่ต่ำกว่า ${baht(RULES.cancelMin)}) พ้นกำหนดจะไม่คืนค่าเช่า`
       : 'พ้นกำหนดยกเลิกแบบคืนเงินแล้ว');
+    // ยื่นหนังสือแล้ว (สถานะ 2–3) และยังไม่ถึงวันเดินทาง: มีร่างหนังสือขอเลื่อน/ยกเลิกให้พิมพ์ (ข้อ 44)
+    const open = box.querySelector('details')?.open;   // อัปเดตสดแล้วไม่หุบกล่องที่เปิดอ่านอยู่
+    // เปลี่ยนแปลงต้องแจ้งเป็นหนังสือในวันทำการ: กำหนดตรงวันหยุด ให้นับวันทำการก่อนหน้า
+    let changeBy = toDate(cancelBy); while (!isWorkday(changeBy)) changeBy = addDays(changeBy, -1);
+    const canChange = iso(changeBy) >= now;
+    const amend = q.st >= 2 && q.date >= now ? `<details class="about amend"${open ? ' open' : ''}><summary><b>ต้องการเลื่อนหรือยกเลิกการเดินทาง?</b></summary>
+      <p>${canChange
+        ? `เลื่อนหรือเปลี่ยนได้ 1 ครั้ง แจ้งเป็นหนังสือภายใน <b>${thDate(iso(changeBy))}</b> ค่าธรรมเนียม <b>${baht(RULES.changeFee)}</b>`
+        : `พ้นกำหนดขอเลื่อนแล้ว กรุณาโทรปรึกษาเจ้าหน้าที่ ${call}`}</p>
+      <div class="actions">${canChange ? `<button type="button" class="btn line small" data-amend="change">${ic('print')} พิมพ์หนังสือขอเลื่อน</button>` : ''}
+        <button type="button" class="btn line small" data-amend="cancel">${ic('print')} พิมพ์หนังสือขอยกเลิก</button></div></details>` : '';
+    box.onclick = e => {
+      const b = e.target.closest('[data-amend]'); if (!b) return;
+      const d = document.createElement('div'); d.innerHTML = amendHTML(q, b.dataset.amend);
+      printEl(d.firstElementChild, b.dataset.amend === 'change' ? 'หนังสือขอเปลี่ยนแปลงการเดินทาง' : 'หนังสือขอยกเลิกการเช่า', q.ref);
+    };
     box.innerHTML = `<h2 id="nextH" style="margin-top:0;font-size:1.15rem">ขั้นต่อไปของคุณ</h2>
-      <ul style="margin:0;padding-left:1.2em">${items.map(t => `<li style="margin-bottom:6px">${t}</li>`).join('')}</ul>
+      <ul style="margin:0;padding-left:1.2em">${items.map(t => `<li style="margin-bottom:6px">${t}</li>`).join('')}</ul>${amend}
       <p class="small muted" style="margin-bottom:0"><a href="info.html#rules">อ่านเงื่อนไขทั้งหมด</a></p>`;
   }
 
@@ -44,7 +61,7 @@ boot('track.html', () => {
       const q = findRef(ref);
       return `<li><button type="button" data-ref="${ref}"${ref === shown ? ' aria-current="true"' : ''}>
         <span><b>${ref}</b>${q ? `<br><span class="small muted">${esc(routeName(q))} · ${thDate(q.date)}</span>` : ''}</span>
-        ${q ? badge(q.st) : '<span class="badge muted">ไม่พบในคิว</span>'}</button></li>`;
+        ${q ? badge(q.st) : `<span class="badge muted">${lastSync.source === 'sberr' ? 'ยังตรวจไม่ได้' : 'ไม่พบในคิว'}</span>`}</button></li>`;
     }).join('');
   }
   $('#mineList').onclick = async e => {
@@ -52,6 +69,7 @@ boot('track.html', () => {
     await lookup(b.dataset.ref);
     $('#msg').scrollIntoView({ block: 'start' });
   };
+  $('#msg').addEventListener('click', e => { if (e.target.closest('[data-again]')) lookup(shown); });
   $('#mineClear').onclick = () => {
     if (!confirm('ล้างรายการคำขอ และลบชื่อกับเบอร์โทรออกจากเครื่องนี้? คำขอที่ส่งให้เจ้าหน้าที่แล้วยังอยู่ตามเดิม')) return;
     forgetMine(); drawMine(); toast('ล้างรายการจากเครื่องนี้แล้ว');
@@ -64,6 +82,11 @@ boot('track.html', () => {
     rateBox(q);
     nextSteps(q);
     drawMine();
+    if (!q && lastSync.source === 'sberr') {
+      $('#msg').innerHTML = note('bad', 'alert', `ติดต่อฐานข้อมูลไม่ได้ จึงยังตรวจไม่ได้ว่ามีคำขอ <b>${esc(ref)}</b> หรือไม่ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง
+        <br><button type="button" class="btn small soft" data-again>${ic('refresh')} ลองอีกครั้ง</button>`);
+      return;
+    }
     if (!q) {
       $('#msg').innerHTML = note('bad', 'alert', `ไม่พบเลขอ้างอิง <b>${esc(ref)}</b> ในระบบ ถ้าเพิ่งส่งคำขอ เจ้าหน้าที่อาจยังไม่ได้บันทึกเข้าคิว หรือติดต่อ ${SITE.phone}`);
       return;
@@ -81,7 +104,8 @@ boot('track.html', () => {
     $('#print').onclick = () => printEl($('#quote .quote'), 'ใบประเมินราคาเบื้องต้น', q.ref);
     if ($('#addCal')) $('#addCal').onclick = () => saveIcs(q);
     if ($('#printLetter')) $('#printLetter').onclick = () => printEl($('#letterBox .letter'), 'ร่างหนังสือขอเช่า', q.ref);
-    $('#syncNote').textContent = lastSync.source === 'live' ? 'อัปเดตสด · แสดงเมื่อ ' + nowText() : 'อัปเดตเมื่อ ' + lastSync.time;
+    $('#syncNote').textContent = lastSync.source === 'live' ? 'อัปเดตสด · แสดงเมื่อ ' + nowText()
+      : lastSync.source === 'sberr' ? 'ติดต่อฐานข้อมูลไม่ได้ สถานะอาจไม่ล่าสุด' : 'อัปเดตเมื่อ ' + lastSync.time;
     $('#steps').innerHTML = FLOW.map((s, i) =>
       `<li class="${q.st > i || q.st === FLOW.length - 1 ? 'done' : q.st === i ? 'now' : ''}">${s}</li>`).join('');
     $('#log').innerHTML = '<ul>' + (q.log || []).map(l => `<li>${esc(l.t)} · ${statusName(l.st)}<br><span class="small muted">${esc(l.by)}</span></li>`).join('') + '</ul>';
@@ -132,7 +156,7 @@ boot('track.html', () => {
   }
 
   let shown = null;   // เลขอ้างอิงที่แสดงอยู่
-  async function lookup(v) { $('#scanMsg').innerHTML = ''; f.ref.value = v; showSync(await syncAll()); shown = v; show(v); }
+  async function lookup(v) { v = normRef(v); $('#scanMsg').innerHTML = ''; f.ref.value = v; showSync(await slowNote(syncAll())); shown = v; show(v); }
   f.onsubmit = e => { e.preventDefault(); lookup(f.ref.value); };
 
   // ---------- สแกน QR (กล้อง หรือรูปภาพ) ----------
@@ -243,7 +267,7 @@ boot('track.html', () => {
   addEventListener('pagehide', stopCam);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !scanBox.hidden) stopCam(); });
   const ref = new URLSearchParams(location.search).get('ref');
-  if (ref) { f.ref.value = ref; shown = ref; show(ref); }
+  if (ref) { shown = f.ref.value = normRef(ref); show(shown); }
   else drawMine();
 
   // ข้อมูลเปลี่ยนแบบเรียลไทม์ (Supabase): ถ้าเป็นคำขอที่เปิดอยู่ แสดงสถานะใหม่ทันที

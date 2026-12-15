@@ -21,6 +21,7 @@ const ICONS = {
   x: 'M18 6 6 18M6 6l12 12',
   logout: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
   arrow: 'M5 12h14M13 6l6 6-6 6',
+  swap: 'M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7',
   chev: 'M9 6l6 6-6 6',
   down: 'M6 9l6 6 6-6',
   collapse: 'M11 17l-5-5 5-5M18 17l-5-5 5-5',

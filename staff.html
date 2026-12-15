@@ -6,7 +6,7 @@
 <title>หลังบ้าน · เช่ารถโดยสารจัดเฉพาะ</title>
 <meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261209v">
+<link rel="stylesheet" href="css/style.css?v=20261209z">
 <link rel="icon" href="img/school-logo.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
@@ -38,23 +38,35 @@
       <a class="logo" href="index.html"><img class="mark" src="img/school-logo.png" alt="ตราโรงเรียนวิศวกรรมรถไฟ" width="34" height="34"><b>Rail Charter</b></a>
       <button class="collapse" id="collapse" aria-label="ย่อ/ขยายเมนู" title="ย่อ/ขยายเมนู"><i data-ic="collapse"></i></button>
     </div>
-    <h5>งานหลัก</h5>
     <button class="si" data-tab="overview" aria-current="true"><i data-ic="grid"></i><span class="lbl">ภาพรวมและปฏิทิน</span></button>
     <button class="si" data-tab="requests"><i data-ic="inbox"></i><span class="lbl">คำขออนุมัติ</span><span class="count" id="cPending" hidden></span></button>
     <button class="si" data-tab="alerts"><i data-ic="bell"></i><span class="lbl">แจ้งเตือน</span><span class="count hot" id="cAlerts" hidden></span></button>
-    <button class="si" data-tab="import"><i data-ic="download"></i><span class="lbl">นำเข้าคำขอ</span><span class="count" id="cImport" hidden>1</span></button>
-    <button class="si" data-tab="verify"><i data-ic="shield"></i><span class="lbl">ตรวจใบประเมิน</span></button>
-    <h5>ข้อมูล</h5>
-    <button class="si" data-tab="fleet"><i data-ic="train"></i><span class="lbl">จัดการรถ</span></button>
-    <button class="si" data-tab="dests"><i data-ic="pin"></i><span class="lbl">สถานีและหลักกิโล</span></button>
-    <button class="si" data-tab="rates"><i data-ic="tag"></i><span class="lbl">อัตราและวันหยุด</span></button>
-    <button class="si" data-tab="places"><i data-ic="map"></i><span class="lbl">ที่เที่ยว</span></button>
-    <button class="si" data-tab="settings"><i data-ic="megaphone"></i><span class="lbl">ประกาศและเงื่อนไข</span></button>
-    <button class="si" data-tab="reports"><i data-ic="chart"></i><span class="lbl">รายงาน</span></button>
-    <button class="si" data-tab="ratings"><i data-ic="star"></i><span class="lbl">ความพึงพอใจ</span></button>
-    <h5>ระบบ</h5>
-    <button class="si" data-tab="github"><i data-ic="github"></i><span class="lbl">เชื่อมต่อ GitHub</span></button>
-    <button class="si" data-tab="sb" hidden><i data-ic="cloud"></i><span class="lbl">ฐานข้อมูลกลาง</span></button>
+    <div class="sg">
+      <button type="button" class="si sgh" aria-expanded="false" aria-controls="sgData"><i data-ic="sliders"></i><span class="lbl">ข้อมูลและราคา</span><i data-ic="down" data-size="18"></i></button>
+      <div class="sgb" id="sgData">
+        <button class="si" data-tab="fleet"><i data-ic="train"></i><span class="lbl">จัดการรถ</span></button>
+        <button class="si" data-tab="dests"><i data-ic="pin"></i><span class="lbl">สถานีและหลักกิโล</span></button>
+        <button class="si" data-tab="rates"><i data-ic="tag"></i><span class="lbl">อัตราและวันหยุด</span></button>
+        <button class="si" data-tab="places"><i data-ic="map"></i><span class="lbl">ที่เที่ยว</span></button>
+        <button class="si" data-tab="settings"><i data-ic="megaphone"></i><span class="lbl">ประกาศและเงื่อนไข</span></button>
+      </div>
+    </div>
+    <div class="sg">
+      <button type="button" class="si sgh" aria-expanded="false" aria-controls="sgRep"><i data-ic="chart"></i><span class="lbl">สรุปผล</span><i data-ic="down" data-size="18"></i></button>
+      <div class="sgb" id="sgRep">
+        <button class="si" data-tab="reports"><i data-ic="chart"></i><span class="lbl">รายงาน</span></button>
+        <button class="si" data-tab="ratings"><i data-ic="star"></i><span class="lbl">ความพึงพอใจ</span></button>
+      </div>
+    </div>
+    <div class="sg">
+      <button type="button" class="si sgh" aria-expanded="false" aria-controls="sgTool"><i data-ic="wrench"></i><span class="lbl">เครื่องมือและระบบ</span><i data-ic="down" data-size="18"></i></button>
+      <div class="sgb" id="sgTool">
+        <button class="si" data-tab="verify"><i data-ic="shield"></i><span class="lbl">ตรวจใบประเมิน</span></button>
+        <button class="si" data-tab="import"><i data-ic="download"></i><span class="lbl">นำเข้าคำขอ</span><span class="count" id="cImport" hidden>1</span></button>
+        <button class="si" data-tab="github"><i data-ic="github"></i><span class="lbl">เชื่อมต่อ GitHub</span></button>
+        <button class="si" data-tab="sb" hidden><i data-ic="cloud"></i><span class="lbl">ฐานข้อมูลกลาง</span></button>
+      </div>
+    </div>
     <a class="si" href="index.html"><i data-ic="home"></i><span class="lbl">กลับหน้าเว็บลูกค้า</span></a>
     <div class="side-card" id="ghCard"></div>
   </aside>
@@ -79,6 +91,13 @@
       <!-- ภาพรวม -->
       <section class="tab" id="t-overview">
         <div class="pills" id="pills" role="group" aria-label="กรองตามกลุ่มรถ"></div>
+        <section class="card todaycard" id="todayCard" aria-labelledby="todayTitle">
+          <div class="todayhead">
+            <div><h2 id="todayTitle" style="margin:0"></h2><p class="small muted" id="todaySub" style="margin:4px 0 0"></p></div>
+            <button type="button" class="btn small line" id="todayAll" hidden>ดูแจ้งเตือนทั้งหมด</button>
+          </div>
+          <div id="todayList"></div>
+        </section>
         <div class="stats" id="stats"></div>
         <div class="split">
           <div class="card">
@@ -110,7 +129,7 @@
       <!-- คำขออนุมัติ -->
       <section class="tab" id="t-requests" hidden>
         <div class="tabs" id="reqTabs" role="group" aria-label="กรองตามสถานะ"></div>
-        <label style="margin:14px 0;max-width:560px">ค้นหา <input id="q" type="search" placeholder="เลขอ้างอิง ชื่อ หน่วยงาน เบอร์โทร สถานี" autocomplete="off"></label>
+        <label style="margin:14px 0"><span class="sronly">ค้นหาคำขอ</span><input id="q" type="search" placeholder="เลขอ้างอิง ชื่อ หน่วยงาน เบอร์โทร สถานี" autocomplete="off"></label>
         <div id="reqNote" role="status" aria-live="polite"></div>
         <div id="table" class="reqlist"></div>
       </section>
@@ -235,7 +254,7 @@
         <form id="rateForm">
           <div class="card"><label>ชื่อชุดอัตรา (แสดงบนใบประเมิน) <input name="rateVersion"></label></div>
           <div id="rateCars"></div>
-          <div class="card" style="margin-top:20px"><label>วันหยุดเพิ่มเติม (วันหยุดตามจันทรคติ วันหยุดชดเชย) <span class="hint">บรรทัดละ 1 วัน รูปแบบ 2027-02-21</span>
+          <div class="card" style="margin-top:20px"><label>วันหยุดเพิ่มเติม <span class="hint">บรรทัดละ 1 วัน รูปแบบ 2027-02-21 · วันพระ วันชดเชย และวันหยุดพิเศษตามประกาศปี 2569–2570 ระบบใส่ให้แล้ว กรอกเฉพาะที่ประกาศเพิ่ม</span>
             <textarea name="holidays" rows="5"></textarea></label></div>
           <div class="actions"><button class="btn grad"><i data-ic="cloud"></i> เผยแพร่</button>
             <button type="button" class="btn line" id="rateReset">คืนค่าจากไฟล์ล่าสุด</button></div>
@@ -526,6 +545,19 @@
 </dialog>
 
 <!-- ถามยืนยันก่อนลบหรือทำสิ่งที่ย้อนกลับไม่ได้ (ใช้แทนกล่อง confirm ของเบราว์เซอร์ ให้หน้าตาเหมือนกันทุกเครื่อง) -->
+<dialog id="msgDlg" aria-labelledby="msgTitle">
+  <h2 id="msgTitle" style="margin-top:0">ข้อความแจ้งผู้เช่า</h2>
+  <p id="msgWho" style="margin-top:0"></p>
+  <label for="msgText">แก้ข้อความก่อนส่งได้ <span class="hint">เว็บไม่ได้ส่งให้เอง คัดลอกไปวางในแชต หรือกดปุ่มส่งด้านล่าง</span></label>
+  <textarea id="msgText" rows="11"></textarea>
+  <div class="actions">
+    <button type="button" class="btn grad" id="msgCopy"><i data-ic="copy"></i> คัดลอกข้อความ</button>
+    <a class="btn soft" id="msgLine" href="https://line.me/R/" target="_blank" rel="noopener">ส่งทาง LINE</a>
+    <a class="btn soft" id="msgSms" href="sms:">ส่ง SMS</a>
+    <button type="button" class="btn line" id="msgClose">ปิด</button>
+  </div>
+</dialog>
+
 <dialog id="askDlg" aria-labelledby="askTitle">
   <h2 id="askTitle" style="margin-top:0"></h2>
   <div id="askBody"></div>
@@ -542,13 +574,13 @@
   <div id="findRes" role="listbox" aria-label="ผลการค้นหา"></div>
   <p class="small muted" style="margin-bottom:0">↑ ↓ เลือก · Enter เปิด · Esc ปิด</p>
 </dialog>
-<script src="js/guard.js?v=20261209v"></script>
-<script src="js/stations.js?v=20261209v"></script>
-<script src="js/data.js?v=20261209v"></script>
-<script src="js/icons.js?v=20261209v"></script>
-<script src="js/core.js?v=20261209v"></script>
-<script src="js/picker.js?v=20261209v"></script>
-<script src="js/cloud.js?v=20261209v"></script>
-<script src="js/staff.js?v=20261209v"></script>
+<script src="js/guard.js?v=20261209z"></script>
+<script src="js/stations.js?v=20261209z"></script>
+<script src="js/data.js?v=20261209z"></script>
+<script src="js/icons.js?v=20261209z"></script>
+<script src="js/core.js?v=20261209z"></script>
+<script src="js/picker.js?v=20261209z"></script>
+<script src="js/cloud.js?v=20261209z"></script>
+<script src="js/staff.js?v=20261209z"></script>
 </body>
 </html>
