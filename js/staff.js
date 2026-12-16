@@ -129,6 +129,17 @@ const whenText = day => { const n = daysTo(day); return n === 0 ? 'วันน�
 const rangeText = (a, b) => a === b ? thDate(a) : `${thDate(a)} – ${thDate(b)}`;
 const carOk = car => pick < 0 || car == null || car === pick;
 
+// ---------- บันทึกภายในและนัดติดตามของคำขอ ----------
+// เก็บใน staff_events (เฉพาะเจ้าหน้าที่ ผู้เช่าไม่เห็น ไม่ต้องแก้ฐานข้อมูล) โดยให้หัวข้อบอกว่าเป็นของคำขอไหน
+//   "📝 DEMO-XXXX" = บันทึก (ไม่ขึ้นในปฏิทิน) · "⏰ DEMO-XXXX" = นัดติดตาม (ขึ้นในปฏิทินและแจ้งเตือนเมื่อถึงวัน)
+const NOTE_MARK = '📝', FOLLOW_MARK = '⏰';
+const evRef = e => { const m = /^(📝|⏰) (DEMO-[A-Z0-9]{4,8})$/.exec(e?.title || ''); return m ? { mark: m[1], ref: m[2] } : null; };
+const isNoteEv = e => evRef(e)?.mark === NOTE_MARK;
+const isFollowEv = e => evRef(e)?.mark === FOLLOW_MARK;
+const notesOf = ref => EVENTS.filter(e => isNoteEv(e) && evRef(e).ref === ref).sort((a, b) => (b.at || b.starts).localeCompare(a.at || a.starts));
+const followsOf = ref => EVENTS.filter(e => isFollowEv(e) && evRef(e).ref === ref).sort((a, b) => a.starts.localeCompare(b.starts));
+const evLabel = e => isFollowEv(e) ? `ติดตาม ${evRef(e).ref}${e.note ? ' · ' + (e.note.length > 40 ? e.note.slice(0, 40) + '…' : e.note) : ''}` : e.title;
+
 // รายการทั้งหมดในปฏิทินของวันหนึ่ง (ตามกลุ่มรถที่เลือก และประเภทที่เปิดแสดง)
 function dayItems(day, all = load(), withHidden = false) {
   const out = [], on = t => withHidden || !evHide.has(t);
@@ -142,8 +153,8 @@ function dayItems(day, all = load(), withHidden = false) {
   });
   if (on('close')) CLOSURES.forEach(c => { if (carOk(c.car) && c.from <= day && day <= c.to)
     out.push({ type: 'close', closure: c, color: EV_TYPES.close.color, cls: 'closed', label: `ปิด ${CARS[c.car].name}${c.n ? ` ${c.n} ${CARS[c.car].unit}` : ''}` }); });
-  EVENTS.forEach(e => { if (carOk(e.car) && e.starts <= day && day <= e.ends && on(e.kind))
-    out.push({ type: e.kind, ev: e, color: EV_TYPES[e.kind].color, cls: 'task', label: e.title }); });
+  EVENTS.forEach(e => { if (!isNoteEv(e) && carOk(e.car) && e.starts <= day && day <= e.ends && on(e.kind))
+    out.push({ type: e.kind, ev: e, color: EV_TYPES[e.kind].color, cls: 'task', label: evLabel(e) }); });
   return out;
 }
 
@@ -200,7 +211,7 @@ function overview() {
     if ((q.st === 0 || q.st === 1) && submitDeadline(q.date) >= now) up.push({ day: submitDeadline(q.date), type: 'due', ref: q.ref, label: `ยื่นหนังสือและมัดจำ ${q.ref}` });
   });
   CLOSURES.forEach(c => { if (carOk(c.car) && c.to >= now) up.push({ day: c.from > now ? c.from : now, type: 'close', closure: c, label: `ปิด ${CARS[c.car].name} ${rangeText(c.from, c.to)}` }); });
-  EVENTS.forEach(e => { if (carOk(e.car) && e.ends >= now) up.push({ day: e.starts > now ? e.starts : now, type: e.kind, ev: e, label: e.title }); });
+  EVENTS.forEach(e => { if (!isNoteEv(e) && carOk(e.car) && e.ends >= now) up.push({ day: e.starts > now ? e.starts : now, type: e.kind, ev: e, label: evLabel(e) }); });
   const list = up.filter(x => !evHide.has(x.type)).sort((x, y) => x.day.localeCompare(y.day)).slice(0, 8);
   $('#upcoming').innerHTML = list.length ? list.map(x => itemRow(x, true)).join('') : '<p class="muted">ยังไม่มี</p>';
 }
@@ -219,21 +230,22 @@ function todayCard(all, now) {
 }
 // แถวงาน 1 รายการ (ใช้ในงานวันนี้และงานที่จะถึง)
 function itemRow(x, withDay) {
-  const t = EV_TYPES[x.type], c = x.closure, e = x.ev;
+  const t = EV_TYPES[x.type], c = x.closure, e = x.ev, fu = e && isFollowEv(e);
   const sub = c ? `${rangeText(c.from, c.to)}${c.note ? ' · ' + esc(c.note) : ''}` : e ? `${rangeText(e.starts, e.ends)}${e.car != null ? ' · ' + esc(CARS[e.car].name) : ''}${e.note ? ' · ' + esc(e.note) : ''}` : '';
-  const btn = c ? `data-close="${c.id}"` : e ? `data-ev="${esc(e.id)}"` : x.ref ? `data-open="${x.ref}"` : '';
+  const btn = c ? `data-close="${c.id}"` : fu ? `data-note="${evRef(e).ref}"` : e ? `data-ev="${esc(e.id)}"` : x.ref ? `data-open="${x.ref}"` : '';
+  const open = !c && !fu && !e && x.ref;   // แถวคิว: เปิดคำขอ · นัดติดตาม: เปิดบันทึกของคำขอ · งานอื่น: แก้ไข
   return `<div class="evrow" style="--c:${t.color}">
     <span class="dot">${ic(t.icon, 16)}</span>
     <div style="flex:1;min-width:0">${withDay ? `<button type="button" class="linkish" data-goday="${x.day}"><b>${thShort(x.day)}</b> <span class="small muted" style="white-space:nowrap">(${whenText(x.day)})</span></button><br>` : ''}
-      <span class="small" style="color:${t.color};font-weight:700">${t.name}</span><br>${esc(x.label)}${sub ? `<br><span class="small muted">${sub}</span>` : ''}</div>
-    ${btn ? `<button type="button" class="iconbtn evbtn" ${btn} title="${x.ref ? 'เปิดคำขอ' : 'แก้ไข'}" aria-label="${x.ref ? 'เปิดคำขอ ' + x.ref : 'แก้ไข ' + esc(x.label)}">${ic(x.ref ? 'search' : 'edit', 16)}</button>` : ''}</div>`;
+      <span class="small" style="color:${t.color};font-weight:700">${fu ? 'นัดติดตามคำขอ' : t.name}</span><br>${esc(x.label)}${sub ? `<br><span class="small muted">${sub}</span>` : ''}</div>
+    ${btn ? `<button type="button" class="iconbtn evbtn" ${btn} title="${open ? 'เปิดคำขอ' : fu ? 'บันทึกและนัดติดตาม' : 'แก้ไข'}" aria-label="${open ? 'เปิดคำขอ ' + x.ref : fu ? 'เปิดบันทึกของ ' + evRef(e).ref : 'แก้ไข ' + esc(x.label)}">${ic(open ? 'search' : 'edit', 16)}</button>` : ''}</div>`;
 }
 function goDay(day) { selDay = day; view = toDate(day); view.setDate(1); show('overview'); overview(); icons(); }
 function openRef(ref) { show('verify'); $('#vf').ref.value = ref; verify(ref); icons(); }
 $('#stats').onclick = e => {
   const b = e.target.closest('[data-go]'); if (!b) return;
   if (b.dataset.go === 'upcoming') { $('#upcoming').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-  reqTab = b.dataset.go; reqDone = null; $('#q').value = ''; requests(); show('requests');
+  reqTab = b.dataset.go; reqQuick = ''; reqDone = null; $('#q').value = ''; requests(); show('requests');
 };
 $('#pills').onclick = e => { const b = e.target.closest('[data-car]'); if (b) { pick = +b.dataset.car; overview(); icons(); } };
 $('#cal').onclick = e => { const b = e.target.closest('[data-day]'); if (b) { selDay = b.dataset.day; overview(); icons(); } };
@@ -369,15 +381,30 @@ const REQ_TABS = [
 const reqTabOf = st => st < 0 ? 'off' : String(st);
 const tabName = k => REQ_TABS.find(t => t[0] === k)[1];
 let reqTab = '0', reqDone = null;   // reqDone = ผลการกดล่าสุด { ref, st, text }
+// ตัวกรองด่วน (ตัดตามเรื่องที่ต้องรีบ ไม่ว่าสถานะไหน) · ซ้อนกับแท็บสถานะ
+let reqQuick = '';
+const QUICK = now => {
+  const live = q => q.st >= 0 && q.st < 4, soon3 = iso(addDays(today(), 3)), in14 = iso(addDays(today(), 14));
+  return [
+    ['soon', 'เดินทางใน 14 วัน', q => live(q) && q.date >= now && q.date <= in14],
+    ['dl', 'ใกล้ครบกำหนดยื่นหนังสือ', q => (q.st === 0 || q.st === 1) && q.date >= now && submitDeadline(q.date) <= soon3],
+    ['late', 'รอเกินกำหนดตอบ', q => replyLate(q)],
+    ['fu', 'มีนัดติดตาม', q => followsOf(q.ref).length > 0],
+    ['gone', 'เดินทางแล้ว รอปิดงาน', q => q.st >= 1 && q.st <= 3 && lastDay(q) < now],
+    ['price', 'ราคาไม่ตรงตาราง', q => q.st === 0 && q.date >= now && priceOf(q) !== q.price],
+    ['local', `ยังไม่ขึ้น${CLOUD}`, q => !q.pub && canWrite() && !isSample(q)],
+  ];
+};
 const telLink = p => p ? `<a href="tel:${esc(p.replace(/[^0-9+]/g, ''))}">${esc(p)}</a>` : '';
 const noContact = () => `<span class="muted">${SB_ON && !canWrite() ? 'เข้าสู่ระบบเพื่อดูผู้ติดต่อ' : 'ไม่มีข้อมูลผู้ติดต่อในเครื่องนี้'}</span>`;
 
 function actions(q) {
   const b = [];
-  if (q.st >= 0 && q.st < 4) b.push(`<button type="button" class="btn grad" data-act="next" data-ref="${q.ref}">${ic('ok', 18)} ${NEXT_ACT[q.st]}</button>`);
-  if (!q.pub && q.st != null && canWrite() && !isSample(q)) b.push(`<button type="button" class="btn soft" data-act="push" data-ref="${q.ref}">${ic('cloud', 18)} อัปขึ้น${CLOUD}</button>`);
-  if (q.st === 0) b.push(`<button type="button" class="btn danger" data-act="reject" data-ref="${q.ref}">${ic('x', 18)} ปฏิเสธ</button>`);
-  if (q.st >= 1 && q.st < 4) b.push(`<button type="button" class="btn danger" data-act="cancel" data-ref="${q.ref}">${ic('x', 18)} ยกเลิกคิว</button>`);
+  const L = t => `aria-label="${t} ${q.ref}"`;   // ชื่อปุ่มมีเลขอ้างอิงต่อท้าย (ปุ่มเดียวกันซ้ำทุกการ์ด)
+  if (q.st >= 0 && q.st < 4) b.push(`<button type="button" class="btn grad" data-act="next" data-ref="${q.ref}" ${L(NEXT_ACT[q.st])}>${ic('ok', 18)} ${NEXT_ACT[q.st]}</button>`);
+  if (!q.pub && q.st != null && canWrite() && !isSample(q)) b.push(`<button type="button" class="btn soft" data-act="push" data-ref="${q.ref}" ${L('อัปขึ้น' + CLOUD)}>${ic('cloud', 18)} อัปขึ้น${CLOUD}</button>`);
+  if (q.st === 0) b.push(`<button type="button" class="btn danger" data-act="reject" data-ref="${q.ref}" ${L('ปฏิเสธ')}>${ic('x', 18)} ปฏิเสธ</button>`);
+  if (q.st >= 1 && q.st < 4) b.push(`<button type="button" class="btn danger" data-act="cancel" data-ref="${q.ref}" ${L('ยกเลิกคิว')}>${ic('x', 18)} ยกเลิกคิว</button>`);
   return `<div class="actions" style="margin:0;gap:8px">${b.join('')}</div>`;
 }
 // ใครกดอะไรล่าสุด
@@ -387,11 +414,22 @@ function lastAction(q) {
   const l = q.log?.[q.log.length - 1];
   return l ? `${statusName(l.st)} · ${l.t} (${l.by})` : '';
 }
+// เหตุผลปฏิเสธ/ยกเลิก (เลือกในกล่องยืนยัน) · เขียนให้ต่อท้าย "เนื่องจาก…" ได้
+const REASONS = {
+  reject: ['คิวเต็มหรือปิดรถในวันที่ขอ', 'ยื่นคำขอใกล้วันเดินทางเกินไป (ไม่ทันกำหนดล่วงหน้า)', 'ข้อมูลในคำขอไม่ครบหรือไม่ถูกต้อง', 'ติดต่อผู้เช่าไม่ได้', 'ผู้เช่าขอยกเลิกเอง'],
+  cancel: ['ผู้เช่าขอยกเลิก', 'ไม่ได้ยื่นหนังสือและมัดจำตามกำหนด', 'ไม่ได้ชำระค่าเช่าตามกำหนด', 'รถปิดซ่อมหรือจัดรถให้ไม่ได้'],
+};
+const REASON_RE = /^เหตุผลที่(ปฏิเสธ|ยกเลิก): /;
+// เหตุผลที่บันทึกไว้เป็นบันทึกภายในของคำขอ (เจ้าหน้าที่ทุกคนเห็น ใช้ในข้อความแจ้งผู้เช่า)
+const reasonOf = q => { const n = notesOf(q.ref).find(e => REASON_RE.test(e.note)); return n ? n.note.replace(REASON_RE, '') : ''; };
 // ข้อความแจ้งผู้เช่าตามสถานะ เจ้าหน้าที่ส่งเองทาง LINE/SMS (เว็บไม่ส่งให้) · ไม่ใส่ชื่อหรือเบอร์โทรในข้อความ
 function noticeText(q) {
   const dl = submitDeadline(q.date), dep = Math.round(q.price * RULES.depositPct / 100), last = lastDay(q);
-  const next = q.st === -1 ? 'คำขอนี้ไม่ได้รับการยืนยัน ขออภัยในความไม่สะดวก'
-    : q.st === -2 ? 'คิวของคำขอนี้ถูกยกเลิกแล้ว'
+  const why = q.st < 0 ? reasonOf(q) : '';
+  // ปฏิเสธเพราะวันนั้นเต็ม/ปิดรถ: เสนอวันใกล้เคียงที่ยังว่าง
+  const alts = q.st === -1 && freeSpan(q.car, q.date, last, q.ref).left <= 0 ? nearbyFree(q.car, q.date, q.trip ? nights(q) : 0, q.ref) : [];
+  const next = q.st === -1 ? `คำขอนี้ไม่ได้รับการยืนยัน${why ? ` เนื่องจาก${why}` : ''} ขออภัยในความไม่สะดวก${alts.length ? `\nวันที่ใกล้เคียงที่ยังว่าง: ${alts.map(d => thDate(d)).join(', ')} (ส่งคำขอใหม่ผ่านเว็บได้)` : ''}`
+    : q.st === -2 ? `คิวของคำขอนี้ถูกยกเลิกแล้ว${why ? ` เนื่องจาก${why}` : ''}`
     : q.st === 0 ? 'ได้รับคำขอแล้ว อยู่ระหว่างตรวจสอบคิว ยังไม่ใช่การยืนยันคิว'
     : q.st === 1 ? (dl >= iso(today()) ? `ยืนยันคิวแล้ว กรุณายื่นหนังสือขอเช่าพร้อมเงินมัดจำ ${baht(dep)} ภายใน ${thDate(dl)}`
       : `ยืนยันคิวแล้ว แต่เลยกำหนดยื่นหนังสือ (${thDate(dl)}) กรุณาติดต่อเจ้าหน้าที่โดยด่วน`)
@@ -425,15 +463,22 @@ $('#msgLine').onclick = e => { e.currentTarget.href = 'https://line.me/R/msg/tex
 $('#msgSms').onclick = e => { e.currentTarget.href = `sms:${noticePhone}?&body=${encodeURIComponent($('#msgText').value)}`; };
 $('#msgClose').onclick = () => $('#msgDlg').close();
 
+// อายุคำขอ (วัน) นับจากวันที่ส่ง · ไม่ทราบเวลาส่ง = null
+const ageDays = q => { const t = q.at ? new Date(q.at) : null; return t && !isNaN(t) ? Math.max(0, Math.round((today() - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5)) : null; };
 function reqCard(q) {
   const C = CARS[q.car], last = lastDay(q), now = iso(today()), dl = submitDeadline(q.date), who = lastAction(q);
   const f = q.st === 0 ? freeSpan(q.car, q.date, last, q.ref) : null, again = q.st === 0 ? priceOf(q) : q.price;
+  const nn = notesOf(q.ref).length, fus = followsOf(q.ref), fu = fus[0];
+  const age = q.st === 0 ? ageDays(q) : null, by = replyBy(q), late = replyLate(q);
   const tags = [
     f && (f.left > 0 ? `<span class="badge ok">รถว่าง ${f.left} จาก ${C.cap} ${esc(C.unit)}</span>`
       : `<span class="badge bad">${f.closed ? 'ปิดรถ' : 'คิวเต็ม'}วันที่ ${thShort(f.day)}</span>`),
     again !== q.price && `<span class="badge bad">ราคาไม่ตรงตาราง (${again == null ? 'ไม่มีอัตรา' : 'ตาราง ' + baht(again)})</span>`,
     (q.st === 0 || q.st === 1) && `<span class="badge ${dl < now ? 'bad' : 'muted'}">ยื่นหนังสือภายใน ${thShort(dl)} (${whenText(dl)})</span>`,
     q.st >= 0 && q.st < 4 && last < now && '<span class="badge bad">วันเดินทางผ่านแล้ว</span>',
+    fu && `<span class="badge ${fu.starts < now ? 'bad' : fu.starts === now ? 'warn' : 'muted'}">${ic('bell', 14)} ติดตาม ${thShort(fu.starts)} (${whenText(fu.starts)})${fus.length > 1 ? ` +${fus.length - 1}` : ''}</span>`,
+    nn && `<span class="badge muted">${ic('edit', 14)} บันทึก ${nn}</span>`,
+    age != null && `<span class="badge ${late ? 'bad' : 'muted'}">${ic('clock', 14)} ส่งมา${age === 0 ? 'วันนี้' : ` ${age} วัน`}${late ? ` · เลยกำหนดตอบ ${thShort(iso(by))}` : by ? ` · ควรตอบภายใน ${thShort(iso(by))}` : ''}</span>`,
   ].filter(Boolean).join(' ');
   const steps = q.st >= 0 ? `<ol class="req-steps" aria-label="ความคืบหน้า">${['ส่งคำขอ', 'ยืนยันคิว', 'หนังสือ+มัดจำ', 'ชำระครบ', 'เสร็จสิ้น']
     .map((t, i) => `<li class="${i <= q.st ? 'done' : i === q.st + 1 ? 'next' : ''}">${i <= q.st ? '✔ ' : ''}${t}</li>`).join('')}</ol>` : '';
@@ -453,34 +498,159 @@ function reqCard(q) {
     ${who ? `<p class="small muted" style="margin:0 0 10px">${ic('clock', 14)} ล่าสุด: ${esc(who)}</p>` : ''}
     <div class="req-foot">${actions(q)}
       <div class="actions" style="margin:0;gap:8px">
-        <button type="button" class="btn small line" data-open="${q.ref}">${ic('file', 16)} ใบประเมินและประวัติ</button>
-        <button type="button" class="btn small line" data-msg="${q.ref}">${ic('send', 16)} ข้อความแจ้งผู้เช่า</button>
-        <button type="button" class="btn small line" data-copy="${esc(q.st === 4 && SB_ON ? rateLink(q.ref) : trackLink(q.ref))}">${ic('copy', 16)} ${q.st === 4 && SB_ON ? 'ลิงก์แบบประเมิน' : 'ลิงก์ติดตาม'}</button>
+        <button type="button" class="btn small line" data-open="${q.ref}" aria-label="ใบประเมินและประวัติ ${q.ref}">${ic('file', 16)} ใบประเมินและประวัติ</button>
+        <button type="button" class="btn small line" data-msg="${q.ref}" aria-label="ข้อความแจ้งผู้เช่า ${q.ref}">${ic('send', 16)} ข้อความแจ้งผู้เช่า</button>
+        <button type="button" class="btn small line" data-note="${q.ref}" aria-label="บันทึก/นัดติดตาม${nn + fus.length ? ` (${nn + fus.length})` : ''} ${q.ref}">${ic('edit', 16)} บันทึก/นัดติดตาม${nn + fus.length ? ` (${nn + fus.length})` : ''}</button>
+        ${q.st >= 1 && q.st <= 3 ? `<button type="button" class="btn small line" data-handover="${q.ref}" aria-label="ใบตรวจรับ-ส่งมอบ ${q.ref}">${ic('print', 16)} ใบตรวจรับ-ส่งมอบ</button>` : ''}
+        <button type="button" class="btn small line" data-copy="${esc(q.st === 4 && SB_ON ? rateLink(q.ref) : trackLink(q.ref))}" aria-label="${q.st === 4 && SB_ON ? 'ลิงก์แบบประเมิน' : 'ลิงก์ติดตาม'} ${q.ref}">${ic('copy', 16)} ${q.st === 4 && SB_ON ? 'ลิงก์แบบประเมิน' : 'ลิงก์ติดตาม'}</button>
       </div></div>
   </article>`;
 }
 function requests() {
   const all = load().filter(q => q.st != null), text = $('#q').value.trim().toLowerCase();
   $('#reqTabs').innerHTML = REQ_TABS.map(([k, label, f]) => `<button type="button" class="tabbtn" data-req="${k}" aria-pressed="${!text && reqTab === k}">${label}${all.filter(f).length ? ` <b>${all.filter(f).length}</b>` : ''}</button>`).join('');
-  const rows = (text ? all.filter(q => [q.ref, q.name, q.org, q.phone, oriName(q), destName(q)].join(' ').toLowerCase().includes(text))
-    : all.filter(REQ_TABS.find(t => t[0] === reqTab)[2]))
-    .sort((x, y) => (y.st === 0) - (x.st === 0) || (reqTab === '4' || reqTab === 'off' ? y.date.localeCompare(x.date) : x.date.localeCompare(y.date)));
+  const base = text ? all.filter(q => [q.ref, q.name, q.org, q.phone, oriName(q), destName(q), ...[...notesOf(q.ref), ...followsOf(q.ref)].map(e => e.note)].join(' ').toLowerCase().includes(text))
+    : all.filter(REQ_TABS.find(t => t[0] === reqTab)[2]);
+  const Q = QUICK(iso(today())), qf = Q.find(x => x[0] === reqQuick);
+  const chips = Q.map(([k, label, f]) => { const n = base.filter(f).length;
+    return n || k === reqQuick ? `<button type="button" class="tabbtn" data-quick="${k}" aria-pressed="${k === reqQuick}">${label}${n ? ` <b>${n}</b>` : ''}</button>` : ''; }).join('');
+  $('#reqQuick').hidden = !chips; $('#reqQuick').innerHTML = chips ? `<span class="qlabel">กรองด่วน</span>${chips}` : '';
+  const rows = (qf ? base.filter(qf[2]) : base)
+    .sort((x, y) => qf?.[0] === 'fu' ? followsOf(x.ref)[0].starts.localeCompare(followsOf(y.ref)[0].starts)
+      : (y.st === 0) - (x.st === 0) || (reqTab === '4' || reqTab === 'off' ? y.date.localeCompare(x.date) : x.date.localeCompare(y.date)));
   const moved = reqDone && !rows.some(q => q.ref === reqDone.ref);
   $('#reqNote').innerHTML = (reqDone ? note('ok', 'ok', `<b>${reqDone.ref}: ${statusName(reqDone.st)}</b> · ${esc(reqDone.text)} <button type="button" class="btn small soft" data-msg="${reqDone.ref}">${ic('send', 16)} ข้อความแจ้งผู้เช่า</button>${moved ? ` <button type="button" class="btn small line" data-req="${reqTabOf(reqDone.st)}">ดูในแท็บ "${tabName(reqTabOf(reqDone.st))}"</button>` : ''}`) : '')
-    + (text ? `<p class="small muted">พบ ${rows.length} รายการ (ค้นจากทุกสถานะ)</p>` : '');
+    + (text ? `<p class="small muted">พบ ${rows.length} รายการ (ค้นจากทุกสถานะ)</p>` : '')
+    + (qf ? `<p class="small muted">กรองด่วน “${qf[1]}” · ${rows.length} รายการ <button type="button" class="btn small line" data-quick="">ล้างตัวกรอง</button></p>` : '');
   $('#table').innerHTML = rows.length ? rows.map(reqCard).join('')
-    : `<div class="card" style="text-align:center"><p style="font-size:2rem;margin:0">✓</p><p class="muted">${text ? 'ไม่พบคำขอที่ค้นหา' : reqTab === '0' ? 'ไม่มีคำขอรอยืนยัน' : 'ไม่มีคำขอในหมวดนี้'}</p></div>`;
+    : `<div class="card" style="text-align:center"><p style="font-size:2rem;margin:0">✓</p><p class="muted">${qf ? 'ไม่มีคำขอที่ตรงกับตัวกรองนี้' : text ? 'ไม่พบคำขอที่ค้นหา' : reqTab === '0' ? 'ไม่มีคำขอรอยืนยัน' : 'ไม่มีคำขอในหมวดนี้'}</p></div>`;
 }
 $('#q').oninput = () => { reqDone = null; requests(); };
 $('#t-requests').addEventListener('click', e => {
-  const tab = e.target.closest('[data-req]'), open = e.target.closest('[data-open]'), tell = e.target.closest('[data-msg]');
-  if (tell) openNotice(tell.dataset.msg);
+  const tab = e.target.closest('[data-req]'), open = e.target.closest('[data-open]'), tell = e.target.closest('[data-msg]'), quick = e.target.closest('[data-quick]');
+  if (quick) { reqQuick = quick.dataset.quick === reqQuick ? '' : quick.dataset.quick; reqDone = null; requests(); const k = $(`#reqQuick [data-quick="${reqQuick}"]`); if (k) k.focus(); }
+  else if (tell) openNotice(tell.dataset.msg);
   else if (tab) { reqTab = tab.dataset.req; reqDone = null; $('#q').value = ''; requests(); }
   else if (open) openRef(open.dataset.open);
 });
 
+// ---------- ใบตรวจรับ-ส่งมอบรถ (พิมพ์ A4 ให้เจ้าหน้าที่ติ๊กและเขียนด้วยมือ แล้วลงนามผู้ส่งมอบ-ผู้รับมอบ) ----------
+const HANDOVER_ITEMS = ['ที่นั่งและเบาะ (จำนวนและสภาพ)', 'ระบบปรับอากาศ', 'ไฟส่องสว่างและปลั๊กไฟ', 'ห้องน้ำและอ่างล้างมือ', 'ประตู หน้าต่าง และม่าน',
+  'เครื่องเสียง / ไมโครโฟน (ถ้าเช่า)', 'อุปกรณ์ดับเพลิงและกล่องยาปฐมพยาบาล', 'ความสะอาดภายในตู้', 'ป้ายและหมายเลขตู้'];
+function handoverHTML(q) {
+  const C = CARS[q.car], last = lastDay(q), box = '<span class="cb">☐</span>';
+  const row = t => `<tr><td>${t}</td><td>${box} ปกติ ${box} ผิดปกติ</td><td>${box} ปกติ ${box} ผิดปกติ</td><td></td></tr>`;
+  return `<article class="quote handover">
+    <div class="quote-head"><div>
+      <div class="logo" style="font-size:.95rem">${MARK(28, 'ตรา' + SITE.school)}${SITE.brand}</div>
+      <h2 style="margin-top:8px">ใบตรวจรับ-ส่งมอบรถโดยสาร</h2>
+      <p class="muted small">เอกสารตัวอย่างเพื่อการศึกษา · ใช้ภายในของเจ้าหน้าที่</p></div></div>
+    <dl class="meta">
+      <dt>เลขอ้างอิง</dt><dd><b class="ref">${q.ref}</b></dd>
+      <dt>ผู้เช่า</dt><dd>${q.name ? `${esc(q.name)}${q.org ? ' · ' + esc(q.org) : ''}${q.phone ? ' · ' + esc(q.phone) : ''}` : '................................................'}</dd>
+      <dt>รถ</dt><dd>${esc(C.group)} ${esc(C.name)} · หมายเลขตู้ ..............................</dd>
+      <dt>เส้นทาง</dt><dd>สถานี${esc(routeName(q))}</dd>
+      <dt>วันเดินทาง</dt><dd>${last !== q.date ? `${thDate(q.date)} – ${thDate(last)}` : thDate(q.date)}${q.people ? ` · ${q.people} คน` : ''}</dd>
+    </dl>
+    <table class="lines chk">
+      <thead><tr><th scope="col">รายการตรวจ</th><th scope="col">ก่อนออกเดินทาง</th><th scope="col">หลังส่งคืน</th><th scope="col">หมายเหตุ / ความเสียหาย</th></tr></thead>
+      <tbody>${HANDOVER_ITEMS.map(row).join('')}${row('อื่น ๆ ..........................................')}${row('อื่น ๆ ..........................................')}</tbody>
+    </table>
+    <div class="hobox"><b>บันทึกเพิ่มเติม</b></div>
+    <div class="sign">
+      <div>ผู้ส่งมอบ (เจ้าหน้าที่)<br><span class="small">วันที่ ........./........./.........</span></div>
+      <div>ผู้รับมอบ (ผู้เช่า)<br><span class="small">วันที่ ........./........./.........</span></div>
+      <div>ผู้รับคืน (เจ้าหน้าที่)<br><span class="small">วันที่ ........./........./.........</span></div>
+    </div>
+  </article>`;
+}
+function printHandover(ref) {
+  const q = findRef(ref); if (!q) return;
+  const d = document.createElement('div'); d.innerHTML = handoverHTML(q);
+  printEl(d.firstElementChild, 'ใบตรวจรับ-ส่งมอบรถ', q.ref);
+}
+
+// ---------- กล่องบันทึกภายในและนัดติดตาม ----------
+let noteRef = '', noteBusy = false;
+const noteWhen = e => e.at ? histTime(e.at) : thDate(e.starts);
+function noteView() {
+  const q = findRef(noteRef); if (!q) return;
+  const now = iso(today()), fus = followsOf(noteRef), notes = notesOf(noteRef);
+  $('#noteTitle').textContent = `บันทึกภายใน ${noteRef}`;
+  $('#noteWho').innerHTML = `${q.name ? `${esc(q.name)}${q.org ? ' · ' + esc(q.org) : ''} · ` : ''}${esc(CARS[q.car].name)} · ${rangeText(q.date, lastDay(q))} · ${badge(q.st)}`;
+  $('#noteHint').textContent = SB_ON ? 'เห็นเฉพาะเจ้าหน้าที่ ผู้เช่าไม่เห็น' : 'เก็บในเครื่องนี้เท่านั้น (โหมด GitHub ไม่เผยแพร่)';
+  $('#noteList').innerHTML = (fus.length ? `<h3>นัดติดตาม</h3><ul class="notelist">${fus.map(e => `<li class="${e.starts < now ? 'late' : e.starts === now ? 'due' : ''}">
+        <div><b>${thDate(e.starts)}</b> <span class="small muted">(${whenText(e.starts)})</span>${e.note ? `<br>${esc(e.note)}` : ''}</div>
+        <div class="actions tight"><button type="button" class="btn small soft" data-fudone="${esc(e.id)}">${ic('ok', 16)} ทำแล้ว</button>
+          <button type="button" class="iconbtn" data-notedel="${esc(e.id)}" title="ลบนัดติดตาม" aria-label="ลบนัดติดตามวันที่ ${thDate(e.starts)}">${ic('trash', 16)}</button></div></li>`).join('')}</ul>` : '')
+    + (notes.length ? `<h3>บันทึก</h3><ul class="notelist">${notes.map(e => `<li>
+        <div><span class="small muted">${esc(noteWhen(e))}${e.by ? ' · ' + esc(e.by) : ''}</span><br>${esc(e.note)}</div>
+        <div class="actions tight"><button type="button" class="iconbtn" data-notedel="${esc(e.id)}" title="ลบบันทึก" aria-label="ลบบันทึกเมื่อ ${esc(noteWhen(e))}">${ic('trash', 16)}</button></div></li>`).join('')}</ul>` : '')
+    || '<p class="muted">ยังไม่มีบันทึกหรือนัดติดตามของคำขอนี้</p>';
+  $('#noteDate').min = now;
+}
+function openNotes(ref) {
+  const q = findRef(ref); if (!q) return;
+  noteRef = ref; noteBusy = false;
+  $('#noteText').value = ''; $('#noteDate').value = ''; $('#noteRes').innerHTML = '';
+  noteView(); icons($('#noteDlg'));
+  $('#noteDlg').showModal();
+  $('#noteText').focus();
+}
+$('#noteQuick').onclick = e => {
+  const b = e.target.closest('[data-nq]'); if (!b) return;
+  $('#noteDate').value = iso(addDays(today(), +b.dataset.nq));
+};
+$('#noteForm').onsubmit = async e => {
+  e.preventDefault();
+  if (noteBusy || !noteRef || !$('#noteDlg').open) return;
+  const q = findRef(noteRef), res = $('#noteRes'), day = $('#noteDate').value, text = cleanText($('#noteText').value, 400) || '';
+  if (!q) return res.innerHTML = note('bad', 'alert', 'ไม่พบคำขอนี้แล้ว');
+  if (day && (isNaN(toDate(day)) || day < iso(today()) || (toDate(day) - today()) / 864e5 > 366)) return res.innerHTML = note('bad', 'alert', 'วันนัดติดตามต้องเป็นวันนี้หรือวันถัดไป (ไม่เกิน 1 ปี)');
+  if (!day && !text) return res.innerHTML = note('bad', 'alert', 'เขียนบันทึก หรือเลือกวันนัดติดตาม อย่างน้อยหนึ่งอย่าง');
+  noteBusy = true; const btn = e.submitter; if (btn) btn.disabled = true;
+  try {
+    const d = day || iso(today());
+    await saveEvent({ kind: 'other', title: `${day ? FOLLOW_MARK : NOTE_MARK} ${noteRef}`, starts: d, ends: d, car: q.car, note: text });
+    $('#noteText').value = ''; $('#noteDate').value = ''; res.innerHTML = '';
+    noteView(); render(); icons();
+    toast(day ? `ตั้งนัดติดตามวันที่ ${thShort(day)} แล้ว` : 'บันทึกแล้ว');
+  } catch (err) { res.innerHTML = note('bad', 'alert', 'บันทึกไม่สำเร็จ: ' + esc(err.message)); }
+  finally { noteBusy = false; if (btn) btn.disabled = false; }
+};
+$('#noteList').onclick = async e => {
+  const done = e.target.closest('[data-fudone]'), del = e.target.closest('[data-notedel]'), res = $('#noteRes');
+  const id = (done || del)?.dataset.fudone || del?.dataset.notedel, ev = EVENTS.find(x => x.id === id);
+  if (!ev || noteBusy) return;
+  if (del && !(await ask({ title: isFollowEv(ev) ? 'ลบนัดติดตามนี้ใช่ไหม?' : 'ลบบันทึกนี้ใช่ไหม?', ok: 'ลบ', body: ev.note ? `“${esc(ev.note)}”` : esc(thDate(ev.starts)) }))) return;
+  if (!$('#noteDlg').open || noteBusy) return;
+  noteBusy = true;
+  try {
+    if (done) {   // ทำแล้ว: เก็บเป็นบันทึกไว้ดูย้อนหลัง แล้วเอานัดออก
+      await saveEvent({ kind: 'other', title: `${NOTE_MARK} ${noteRef}`, starts: iso(today()), ends: iso(today()), car: ev.car, note: cleanText(`ติดตามแล้ว (นัด ${thShort(ev.starts)}): ${ev.note || 'ไม่มีรายละเอียด'}`, 400) });
+    }
+    await deleteEvent(ev);
+    res.innerHTML = ''; noteView(); render(); icons();
+  } catch (err) { res.innerHTML = note('bad', 'alert', (done ? 'บันทึกไม่สำเร็จ: ' : 'ลบไม่สำเร็จ: ') + esc(err.message)); noteView(); }
+  finally { noteBusy = false; }
+};
+$('#noteClose').onclick = () => $('#noteDlg').close();
+$('#noteDlg').addEventListener('close', () => { noteRef = ''; });
+
 // ---------- ถามยืนยันก่อนเปลี่ยนสถานะ ----------
-let actNow = null, actBusy = false;   // actNow = { ref, from, st }
+let actNow = null, actBusy = false;   // actNow = { ref, from, st, kind }
+const reasonBlock = (kind, pre) => `<label for="actReason" style="margin-top:12px">เหตุผล <span class="hint">บันทึกไว้ในประวัติ และใส่ในข้อความแจ้งผู้เช่า</span></label>
+  <select id="actReason"><option value="">ไม่ระบุเหตุผล</option>${REASONS[kind].map((r, i) => `<option value="${i}"${i === pre ? ' selected' : ''}>${r}</option>`).join('')}<option value="x">อื่น ๆ (พิมพ์เอง)</option></select>
+  <input id="actReasonText" maxlength="80" placeholder="พิมพ์เหตุผล" aria-label="เหตุผลอื่น ๆ" hidden style="margin-top:8px">`;
+// เหตุผลที่เลือกในกล่องยืนยัน ('' = ไม่ระบุ)
+const pickedReason = kind => {
+  const sel = $('#actReason'); if (!sel || !REASONS[kind]) return '';
+  return sel.value === 'x' ? (cleanText($('#actReasonText').value, 80) || '') : sel.value === '' ? '' : REASONS[kind][+sel.value] || '';
+};
+$('#actBody').addEventListener('change', e => {
+  if (e.target.id !== 'actReason') return;
+  const t = $('#actReasonText'); t.hidden = e.target.value !== 'x'; if (!t.hidden) t.focus();
+});
 const actTitle = (q, kind) => kind === 'reject' ? `ปฏิเสธคำขอ ${q.ref} ใช่ไหม?` : kind === 'cancel' ? `ยกเลิกคิว ${q.ref} ใช่ไหม?`
   : [`ยืนยันคิว ${q.ref} ใช่ไหม?`, `รับหนังสือและมัดจำของ ${q.ref} แล้วใช่ไหม?`, `${q.ref} ชำระค่าเช่าครบแล้วใช่ไหม?`, `${q.ref} เดินทางเสร็จสิ้นแล้วใช่ไหม?`][q.st];
 function act(ref, kind) {
@@ -489,7 +659,7 @@ function act(ref, kind) {
   if (kind === 'push') return publish(q, `เพิ่มคำขอ ${ref}`).then(() => { render(); icons(); });
   if (actBusy) return;
   const st = kind === 'next' ? q.st + 1 : kind === 'reject' ? -1 : -2, C = CARS[q.car];
-  actNow = { ref, from: q.st, st };
+  actNow = { ref, from: q.st, st, kind };
   const f = st === 1 ? freeSpan(q.car, q.date, lastDay(q), q.ref) : null, again = st === 1 ? priceOf(q) : q.price;
   const blocked = f && f.left <= 0;
   $('#actTitle').textContent = actTitle(q, kind);
@@ -502,6 +672,7 @@ function act(ref, kind) {
       <tr><td>สถานะใหม่</td><td>${badge(st)}</td></tr></tbody></table>
     ${blocked ? note('bad', 'alert', `<b>ยืนยันไม่ได้:</b> ${esc(C.name)} ${f.closed ? 'ปิดรถ (ซ่อมบำรุง)' : 'เต็มแล้ว'}วันที่ ${thDate(f.day)}`) : ''}
     ${again !== q.price ? note('', 'alert', `ราคาในคำขอไม่ตรงตารางปัจจุบัน (${again == null ? 'ไม่มีอัตรา' : baht(again)}) ตรวจก่อนยืนยัน`) : ''}
+    ${st < 0 ? reasonBlock(kind, kind === 'reject' && freeSpan(q.car, q.date, lastDay(q), q.ref).left <= 0 ? 0 : -1) : ''}
     <p class="small muted">${st < 0 ? 'คำขอนี้จะไม่กันคิวรถ' : st === 1 ? 'ระบบจะกันคิวรถให้ทันที' : 'บันทึกความคืบหน้าของคำขอ'} · ผู้เช่าเห็นสถานะใหม่ทันที · <b>เปลี่ยนกลับไม่ได้</b></p>`;
   const ok = $('#actOk');
   ok.className = `btn ${st < 0 ? 'danger' : 'grad'}`;
@@ -513,7 +684,7 @@ function act(ref, kind) {
   (st < 0 || blocked ? $('#actNo') : ok).focus();
 }
 // อัปเดตสถานะจริง (หลังกดยืนยัน) → คืนข้อความผลลัพธ์
-async function applyStatus(ref, from, st) {
+async function applyStatus(ref, from, st, reason = '') {
   if (canWrite()) showSync(await syncAll());   // ดึงคิวล่าสุดก่อน กันยืนยันซ้อน
   const list = load(), q = list.find(x => x.ref === ref);
   if (!q) throw new Error('ไม่พบคำขอนี้แล้ว');
@@ -522,7 +693,7 @@ async function applyStatus(ref, from, st) {
     const f = freeSpan(q.car, q.date, lastDay(q), q.ref);
     if (f.left <= 0) throw new Error(`ยืนยันไม่ได้: ${CARS[q.car].name} วันที่ ${thDate(f.day)} ${f.closed ? 'ปิดรถ (ซ่อมบำรุง)' : 'เต็มแล้ว'}`);
   }
-  const msg = `${ref}: ${statusName(st)}`;
+  const msg = `${ref}: ${statusName(st)}${reason ? ` — ${reason}` : ''}`.slice(0, 200);
   // Supabase: เปลี่ยนสถานะในฐานข้อมูล (ตรวจคิวเต็มอีกชั้น กันเจ้าหน้าที่ 2 คนยืนยันพร้อมกันจนเกินจำนวนรถ)
   if (SB_ON && q.pub && canWrite()) {
     Object.assign(q, await sbSetStatus(q, st, msg), { pub: true }); save(list);
@@ -539,11 +710,14 @@ async function applyStatus(ref, from, st) {
 $('#actOk').onclick = async () => {
   if (!actNow || actBusy) return;
   actBusy = true;
-  const { ref, from, st } = actNow, ok = $('#actOk'), no = $('#actNo');
+  const { ref, from, st, kind } = actNow, ok = $('#actOk'), no = $('#actNo'), reason = st < 0 ? pickedReason(kind) : '';
   ok.disabled = no.disabled = true;
   ok.textContent = 'กำลังอัปเดต…';
   try {
-    const text = await applyStatus(ref, from, st);
+    const text = await applyStatus(ref, from, st, reason);
+    if (reason) {   // เก็บเหตุผลเป็นบันทึกภายในของคำขอ (ไม่ขึ้นหน้าลูกค้า) · บันทึกไม่ได้ก็ไม่กระทบการเปลี่ยนสถานะ
+      try { const q = findRef(ref), d = iso(today()); await saveEvent({ kind: 'other', title: `${NOTE_MARK} ${ref}`, starts: d, ends: d, car: q?.car ?? null, note: cleanText(`เหตุผลที่${st === -1 ? 'ปฏิเสธ' : 'ยกเลิก'}: ${reason}`, 400) }); } catch {}
+    }
     reqDone = { ref, st, text };
     $('#actDlg').close();
     toast(`✔ ${ref}: ${statusName(st)}`);
@@ -565,7 +739,116 @@ $('#actDlg').addEventListener('close', () => { if (!$('#actDlg').open) actNow = 
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   if (b) act(b.dataset.ref, b.dataset.act);
+  const n = e.target.closest('[data-note]');
+  if (n) openNotes(n.dataset.note);
+  const h = e.target.closest('[data-handover]');
+  if (h) printHandover(h.dataset.handover);
 });
+
+// ---------- รับคำขอแทนผู้เช่า (โทรศัพท์ / LINE / หน้าเคาน์เตอร์) ----------
+let walkOri = null, walkDest = null, walkBusy = false;
+const WK = k => $('#walkForm').elements.namedItem(k);
+function walkInit() {
+  const f = $('#walkForm');
+  if (!walkOri) {
+    walkOri = stationPicker($('#walkOri'), { name: 'ori', id: 'walkOriIn', placeholder: 'ค้นหารหัสหรือชื่อสถานี' });
+    walkDest = stationPicker($('#walkDest'), { name: 'dest', id: 'walkDestIn', placeholder: 'ค้นหารหัสหรือชื่อสถานี' });
+    walkOri.set(ORIGIN_BKK[0]);
+    f.addEventListener('input', () => { $('#walkRes').innerHTML = ''; walkCalc(); });
+    f.addEventListener('change', () => { $('#walkRes').innerHTML = ''; walkCalc(); });
+  }
+  const cur = WK('car').value;
+  WK('car').innerHTML = shownCars().map(([c, i]) => `<option value="${i}">${esc(c.name)}</option>`).join('');
+  if ([...WK('car').options].some(o => o.value === cur)) WK('car').value = cur;
+  WK('date').min = iso(today());
+  walkCalc();
+}
+// อ่านค่าจากฟอร์ม → { q, errs[], warns[] }   (q มีเฉพาะส่วนการเดินทาง ยังไม่ใส่ผู้ติดต่อ)
+function walkRead() {
+  const car = +WK('car').value, trip = +WK('trip').value, stn = WK('dest').value, ori = WK('ori').value, date = WK('date').value;
+  const people = Math.max(0, parseInt(WK('people').value, 10) || 0), errs = [], warns = [];
+  let back = trip ? WK('back').value : '';
+  if (!(car >= 0) || !CARS[car]) errs.push('เลือกประเภทรถ');
+  if (!ori) errs.push('เลือกสถานีต้นทาง');
+  if (!stn) errs.push('เลือกสถานีปลายทาง');
+  else if (ori === stn) errs.push('สถานีต้นทางกับปลายทางต้องเป็นคนละสถานี');
+  if (!date) errs.push('เลือกวันเดินทาง');
+  else if (toDate(date) < today()) errs.push('วันเดินทางผ่านมาแล้ว');
+  let len = 0;
+  if (trip && date) {
+    if (!back) back = date;
+    len = Math.round((toDate(back) - toDate(date)) / 864e5);
+    if (len < 0) errs.push('วันเดินทางกลับต้องไม่ก่อนวันเดินทางไป');
+    else if (len > MAX_TRIP_DAYS) errs.push(`วันกลับห่างจากวันไปได้ไม่เกิน ${MAX_TRIP_DAYS} วัน`);
+  }
+  const q = { car, dest: destCode(stn), stn, ori, trip, date, ...(len > 0 ? { back } : {}), people, rateVersion: SITE.rateVersion };
+  if (!errs.length) {
+    const price = priceOf(q);
+    if (price == null) errs.push(`${CARS[car].name} ไม่ให้บริการเส้นทางนี้ หรือยังไม่มีอัตราในเว็บ`);
+    else q.price = price;
+    if (toDate(date) < firstBookable()) warns.push(`วันเดินทางใกล้กว่า ${RULES.leadWorkdays} วันทำการ (ระเบียบให้ยื่นล่วงหน้า ตั้งแต่ ${thDate(iso(firstBookable()))}) เจ้าหน้าที่ตัดสินใจรับหรือไม่รับเอง`);
+    if (CARS[car].seats && people > CARS[car].seats) warns.push(`ผู้เดินทาง ${people} คน มากกว่าที่นั่ง ${CARS[car].seats} ที่ต่อ${CARS[car].unit} อาจต้องเช่าเพิ่ม`);
+  }
+  return { q, errs, warns, len };
+}
+// ตรวจคิวและราคาให้ดูทันทีขณะกรอก
+function walkCalc() {
+  const out = $('#walkOut'); if (!out) return;
+  $('#walkBackWrap').hidden = WK('trip').value !== '1';
+  const { q, errs, warns, len } = walkRead();
+  if (errs.length) { out.innerHTML = `<p class="small muted" style="margin:14px 0 0">${ic('help', 16)} ${esc(errs[0])}${errs.length > 1 ? ` (และอีก ${errs.length - 1} ช่อง)` : ''}</p>`; return; }
+  const C = CARS[q.car], last = lastDay(q), { left, day, closed } = freeSpan(q.car, q.date, last);
+  const when = len > 0 ? `${thDate(q.date)} – ${thDate(last)}` : thDate(q.date), dep = Math.round(q.price * RULES.depositPct / 100);
+  const offline = lastSync.source === 'sberr';
+  let html = `<div class="note ${left > 0 && !offline ? 'ok' : 'bad'}">${ic(left > 0 && !offline ? 'ok' : 'alert')}<div>`;
+  html += left > 0
+    ? `<b>${offline ? 'ยังตรวจคิวล่าสุดไม่ได้' : 'ว่าง'}</b> ${esc(C.name)} เหลือ ${left} จาก ${capOn(q.car, day)} ${esc(C.unit)} · ${when}`
+    : `<b>${closed ? 'ปิดรถ' : 'เต็ม'}</b> ${esc(C.name)} วันที่ ${thDate(day)} รับคำขอนี้ไม่ได้ ${(() => { const alt = nearbyFree(q.car, q.date, len > 0 ? len : 0); return alt.length ? `<br>วันที่ว่างใกล้เคียง: ${alt.map(d => `<button type="button" class="btn small soft" data-walkdate="${d}">${thDate(d)}</button>`).join(' ')}` : '<br>ช่วงนี้ไม่มีวันว่างใกล้เคียง ลองเลือกรถกลุ่มอื่น'; })()}`;
+  html += `<br>${esc(routeName(q))} · ${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'}<br>ค่าเช่า <b>${baht(q.price)}</b> · มัดจำ ${RULES.depositPct}% = ${baht(dep)} <span class="small muted">(${esc(fareText(q))})</span>`;
+  html += warns.map(w => `<br><span class="small"><b>หมายเหตุ:</b> ${esc(w)}</span>`).join('') + '</div></div>';
+  out.innerHTML = html;
+  icons(out);
+}
+$('#walkOut').addEventListener('click', e => {
+  const d = e.target.closest('[data-walkdate]')?.dataset.walkdate; if (!d) return;
+  const len = WK('trip').value === '1' && WK('back').value && WK('date').value ? Math.max(0, Math.round((toDate(WK('back').value) - toDate(WK('date').value)) / 864e5)) : 0;
+  WK('date').value = d; if (WK('trip').value === '1') WK('back').value = iso(addDays(toDate(d), len));
+  walkCalc(); WK('date').focus();
+});
+function walkReset() {
+  const f = $('#walkForm'); f.reset();
+  walkDest.set(''); walkOri.set(ORIGIN_BKK[0]);
+  $('#walkRes').innerHTML = ''; walkCalc();
+}
+$('#walkReset').onclick = () => { walkReset(); WK('name').focus(); };
+$('#walkGo').onclick = () => { show('walk'); walkInit(); WK('name').focus(); };
+$('#walkForm').onsubmit = async e => {
+  e.preventDefault();
+  if (walkBusy) return;
+  const res = $('#walkRes'), bad = m => res.innerHTML = note('bad', 'alert', esc(m));
+  const name = cleanText(WK('name').value, 80) || '', phone = normPhone(WK('phone').value);
+  if (!name) { WK('name').focus(); return bad('กรอกชื่อผู้ติดต่อ'); }
+  if (!phone) { WK('phone').focus(); return bad('กรอกเบอร์โทรศัพท์ 9–10 หลัก'); }
+  const { q, errs } = walkRead();
+  if (errs.length) return bad(errs[0]);
+  if (!WK('consent').checked) { WK('consent').focus(); return bad('ติ๊กยืนยันว่าผู้เช่ายินยอมให้เก็บชื่อและเบอร์โทร'); }
+  if (!canWrite()) return bad(needLogin());
+  const { left, day, closed } = freeSpan(q.car, q.date, lastDay(q));
+  if (left <= 0) return bad(`${CARS[q.car].name} ${closed ? 'ปิดรถ' : 'เต็ม'}วันที่ ${thDate(day)} รับคำขอนี้ไม่ได้`);
+  walkBusy = true; const btn = $('#walkSave'); btn.disabled = true;
+  try {
+    const via = WK('via').value, made = nowText();
+    const rec = { ...q, ref: newRef(), made, at: new Date().toISOString(), st: 0, name, org: cleanText(WK('org').value, 120) || '', phone,
+      log: [{ t: made, st: 0, by: `เจ้าหน้าที่ (รับทาง${via})` }] };
+    save([...load(), rec]);
+    const done = await publish(rec, `เพิ่มคำขอ ${rec.ref} (รับแทนผู้เช่าทาง${via})`);
+    reqDone = { ref: rec.ref, st: 0, text: done ? `รับทาง${via} บันทึกลง${CLOUD}แล้ว` : `รับทาง${via} บันทึกในเครื่องนี้ (ระบบจะส่งซ้ำให้เอง)` };
+    reqTab = '0'; reqQuick = ''; $('#q').value = '';
+    walkReset(); render(); show('requests'); icons();
+    toast(`บันทึกคำขอ ${rec.ref} แล้ว`);
+  } catch (err) { bad('บันทึกไม่สำเร็จ: ' + err.message); }
+  finally { walkBusy = false; btn.disabled = false; }
+};
 
 // ---------- นำเข้าคำขอจากลิงก์/QR ของลูกค้า ----------
 function previewImport(link) {
@@ -594,7 +877,7 @@ function previewImport(link) {
       Object.assign(list[i], { name: q.name, org: q.org, phone: q.phone });
       save(list); toast('เติมข้อมูลผู้ติดต่อแล้ว');
     } else {
-      const rec = { ...q, price: again, st: 0, log: [{ t: q.made, st: 0, by: 'ผู้เช่า (ส่งผ่านเว็บ)' }, { t: nowText(), st: 0, by: STAFF + ' นำเข้าคิว' }] };
+      const rec = { ...q, at: new Date().toISOString(), price: again, st: 0, log: [{ t: q.made, st: 0, by: 'ผู้เช่า (ส่งผ่านเว็บ)' }, { t: nowText(), st: 0, by: STAFF + ' นำเข้าคิว' }] };
       save([...list, rec]);
       await publish(rec, `เพิ่มคำขอ ${rec.ref}`);
     }
@@ -619,6 +902,7 @@ function verify(ref) {
     note('info', 'calendar', `คิว ${CARS[q.car].name} ${lastDay(q) !== q.date ? `ช่วง ${thDate(q.date)} – ${thDate(lastDay(q))}: ใช้แล้วสูงสุด ${CARS[q.car].cap - freeSpan(q.car, q.date, lastDay(q)).left}` : `วันที่ ${thDate(q.date)}: ใช้แล้ว ${used(q.car, q.date)}`} / ${CARS[q.car].cap} · ${q.pub ? `อยู่ใน${CLOUD}แล้ว` : 'อยู่ในเครื่องนี้เท่านั้น'}`) +
     `<div class="split"><div>${quoteHTML(q)}</div>
     <div><div class="card"><h3>ดำเนินการ</h3>${actions(q)}
+      <div class="actions" style="margin:12px 0 0">${q.st >= 1 && q.st <= 3 ? `<button type="button" class="btn small line" data-handover="${q.ref}">${ic('print', 16)} ใบตรวจรับ-ส่งมอบ</button>` : ''}<button type="button" class="btn small line" data-note="${q.ref}">${ic('edit', 16)} บันทึก/นัดติดตาม${notesOf(q.ref).length + followsOf(q.ref).length ? ` (${notesOf(q.ref).length + followsOf(q.ref).length})` : ''}</button></div>
       <h3 style="margin-top:20px">ประวัติ</h3><ul>${(q.log || []).map(l => `<li>${esc(l.t)} · ${statusName(l.st)} <span class="small muted">(${esc(l.by)})</span></li>`).join('')}</ul></div>
       ${q.st === 4 && SB_ON ? rateCard(q) : ''}</div></div>`;
   drawQR($('#vres .qr'), trackLink(q.ref));
@@ -1000,6 +1284,7 @@ const RULE_LABELS = {
   leadWorkdays: 'ยื่นล่วงหน้าไม่น้อยกว่า (วันทำการ)', depositPct: 'เงินมัดจำ (% ของค่าเช่า)', payDays: 'ชำระค่าเช่าเต็มจำนวนภายใน (วันทำการ)',
   cancelDays: 'ยกเลิกล่วงหน้าอย่างน้อย (วัน)', cancelPct: 'ค่าธรรมเนียมยกเลิก (%)', cancelMin: 'ค่าธรรมเนียมยกเลิกขั้นต่ำ (บาท/คัน)',
   changeFee: 'ค่าเปลี่ยนแปลงการเดินทาง (บาท/คัน)', soundFee: 'ค่าเจ้าหน้าที่ควบคุมเครื่องเสียง (บาท/เที่ยว)', waitHours: 'รอรับกลับฟรีไม่เกิน (ชั่วโมง)',
+  replyDays: 'เป้าหมายตอบคำขอภายใน (วันทำการ) · 0 = ปิด',
 };
 const SF = k => $('#setForm').elements.namedItem(k);
 function setForm() {
@@ -1057,13 +1342,34 @@ $('#printDay').onclick = () => {
 };
 
 // ---------- รายงาน ----------
+// การใช้รถล่วงหน้า: สัดส่วนรถ-วันที่กันคิวแล้ว (ไม่นับวันปิดซ่อม) ใน win วัน และช่วงว่างติดกันนานสุดใน horizon วัน
+function utilRows(win = 30, horizon = 60) {
+  const day = n => iso(addDays(today(), n));
+  return CARS.map((c, i) => {
+    let usedU = 0, capU = 0, closedDays = 0, run = 0, best = { n: 0, from: '', to: '' };
+    for (let n = 0; n < horizon; n++) {
+      const d = day(n), cap = capOn(i, d), u = used(i, d);
+      if (n < win) { capU += cap; usedU += Math.min(u, cap); if (closedUnits(i, d) > 0) closedDays++; }
+      if (u === 0 && cap > 0) { run++; if (run > best.n) best = { n: run, from: day(n - run + 1), to: d }; } else run = 0;
+    }
+    return { c, pct: capU ? Math.round(usedU / capU * 100) : null, closedDays, best };
+  }).filter(r => r.c.cap > 0);
+}
 function reports() {
   const a = load().filter(q => q.st != null), held = a.filter(holds), decided = a.filter(q => q.st !== 0);
+  const rent = held.reduce((s, q) => s + q.price, 0), pctOf = (n, d) => d ? Math.round(n / d * 100) + '%' : '–';
   $('#rstats').innerHTML = [
     ['inbox', 'คำขอทั้งหมด', a.length],
-    ['ok', 'อัตรายืนยัน', decided.length ? Math.round(held.length / decided.length * 100) + '%' : '–'],
-    ['baht', 'ค่าเช่าที่กันคิว', baht(held.reduce((s, q) => s + q.price, 0))],
+    ['ok', 'อัตรายืนยัน', pctOf(held.length, decided.length)],
+    ['baht', 'ค่าเช่าที่กันคิว', baht(rent)],
+    ['baht', 'ค่าเช่าเฉลี่ยต่อเที่ยว', held.length ? baht(Math.round(rent / held.length)) : '–'],
+    ['x', 'ปฏิเสธ/ยกเลิก', pctOf(a.filter(q => q.st < 0).length, a.length)],
+    ['calendar', 'เดินทางเสาร์-อาทิตย์', pctOf(held.filter(q => isWeekend(q.date)).length, held.length)],
   ].map(([i, t, n]) => `<div class="card"><span class="ib">${ic(i)}</span>${t}<strong>${n}</strong></div>`).join('');
+  const U = utilRows(), uAll = U.filter(r => r.pct != null);
+  $('#byUtil').innerHTML = U.length ? U.map(r => bar(`${esc(r.c.name)}<br><span class="small muted">${r.best.n
+      ? `ว่างทั้งกลุ่มติดกันนานสุด ${r.best.n} วัน (${thShort(r.best.from)}${r.best.n > 1 ? ' – ' + thShort(r.best.to) : ''})` : 'ไม่มีวันที่ว่างทั้งกลุ่มใน 60 วันนี้'}${r.closedDays ? ` · ปิดซ่อม ${r.closedDays} วัน` : ''}</span>`,
+      r.pct ?? 0, 100, r.c.color, '%')).join('') + `<p class="small muted" style="margin:6px 0 0">${uAll.length ? `เฉลี่ยทุกกลุ่ม ${Math.round(uAll.reduce((s, r) => s + r.pct, 0) / uAll.length)}% · ` : ''}คิดจากคิวที่ยืนยันแล้วใน 30 วันข้างหน้า ไม่นับวันปิดซ่อม</p>` : '<p class="muted">ยังไม่มีกลุ่มรถ</p>';
   const maxCar = Math.max(1, ...CARS.map((c, i) => held.filter(q => q.car === i).length));
   const carRows = CARS.map((c, i) => {
     const h = held.filter(q => q.car === i);
@@ -1123,6 +1429,7 @@ function alertItems() {
       if (q.date <= now) add('gone0:' + ref, 'urgent', 'bad', 'alert', `${ref} วันเดินทางผ่านแล้วแต่ยังรอยืนยัน`, `${info} — ควรปฏิเสธเพื่อปิดคำขอ`, go);
       else if (dl < now) add('late0:' + ref, 'urgent', 'bad', 'alert', `${ref} เลยกำหนดยื่นหนังสือแล้ว แต่ยังรอยืนยัน`, `${info} · กำหนดยื่น ${thDate(dl)} — ติดต่อผู้เช่าหรือปฏิเสธ`, go);
       else if (f.left <= 0) add('full0:' + ref, 'urgent', 'bad', f.closed ? 'wrench' : 'calendar', `${ref} ยืนยันไม่ได้ เพราะ${f.closed ? 'ปิดรถ' : 'คิวเต็ม'}วันที่ ${thDate(f.day)}`, `${info} — แจ้งผู้เช่าให้เลือกวันอื่น`, go);
+      else if (replyLate(q)) add('slow0:' + ref, 'urgent', 'bad', 'clock', `คำขอ ${ref} รอตอบเกินกำหนด`, `${info} · ส่งมาเมื่อ ${thDate(iso(new Date(q.at)))} ควรตอบภายใน ${thDate(iso(replyBy(q)))} · ยื่นหนังสือภายใน ${thDate(dl)}`, go);
       else add('new:' + ref, 'request', 'warn', 'inbox', `คำขอใหม่ ${ref} รอยืนยัน`, `${info} · ${baht(q.price)} · ยื่นหนังสือภายใน ${thDate(dl)}`, go);
       if (q.date > now && priceOf(q) !== q.price) add('price:' + ref, 'request', 'warn', 'tag', `${ref} ราคาไม่ตรงตารางอัตรา`, `ในคำขอ ${baht(q.price)} — ตรวจก่อนยืนยัน`, go);
     }
@@ -1135,7 +1442,16 @@ function alertItems() {
   });
   const in7 = iso(addDays(today(), 7));
   CLOSURES.forEach(c => { if (c.to >= now && c.from <= in7) add('closure:' + c.id, 'calendar', 'info', 'wrench', `ปิด ${CARS[c.car].name}${c.from <= now ? ' (กำลังปิดอยู่)' : ' ' + whenText(c.from)}`, `${rangeText(c.from, c.to)}${c.note ? ' · ' + c.note : ''}`, { day: c.from > now ? c.from : now }); });
-  EVENTS.forEach(e => { if (e.ends >= now && e.starts <= in7) add('ev:' + e.id, 'calendar', 'info', EV_TYPES[e.kind].icon, `${e.title} (${whenText(e.starts > now ? e.starts : now)})`, `${EV_TYPES[e.kind].name} · ${rangeText(e.starts, e.ends)}`, { day: e.starts > now ? e.starts : now }); });
+  EVENTS.forEach(e => {
+    if (isNoteEv(e)) return;
+    if (isFollowEv(e)) {   // นัดติดตามคำขอ: ถึงกำหนดแล้ว = เรื่องที่ต้องทำ
+      const r = evRef(e).ref, late = e.starts < now;
+      if (e.starts <= now) add('fu:' + e.id, late ? 'urgent' : 'request', late ? 'bad' : 'warn', 'bell', `${late ? 'เลยกำหนดติดตาม' : 'ถึงกำหนดติดตาม'} ${r}`, `${e.note || 'ไม่มีรายละเอียด'} · นัดไว้ ${thDate(e.starts)}`, { note: r });
+      else if (e.starts <= in7) add('ev:' + e.id, 'calendar', 'info', 'bell', `ติดตาม ${r} (${whenText(e.starts)})`, e.note || thDate(e.starts), { note: r });
+      return;
+    }
+    if (e.ends >= now && e.starts <= in7) add('ev:' + e.id, 'calendar', 'info', EV_TYPES[e.kind].icon, `${e.title} (${whenText(e.starts > now ? e.starts : now)})`, `${EV_TYPES[e.kind].name} · ${rangeText(e.starts, e.ends)}`, { day: e.starts > now ? e.starts : now });
+  });
   const ago30 = Date.now() - 30 * 864e5;
   (RATINGS || []).forEach(r => {
     if (new Date(r.created_at) < ago30) return;
@@ -1174,7 +1490,7 @@ $('#alertTabs').onclick = e => { const b = e.target.closest('[data-cat]'); if (b
 function openAlert(i) {
   const a = ALERTS[+i]; if (!a) return;
   seen.add(a.id); saveSeen(); alerts();
-  if (a.act.ref) openRef(a.act.ref); else if (a.act.day) goDay(a.act.day); else if (a.act.tab) show(a.act.tab);
+  if (a.act.note) openNotes(a.act.note); else if (a.act.ref) openRef(a.act.ref); else if (a.act.day) goDay(a.act.day); else if (a.act.tab) show(a.act.tab);
 }
 $('#alertList').onclick = e => { const b = e.target.closest('[data-alert]'); if (b) openAlert(b.dataset.alert); };
 $('#todayList').onclick = e => { const b = e.target.closest('[data-alert]'); if (b) openAlert(b.dataset.alert); };
@@ -1630,7 +1946,7 @@ async function startApp() {
   sbPanel();
   showSync(await syncAll());
   await Promise.all([loadEvents(), loadRatings(), loadChanges()]);
-  rateForm(currentRates()); destForm(); placeForm(true); setForm();
+  rateForm(currentRates()); destForm(); placeForm(true); setForm(); walkInit();
   render();
   icons();
   window.appReady?.();

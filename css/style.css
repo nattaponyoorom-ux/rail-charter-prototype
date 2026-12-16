@@ -417,6 +417,15 @@ td input { margin: 0; padding: 6px 8px; text-align: right; min-width: 90px; }
 .ref { font-size: 1.3rem; letter-spacing: .08em; }
 .lines td:last-child { text-align: right; }
 .lines .total td { font-weight: 700; font-size: 1.15rem; background: var(--soft); color: var(--brand); }
+/* ถ้าเปลี่ยนใจ: กำหนดวันและเงินของทริปนี้ (ใต้ตารางราคาในใบประเมิน) */
+.terms { margin-top: 18px; padding: 12px 14px 4px; border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 10px; background: #FAFAFD; }
+.terms h3 { margin: 0 0 6px; font-size: 1.02rem; }
+.terms table { width: 100%; border-collapse: collapse; }
+.terms th, .terms td { text-align: left; vertical-align: top; padding: 8px 6px; border-bottom: 1px solid var(--line); line-height: 1.55; }
+.terms tr:last-child th, .terms tr:last-child td { border-bottom: 0; }
+.terms th { width: 36%; font-weight: 600; font-size: 1rem; color: var(--ink); background: transparent; }
+.terms p { margin: 6px 0 8px; }
+@media (max-width: 560px) { .terms th { width: 40%; } }
 .letter { background: #fff; color: #000; padding: 48px 56px; border: 1px solid var(--line); border-radius: 8px; line-height: 1.9; }
 .letter .r { text-align: right; }
 .letter .c { text-align: center; }
@@ -524,7 +533,8 @@ td input { margin: 0; padding: 6px 8px; text-align: right; min-width: 90px; }
 .occ { display: grid; gap: 14px; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .toolbar label { flex: 1 1 220px; }
-.toast { position: fixed; right: 20px; bottom: 20px; z-index: 80; background: var(--dark); color: #fff; border-radius: 14px; padding: 12px 18px; box-shadow: 0 14px 30px #14142B40; max-width: 360px; }
+#toasts { position: fixed; right: 20px; bottom: 20px; z-index: 80; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: 360px; pointer-events: none; }   /* ข้อความแจ้งผลซ้อนเป็นแถว ไม่ทับกัน */
+.toast { background: var(--dark); color: #fff; border-radius: 14px; padding: 12px 18px; box-shadow: 0 14px 30px #14142B40; max-width: 360px; pointer-events: auto; cursor: pointer; }
 .toast.bad { background: var(--bad); }
 .swatch { display: flex; align-items: center; gap: 12px; }
 .swatch i { width: 44px; height: 44px; border-radius: 12px; background: var(--c); border: 1px solid var(--line); flex: none; }
@@ -578,10 +588,41 @@ td input { margin: 0; padding: 6px 8px; text-align: right; min-width: 90px; }
 .facts span { display: inline-flex; gap: 6px; align-items: center; background: var(--soft); border-radius: 999px; padding: 4px 12px; font-size: .9rem; }
 .amenicons { display: inline-flex; flex-wrap: wrap; gap: 6px; color: var(--ok); }
 .amenicons span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--ok-bg); }
+/* บันทึกภายในและนัดติดตามของคำขอ (หลังบ้าน) */
+#noteDlg h3 { margin: 16px 0 8px; font-size: 1rem; }
+.notelist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.notelist li { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.notelist li > div:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.notelist li.late { border-color: #F3B4B4; background: var(--bad-bg); }
+.notelist li.due { border-color: #F2D199; background: var(--warn-bg); }
+.notelist .actions { margin: 0; gap: 6px; flex: none; flex-wrap: nowrap; }
+.notef { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.nq { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 details.about { margin: 12px 0; background: #F8F8FC; border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; }
 details.about summary { cursor: pointer; }
 details.amend { margin-bottom: 8px; }
 details.amend summary { padding: 8px 0; }
+.leadnote { margin: 0 0 10px; }
+.leadnote .btn { margin-left: 6px; }
+/* ใบตรวจรับ-ส่งมอบรถ (หลังบ้าน พิมพ์) */
+.handover .chk { border-collapse: collapse; width: 100%; }
+.handover .chk th, .handover .chk td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: middle; }
+.handover .chk td:nth-child(2), .handover .chk td:nth-child(3) { white-space: nowrap; }
+.handover .cb { font-size: 1.1em; }
+.handover .hobox { border: 1px solid var(--line); border-radius: 6px; margin: 12px 0; padding: 8px 10px; min-height: 80px; }
+.handover .sign { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 40px; text-align: center; }
+.handover .sign > div { border-top: 1px solid #000; padding-top: 6px; margin-top: 36px; }
+/* ตัวช่วยเลือกวันใหม่ก่อนขอเลื่อน (หน้าติดตามสถานะ) */
+.chg { margin: 10px 0 4px; padding: 12px 14px; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+.chg h3 { margin: 0 0 2px; font-size: 1.02rem; }
+.chg .form { margin: 10px 0 0; gap: 12px; }
+.chgout { margin-top: 10px; }
+.chgout .note { margin: 0; }
+.chgout > p { margin: 0; }
+.chgdl { display: grid; grid-template-columns: fit-content(42%) minmax(0, 1fr); gap: 4px 14px; margin: 0; }
+.chgdl dt { color: var(--muted); }
+.chgdl dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .chgdl { grid-template-columns: minmax(0, 1fr); gap: 0; } .chgdl dd { margin-bottom: 6px; } }
 .car .actions .btn { margin-top: 0; }
 
 /* ---------- ปฏิทินรถว่าง (ลูกค้า) ---------- */
@@ -628,6 +669,35 @@ details.amend summary { padding: 8px 0; }
 .calpick.bad { background: var(--bad-bg); color: #991B1B; }
 .calpick svg { flex: none; }
 .calpick + p { margin-top: 12px; }
+/* เทียบราคาวันใกล้เคียง (ใต้ปฏิทินรถว่าง) */
+.flexbox { margin-top: 16px; padding-top: 14px; border-top: 1px dashed #D9D6EE; }
+.flexbox h3 { margin: 0 0 2px; font-size: 1.05rem; }
+.flexbox #flexSub { margin: 0 0 10px; }
+.flexrow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.flexrow li { min-width: 0; }
+.fday { width: 100%; height: 100%; min-height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 8px 4px; border: 2px solid #E6E4F4; border-radius: 14px; background: #fff; color: var(--ink); font: inherit; text-align: center; cursor: pointer; line-height: 1.3; }
+.fday .fd { font-size: .85rem; color: var(--muted); font-weight: 600; }
+.fday .fp { font-size: 1.1rem; font-weight: 700; }
+.fday .fp small { font-size: .72rem; font-weight: 500; color: var(--muted); }
+.fday .fs { font-size: .8rem; font-weight: 700; }
+.fday .fx { font-size: .78rem; min-height: 1.3em; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; gap: 3px; flex-wrap: wrap; }
+.fday.st-free { background: #ECFAF2; border-color: #A7E3C4; } .fday.st-free .fs { color: #065F46; }
+.fday.st-few { background: #FFF7E6; border-color: #F5D08A; } .fday.st-few .fs { color: #92400E; }
+.fday.st-full { background: #FEF2F2; border-color: #F6C9C9; } .fday.st-full .fs { color: #991B1B; }
+.fday.st-closed { background: repeating-linear-gradient(135deg, var(--bad-bg) 0 8px, #F9D5D5 8px 16px); border-color: #F3B4B4; } .fday.st-closed .fs { color: #991B1B; }
+.fday[aria-disabled="true"] { cursor: not-allowed; }
+.fday[aria-disabled="true"] .fp { color: #6B6B80; }
+.fday .fx.dn { color: #065F46; font-weight: 700; }
+.fday .fx.up { color: #92400E; font-weight: 600; }
+.fday.sel { border-color: var(--brand-2); background: var(--soft); box-shadow: 0 0 0 2px var(--brand-2) inset; }
+.fday.sel .fx { color: var(--brand); font-weight: 700; }
+.fday:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.flexnote { margin: 10px 0 0; padding: 10px 14px; border-radius: 12px; background: #F3F3F8; }
+@media (hover: hover) { .fday:not([aria-disabled="true"]):not(.sel):hover { border-color: var(--brand-2); box-shadow: 0 4px 12px rgba(67, 56, 202, .18); } }
+@media (min-width: 560px) { .flexrow { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 800px) { .flexrow { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+@media (max-width: 360px) { .flexrow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }   /* จอแคบมาก + ตัวอักษรขยาย: 2 ช่อง/แถว ข้อความไม่ถูกตัด */
+.fday .fd { overflow-wrap: anywhere; }
 #calMonth { font-size: 1.6rem; font-weight: 700; line-height: 1.2; color: var(--brand); text-align: center; }
 #calMonth .yr { font-size: 1.05rem; font-weight: 600; color: var(--muted); margin-left: 4px; }
 @media (max-width: 560px) { #calMonth { font-size: 1.4rem; } }
@@ -770,6 +840,12 @@ img.mark { background: none; object-fit: contain; border-radius: 50%; }
 .tabbtn b { background: #ECEDF4; border-radius: 999px; padding: 0 8px; margin-left: 4px; color: var(--ink); }
 .tabbtn[aria-pressed=true] { background: var(--dark); color: #fff; border-color: var(--dark); }
 .tabbtn[aria-pressed=true] b { background: #FFFFFF26; color: #fff; }
+/* ตัวกรองด่วนของรายการคำขอ: เล็กกว่าแท็บสถานะ ขอบประ เลือกแล้วเป็นสีหลัก */
+.tabs.quick { margin-top: 10px; align-items: center; }
+.tabs.quick[hidden] { display: none; }
+.tabs.quick .qlabel { font-size: .85rem; font-weight: 700; color: var(--muted); margin-right: 2px; }
+.tabs.quick .tabbtn { min-height: 36px; font-size: .84rem; font-weight: 600; border-style: dashed; }
+.tabs.quick .tabbtn[aria-pressed=true] { background: var(--brand); border-color: var(--brand); border-style: solid; color: #fff; }
 .alert { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; margin-bottom: 10px; padding: 14px 18px; border-radius: 16px;
   background: #fff; border: 1px solid var(--line); border-left: 5px solid var(--c, var(--brand)); color: var(--ink); box-shadow: var(--shadow); position: relative; }
 .alert.bad { --c: #DC2626; } .alert.warn { --c: #D97706; } .alert.info { --c: #2563EB; }
@@ -842,6 +918,19 @@ dialog::backdrop { background: #14142B66; }
 .stnbar input { margin: 0; max-width: 360px; }
 .stntable td.code { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
 
+/* ---------- โหมดอ่านง่าย (ปุ่มท้ายหน้า/ในเมนูมือถือ จำค่าไว้ในเครื่อง) ---------- */
+.easytoggle { display: inline-flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px 16px; min-height: 44px; border: 2px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
+.easytoggle .st { padding: 2px 10px; border-radius: 999px; background: var(--soft); color: var(--brand); font-size: .85em; }
+.easytoggle[aria-pressed="true"] { border-color: var(--brand); }
+.easytoggle[aria-pressed="true"] .st { background: var(--brand); color: #fff; }
+.drawer .easytoggle { margin: 4px 0 12px; }
+html.easy { --line: #6B6B82; --muted: #33334A; }
+html.easy a:not(.btn):not(.logo):not(.school):not(.skip):not(.fab):not(.mi) { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+html.easy .btn, html.easy .iconbtn, html.easy .tabbtn, html.easy .easytoggle { min-height: 52px; }
+html.easy input:not([type=checkbox]):not([type=radio]), html.easy select, html.easy textarea { min-height: 52px; border-width: 2px; border-color: #2F2F45; }
+html.easy *, html.easy *::before, html.easy *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+html.easy :focus-visible { outline: 4px solid var(--brand) !important; outline-offset: 3px !important; }
+
 /* ---------- พิมพ์: เฉพาะกระดาษ (ใบประเมิน · ร่างหนังสือ · ใบงานหลังบ้าน) ----------
    printEl (js/core.js) ทำสำเนากระดาษไปไว้ใน #printRoot ที่เป็นลูกของ body แล้วใส่ class "printing" ให้ body
    ตอนพิมพ์ซ่อนทุกอย่างอื่นด้วย display:none (ไม่ใช้ visibility เพราะยังกินที่ ทำให้ได้หน้าว่างต่อท้าย) */
@@ -858,7 +947,13 @@ dialog::backdrop { background: #14142B66; }
   /* กระดาษเปล่า ไม่มีกรอบการ์ด เงา หรือมุมโค้ง */
   #printRoot .quote, #printRoot .letter, #printRoot .dayprint { margin: 0; border: 0; border-radius: 0; box-shadow: none; background: #fff; }
   #printRoot .quote, #printRoot .dayprint { padding: 0; }
-  #printRoot .quote-head, #printRoot .meta, #printRoot tr { break-inside: avoid; }
+  #printRoot .quote-head, #printRoot .meta, #printRoot tr, #printRoot .terms { break-inside: avoid; }
+  #printRoot .terms { background: #fff; margin-top: 10px; padding: 6px 10px 0; font-size: .86em; }   /* กระดาษเดียวจบ: ย่อกล่อง "ถ้าเปลี่ยนใจ" */
+  #printRoot .terms h3 { margin-bottom: 2px; }
+  #printRoot .terms th, #printRoot .terms td { padding: 3px 6px; line-height: 1.4; }
+  #printRoot .terms p { display: none; }
+  #printRoot .quote .lines td { padding: 6px 10px; }   /* ใบประเมินพอดี A4 หน้าเดียวแม้มีกล่อง "ถ้าเปลี่ยนใจ" */
+  #printRoot .quote .meta { margin: 10px 0; gap: 3px 20px; }
   #printRoot .quote-head .qr { min-width: 0; }
   #printRoot .qr img, #printRoot .qr canvas { width: 34mm !important; height: 34mm !important; image-rendering: pixelated; }
   #printRoot .letter { padding: 6mm 6mm 0 10mm; font-size: 13pt; line-height: 1.75; }   /* ใช้เมื่อเบราว์เซอร์ไม่รู้จัก @page paper (ระยะขอบหน้า 14mm + ค่านี้) */
@@ -868,6 +963,10 @@ dialog::backdrop { background: #14142B66; }
     #printRoot .letter { padding: 20mm 20mm 20mm 24mm; }
   }
   #printRoot th, #printRoot td { border-bottom-color: #C4C4D0; }   /* เส้นเข้มขึ้นให้เห็นบนกระดาษ */
+  #printRoot .handover .meta { margin: 8px 0; gap: 2px 18px; }
+  #printRoot .handover .chk th, #printRoot .handover .chk td { border: 1px solid #8C8CA0; padding: 5px 7px; font-size: .92em; line-height: 1.35; }
+  #printRoot .handover .chk th { background: #EEF; text-align: center; }
+  #printRoot .handover .hobox { height: 30mm; }
   #printRoot .dayprint { page: day; }   /* ใบงานพิมพ์แนวนอน (ตารางกว้าง) */
   #printRoot .dayprint table { font-size: 10pt; }
   #printRoot .dayprint th, #printRoot .dayprint td { padding: 5px 8px; }
@@ -1013,7 +1112,8 @@ table.rt td.dt { white-space: nowrap; }
   @keyframes sheetIn { from { transform: translateY(60px); opacity: .4; } }
   .gate { padding: 16px 12px; place-items: start center; }
   .loginhead { flex-direction: column; align-items: flex-start; gap: 8px; }
-  .toast { left: 12px; right: 12px; bottom: 12px; max-width: none; }
+  #toasts { left: 12px; right: 12px; bottom: 12px; max-width: none; align-items: stretch; }
+  .toast { max-width: none; }
   /* กลุ่มรถ: แถบเลื่อนซ้าย-ขวาแถวเดียว (ไม่กินที่แนวตั้ง) */
   .pills { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 8px; padding: 4px 16px 12px; gap: 8px; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .pills::-webkit-scrollbar { display: none; }

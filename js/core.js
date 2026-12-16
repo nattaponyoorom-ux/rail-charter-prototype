@@ -73,10 +73,16 @@ function fareOf(q) {
   return { band: pts.some(p => bandOf(p) === 'far') ? 'far' : 'near', km };
 }
 const fareText = q => { const f = fareOf(q); return !f ? '' : `${f.km == null ? '' : `ระยะคิดค่าเช่า ${kmText(f.km)} · `}อัตราช่วง ${BAND_NAME[f.band]}`; };
+// ข้อความแจ้งผลซ้อนเป็นแถว (ไม่ทับกัน) · ข้อความผิดพลาดค้างนานกว่า (10 วินาที) และอ่านออกเสียงทันที · แตะเพื่อปิดได้
 function toast(msg, bad) {
+  let box = document.getElementById('toasts');
+  if (!box) { box = document.createElement('div'); box.id = 'toasts'; document.body.append(box); }
   const t = document.createElement('div');
-  t.className = 'toast' + (bad ? ' bad' : ''); t.setAttribute('role', 'status'); t.textContent = msg;
-  document.body.append(t); setTimeout(() => t.remove(), 4000);
+  t.className = 'toast' + (bad ? ' bad' : ''); t.setAttribute('role', bad ? 'alert' : 'status'); t.textContent = msg; t.title = 'แตะเพื่อปิด';
+  t.onclick = () => t.remove();
+  box.append(t);
+  while (box.children.length > 4) (box.querySelector('.toast:not(.bad)') || box.firstElementChild).remove();   // เกิน 4 ข้อความ: เอาข้อความธรรมดาที่เก่าสุดออกก่อน ข้อความผิดพลาดอยู่ต่อ
+  setTimeout(() => t.remove(), bad ? 10000 : Math.min(9000, 3500 + String(msg).length * 40));
 }
 
 // ---------- ที่เก็บข้อมูลในเครื่อง ----------
@@ -107,8 +113,25 @@ function today() { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }
 function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
 function workdaysBetween(from, to) { let n = 0; for (let d = addDays(from, 1); d < to; d = addDays(d, 1)) if (isWorkday(d)) n++; return n; }
 // หนังสือยื่นได้เฉพาะวันทำการ: วันนี้เป็นวันหยุดให้เริ่มนับจากวันทำการถัดไป · กำหนดยื่นที่ตกวันหยุดเลื่อนมาเป็นวันทำการก่อนหน้า
+// วันทำการที่ n นับจากวัน d (ไม่นับวัน d เอง)
+function addWorkdays(d, n) { let x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); while (n > 0) { x = addDays(x, 1); if (isWorkday(x)) n--; } return x; }
+// กำหนดที่เจ้าหน้าที่ควรตอบคำขอที่ยังรอยืนยัน = วันที่ส่ง + RULES.replyDays วันทำการ · ไม่รู้เวลาส่ง หรือปิดเป้าหมาย (0) = null
+function replyBy(q) {
+  if (!RULES.replyDays || !q || q.st !== 0 || !q.at) return null;
+  const t = new Date(q.at);
+  return isNaN(t) ? null : addWorkdays(t, RULES.replyDays);
+}
+const replyLate = q => { const by = replyBy(q); return !!by && by < today(); };
 function firstBookable() { let s = today(); while (!isWorkday(s)) s = addDays(s, 1); let d = s; while (workdaysBetween(s, d) < RULES.leadWorkdays) d = addDays(d, 1); return d; }
 function submitDeadline(s) { let d = addDays(toDate(s), -1); while (workdaysBetween(d, toDate(s)) < RULES.leadWorkdays) d = addDays(d, -1); while (!isWorkday(d)) d = addDays(d, -1); return iso(d); }
+// กำหนดวันและเงินของคำขอ ใช้ร่วมกันในใบประเมิน หน้าติดตาม และไฟล์ปฏิทิน (.ics): ยื่นหนังสือ+มัดจำ ชำระที่เหลือ ยกเลิก ขอเลื่อน
+// ขอเลื่อนต้องแจ้งเป็นหนังสือในวันทำการ: กำหนดตรงวันหยุดให้นับวันทำการก่อนหน้า
+function termsOf(q) {
+  const deposit = Math.round(q.price * RULES.depositPct / 100), cancelBy = iso(addDays(toDate(q.date), -RULES.cancelDays));
+  let changeBy = toDate(cancelBy); while (!isWorkday(changeBy)) changeBy = addDays(changeBy, -1);
+  return { deposit, balance: q.price - deposit, due: submitDeadline(q.date), cancelBy, changeBy: iso(changeBy),
+    fee: Math.min(q.price, Math.max(Math.round(q.price * RULES.cancelPct / 100), RULES.cancelMin)) };
+}
 
 // ---------- ราคาและคิว ----------
 // ค่าเช่า: เที่ยวเดียวใช้อัตราของวันเดินทาง
@@ -150,6 +173,14 @@ function freeSpan(car, from, to, except) {
   return best;
 }
 const nights = q => q.trip && q.back ? Math.round((toDate(q.back) - toDate(q.date)) / 864e5) : 0;
+// วันที่ว่างใกล้เคียง (สูงสุด 3 วัน) — ไป-กลับ ต้องว่างทุกวันตลอดช่วงเท่าเดิม (len = จำนวนคืน) · except = เลขอ้างอิงที่ไม่นับ (คำขอที่กำลังจะเลื่อน)
+function nearbyFree(car, date, len = 0, except) {
+  const first = firstBookable(), out = [];
+  for (let k = 1; k <= 60 && out.length < 3; k++)
+    for (const d of [addDays(toDate(date), k), addDays(toDate(date), -k)])
+      if (d >= first && freeSpan(car, iso(d), iso(addDays(d, len)), except).left > 0 && out.length < 3) out.push(iso(d));
+  return out.sort();
+}
 const REF_ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';   // ไม่มี 0 O 1 I L: อ่านทางโทรศัพท์หรือจดตามแล้วไม่สับสน
 function newRef() { return 'DEMO-' + [...crypto.getRandomValues(new Uint8Array(6))].map(n => REF_ABC[n % REF_ABC.length]).join(''); }
 
@@ -201,7 +232,7 @@ function forgetMine() {
 }
 
 // ---------- ปฏิทินมือถือ (.ics) ----------
-// ไฟล์ปฏิทินของคำขอ: วันเดินทาง และวันสุดท้ายที่ต้องยื่นหนังสือ (ถ้ายังไม่ได้ยื่น) · ไม่ใส่ชื่อหรือเบอร์โทร
+// ไฟล์ปฏิทินของคำขอ: วันเดินทาง · วันสุดท้ายที่ต้องยื่นหนังสือ (ถ้ายังไม่ได้ยื่น) · วันสุดท้ายยกเลิก/ขอเลื่อน (ยืนยันคิวแล้ว) · ไม่ใส่ชื่อหรือเบอร์โทร
 function icsFor(q) {
   const text = v => String(v).replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
   // RFC 5545: บรรทัดยาวไม่เกิน 75 ไบต์ ตัดโดยไม่ผ่ากลางตัวอักษร
@@ -220,6 +251,16 @@ function icsFor(q) {
     ...event('trip', q.date, lastDay(q), `เดินทาง: ${car} ${routeName(q)}`, note, '-P1D')];
   const due = submitDeadline(q.date);
   if (q.st < 2 && due >= iso(today())) lines.push(...event('due', due, due, `ยื่นหนังสือขอเช่า (วันสุดท้าย) ${q.ref}`, note, '-P2D'));
+  // ยืนยันคิวแล้ว: วันสุดท้ายที่ยกเลิกแบบคืนเงินได้ และวันสุดท้ายขอเลื่อน (เตือนล่วงหน้า 2 วัน) · วันเดียวกันรวมเป็นรายการเดียว
+  if (q.st >= 1 && q.st < 4) {
+    const T = termsOf(q), now = iso(today()), canCancel = T.cancelBy >= now, canChange = q.st >= 2 && T.changeBy >= now;
+    const fee = `ค่าธรรมเนียมยกเลิกประมาณ ${baht(T.fee)} · ค่าธรรมเนียมเลื่อน ${baht(RULES.changeFee)} ต่อครั้ง\n`;
+    if (canCancel && canChange && T.cancelBy === T.changeBy) lines.push(...event('cancel', T.cancelBy, T.cancelBy, `วันสุดท้ายแจ้งยกเลิกหรือขอเลื่อน ${q.ref}`, fee + note, '-P2D'));
+    else {
+      if (canChange) lines.push(...event('change', T.changeBy, T.changeBy, `วันสุดท้ายขอเลื่อน (ยื่นหนังสือ) ${q.ref}`, fee + note, '-P2D'));
+      if (canCancel) lines.push(...event('cancel', T.cancelBy, T.cancelBy, `วันสุดท้ายยกเลิกแบบคืนเงิน ${q.ref}`, fee + note, '-P2D'));
+    }
+  }
   return [...lines, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
 }
 function saveIcs(q) {
@@ -237,6 +278,23 @@ const rateName = d => isWeekend(d) ? 'อัตราเสาร์-อาท�
 function waitEstimate(q) {
   const n = nights(q), fee = CARS[q.car]?.wait || 0;
   return n ? { n, fee, lo: (n - 1) * fee, hi: n * fee } : null;
+}
+// กล่อง "ถ้าเปลี่ยนใจ" บนใบประเมิน: กำหนดวันและเงินของทริปนี้ ตามเงื่อนไขที่ตั้งไว้หลังบ้าน (RULES) ก่อนส่งคำขอก็ดูได้
+// ไม่แสดงเมื่อเดินทางเสร็จแล้ว ถูกปฏิเสธ/ยกเลิก หรือพ้นวันเดินทาง
+function termsHTML(q) {
+  if (q.st === 4 || q.st < 0 || q.date < iso(today())) return '';
+  const T = termsOf(q), now = iso(today()), st = q.st == null ? 0 : q.st, rows = [];
+  if (st < 2) rows.push(['ยื่นหนังสือขอเช่า พร้อมเงินมัดจำ', T.due >= now ? `ภายใน <b>${thDate(T.due)}</b><br>เงินมัดจำ <b>${baht(T.deposit)}</b> (${RULES.depositPct}%)` : `เลยกำหนด (${thDate(T.due)}) แล้ว กรุณาติดต่อเจ้าหน้าที่`]);
+  if (st < 3) rows.push(['ชำระค่าเช่าส่วนที่เหลือ', `<b>${baht(T.balance)}</b> ภายใน ${RULES.payDays} วันทำการหลังได้รับอนุมัติ<br><span class="small muted">เกินกำหนดจะยกเลิกการเช่าและริบเงินมัดจำ</span>`]);
+  rows.push(['ยกเลิกหลังยืนยันคิว', T.cancelBy >= now
+    ? `แจ้งภายใน <b>${thDate(T.cancelBy)}</b><br>ค่าธรรมเนียมประมาณ <b>${baht(T.fee)}</b> <span class="small muted">(${RULES.cancelPct}% ของค่าเช่า ไม่ต่ำกว่า ${baht(RULES.cancelMin)}) พ้นกำหนดไม่คืนค่าเช่า</span>`
+    : 'พ้นกำหนดยกเลิกแบบคืนเงินแล้ว']);
+  rows.push(['ขอเลื่อนวัน (หลังยื่นหนังสือแล้ว)', T.changeBy >= now
+    ? `เลื่อนได้ 1 ครั้ง แจ้งเป็นหนังสือภายใน <b>${thDate(T.changeBy)}</b><br>ค่าธรรมเนียม <b>${baht(RULES.changeFee)}</b>`
+    : 'พ้นกำหนดขอเลื่อนแล้ว']);
+  return `<section class="terms" aria-labelledby="termsH-${q.ref}"><h3 id="termsH-${q.ref}">ถ้าเปลี่ยนใจ · กำหนดสำคัญของทริปนี้</h3>
+    <table><tbody>${rows.map(([h, t]) => `<tr><th scope="row">${h}</th><td>${t}</td></tr>`).join('')}</tbody></table>
+    <p class="small muted">ตามเงื่อนไขการเช่าที่ใช้อยู่ตอนนี้ · รายละเอียดครบอยู่ที่หน้า <a href="info.html#rules">เงื่อนไขและติดต่อ</a></p></section>`;
 }
 function quoteHTML(q) {
   const C = CARS[q.car];
@@ -277,6 +335,7 @@ function quoteHTML(q) {
     <p class="small muted" style="margin-top:12px">ยังไม่รวมค่าเจ้าหน้าที่ควบคุมเครื่องเสียง ${baht(RULES.soundFee)}/เที่ยว${w ? '' : ` และค่าเสียประโยชน์รอคอยกรณีรอเกิน ${RULES.waitHours} ชั่วโมง`} ·
     ${esc(q.rateVersion || SITE.rateVersion)} · ขบวนพิเศษต้องให้เจ้าหน้าที่ประเมิน<br>
     ต้องการส่วนลด ขอยกเว้นค่าเช่า หรือขอผ่อนผันเงินมัดจำ กรุณาติดต่อการรถไฟฯ โดยตรง โทร ${esc(SITE.phone)}</p>
+    ${termsHTML(q)}
   </article>`;
 }
 
@@ -299,7 +358,26 @@ function letterHTML(q) {
 }
 
 // ร่างหนังสือขอเลื่อน (kind = 'change') หรือขอยกเลิก (kind = 'cancel') การเช่า ตามข้อ 44
-function amendHTML(q, kind) {
+// สรุปทริปสำหรับส่งต่อ (คัดลอก/LINE) เช่นให้หัวหน้าอนุมัติงบ · ไม่ใส่ชื่อ หน่วยงาน หรือเบอร์โทรของผู้เช่า
+function tripSummary(q) {
+  const C = CARS[q.car], last = lastDay(q), dep = Math.round(q.price * RULES.depositPct / 100);
+  return [`ขอเช่ารถโดยสารจัดเฉพาะ · เลขอ้างอิง ${q.ref}`,
+    `รถ: ${C.name}`,
+    `เส้นทาง: สถานี${routeName(q)} (${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'})`,
+    `วันเดินทาง: ${thDate(q.date)}${last !== q.date ? ` – กลับ ${thDate(last)}` : ''}`,
+    q.people ? `ผู้เดินทาง: ${q.people} คน` : '',
+    `ค่าเช่า: ${baht(q.price)} · มัดจำ ${RULES.depositPct}% = ${baht(dep)}${q.people > 1 && (!C.seats || q.people <= C.seats) ? ` · เฉลี่ยคนละประมาณ ${baht(Math.ceil(q.price / q.people))}` : ''}`,
+    q.st >= 0 ? `สถานะ: ${statusName(q.st)}` : '',
+    q.st >= 0 && q.st < 2 ? `ยื่นหนังสือพร้อมมัดจำภายใน: ${thDate(submitDeadline(q.date))}` : '',
+    q.pub ? `ติดตามสถานะ: ${trackLink(q.ref)}` : '',
+    '(ต้นแบบโครงงานเพื่อการศึกษา ราคาเป็นการประเมินเบื้องต้น)'].filter(Boolean).join('\n');
+}
+// ลิงก์ไปหน้าตรวจคิวและราคา เติมรถ เส้นทาง รูปแบบ และจำนวนคนจากคำขอเดิม (ไม่เติมวัน เพราะเป็นการเช่าครั้งใหม่)
+function repeatLink(q) {
+  const p = new URLSearchParams({ car: q.car, ori: q.ori || ORIGIN_BKK[0], ...(q.stn ? { stn: q.stn } : {}), trip: q.trip, ...(q.people ? { people: q.people } : {}) });
+  return 'quote.html?' + p;
+}
+function amendHTML(q, kind, to = {}) {   // to = { date, back } วันใหม่ที่ผู้เช่าเลือกไว้ (ถ้ามี จะเติมให้ในหนังสือ)
   const C = CARS[q.car], blank = '..............................', change = kind === 'change';
   const who = q.org ? esc(q.org) : (q.name ? esc(q.name) : blank);
   return `<article class="letter">
@@ -310,8 +388,8 @@ function amendHTML(q, kind) {
     เดินทาง${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'} จากสถานี${esc(oriName(q))} ถึง ${esc(destName(q))}
     ${q.trip ? `ไปวันที่ ${thDate(q.date)} กลับวันที่ ${thDate(lastDay(q))}` : `ในวันที่ ${thDate(q.date)}`} ค่าเช่า ${baht(q.price)} นั้น</p>
     ${change ? `<p class="indent">เนื่องจาก ${blank}${blank} จึงขอเปลี่ยนแปลงการเดินทางเป็น</p>
-    <p class="indent">วันเดินทาง ${blank}${q.trip ? ` วันเดินทางกลับ ${blank}` : ''}</p>
-    <p class="indent" style="margin-top:-8px">สถานีต้นทาง ${blank} สถานีปลายทาง ${blank}</p>
+    <p class="indent">วันเดินทาง ${to.date ? `<b>${thDate(to.date)}</b>` : blank}${q.trip ? ` วันเดินทางกลับ ${to.date && to.back ? `<b>${thDate(to.back)}</b>` : blank}` : ''}</p>
+    <p class="indent" style="margin-top:-8px">สถานีต้นทาง ${to.date ? esc(oriName(q)) : blank} สถานีปลายทาง ${to.date ? esc(destName(q)) : blank}${to.date ? ' (ไม่เปลี่ยน)' : ''}</p>
     <p class="indent">โดยรับทราบค่าธรรมเนียมการเปลี่ยนแปลง ${baht(RULES.changeFee)} ต่อ${C.unit} ตามระเบียบ</p>`
     : `<p class="indent">เนื่องจาก ${blank}${blank} จึงขอยกเลิกการเช่าดังกล่าว โดยรับทราบค่าธรรมเนียมการยกเลิกตามระเบียบ และขอรับเงินส่วนที่มีสิทธิ์ได้คืน (ถ้ามี)</p>`}
     <p class="indent">จึงเรียนมาเพื่อโปรดพิจารณา</p>
@@ -412,6 +490,7 @@ function layout(active) {
       <div class="head"><a class="logo" href="index.html">${MARK()}<b>${SITE.brand}</b></a>
         <button class="iconbtn" id="closeDrawer" aria-label="ปิดเมนู">${ic('x')}</button></div>
       ${window.I18N ? I18N.switcher('in-drawer') : ''}
+      ${easyBtn}
       ${mi(['index.html', 'home', 'หน้าแรก', 'ภาพรวมบริการ'])}
       <h4>เช่ารถ</h4>${MENU.service.map(mi).join('')}
       <h4>วางแผนเดินทาง</h4>${MENU.plan.map(mi).join('')}
@@ -425,7 +504,8 @@ function layout(active) {
   <footer class="foot"><div class="wrap">
     <div><a class="logo" href="index.html" style="color:var(--ink)">${MARK()}<b>${SITE.brand}</b></a>
       <p class="muted small" style="margin-top:10px"><span id="footContact">${esc(SITE.office)}<br>โทร ${officeTel()}</span><br>ข้อมูลอัตราและเงื่อนไขสรุปจาก railway.co.th · ภาพตู้โดยสาร: การรถไฟแห่งประเทศไทย</p>
-      <a class="school" href="about.html">${MARK(44, 'ตรา' + SITE.school)}<span>โครงงานนักเรียน<br><b>${esc(SITE.school)}</b></span></a></div>
+      <a class="school" href="about.html">${MARK(44, 'ตรา' + SITE.school)}<span>โครงงานนักเรียน<br><b>${esc(SITE.school)}</b></span></a>
+      <div>${easyBtn}</div></div>
     <div><h2>บริการ</h2>${[...MENU.service, MENU.plan[0]].map(([h, , t]) => `<a href="${h}">${t}</a>`).join('')}</div>
     <div><h2>ข้อมูล</h2>${[...MENU.plan.slice(1), ...MENU.info].map(([h, , t]) => `<a href="${h}">${t}</a>`).join('')}</div>
   </div></footer>`);
@@ -447,6 +527,7 @@ function layout(active) {
   $('#closeDrawer').onclick = $('.scrim').onclick = () => setDrawer(false);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { setDrawer(false); $$('.has-mega').forEach(x => x.classList.remove('open')); } });
   zoomControl();
+  easyControl();
   fitNav();
   addEventListener('resize', () => requestAnimationFrame(fitNav));
   addEventListener('load', fitNav);
@@ -463,6 +544,18 @@ function fitNav() {
   if (nav.scrollWidth > nav.clientWidth + 1) root.classList.toggle('nav-tight', true);
 }
 
+// โหมดอ่านง่าย: เส้นขอบเข้ม ลิงก์ขีดเส้นใต้ ปุ่มและช่องกรอกใหญ่ขึ้น ปิดภาพเคลื่อนไหว (จำค่าไว้ในเครื่อง) — ปุ่มอยู่ท้ายหน้าและในเมนูมือถือ
+const easyBtn = '<button type="button" class="easytoggle" aria-pressed="false" title="เส้นขอบเข้ม ลิงก์ขีดเส้นใต้ ปุ่มและช่องกรอกใหญ่ขึ้น ไม่มีภาพเคลื่อนไหว"><span>โหมดอ่านง่าย</span><b class="st">ปิด</b></button>';
+function easyControl() {
+  let on = false; try { on = localStorage.getItem('charterEasy') === '1'; } catch {}
+  const apply = () => {
+    document.documentElement.classList.toggle('easy', on);
+    $$('.easytoggle').forEach(b => { b.setAttribute('aria-pressed', on); $('.st', b).textContent = on ? 'เปิด' : 'ปิด'; });
+    if (typeof fitNav === 'function') fitNav();
+  };
+  $$('.easytoggle').forEach(b => b.onclick = () => { on = !on; try { localStorage.setItem('charterEasy', on ? '1' : '0'); } catch {} apply(); });
+  apply();
+}
 function zoomControl() {
   const sizes = [18, 22, 26];
   let z = 0; try { z = +localStorage.getItem('charterZoom') || 0; } catch {}

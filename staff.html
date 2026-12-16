@@ -6,7 +6,7 @@
 <title>หลังบ้าน · เช่ารถโดยสารจัดเฉพาะ</title>
 <meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261209z">
+<link rel="stylesheet" href="css/style.css?v=20261216a">
 <link rel="icon" href="img/school-logo.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
@@ -62,6 +62,7 @@
       <button type="button" class="si sgh" aria-expanded="false" aria-controls="sgTool"><i data-ic="wrench"></i><span class="lbl">เครื่องมือและระบบ</span><i data-ic="down" data-size="18"></i></button>
       <div class="sgb" id="sgTool">
         <button class="si" data-tab="verify"><i data-ic="shield"></i><span class="lbl">ตรวจใบประเมิน</span></button>
+        <button class="si" data-tab="walk"><i data-ic="phone"></i><span class="lbl">รับคำขอแทนผู้เช่า</span></button>
         <button class="si" data-tab="import"><i data-ic="download"></i><span class="lbl">นำเข้าคำขอ</span><span class="count" id="cImport" hidden>1</span></button>
         <button class="si" data-tab="github"><i data-ic="github"></i><span class="lbl">เชื่อมต่อ GitHub</span></button>
         <button class="si" data-tab="sb" hidden><i data-ic="cloud"></i><span class="lbl">ฐานข้อมูลกลาง</span></button>
@@ -128,10 +129,50 @@
 
       <!-- คำขออนุมัติ -->
       <section class="tab" id="t-requests" hidden>
+        <div class="actions" style="margin:0 0 12px"><button type="button" class="btn small soft" id="walkGo"><i data-ic="plus"></i> รับคำขอแทนผู้เช่า (โทรศัพท์ / LINE / หน้าเคาน์เตอร์)</button></div>
         <div class="tabs" id="reqTabs" role="group" aria-label="กรองตามสถานะ"></div>
+        <div class="tabs quick" id="reqQuick" role="group" aria-label="กรองด่วน" hidden></div>
         <label style="margin:14px 0"><span class="sronly">ค้นหาคำขอ</span><input id="q" type="search" placeholder="เลขอ้างอิง ชื่อ หน่วยงาน เบอร์โทร สถานี" autocomplete="off"></label>
         <div id="reqNote" role="status" aria-live="polite"></div>
         <div id="table" class="reqlist"></div>
+      </section>
+
+      <!-- รับคำขอแทนผู้เช่า -->
+      <section class="tab" id="t-walk" hidden>
+        <form id="walkForm" class="card" novalidate autocomplete="off">
+          <p class="muted" style="margin-top:0">ใช้เมื่อผู้เช่าโทรมา ทักไลน์ หรือมาที่เคาน์เตอร์ ระบบคำนวณราคาและตรวจคิวให้ แล้วบันทึกเป็น "รอเจ้าหน้าที่ยืนยัน" · ผู้เช่าติดตามสถานะได้ด้วยเลขอ้างอิง</p>
+          <fieldset>
+            <legend><span class="ib"><i data-ic="user"></i></span>ผู้ติดต่อ</legend>
+            <div class="form">
+              <label>ชื่อผู้ติดต่อ <input name="name" maxlength="80" autocomplete="off"></label>
+              <label>หน่วยงาน/โรงเรียน <span class="hint">(ถ้ามี)</span><input name="org" maxlength="120" autocomplete="off"></label>
+              <label>เบอร์โทรศัพท์ <input name="phone" inputmode="tel" maxlength="20" autocomplete="off"></label>
+              <label>รับคำขอทาง <select name="via"><option>โทรศัพท์</option><option>LINE</option><option>หน้าเคาน์เตอร์</option><option>ช่องทางอื่น</option></select></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend><span class="ib"><i data-ic="train"></i></span>การเดินทาง</legend>
+            <div class="form">
+              <div class="full tripbox" role="radiogroup" aria-labelledby="walkTripLbl">
+                <span class="lbl" id="walkTripLbl">รูปแบบการเดินทาง</span>
+                <div class="seg">
+                  <label><input type="radio" name="trip" value="0" checked><span class="opt"><i data-ic="arrow"></i><span>เที่ยวเดียว</span></span></label>
+                  <label><input type="radio" name="trip" value="1"><span class="opt"><i data-ic="swap"></i><span>ไป-กลับ</span></span></label>
+                </div>
+              </div>
+              <label>ประเภทรถ <select name="car"></select></label>
+              <label>จำนวนผู้เดินทาง <span class="hint">(คน)</span><input name="people" type="number" min="0" max="99999" inputmode="numeric"></label>
+              <div class="lab"><label for="walkOriIn">สถานีต้นทาง <span class="hint">(สถานีที่ขึ้นรถ)</span></label><div id="walkOri"></div></div>
+              <div class="lab"><label for="walkDestIn">สถานีปลายทาง</label><div id="walkDest"></div></div>
+              <label>วันเดินทาง <input type="date" name="date"></label>
+              <label id="walkBackWrap" hidden>วันเดินทางกลับ <span class="hint">(กลับวันเดียวกันได้)</span><input type="date" name="back"></label>
+            </div>
+          </fieldset>
+          <div id="walkOut" role="status" aria-live="polite"></div>
+          <label class="check" style="margin-top:14px"><input type="checkbox" name="consent"><span>ผู้เช่ายินยอมให้เก็บชื่อและเบอร์โทรเพื่อติดต่อกลับเรื่องคำขอนี้</span></label>
+          <div id="walkRes" role="alert"></div>
+          <div class="actions"><button class="btn grad" type="submit" id="walkSave"><i data-ic="ok"></i> บันทึกเป็นคำขอ</button><button type="button" class="btn line" id="walkReset">ล้างฟอร์ม</button></div>
+        </form>
       </section>
 
       <!-- แจ้งเตือน -->
@@ -325,6 +366,7 @@
       <section class="tab" id="t-reports" hidden>
         <div class="stats" id="rstats"></div>
         <div class="grid">
+          <div class="card"><h3>การใช้รถ 30 วันข้างหน้า</h3><div class="occ" id="byUtil"></div></div>
           <div class="card"><h3>แยกตามกลุ่มรถ (กันคิวแล้ว)</h3><div class="occ" id="byCar"></div></div>
           <div class="card"><h3>แยกตามสถานะ</h3><div class="occ" id="bySt"></div></div>
           <div class="card"><h3>การเดินทางรายเดือน</h3><div class="occ" id="byMonth"></div></div>
@@ -558,6 +600,26 @@
   </div>
 </dialog>
 
+<!-- บันทึกภายในและนัดติดตามของคำขอ (เก็บใน staff_events เฉพาะเจ้าหน้าที่) -->
+<dialog id="noteDlg" aria-labelledby="noteTitle">
+  <h2 id="noteTitle" style="margin-top:0">บันทึกภายใน</h2>
+  <p id="noteWho" class="small muted" style="margin-top:0"></p>
+  <div id="noteList"></div>
+  <form id="noteForm" class="notef" novalidate>
+    <label for="noteText">เขียนบันทึก <span class="hint" id="noteHint"></span></label>
+    <textarea id="noteText" rows="3" maxlength="400" placeholder="เช่น โทรคุยแล้ว ผู้เช่าขอเลื่อนไปวันที่ … / รอเอกสารจากโรงเรียน"></textarea>
+    <label for="noteDate" style="margin-top:12px">นัดติดตามวันที่ <span class="hint">ไม่ตั้งก็ได้ · ถึงวันแล้วขึ้นในการแจ้งเตือนและหน้าภาพรวม</span></label>
+    <input type="date" id="noteDate">
+    <div class="nq" id="noteQuick" role="group" aria-label="เลือกวันนัดเร็ว ๆ">
+      <button type="button" class="btn small line" data-nq="1">พรุ่งนี้</button>
+      <button type="button" class="btn small line" data-nq="3">อีก 3 วัน</button>
+      <button type="button" class="btn small line" data-nq="7">อีก 1 สัปดาห์</button>
+    </div>
+    <div id="noteRes" role="alert"></div>
+    <div class="actions"><button class="btn grad" type="submit"><i data-ic="ok"></i> บันทึก</button><button type="button" class="btn line" id="noteClose">ปิด</button></div>
+  </form>
+</dialog>
+
 <dialog id="askDlg" aria-labelledby="askTitle">
   <h2 id="askTitle" style="margin-top:0"></h2>
   <div id="askBody"></div>
@@ -574,13 +636,13 @@
   <div id="findRes" role="listbox" aria-label="ผลการค้นหา"></div>
   <p class="small muted" style="margin-bottom:0">↑ ↓ เลือก · Enter เปิด · Esc ปิด</p>
 </dialog>
-<script src="js/guard.js?v=20261209z"></script>
-<script src="js/stations.js?v=20261209z"></script>
-<script src="js/data.js?v=20261209z"></script>
-<script src="js/icons.js?v=20261209z"></script>
-<script src="js/core.js?v=20261209z"></script>
-<script src="js/picker.js?v=20261209z"></script>
-<script src="js/cloud.js?v=20261209z"></script>
-<script src="js/staff.js?v=20261209z"></script>
+<script src="js/guard.js?v=20261216a"></script>
+<script src="js/stations.js?v=20261216a"></script>
+<script src="js/data.js?v=20261216a"></script>
+<script src="js/icons.js?v=20261216a"></script>
+<script src="js/core.js?v=20261216a"></script>
+<script src="js/picker.js?v=20261216a"></script>
+<script src="js/cloud.js?v=20261216a"></script>
+<script src="js/staff.js?v=20261216a"></script>
 </body>
 </html>

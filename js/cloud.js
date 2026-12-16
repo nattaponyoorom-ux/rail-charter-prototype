@@ -118,9 +118,12 @@ function cleanRecord(b) {
   // สถานีปลายทาง/ต้นทางที่เลือก (คำขอเก่าไม่มี = แสดงทั้งกลุ่ม / ต้นทางกรุงเทพ)
   const name = v => typeof v === 'string' ? v.replace(/[<>"`]/g, '').trim().slice(0, 60) : '';
   const stn = name(b.stn), ori = name(b.ori);
+  // เวลาที่ส่งคำขอ (ISO) ใช้นับอายุคำขอที่รอตอบ · ไม่มีหรือผิดรูปแบบ = ไม่ทราบ (Postgres ให้ทศนิยม 6 หลัก ตัดเหลือ 3)
+  const atRaw = typeof b.at === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(b.at) ? new Date(b.at.replace(/(\.\d{3})\d+/, '$1')) : null;
+  const at = atRaw && !isNaN(atRaw) ? atRaw.toISOString() : '';
   return {
     ref: b.ref, date: b.date, ...(back ? { back } : {}), car: b.car, dest: b.dest, ...(stn ? { stn } : {}), ...(ori ? { ori } : {}), trip: b.trip, st: b.st, price: b.price,
-    people: isInt(b.people, 0, 99999) ? b.people : 0,
+    ...(at ? { at } : {}), people: isInt(b.people, 0, 99999) ? b.people : 0,
     made: String(b.made || '').slice(0, 40), rateVersion: String(b.rateVersion || '').slice(0, 120),
     log: Array.isArray(b.log) ? b.log.slice(0, 50).map(l => ({ t: String(l.t || '').slice(0, 40), st: isInt(l.st, -2, 9) ? l.st : 0, by: String(l.by || '').slice(0, 60) })) : [],
   };
@@ -139,7 +142,7 @@ const blankCar = () => ({ group: '', name: '', code: '', unit: 'คัน', cap:
 const okSrc = s => Array.isArray(s) && s.length === 2 && cleanText(s[0], 120) && /^https:\/\/[^\s"'<>()`]+$/.test(s[1] || '') && s[1].length <= 400;
 const MAX_DESTS = 40, MAX_PLACES = 40, MAX_STATIONS = 1500;
 // เพดานของเงื่อนไข (กันพิมพ์ผิดจนระบบนับวันไม่จบ เช่น ยื่นล่วงหน้า 1,000,000 วัน)
-const RULE_MAX = { leadWorkdays: 120, depositPct: 100, payDays: 60, cancelDays: 120, cancelPct: 100, cancelMin: 1e6, changeFee: 1e6, soundFee: 1e6, waitHours: 240 };
+const RULE_MAX = { leadWorkdays: 120, depositPct: 100, payDays: 60, cancelDays: 120, cancelPct: 100, cancelMin: 1e6, changeFee: 1e6, soundFee: 1e6, waitHours: 240, replyDays: 30 };
 
 const cleanNames = a => [...new Set(a.map(n => cleanText(n, 60)).filter(Boolean))].slice(0, MAX_STATIONS);
 // ชื่อสถานีที่ใช้อยู่ตอนนี้ (ชื่อเดิม aka → ชื่อปัจจุบัน) เช่น หาดใหญ่ → ชุมทางหาดใหญ่
@@ -418,7 +421,7 @@ const sbData = r => { if (r.error) throw new Error(sbErr(r.error)); return r.dat
 
 // แถวในตาราง bookings ↔ รายการในเว็บ
 const fromRow = r => r && cleanRecord({ ref: r.ref, car: r.car, dest: r.dest, stn: r.stn, ori: r.ori, trip: r.trip, date: r.date, back: r.back || undefined,
-  people: r.people, price: r.price, st: r.st, made: r.made, rateVersion: r.rate_version, log: r.log });
+  people: r.people, price: r.price, st: r.st, made: r.made, at: r.created_at, rateVersion: r.rate_version, log: r.log });
 const toRow = q => ({ ref: q.ref, car: q.car, dest: q.dest, stn: q.stn || '', ori: q.ori || '', trip: q.trip, date: q.date, back: q.back || null, people: q.people || 0,
   price: Math.round(q.price), st: q.st, made: q.made || '', rate_version: q.rateVersion || '', log: q.log || [] });
 const contactRow = q => ({ ref: q.ref, name: String(q.name || '').slice(0, 80), org: String(q.org || '').slice(0, 120), phone: String(q.phone || '').slice(0, 20) });
@@ -619,7 +622,8 @@ function cleanEvent(e) {
   if (!e || typeof e !== 'object' || !EVENT_KINDS.includes(e.kind) || !isDay(e.starts) || !isDay(e.ends) || e.ends < e.starts) return null;
   const title = cleanText(e.title, 120); if (!title) return null;
   return { id: String(e.id || '').slice(0, 40), kind: e.kind, title, starts: e.starts, ends: e.ends,
-    car: isInt(e.car, 0, CARS.length - 1) ? e.car : null, note: cleanText(e.note, 500) || '', by: String(e.created_by || e.by || '').slice(0, 120) };
+    car: isInt(e.car, 0, CARS.length - 1) ? e.car : null, note: cleanText(e.note, 500) || '', by: String(e.created_by || e.by || '').slice(0, 120),
+    at: /^\d{4}-\d{2}-\d{2}T/.test(e.created_at || e.at || '') ? String(e.created_at || e.at).slice(0, 30) : '' };   // เวลาที่บันทึก (ใช้เรียงบันทึกภายใน)
 }
 const localEvents = () => { try { return (JSON.parse(localStorage.getItem(EV_KEY)) || []).map(cleanEvent).filter(Boolean); } catch { return []; } };
 const saveLocalEvents = list => { try { localStorage.setItem(EV_KEY, JSON.stringify(list)); } catch {} };
@@ -635,7 +639,7 @@ async function loadEvents() {
 async function saveEvent(ev) {
   const row = { kind: ev.kind, title: ev.title, starts: ev.starts, ends: ev.ends, car: ev.car, note: ev.note };
   if (!SB_ON) {
-    const list = localEvents(), i = list.findIndex(x => x.id === ev.id), rec = cleanEvent({ ...row, id: ev.id || 'l' + newRef().slice(5).toLowerCase() });
+    const list = localEvents(), i = list.findIndex(x => x.id === ev.id), rec = cleanEvent({ ...row, id: ev.id || 'l' + newRef().slice(5).toLowerCase(), at: i >= 0 ? list[i].at : new Date().toISOString() });
     if (i >= 0) list[i] = rec; else list.push(rec);
     saveLocalEvents(list); EVENTS = list; return rec;
   }

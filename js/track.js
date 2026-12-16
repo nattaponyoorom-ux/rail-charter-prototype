@@ -3,19 +3,32 @@ boot('track.html', () => {
   const f = $('#f');
   const note = (cls, icon, html) => `<div class="note ${cls}">${ic(icon)}<div>${html}</div></div>`;
 
+  // กำหนดที่เจ้าหน้าที่จะตอบ: ยังไม่ถึง = บอกวัน · เลยกำหนด = ชวนโทร · ไม่ทราบเวลาส่ง = บอกจำนวนวันทำการ · ปิดเป้าหมาย = ไม่แสดง
+  const replyLine = q => {
+    if (!RULES.replyDays) return '';
+    const by = replyBy(q);
+    if (!by) return ` · ปกติเจ้าหน้าที่ตอบภายใน ${RULES.replyDays} วันทำการ`;
+    return replyLate(q) ? ` <span class="badge bad">เลยกำหนดตอบ (${thDate(iso(by))})</span> ถ้ายังไม่มีการติดต่อ โทร ${officeTel()}`
+      : ` · เจ้าหน้าที่จะตอบภายใน <b>${thDate(iso(by))}</b>`;
+  };
+
   // ---------- ขั้นต่อไปของผู้เช่า (ตามสถานะ กำหนดเวลาจาก RULES) ----------
   function nextSteps(q) {
     const box = $('#next');
     box.hidden = !q || !(q.st >= 0 && q.st < 4);
-    if (box.hidden) return;
-    const now = iso(today()), due = submitDeadline(q.date);
+    if (box.hidden) { box.dataset.sig = ''; return; }
+    // ไม่วาดซ้ำถ้าไม่มีอะไรเปลี่ยน (อัปเดตสดแล้วไม่ล้างวันใหม่ที่ผู้เช่ากำลังเลือก) · ผลตรวจคิวของวันใหม่ยังคำนวณใหม่เสมอ
+    const sig = [q.ref, q.st, q.pub, q.at, q.date, q.back, q.price, q.car, q.trip, q.stn, q.ori, iso(today()), JSON.stringify(RULES)].join('|');
+    if (box.dataset.sig === sig) { drawChg(q); return; }
+    box.dataset.sig = sig;
+    const now = iso(today()), T = termsOf(q), due = T.due, deposit = T.deposit, cancelBy = T.cancelBy, fee = T.fee;
     const left = d => { const n = Math.round((toDate(d) - today()) / 864e5); return n === 0 ? 'ภายในวันนี้' : n === 1 ? 'เหลือ 1 วัน' : `เหลือ ${n} วัน`; };
-    const deposit = Math.round(q.price * RULES.depositPct / 100), call = `โทร ${officeTel()}`;
+    const call = `โทร ${officeTel()}`;
     const items = [];
     if (q.date < now) items.push(`เลยวันเดินทางตามคำขอแล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
     else if (q.st < 2) {
       if (!q.pub && q.st === 0) items.push('ส่งลิงก์หรือ QR ของคำขอให้เจ้าหน้าที่ เพื่อบันทึกเข้าคิว');
-      else if (q.st === 0) items.push('รอเจ้าหน้าที่ยืนยันคิว คิวจะถูกกันให้เมื่อยืนยันแล้ว');
+      else if (q.st === 0) items.push(`รอเจ้าหน้าที่ยืนยันคิว คิวจะถูกกันให้เมื่อยืนยันแล้ว${replyLine(q)}`);
       items.push(due >= now
         ? `ยื่นหนังสือขอเช่าพร้อมเงินมัดจำ <b>${baht(deposit)}</b> ภายใน <b>${thDate(due)}</b> <span class="badge warn">${left(due)}</span>`
         : `เลยกำหนดยื่นหนังสือ (${thDate(due)}) แล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
@@ -27,30 +40,89 @@ boot('track.html', () => {
       items.push(q.date === now ? 'วันนี้เป็นวันเดินทาง ขอให้เดินทางปลอดภัย' : `ชำระครบแล้ว เตรียมเดินทางวันที่ <b>${thDate(q.date)}</b> <span class="badge ok">${left(q.date)}</span>`);
       if (lastDay(q) !== q.date) items.push(`รถรอรับกลับที่ปลายทางฟรีไม่เกิน ${RULES.waitHours} ชั่วโมง เกินจากนั้นมีค่าเสียประโยชน์รอคอย`);
     }
-    const cancelBy = iso(addDays(toDate(q.date), -RULES.cancelDays));
-    const fee = Math.min(q.price, Math.max(Math.round(q.price * RULES.cancelPct / 100), RULES.cancelMin));
     if (q.st >= 1 && q.date >= now) items.push(cancelBy >= now
       ? `หากต้องการยกเลิก แจ้งภายใน ${thDate(cancelBy)} ค่าธรรมเนียมประมาณ <b>${baht(fee)}</b> (${RULES.cancelPct}% ของค่าเช่า ไม่ต่ำกว่า ${baht(RULES.cancelMin)}) พ้นกำหนดจะไม่คืนค่าเช่า`
       : 'พ้นกำหนดยกเลิกแบบคืนเงินแล้ว');
     // ยื่นหนังสือแล้ว (สถานะ 2–3) และยังไม่ถึงวันเดินทาง: มีร่างหนังสือขอเลื่อน/ยกเลิกให้พิมพ์ (ข้อ 44)
     const open = box.querySelector('details')?.open;   // อัปเดตสดแล้วไม่หุบกล่องที่เปิดอ่านอยู่
-    // เปลี่ยนแปลงต้องแจ้งเป็นหนังสือในวันทำการ: กำหนดตรงวันหยุด ให้นับวันทำการก่อนหน้า
-    let changeBy = toDate(cancelBy); while (!isWorkday(changeBy)) changeBy = addDays(changeBy, -1);
-    const canChange = iso(changeBy) >= now;
+    const changeBy = toDate(T.changeBy), canChange = T.changeBy >= now;
     const amend = q.st >= 2 && q.date >= now ? `<details class="about amend"${open ? ' open' : ''}><summary><b>ต้องการเลื่อนหรือยกเลิกการเดินทาง?</b></summary>
       <p>${canChange
         ? `เลื่อนหรือเปลี่ยนได้ 1 ครั้ง แจ้งเป็นหนังสือภายใน <b>${thDate(iso(changeBy))}</b> ค่าธรรมเนียม <b>${baht(RULES.changeFee)}</b>`
         : `พ้นกำหนดขอเลื่อนแล้ว กรุณาโทรปรึกษาเจ้าหน้าที่ ${call}`}</p>
+      ${canChange ? chgForm(q) : ''}
       <div class="actions">${canChange ? `<button type="button" class="btn line small" data-amend="change">${ic('print')} พิมพ์หนังสือขอเลื่อน</button>` : ''}
         <button type="button" class="btn line small" data-amend="cancel">${ic('print')} พิมพ์หนังสือขอยกเลิก</button></div></details>` : '';
     box.onclick = e => {
+      const n = e.target.closest('[data-newdate]');
+      if (n) { setChg(q, n.dataset.newdate); return $('#chgDate')?.focus(); }
       const b = e.target.closest('[data-amend]'); if (!b) return;
-      const d = document.createElement('div'); d.innerHTML = amendHTML(q, b.dataset.amend);
+      const c = b.dataset.amend === 'change' ? chgPick(q) : null;   // เลือกวันใหม่ไว้แล้ว = เติมวันในหนังสือให้
+      const d = document.createElement('div'); d.innerHTML = amendHTML(q, b.dataset.amend, c && c.ok ? { date: c.nd, back: c.back } : {});
       printEl(d.firstElementChild, b.dataset.amend === 'change' ? 'หนังสือขอเปลี่ยนแปลงการเดินทาง' : 'หนังสือขอยกเลิกการเช่า', q.ref);
+    };
+    box.oninput = e => {
+      if (e.target.id === 'chgDate') setChg(q, e.target.value, true);
+      else if (e.target.id === 'chgBack') drawChg(q);
     };
     box.innerHTML = `<h2 id="nextH" style="margin-top:0;font-size:1.15rem">ขั้นต่อไปของคุณ</h2>
       <ul style="margin:0;padding-left:1.2em">${items.map(t => `<li style="margin-bottom:6px">${t}</li>`).join('')}</ul>${amend}
       <p class="small muted" style="margin-bottom:0"><a href="info.html#rules">อ่านเงื่อนไขทั้งหมด</a></p>`;
+    drawChg(q);
+  }
+
+  // ---------- ลองดูวันใหม่ก่อนพิมพ์หนังสือขอเลื่อน: ว่างไหม ราคาต่างเท่าไร (เจ้าหน้าที่เป็นผู้ยืนยัน) ----------
+  const chgForm = q => `<div class="chg" id="chg" role="group" aria-labelledby="chgH">
+      <h3 id="chgH">ลองดูวันใหม่ก่อนพิมพ์หนังสือ</h3>
+      <p class="small muted">ดูว่าวันใหม่ว่างไหมและราคาต่างจากเดิมเท่าไร · ตัวช่วยนี้เปลี่ยนเฉพาะวัน (ถ้าจะเปลี่ยนสถานีด้วย ให้เขียนเพิ่มในหนังสือหรือโทรปรึกษา)</p>
+      <div class="form">
+        <label>${q.trip ? 'วันเดินทางไปใหม่' : 'วันเดินทางใหม่'} <input type="date" id="chgDate" min="${iso(today())}"></label>
+        ${q.trip ? `<label>วันเดินทางกลับใหม่ <input type="date" id="chgBack" min="${iso(today())}"></label>` : ''}
+      </div>
+      <div id="chgOut" class="chgout" role="status" aria-live="polite"></div></div>`;
+  // ตั้งวันใหม่ (ไป-กลับ: วันกลับเลื่อนตามให้จำนวนคืนเท่าเดิม) แล้ววาดผล
+  function setChg(q, nd, typed) {
+    const dEl = $('#chgDate'), bEl = $('#chgBack'); if (!dEl) return;
+    if (!typed) dEl.value = nd;
+    if (bEl && nd) bEl.value = iso(addDays(toDate(nd), nights(q)));
+    drawChg(q);
+  }
+  // วันใหม่ที่เลือกไว้ + ตรวจเบื้องต้น (ok = ใช้เติมในหนังสือได้)
+  function chgPick(q) {
+    const dEl = $('#chgDate'); if (!dEl || !dEl.value) return null;
+    const nd = dEl.value, bEl = $('#chgBack'), back = q.trip ? (bEl?.value || nd) : '';
+    const len = q.trip ? Math.round((toDate(back) - toDate(nd)) / 864e5) : 0;
+    const err = isNaN(toDate(nd)) ? 'วันที่ไม่ถูกต้อง' : nd < iso(today()) ? 'เลือกวันที่ยังไม่ผ่านมา'
+      : q.trip && back < nd ? 'วันเดินทางกลับต้องไม่ก่อนวันเดินทางไป' : len > MAX_TRIP_DAYS ? `วันกลับห่างจากวันไปได้ไม่เกิน ${MAX_TRIP_DAYS} วัน`
+      : nd === q.date && (!q.trip || back === q.back) ? 'เป็นวันเดิมของคำขอนี้' : '';
+    return { nd, back, len, err, ok: !err };
+  }
+  function drawChg(q) {
+    const out = $('#chgOut'); if (!out) return;
+    const c = chgPick(q);
+    if (!c) { out.innerHTML = '<p class="small muted">เลือกวันใหม่ เพื่อดูว่าว่างไหมและราคาต่างจากเดิมเท่าไร</p>'; return; }
+    if (c.err) { out.innerHTML = note(c.err === 'เป็นวันเดิมของคำขอนี้' ? '' : 'bad', c.err === 'เป็นวันเดิมของคำขอนี้' ? 'help' : 'alert', esc(c.err)); return; }
+    const want = { ...q, date: c.nd, back: q.trip ? c.back : undefined };
+    const price = priceOf(want), span = freeSpan(q.car, c.nd, lastDay(want), q.ref);   // ไม่นับคิวของคำขอนี้เอง
+    const when = q.trip ? `${thDate(c.nd)} – ${thDate(c.back)}` : thDate(c.nd);
+    const offline = lastSync.source === 'sberr', soon = toDate(c.nd) < firstBookable();
+    const rows = [];
+    rows.push(['วันใหม่', when]);
+    rows.push(['คิว', span.left > 0
+      ? `<b>ว่าง</b> เหลือ ${span.left} ${esc(CARS[q.car].unit)}${offline ? ' <span class="small muted">(ยังตรวจคิวล่าสุดไม่ได้)</span>' : ` <span class="small muted">(ตรวจเมื่อ ${nowText()})</span>`}`
+      : `<b>${span.closed ? 'ปิดให้เช่า' : 'เต็ม'}</b> วันที่ ${thDate(span.day)}`]);
+    rows.push(['ค่าเช่าตามอัตราของวันใหม่', price == null ? 'ยังไม่มีอัตราในเว็บ กรุณาสอบถามเจ้าหน้าที่'
+      : `ประมาณ <b>${baht(price)}</b> (เดิม ${baht(q.price)}${price === q.price ? ' · เท่าเดิม' : ` · ${price > q.price ? 'เพิ่มขึ้น' : 'ลดลง'} ${baht(Math.abs(price - q.price))}`})`]);
+    rows.push(['ค่าธรรมเนียมเปลี่ยนแปลง', `<b>${baht(RULES.changeFee)}</b> ต่อ${esc(CARS[q.car].unit)}`]);
+    let alt = '';
+    if (span.left <= 0) {
+      const near = nearbyFree(q.car, c.nd, c.len, q.ref);
+      alt = near.length ? `<p style="margin:10px 0 0">วันที่ว่างใกล้เคียง: ${near.map(d => `<button type="button" class="btn small soft" data-newdate="${d}">${thDate(d)}</button>`).join(' ')}</p>` : '<p style="margin:10px 0 0">ช่วงนี้ไม่มีวันว่างใกล้เคียง กรุณาโทรปรึกษาเจ้าหน้าที่</p>';
+    }
+    out.innerHTML = `<div class="note ${span.left > 0 && !offline ? 'ok' : 'bad'}">${ic(span.left > 0 && !offline ? 'ok' : 'alert')}<div>
+      <dl class="chgdl">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>${alt}
+      ${soon ? `<p class="small" style="margin:8px 0 0"><b>หมายเหตุ:</b> วันใหม่ใกล้กว่า ${RULES.leadWorkdays} วันทำการนับจากวันนี้ เจ้าหน้าที่อาจจัดให้ไม่ทัน กรุณาโทรปรึกษา</p>` : ''}
+      <p class="small muted" style="margin:8px 0 0">เป็นข้อมูลเบื้องต้น เจ้าหน้าที่เป็นผู้พิจารณาและยืนยันวันใหม่ คิวเดิมยังใช้ได้จนกว่าจะได้รับการยืนยัน · ปุ่ม "พิมพ์หนังสือขอเลื่อน" จะเติมวันใหม่ให้ในหนังสือ</p></div></div>`;
   }
 
   // ---------- คำขอที่ส่งจากเครื่องนี้ ----------
@@ -98,11 +170,21 @@ boot('track.html', () => {
     $('#quote').innerHTML = quoteHTML(q) + `<div class="actions">
       <button class="btn grad" id="print">${ic('print')} พิมพ์ใบประเมิน</button>
       ${q.st >= 0 ? `<button class="btn line" id="printLetter">${ic('file')} พิมพ์ร่างหนังสือขอเช่า</button>` : ''}
-      ${q.st >= 0 && q.st < 4 && lastDay(q) >= iso(today()) ? `<button class="btn line" id="addCal">${ic('calendar')} เพิ่มลงปฏิทิน</button>` : ''}</div>
+      ${q.st >= 0 && q.st < 4 && lastDay(q) >= iso(today()) ? `<button class="btn line" id="addCal">${ic('calendar')} เพิ่มลงปฏิทิน</button>` : ''}
+      ${q.st >= 0 && q.st < 4 ? `<button class="btn line" id="shareCopy">${ic('copy')} คัดลอกสรุปทริป</button><a class="btn line" id="shareLine" href="https://line.me/R/msg/text/" target="_blank" rel="noopener">${ic('send')} ส่งสรุปทาง LINE</a>` : ''}
+      <a class="btn line" id="again" href="${esc(repeatLink(q))}">${ic('refresh')} เช่าเส้นทางนี้อีกครั้ง</a></div>
       <div id="letterBox" hidden>${letterHTML(q)}</div>`;
     drawQR($('#quote .qr'), trackLink(q.ref));
     $('#print').onclick = () => printEl($('#quote .quote'), 'ใบประเมินราคาเบื้องต้น', q.ref);
     if ($('#addCal')) $('#addCal').onclick = () => saveIcs(q);
+    if ($('#shareCopy')) {
+      $('#shareCopy').onclick = async () => {
+        const text = tripSummary(q);
+        try { await navigator.clipboard.writeText(text); toast('คัดลอกสรุปทริปแล้ว ส่งต่อให้คนที่เกี่ยวข้องได้เลย (ไม่มีชื่อและเบอร์โทร)'); }
+        catch { prompt('คัดลอกข้อความนี้', text); }
+      };
+      $('#shareLine').onclick = e => { e.currentTarget.href = 'https://line.me/R/msg/text/?' + encodeURIComponent(tripSummary(q)); };
+    }
     if ($('#printLetter')) $('#printLetter').onclick = () => printEl($('#letterBox .letter'), 'ร่างหนังสือขอเช่า', q.ref);
     $('#syncNote').textContent = lastSync.source === 'live' ? 'อัปเดตสด · แสดงเมื่อ ' + nowText()
       : lastSync.source === 'sberr' ? 'ติดต่อฐานข้อมูลไม่ได้ สถานะอาจไม่ล่าสุด' : 'อัปเดตเมื่อ ' + lastSync.time;
