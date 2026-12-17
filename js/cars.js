@@ -54,7 +54,7 @@ $('#list').innerHTML = cars.map(([C, i]) => `
         ${amenList(C.features, 'amen big') || '<p class="muted">สอบถามรายละเอียดจากเจ้าหน้าที่</p>'}
         ${C.about ? `<details class="about"><summary><b>ความเป็นมา</b></summary><p>${esc(C.about)}</p>
           ${C.src ? `<p class="small muted">ที่มา: <a href="${esc(C.src[1])}" target="_blank" rel="noopener">${esc(C.src[0])}</a></p>` : ''}</details>` : ''}
-        <div class="actions"><a class="btn grad" href="quote.html?car=${i}">ตรวจคิวรถนี้ ${ic('arrow')}</a></div>
+        <div class="actions"><a class="btn grad" href="quote.html?car=${i}">ดูวันว่างของรถนี้ ${ic('arrow')}</a></div>
       </div>
       <div>${slider(C.imgs, C.name, { cls: 'tall' })}
         ${C.imgs.length > 1 ? `<div class="gthumbs" data-for="car${i}">${C.imgs.map((f, n) =>

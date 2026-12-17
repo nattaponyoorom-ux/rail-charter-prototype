@@ -338,7 +338,7 @@ boot('quote.html', () => {
     }
 
     try { localStorage.setItem('charterLast', JSON.stringify({ car, ori, stn, date: v.date, trip: trip || '', back: trip ? back : '', people: v.people })); } catch {}
-    say('กำลังตรวจคิวล่าสุด…');
+    say('กำลังตรวจสอบข้อมูลล่าสุด…');
     showSync(await syncAll());               // ดึงคิวล่าสุดก่อนตอบ
     availCal();                              // ปฏิทินวันว่างใช้คิวล่าสุดด้วย
     const span = len ? `ช่วง ${thDate(v.date)} – ${thDate(back)}` : `วันที่ ${thDate(v.date)}`;
@@ -350,7 +350,7 @@ boot('quote.html', () => {
     }
     const offline = lastSync.source === 'sberr';   // ดึงคิวไม่สำเร็จ = ยังไม่ได้ตรวจจริง ห้ามบอกว่าว่าง
     const head = offline
-      ? `<b>ยังตรวจคิวล่าสุดไม่ได้</b> ${esc(lastSync.err)}<br>จึงยังยืนยันไม่ได้ว่า${span} มีรถว่าง · ดูราคาได้ตามปกติ และกรุณาตรวจคิวอีกครั้งเมื่ออินเทอร์เน็ตกลับมา`
+      ? `<b>ยังตรวจสอบข้อมูลล่าสุดไม่ได้</b> ${esc(lastSync.err)}<br>จึงยังยืนยันไม่ได้ว่า${span} มีรถว่าง · ดูราคาได้ตามปกติ และกรุณาตรวจสอบอีกครั้งเมื่ออินเทอร์เน็ตกลับมา`
       : `<b>ว่าง</b> เหลือ ${left} จาก ${capOn(car, day)} ${esc(C.unit)} ${span}${closedUnits(car, day) ? ' <span class="small muted">(บางคันปิดซ่อมบำรุง)</span>' : ''}
       <span class="small muted">(ตรวจเมื่อ ${nowText()})</span>`;
     say(`${head}

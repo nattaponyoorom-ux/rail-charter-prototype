@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/about.html">
 <meta property="og:image" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/img/school-logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261217f">
+<link rel="stylesheet" href="css/style.css?v=20261217g">
 </head>
 <body>
 <noscript><p style="margin:0;padding:16px;background:#FEF3C7;color:#1F2937;font:500 1rem/1.6 Sarabun,sans-serif;text-align:center">หน้านี้ต้องเปิดใช้ JavaScript ในเบราว์เซอร์จึงจะแสดงผลได้ หากใช้ไม่ได้ โทร Call Center 1690</p></noscript>
@@ -55,10 +55,10 @@
     <h2>ขั้นตอนเดิมและขั้นตอนใหม่</h2>
     <div class="grid">
       <div class="card"><h3>เดิม (As-Is)</h3><ol>
-        <li>ผู้เช่าโทรหรือเดินทางมาสอบถาม</li><li>เจ้าหน้าที่ตรวจคิวรถ</li><li>เจ้าหน้าที่คำนวณราคาจากตาราง</li>
+        <li>ผู้เช่าโทรหรือเดินทางมาสอบถาม</li><li>เจ้าหน้าที่ตรวจสอบรถว่าง</li><li>เจ้าหน้าที่คำนวณราคาจากตาราง</li>
         <li>แจ้งผู้เช่า (ถ้าเต็ม ผู้เช่าเสียเที่ยว)</li><li>ผู้เช่าจัดพิมพ์หนังสือขอเช่าด้วยตนเอง</li><li>ยื่นหนังสือและมัดจำ</li></ol></div>
       <div class="card" style="border-color:#C7CCF5"><h3 class="grad-text">ใหม่ (To-Be)</h3><ol>
-        <li>ผู้เช่าตรวจคิวและราคาบนเว็บ (หากเต็มไม่จำเป็นต้องมา)</li><li>ส่งคำขอเข้าคิวจากเว็บ (หรือส่งลิงก์/QR ให้เจ้าหน้าที่)</li>
+        <li>ผู้เช่าตรวจสอบรถว่างและราคาบนเว็บ (หากเต็มไม่จำเป็นต้องมา)</li><li>ส่งคำขอเข้าคิวจากเว็บ (หรือส่งลิงก์/QR ให้เจ้าหน้าที่)</li>
         <li>เจ้าหน้าที่ตรวจราคาอัตโนมัติและยืนยันคิว</li><li>ผู้เช่าพิมพ์ร่างหนังสือที่ระบบเตรียมให้ แล้วยื่นพร้อมมัดจำ</li>
         <li>หลังเดินทาง ผู้เช่าประเมินความพึงพอใจผ่านเว็บ (สแกน QR)</li></ol></div>
     </div>
@@ -74,7 +74,7 @@
       <div class="card"><div class="ib"><i data-ic="calendar"></i></div><h3>ปฏิทินงานและวันปิดรถ</h3>
         <p class="muted">เห็นการเดินทาง คำขอรอยืนยัน วันครบกำหนดยื่นหนังสือ นัดหมาย และประชุมในปฏิทินเดียว แยกสีตามประเภท ปิดรถซ่อมบำรุงทั้งกลุ่มหรือบางคันได้ ลูกค้าเห็นว่า "ปิด" ทันทีและส่งคำขอวันนั้นไม่ได้</p></div>
       <div class="card"><div class="ib"><i data-ic="bell"></i></div><h3>แจ้งเตือนอัตโนมัติ</h3>
-        <p class="muted">ระบบตรวจคิวให้ทุกครั้งที่ข้อมูลเปลี่ยน เช่น คำขอใหม่ เลยกำหนดยื่นหนังสือ ใกล้เดินทางแต่ยังไม่ชำระ คิวชนวันปิดรถ และผลประเมินต่ำ</p></div>
+        <p class="muted">ระบบตรวจสอบรถว่างให้ทุกครั้งที่ข้อมูลเปลี่ยน เช่น คำขอใหม่ เลยกำหนดยื่นหนังสือ ใกล้เดินทางแต่ยังไม่ชำระ คิวชนวันปิดรถ และผลประเมินต่ำ</p></div>
       <div class="card"><div class="ib"><i data-ic="star"></i></div><h3>ความพึงพอใจ</h3>
         <p class="muted">ผู้เช่าให้คะแนน 1–5 ดาว 4 ด้าน และโดยรวม เจ้าหน้าที่ดูค่าเฉลี่ย แยกกลุ่มรถ และความคิดเห็น ส่งออกเป็น CSV ใช้ในรายงานได้</p></div>
       <div class="card"><div class="ib"><i data-ic="pulse"></i></div><h3>ตรวจระบบและประวัติการใช้งาน</h3>
@@ -85,12 +85,12 @@
   <section class="section card">
     <h2>สถาปัตยกรรมระบบ</h2>
     <div class="flow">
-      <div><b>ผู้เช่า</b><br><span class="small muted">ตรวจคิว · ใบประเมิน · ส่งคำขอ</span></div><span>→ บันทึก →</span>
+      <div><b>ผู้เช่า</b><br><span class="small muted">ตรวจสอบรถว่าง · ใบประเมิน · ส่งคำขอ</span></div><span>→ บันทึก →</span>
       <div><b>ฐานข้อมูล Supabase</b><br><span class="small muted">PostgreSQL · คิว ค่าเว็บ ผู้ติดต่อ ปฏิทินงาน ผลประเมิน</span></div><span>⇄ เรียลไทม์ ⇄</span>
       <div><b>เจ้าหน้าที่ (หลังบ้าน)</b><br><span class="small muted">ล็อกอิน · ยืนยัน · แก้อัตรา</span></div><span>→ ทันที →</span>
       <div><b>ทุกเครื่อง</b><br><span class="small muted">เห็นคิวชุดเดียวกัน</span></div>
     </div>
-    <p class="small muted" style="margin-top:12px">ตารางคิวในฐานข้อมูลไม่มีชื่อและเบอร์โทร ทุกคนอ่านได้เพื่อตรวจวันว่าง ส่วนชื่อ หน่วยงาน และเบอร์โทรอยู่ในตารางแยกที่เปิดได้เฉพาะบัญชีเจ้าหน้าที่ (Row Level Security) ฐานข้อมูลตรวจคิวเต็มอีกชั้นตอนยืนยัน กันเจ้าหน้าที่ 2 คนยืนยันพร้อมกันจนเกินจำนวนรถ ·
+    <p class="small muted" style="margin-top:12px">ตารางคิวในฐานข้อมูลไม่มีชื่อและเบอร์โทร ทุกคนอ่านได้เพื่อตรวจวันว่าง ส่วนชื่อ หน่วยงาน และเบอร์โทรอยู่ในตารางแยกที่เปิดได้เฉพาะบัญชีเจ้าหน้าที่ (Row Level Security) ฐานข้อมูลตรวจสอบว่ารถเต็มอีกชั้นตอนยืนยัน กันเจ้าหน้าที่ 2 คนยืนยันพร้อมกันจนเกินจำนวนรถ ·
     แบบสำรองเมื่อไม่ได้เชื่อม Supabase: เก็บคิวและค่าเว็บเป็นไฟล์ใน GitHub repo (data/queue.json · data/config.json) ผู้เช่าส่งลิงก์หรือ QR ให้เจ้าหน้าที่นำเข้าคิว และข้อมูลส่วนบุคคลอยู่ที่เครื่องเจ้าหน้าที่</p>
   </section>
 
@@ -105,7 +105,7 @@
         <li>ฟอนต์ Sarabun อ่านง่าย ขนาดเริ่ม 18px</li><li>ปุ่ม ก+ ขยายได้ 3 ระดับ (ถึงประมาณ 145%) และรองรับการซูมเบราว์เซอร์ 200%</li>
         <li>ความต่างสีตัวอักษรผ่าน 7:1 (WCAG ระดับ AAA)</li><li>สถานะใช้ไอคอนและข้อความร่วมกับสี</li><li>ปุ่มและช่องกรอกใหญ่ มีกรอบโฟกัสชัด</li></ul></div>
       <div class="card"><h3>รูปแบบเมนู</h3><ul>
-        <li>แถบเมนูบนแบบเรียบ พร้อมเมกะเมนูจัดกลุ่ม</li><li>มือถือ: ลิ้นชักเมนู + แถบลอยด้านล่าง ปุ่มกลางคือ "ตรวจคิว"</li>
+        <li>แถบเมนูบนแบบเรียบ พร้อมเมกะเมนูจัดกลุ่ม</li><li>มือถือ: ลิ้นชักเมนู + แถบลอยด้านล่าง ปุ่มกลางคือ "ขอเช่า"</li>
         <li>หน้าแรกมีเมนูลัดแบบเบนโต</li><li>หลังบ้าน: แถบด้านข้างพับได้ มีตัวนับงานค้าง</li></ul></div>
     </div>
   </section>
@@ -122,14 +122,14 @@
     </ul>
   </section>
 </main>
-<script src="js/guard.js?v=20261217f"></script>
-<script src="js/stations.js?v=20261217f"></script>
-<script src="js/data.js?v=20261217f"></script>
-<script src="js/lang-data.js?v=20261217f"></script>
-<script src="js/lang.js?v=20261217f"></script>
-<script src="js/icons.js?v=20261217f"></script>
-<script src="js/core.js?v=20261217f"></script>
-<script src="js/cloud.js?v=20261217f"></script>
+<script src="js/guard.js?v=20261217g"></script>
+<script src="js/stations.js?v=20261217g"></script>
+<script src="js/data.js?v=20261217g"></script>
+<script src="js/lang-data.js?v=20261217g"></script>
+<script src="js/lang.js?v=20261217g"></script>
+<script src="js/icons.js?v=20261217g"></script>
+<script src="js/core.js?v=20261217g"></script>
+<script src="js/cloud.js?v=20261217g"></script>
 <script>boot('about.html', () => {});</script>
 </body>
 </html>

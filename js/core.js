@@ -22,7 +22,7 @@ const MENU = {
   ],
 };
 // แถบล่างบนมือถือ (ช่องกลางคือปุ่มใหญ่)
-const PILLBAR = [['index.html', 'home', 'หน้าแรก'], ['cars.html', 'train', 'รถ'], ['quote.html', 'plus', 'ตรวจคิว'], ['track.html', 'search', 'ติดตาม'], ['info.html', 'help', 'ข้อมูล']];
+const PILLBAR = [['index.html', 'home', 'หน้าแรก'], ['cars.html', 'train', 'รถ'], ['quote.html', 'plus', 'ขอเช่า'], ['track.html', 'search', 'ติดตาม'], ['info.html', 'help', 'ข้อมูล']];
 
 // ---------- ตัวช่วย ----------
 const $ = (s, r = document) => r.querySelector(s);
@@ -467,9 +467,9 @@ function layout(active) {
         <div class="mega">
           <div><h4>เช่ารถ</h4>${MENU.service.map(mi).join('')}</div>
           <div><h4>วางแผนเดินทาง</h4>${MENU.plan.slice(0, 1).map(mi).join('')}</div>
-          <div class="feat"><span class="tag">แนะนำ</span><b style="font-size:1.3rem">ตรวจคิวก่อนวางแผนเดินทาง</b>
+          <div class="feat"><span class="tag">แนะนำ</span><b style="font-size:1.3rem">ทราบรถว่างก่อนวางแผนเดินทาง</b>
             <span class="muted small">ทราบว่ารถว่างหรือเต็ม พร้อมราคาตามอัตราจริง</span>
-            <a class="btn" href="quote.html" style="align-self:start">เริ่มตรวจคิว ${ic('arrow')}</a></div>
+            <a class="btn" href="quote.html" style="align-self:start">เริ่มต้นใช้งาน ${ic('arrow')}</a></div>
         </div></div>
       <a href="places.html"${cur('places.html')}>ที่เที่ยว</a>
       <a href="track.html"${cur('track.html')}>ติดตามสถานะ</a>
@@ -482,7 +482,7 @@ function layout(active) {
     <span class="sync" id="sync">กำลังโหลดคิว…</span>
     ${window.I18N ? I18N.switcher() : ''}
     <button class="iconbtn" id="zoom" aria-label="ขยายตัวอักษร" title="ขยายตัวอักษร">ก+</button>
-    <a class="btn cta" href="quote.html">ตรวจคิวและราคา ${ic('arrow')}</a>
+    <a class="btn cta" href="quote.html">ขอเช่ารถ ${ic('arrow')}</a>
     <button class="iconbtn burger" aria-label="เปิดเมนู" aria-expanded="false" aria-controls="drawer">${ic('menu')}</button>
   </header></div>
   <div class="drawer" id="drawer"><div class="scrim"></div>
@@ -495,7 +495,7 @@ function layout(active) {
       <h4>เช่ารถ</h4>${MENU.service.map(mi).join('')}
       <h4>วางแผนเดินทาง</h4>${MENU.plan.map(mi).join('')}
       <h4>ข้อมูล</h4>${MENU.info.map(mi).join('')}
-      <a class="btn grad" href="quote.html">ตรวจคิวและราคา ${ic('arrow')}</a>
+      <a class="btn grad" href="quote.html">ขอเช่ารถ ${ic('arrow')}</a>
     </nav></div>`);
 
   document.body.insertAdjacentHTML('beforeend', `
@@ -692,7 +692,7 @@ function carCard(C, i) {
       <p class="muted">${esc(C.use)}</p>
       ${amenList(C.features, 'amen', 4)}
       <p>${from ? `เริ่มต้น <b class="price">${baht(from)}</b> / ${esc(C.unit)}` : '<b>สอบถามราคาจากเจ้าหน้าที่</b>'}${C.seats ? ` <span class="small muted">· ${C.seats} ที่นั่ง</span>` : ''}</p>
-      <div class="actions" style="margin:auto 0 0;gap:8px"><a class="btn soft" href="quote.html?car=${i}">ตรวจคิว ${ic('arrow')}</a>
+      <div class="actions" style="margin:auto 0 0;gap:8px"><a class="btn soft" href="quote.html?car=${i}">ดูวันว่าง ${ic('arrow')}</a>
         <a class="btn line" href="cars.html#car${i}">รายละเอียด</a></div>
     </div>
   </article>`;
@@ -722,7 +722,7 @@ function placeCard(p) {
       <p class="muted">${esc(p.desc)}</p>
       <p class="small">${ic('map')} สถานีปลายทาง ${esc(p.stn)}${st?.km != null ? ` · ${kmText(st.km)}` : ''}${prices.length ? `<br>เริ่มต้น <b class="price">${baht(Math.min(...prices))}</b>` : ''}</p>
       <div class="actions tight">
-        <a class="btn soft" href="quote.html?stn=${encodeURIComponent(st?.name || p.stn)}">ตรวจคิวปลายทางนี้ ${ic('arrow')}</a>
+        <a class="btn soft" href="quote.html?stn=${encodeURIComponent(st?.name || p.stn)}">ดูวันว่างไปปลายทางนี้ ${ic('arrow')}</a>
         <a class="btn line small" href="${url}" ${out} aria-label="${more} ${name} (เปิดแท็บใหม่)">${more} ${ic('ext', 16)}</a>
       </div>
     </div>

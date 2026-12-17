@@ -109,7 +109,7 @@ boot('track.html', () => {
     const rows = [];
     rows.push(['วันใหม่', when]);
     rows.push(['คิว', span.left > 0
-      ? `<b>ว่าง</b> เหลือ ${span.left} ${esc(CARS[q.car].unit)}${offline ? ' <span class="small muted">(ยังตรวจคิวล่าสุดไม่ได้)</span>' : ` <span class="small muted">(ตรวจเมื่อ ${nowText()})</span>`}`
+      ? `<b>ว่าง</b> เหลือ ${span.left} ${esc(CARS[q.car].unit)}${offline ? ' <span class="small muted">(ยังตรวจสอบข้อมูลล่าสุดไม่ได้)</span>' : ` <span class="small muted">(ตรวจเมื่อ ${nowText()})</span>`}`
       : `<b>${span.closed ? 'ปิดให้เช่า' : 'เต็ม'}</b> วันที่ ${thDate(span.day)}`]);
     rows.push(['ค่าเช่าตามอัตราของวันใหม่', price == null ? 'ยังไม่มีอัตราในเว็บ กรุณาสอบถามเจ้าหน้าที่'
       : `ประมาณ <b>${baht(price)}</b> (เดิม ${baht(q.price)}${price === q.price ? ' · เท่าเดิม' : ` · ${price > q.price ? 'เพิ่มขึ้น' : 'ลดลง'} ${baht(Math.abs(price - q.price))}`})`]);
