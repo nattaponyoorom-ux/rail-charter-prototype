@@ -227,7 +227,7 @@ legend .ib { width: 36px; height: 36px; border-radius: 10px; }
 .price { color: var(--brand); font-size: 1.15rem; }
 
 .car { padding: 0; overflow: hidden; display: flex; flex-direction: column; transition: transform .15s; }
-.car:hover, .place:hover, .tile:hover { transform: translateY(-3px); }
+@media (hover: hover) { .car:hover, .place:hover, .tile:hover { transform: translateY(-3px); } }   /* จอสัมผัสไม่ค้างสถานะลอยหลังแตะ */
 .car img, .noimg { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
 .noimg { display: grid; place-items: center; background: var(--grad-soft); color: var(--brand); font-weight: 700; }
 .car .pad { padding: 20px 24px 24px; display: flex; flex-direction: column; flex: 1; gap: 4px; }
@@ -1231,3 +1231,23 @@ details[hidden] { display: none; }
 .todaycard { margin-bottom: 20px; }
 .todaycard .alert { margin-bottom: 8px; }
 @media (max-width: 600px) { .stats > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+
+/* ---------- มือถือ/จอสัมผัส: พื้นที่กดอย่างน้อย 44px · ป๊อปอัปเป็นแผ่นเลื่อนขึ้นจากขอบล่าง ---------- */
+@media (pointer: coarse), (max-width: 560px) {
+  .btn, .btn.small, .pill, .evtype, .tabbtn, .iconbtn, .jump .chip, .slider .sbtn { min-height: 44px; }
+  .slider .sbtn { min-width: 44px; }
+  input:not([type=radio]):not([type=checkbox]):not([type=range]), select { min-height: 44px; }
+  .foot a { padding: 11px 0; }
+  details > summary { min-height: 44px; padding-block: 9px; box-sizing: border-box; }
+  .logo, .place a.pby, .stnpick .pk-x { position: relative; }
+  .place a.pby { position: absolute; }
+  .stnpick .pk-x, .prow .stnpick .pk-x { position: absolute; width: 44px; height: 44px; top: 6px; }
+  .logo::after { content: ""; position: absolute; inset: -6px -4px; }
+  .place a.pby::after { content: ""; position: absolute; inset: -11px -4px; }
+}
+@media (max-width: 560px) {
+  dialog, dialog[open] { width: 100%; max-width: 100%; margin: auto 0 0; max-height: 90vh; max-height: 90dvh; border-radius: 22px 22px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px)); }
+  dialog[open] { animation: sheetIn .22s ease-out; }
+  dialog:has(form > .actions:last-child) { padding-bottom: 0; }
+  #send { position: sticky; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 5; width: 100%; box-shadow: 0 8px 24px #14142B40; }
+}
