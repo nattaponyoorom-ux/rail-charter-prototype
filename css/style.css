@@ -1246,3 +1246,9 @@ details[hidden] { display: none; }
   dialog:has(form > .actions:last-child) { padding-bottom: 0; }
   #send { position: sticky; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 5; width: 100%; box-shadow: 0 8px 24px #14142B40; }
 }
+
+/* คอมพิวเตอร์ (เมาส์ + หน้าต่างกว้างกว่า 700px): ไม่แสดงแถบแท็บด้านล่างแบบมือถือ แม้เมนูบนจะแน่นหรือหน้าต่างแคบกว่า 1000px (ใช้ปุ่มเมนูแทน) */
+@media (hover: hover) and (pointer: fine) and (min-width: 700px) {
+  .pillbar, html.nav-tight .pillbar { display: none; }
+  body, html.nav-tight body { padding-bottom: 0; }
+}
