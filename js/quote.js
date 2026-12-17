@@ -27,8 +27,10 @@ boot('quote.html', () => {
 
   // ---------- ปฏิทินรถว่างรายเดือน ----------
   let calView = new Date(first); calView.setDate(1);
+  let pickBack = false;   // ไป-กลับ: หลังเลือกวันไปแล้ว การกดครั้งถัดไปคือวันกลับ
   function availCal() {
     const car = +f.car.value, C = CARS[car]; if (!C) return;
+    const rt = f.trip.value === '1', dep = f.date.value, ret = rt && dep && f.back.value >= dep ? f.back.value : '';
     $('#calCar').textContent = `${C.name} · ให้เช่าได้ ${C.cap} ${C.unit} ต่อวัน${lastSync.source === 'sberr' ? ' · เชื่อมต่อฐานข้อมูลไม่ได้ สถานะว่าง/เต็มอาจไม่ล่าสุด' : ''}`;
     $('#leadNote').innerHTML = `วันสีเทา "จองไม่ทัน" = ต้องยื่นหนังสือล่วงหน้าอย่างน้อย ${RULES.leadWorkdays} วันทำการ เริ่มจองได้ตั้งแต่ <b>${thDate(iso(first))}</b>`
       + (calView < new Date(first.getFullYear(), first.getMonth(), 1) ? ` <button type="button" class="btn small soft" id="goFirst">ไปเดือนที่เริ่มจองได้</button>` : '');
@@ -42,8 +44,8 @@ boot('quote.html', () => {
       // วันเต็ม/ปิด: aria-disabled (โฟกัสและอ่านออกเสียงได้ แต่เลือกไม่ได้) · วันที่ผ่านแล้ว: disabled
       const dis = cls === 'past' ? 'disabled' : isFree ? '' : 'aria-disabled="true"';
       const chip = cls === 'past' ? '' : few ? `<span><i class="w">เหลือ </i>${left}</span>` : `<span>${txt}</span>`;
-      g += `<button type="button" class="aday ${cls} ${isWeekend(day) ? 'we' : ''} ${day === iso(today()) ? 'today' : ''} ${f.date.value === day ? 'sel' : ''}" data-day="${day}" aria-pressed="${f.date.value === day}" ${dis}
-        aria-label="${thDate(day)} ${isFree ? `ว่าง ${left} ${esc(C.unit)}${few ? ' เหลือน้อย' : ''}` : txt}"><b>${d}</b>${chip}</button>`;
+      g += `<button type="button" class="aday ${cls} ${isWeekend(day) ? 'we' : ''} ${day === iso(today()) ? 'today' : ''} ${dep === day ? 'sel' : ''} ${ret && ret !== dep && ret === day ? 'sel back' : ''} ${ret && day > dep && day < ret ? 'inrange' : ''}" data-day="${day}" aria-pressed="${dep === day || (!!ret && ret === day)}" ${dis}
+        aria-label="${dep === day && rt ? 'วันไป ' : ret === day && ret !== dep ? 'วันกลับ ' : ''}${thDate(day)} ${isFree ? `ว่าง ${left} ${esc(C.unit)}${few ? ' เหลือน้อย' : ''}` : txt}"><b>${d}</b>${chip}</button>`;
     }
     $('#acal').innerHTML = g;
     // โฟกัสแบบ roving: แท็บเข้าปฏิทินครั้งเดียว (วันที่เลือก/วันว่างแรก) แล้วใช้ลูกศรเลื่อน
@@ -54,7 +56,7 @@ boot('quote.html', () => {
     if (!sel) { pk.className = 'calpick empty'; pk.textContent = 'ยังไม่ได้เลือกวัน · โปรดเลือกวันที่ว่างในปฏิทิน'; }
     else if (toDate(sel) < first) { pk.className = 'calpick warn'; pk.innerHTML = `${ic('help', 18)}<span>${thDate(sel)} จองไม่ทัน เลือกวันที่ ${thDate(iso(first))} เป็นต้นไป</span>`; }
     else { const l = free(car, sel), ok = l > 0; pk.className = 'calpick' + (ok ? '' : ' bad');
-      pk.innerHTML = `${ic(ok ? 'ok' : 'help', 18)}<span>วันเดินทาง ${thDate(sel)} · ${ok ? `ว่าง ${l} ${esc(C.unit)}` : isClosed(car, sel) ? 'ปิดให้เช่า' : 'เต็ม กรุณาเลือกวันอื่น'}</span>`; }
+      pk.innerHTML = `${ic(ok ? 'ok' : 'help', 18)}<span>${rt ? 'วันไป' : 'วันเดินทาง'} ${thDate(sel)} · ${ok ? `ว่าง ${l} ${esc(C.unit)}` : isClosed(car, sel) ? 'ปิดให้เช่า' : 'เต็ม กรุณาเลือกวันอื่น'}${rt && ok ? (pickBack ? ' · กรุณาเลือกวันกลับในปฏิทิน (กดวันเดิมซ้ำ = กลับวันเดียวกัน)' : ret && ret !== sel ? ` → วันกลับ ${thDate(ret)} (${Math.round((toDate(ret) - toDate(sel)) / 864e5) + 1} วัน)` : ' → กลับวันเดียวกัน') : ''}</span>`; }
     $('#calPrev').disabled = calView <= new Date(today().getFullYear(), today().getMonth(), 1);
     compare(); flexDays();
   }
@@ -215,12 +217,20 @@ boot('quote.html', () => {
   $('#acal').onclick = e => {
     const b = e.target.closest('[data-day]'); if (!b) return;
     if (b.getAttribute('aria-disabled') === 'true') return toast(`${thDate(b.dataset.day)} ${b.classList.contains('closed') ? 'ปิดให้เช่า' : 'เต็มแล้ว'} กรุณาเลือกวันอื่น`, true);
-    f.date.value = b.dataset.day; syncBack(); clear(); availCal();
+    const day = b.dataset.day, rt = f.trip.value === '1';
+    if (rt && pickBack && f.date.value && day >= f.date.value) {
+      if ((toDate(day) - toDate(f.date.value)) / 864e5 > MAX_TRIP_DAYS) return toast(`วันกลับต้องไม่เกิน ${MAX_TRIP_DAYS} วันหลังวันไป`, true);
+      f.back.value = day; pickBack = false; clear(); availCal();
+      $(`#acal [data-day="${day}"]`)?.focus({ preventScroll: true });
+      return toast('เลือกวันกลับ ' + thDate(day) + ' แล้ว');
+    }
+    f.date.value = day; f.back.value = day; pickBack = rt; syncBack(); clear(); availCal();
     $(`#acal [data-day="${b.dataset.day}"]`)?.focus({ preventScroll: true });   // วาดปฏิทินใหม่แล้ว โฟกัสกลับมาที่วันที่เลือก
-    toast('เลือกวันที่ ' + thDate(b.dataset.day) + ' แล้ว');
+    toast((rt ? 'เลือกวันไป ' : 'เลือกวันที่ ') + thDate(day) + ' แล้ว' + (rt ? ' · เลือกวันกลับต่อ' : ''));
   };
   f.car.addEventListener('change', availCal);
-  f.date.addEventListener('change', () => { syncBack(); if (f.date.value) { calView = toDate(f.date.value); calView.setDate(1); } availCal(); });
+  f.back.addEventListener('change', () => { pickBack = false; availCal(); });
+  f.date.addEventListener('change', () => { pickBack = f.trip.value === '1'; syncBack(); if (f.date.value) { calView = toDate(f.date.value); calView.setDate(1); } availCal(); });
 
   // วันกลับ: แสดงเฉพาะไป-กลับ ต้องไม่ก่อนวันไป (ขากลับคิดอัตราของวันกลับ)
   function syncBack() {
@@ -230,7 +240,7 @@ boot('quote.html', () => {
     f.back.max = f.date.value ? iso(addDays(toDate(f.date.value), MAX_TRIP_DAYS)) : '';
     if (rt && f.date.value && (!f.back.value || f.back.value < f.date.value)) f.back.value = f.date.value;
   }
-  f.addEventListener('change', e => { if (e.target.name === 'trip') syncBack(); });
+  f.addEventListener('change', e => { if (e.target.name === 'trip') { syncBack(); pickBack = f.trip.value === '1' && !!f.date.value; availCal(); } });
   // เติมวัน รูปแบบ และจำนวนคน จากลิงก์ที่แชร์หรือการค้นหาครั้งก่อน · ค่าที่ไม่ถูกต้องหรือจองไม่ทันจะไม่เติม
   function fillTrip(p) {
     const day = k => { const v = String(p.get(k) || ''); return /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(toDate(v)) && v >= iso(first) ? v : ''; };

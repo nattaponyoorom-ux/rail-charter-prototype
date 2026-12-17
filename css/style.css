@@ -644,6 +644,8 @@ details.amend summary { padding: 8px 0; }
 .aday.today::after { content: ''; position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--brand-2); }
 .aday.sel { background: var(--brand-2); border-color: var(--brand-2); color: #fff; box-shadow: 0 4px 12px #14142B26; }
 .aday.sel b { color: #fff; }
+.aday.inrange:not(.full) { background: var(--soft); border-color: #C7C4F0; }   /* ไป-กลับ: วันระหว่างวันไปกับวันกลับ */
+.aday.sel.back::before { content: 'กลับ'; position: absolute; top: 4px; right: 6px; font-size: .62rem; font-weight: 600; color: #fff; }
 .aday.sel span::before { background: #fff; }
 .aday.sel.today::after { background: #fff; }
 .aday[aria-disabled="true"] { cursor: not-allowed; }
