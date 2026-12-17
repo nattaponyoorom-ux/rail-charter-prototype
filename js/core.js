@@ -714,7 +714,7 @@ function placeCard(p) {
   const more = pi.custom ? 'ข้อมูลเพิ่มเติม' : 'ดูแผนที่';
   return `<article class="card place">
     <div class="ph">
-      <span class="noimg" aria-hidden="true">${esc(p.icon)}</span>
+      <span class="noimg" aria-hidden="true">${ic('map', 36)}</span>
       ${pi.img ? `<a class="pimg" href="${url}" ${out} tabindex="-1" aria-hidden="true"><img src="${esc(pi.img)}" alt="${name}" width="800" height="533" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-ph></a>` : ''}${credit}
     </div>
     <div class="pad">

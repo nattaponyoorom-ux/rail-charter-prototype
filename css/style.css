@@ -262,6 +262,7 @@ legend .ib { width: 36px; height: 36px; border-radius: 10px; }
 
 .card.place { padding: 0; overflow: hidden; display: flex; flex-direction: column; transition: transform .15s; }   /* .card.place = ชนะ .card ของมือถือ (padding) */
 .place .ph { position: relative; aspect-ratio: 3 / 2; overflow: hidden; background: var(--grad-soft); }
+.place .ph .noimg { color: var(--muted); }
 .place .ph .noimg { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; font-size: 3.2rem; }   /* ใต้รูป: ระหว่างรอโหลด / รูปโหลดไม่ขึ้น / ที่เที่ยวที่ยังไม่มีรูป */
 .place .pimg { position: absolute; inset: 0; display: block; }
 .place .pimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -574,12 +575,13 @@ td input { margin: 0; padding: 6px 8px; text-align: right; min-width: 90px; }
 
 /* ---------- หน้าประเภทรถ ---------- */
 .jump { display: flex; flex-wrap: wrap; gap: 8px; margin: -8px 0 20px; }
-.jump .chip { text-decoration: none; padding: 6px 14px; font-size: .9rem; }
+.jump .chip { text-decoration: none; padding: 6px 14px; font-size: .9rem; color: var(--ink); background: #fff; border: 1px solid var(--line); }
+.jump .chip::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--brand)); margin-right: 8px; }
 .carsec { margin-top: 32px; scroll-margin-top: 110px; }
 .facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
 .facts span { display: inline-flex; gap: 6px; align-items: center; background: var(--soft); border-radius: 999px; padding: 4px 12px; font-size: .9rem; }
-.amenicons { display: inline-flex; flex-wrap: wrap; gap: 6px; color: var(--ok); }
-.amenicons span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--ok-bg); }
+.amenicons { display: inline-flex; flex-wrap: wrap; gap: 6px; color: var(--muted); }
+.amenicons span { display: grid; place-items: center; width: 32px; height: 32px; }
 /* บันทึกภายในและนัดติดตามของคำขอ (หลังบ้าน) */
 #noteDlg h3 { margin: 16px 0 8px; font-size: 1rem; }
 .notelist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -626,7 +628,7 @@ details.amend summary { padding: 8px 0; }
 .aday b { font-size: 1.2rem; line-height: 1; font-weight: 600; }
 .aday span { display: inline-flex; align-items: center; gap: 5px; line-height: 1.3; white-space: nowrap; font-weight: 600; }
 .aday span::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
-.aday.free { background: #ECFAF2; border-color: #A7E3C4; color: #065F46; cursor: pointer; }
+.aday.free { background: #fff; border-color: #D9D7EC; color: var(--ink); cursor: pointer; }   /* วันว่างเป็นพื้นขาว มีจุดเขียวเล็ก · สีเข้มไว้ให้วันเหลือน้อย/เต็ม/ปิด */
 .aday.free span::before { background: #10B981; }
 .aday.few:not(.sel) { background: #FFF7E6; border-color: #F5D08A; color: #92400E; }
 .aday.few:not(.sel) span::before { background: #F59E0B; }
@@ -651,7 +653,7 @@ details.amend summary { padding: 8px 0; }
 .callegend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 12px 0 14px; font-size: .85rem; color: var(--muted); }
 .callegend span { display: inline-flex; align-items: center; gap: 6px; }
 .lg { display: inline-block; width: 16px; height: 16px; border-radius: 5px; border: 1px solid #E6E4F4; flex: none; background: #fff; }
-.lg.free { background: #ECFAF2; border-color: #A7E3C4; } .lg.few { background: #FFF7E6; border-color: #F5D08A; } .lg.full { background: #FEF2F2; border-color: #F6C9C9; }
+.lg.free { position: relative; background: #fff; border-color: #D9D7EC; } .lg.free::after { content: ''; position: absolute; left: 4px; bottom: 3px; width: 6px; height: 6px; border-radius: 50%; background: #10B981; } .lg.few { background: #FFF7E6; border-color: #F5D08A; } .lg.full { background: #FEF2F2; border-color: #F6C9C9; }
 .lg.closed { background: repeating-linear-gradient(135deg, var(--bad-bg) 0 4px, #F9D5D5 4px 8px); border-color: #F3B4B4; }
 .lg.past { background: #F1F1F6; border-color: transparent; }
 .lgu { font-weight: 600; color: #92400E; text-decoration: underline dotted; text-underline-offset: 3px; }

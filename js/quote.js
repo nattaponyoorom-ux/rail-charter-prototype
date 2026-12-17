@@ -51,7 +51,7 @@ boot('quote.html', () => {
     tabs.forEach(b => b.tabIndex = b === home ? 0 : -1);
     // สรุปวันที่เลือกใต้ปฏิทิน (คนที่พิมพ์วันเองก็เห็นว่าวันนั้นว่างไหม)
     const sel = f.date.value, pk = $('#calPick');
-    if (!sel) { pk.className = 'calpick empty'; pk.textContent = 'ยังไม่ได้เลือกวัน · โปรดเลือกวันที่สีเขียวในปฏิทิน'; }
+    if (!sel) { pk.className = 'calpick empty'; pk.textContent = 'ยังไม่ได้เลือกวัน · โปรดเลือกวันที่ว่างในปฏิทิน'; }
     else if (toDate(sel) < first) { pk.className = 'calpick warn'; pk.innerHTML = `${ic('help', 18)}<span>${thDate(sel)} จองไม่ทัน เลือกวันที่ ${thDate(iso(first))} เป็นต้นไป</span>`; }
     else { const l = free(car, sel), ok = l > 0; pk.className = 'calpick' + (ok ? '' : ' bad');
       pk.innerHTML = `${ic(ok ? 'ok' : 'help', 18)}<span>วันเดินทาง ${thDate(sel)} · ${ok ? `ว่าง ${l} ${esc(C.unit)}` : isClosed(car, sel) ? 'ปิดให้เช่า' : 'เต็ม กรุณาเลือกวันอื่น'}</span>`; }
