@@ -2,7 +2,7 @@
 boot('index.html', () => {
   $('#heroImg').src = imgUrl(SITE.hero);
   $('#heroStats').innerHTML = [
-    [shownCars().length, 'กลุ่มรถให้เช่า'],
+    [shownCars().length, 'ประเภทรถให้เช่า'],
     [new Set(shownStations().map(s => s.name)).size, 'สถานีปลายทาง'],
     [RULES.leadWorkdays, 'วันทำการ ยื่นล่วงหน้า'],
   ].map(([n, t]) => `<div><b class="grad-text">${n}</b>${t}</div>`).join('');

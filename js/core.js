@@ -687,7 +687,6 @@ function carCard(C, i) {
   return `<article class="card car">
     ${slider(C.imgs, C.name)}
     <div class="pad">
-      <span class="chip" style="--c:${C.color}">${esc(C.group)}</span>
       <h3>${esc(C.name)}</h3>
       <p class="muted">${esc(C.use)}</p>
       ${amenList(C.features, 'amen', 4)}

@@ -29,7 +29,7 @@ function stnBody(C) {
 $('#jump').innerHTML = cars.map(([C, i]) => `<a class="chip" style="--c:${C.color}" href="#car${i}">${esc(C.name)}</a>`).join('');
 $('#compare').innerHTML = `<table><thead><tr><th>รถ</th><th class="use">เหมาะกับ</th><th class="num">ให้เช่าได้/วัน</th><th class="num">ที่นั่ง</th><th class="num">ราคาเริ่มต้น</th><th>สิ่งอำนวยความสะดวกเด่น</th></tr></thead><tbody>
   ${cars.map(([C, i]) => { const p = startPrice(C); return `<tr>
-    <td><a href="#car${i}"><b>${esc(C.name)}</b></a><br><span class="small muted">${esc(C.group)}</span></td>
+    <td><a href="#car${i}"><b>${esc(C.name)}</b></a></td>
     <td class="small use">${esc(C.use)}</td>
     <td class="num">${C.cap} ${esc(C.unit)}</td>
     <td class="num">${C.seats ? C.seats : '–'}</td>
@@ -41,7 +41,6 @@ $('#list').innerHTML = cars.map(([C, i]) => `
   <section class="card section carsec" id="car${i}">
     <div class="split">
       <div>
-        <span class="chip" style="--c:${C.color}">${esc(C.group)}</span>
         <h2>${esc(C.name)}</h2>
         <p class="muted" style="margin-top:0">${esc(C.code)}</p>
         <p>${esc(C.use)}</p>
@@ -65,7 +64,7 @@ $('#list').innerHTML = cars.map(([C, i]) => `
     ${startPrice(C) ? `<div class="scroll"><table><thead>${RATE_HEAD}</thead><tbody>${rateRows(C)}</tbody></table></div>
       ${stnLists(C, i)}
       <p class="small muted">ระยะทาง = หลักกิโลของสถานีปลายทางนับจากสถานีกรุงเทพ · ต้นทางนอกกรุงเทพใช้หลักกิโลของสถานีที่ไกลกว่า · ไป-กลับคนละวัน ขาไปใช้อัตราของวันไป ขากลับใช้อัตราของวันกลับ (ขาละครึ่งหนึ่งของราคาไป-กลับ) · ยกเว้นเงินประกันความเสียหาย${C.wait ? ` · รอที่ปลายทางเกิน 24 ชม. ${C.unit}ละ ${baht(C.wait)} ต่อ 24 ชม.` : ''}</p>`
-      : `<div class="note info">${ic('phone')}<div>ยังไม่มีตารางอัตราของรถกลุ่มนี้ในเว็บ กรุณาสอบถามราคาและวันว่างจากเจ้าหน้าที่ โทร ${esc(SITE.phone)}</div></div>`}
+      : `<div class="note info">${ic('phone')}<div>ยังไม่มีตารางอัตราของรถประเภทนี้ในเว็บ กรุณาสอบถามราคาและวันว่างจากเจ้าหน้าที่ โทร ${esc(SITE.phone)}</div></div>`}
   </section>`).join('') + `<p class="small muted" style="margin-top:24px">${esc(SITE.photoCredit || '')}</p>`;
 
 // รายชื่อสถานีที่ไปได้: วาดครั้งแรกที่กดเปิด

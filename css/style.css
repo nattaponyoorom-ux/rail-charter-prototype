@@ -576,6 +576,8 @@ td input { margin: 0; padding: 6px 8px; text-align: right; min-width: 90px; }
 /* ---------- หน้าประเภทรถ ---------- */
 .jump { display: flex; flex-wrap: wrap; gap: 8px; margin: -8px 0 20px; }
 .jump .chip { text-decoration: none; padding: 6px 14px; font-size: .9rem; color: var(--ink); background: #fff; border: 1px solid var(--line); }
+.jump .chip { flex: 1 1 22%; min-width: 0; justify-content: center; text-align: center; }
+@media (max-width: 760px) { .jump .chip { flex-basis: 44%; } }
 .jump .chip::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--brand)); margin-right: 8px; }
 .carsec { margin-top: 32px; scroll-margin-top: 110px; }
 .facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
