@@ -15,7 +15,7 @@ function rateRows(C) {
 const stnOff = C => { const off = new Set(C.noStn || []); return shownStations().filter(s => off.has(s.name)); };
 function stnLists(C, i) {
   const off = stnOff(C).length, n = canGo(C).length.toLocaleString('th-TH');
-  return off ? `<details class="stnbox" data-car="${i}"><summary><b>ไปได้ ${n} สถานี</b> · ไม่ไป ${off.toLocaleString('th-TH')} สถานี <span class="small muted">(กดดูสถานีที่ไม่ไป)</span></summary><div class="stnbody"></div></details>`
+  return off ? `<details class="stnbox" data-car="${i}"><summary><b>ไปได้ ${n} สถานี</b> · ไม่ไป ${off.toLocaleString('th-TH')} สถานี <span class="small muted">(เลือกดูสถานีที่ไม่ไป)</span></summary><div class="stnbody"></div></details>`
     : `<p class="small stnall">${ic('ok', 16)} ไปได้ทุกสถานี (${n} สถานี) · ดูรหัส ชื่อ และระยะทางของแต่ละสถานีได้ที่ช่องเลือกสถานีในหน้า <a href="quote.html?car=${i}">ตรวจคิวและราคา</a></p>`;
 }
 function stnBody(C) {

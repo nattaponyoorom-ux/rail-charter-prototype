@@ -13,8 +13,8 @@
 <meta property="og:description" content="ตรวจวันที่รถว่าง เทียบราคารถทุกแบบ และส่งคำขอเช่ารถโดยสารจัดเฉพาะ">
 <meta property="og:url" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/quote.html">
 <meta property="og:image" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/img/school-logo.png">
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261217b">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=20261217c">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
@@ -50,7 +50,7 @@
         <label id="backWrap" hidden>วันเดินทางกลับ <span class="hint">(กลับวันเดียวกันได้)</span><input type="date" name="back"></label>
         <div class="full availbox" id="availCard" role="group" aria-labelledby="calTitle">
     <div class="toolbar">
-      <div style="flex:1 1 260px"><h2 id="calTitle" style="margin:0;font-size:1.15rem">ปฏิทินรถว่าง · กดวันที่ต้องการ</h2><p class="small muted" id="calCar" style="margin:0"></p></div>
+      <div style="flex:1 1 260px"><h2 id="calTitle" style="margin:0;font-size:1.15rem">ปฏิทินรถว่าง · เลือกวันที่ต้องการ</h2><p class="small muted" id="calCar" style="margin:0"></p></div>
       <div class="calnav">
         <button type="button" class="iconbtn" id="calPrev" aria-label="เดือนก่อน"><i data-ic="left"></i></button>
         <b id="calMonth" aria-live="polite" aria-atomic="true" style="min-width:0;flex:1;text-align:center"></b>
@@ -74,12 +74,12 @@
       <ul class="flexrow" id="flexRow" aria-labelledby="flexTitle"></ul>
       <p class="flexnote" id="flexNote"></p>
     </div>
-    <p class="small muted">คิวในปฏิทินรวมคำขอที่เจ้าหน้าที่ยืนยันแล้ว เปลี่ยนประเภทรถได้ที่ช่อง "ประเภทรถ" ด้านบน</p>
+    <p class="small muted">คิวในปฏิทินรวมคำขอที่เจ้าหน้าที่ยืนยันแล้ว สามารถเปลี่ยนประเภทรถได้ที่ช่อง "ประเภทรถ" ด้านบน</p>
         </div>
         <div class="stpbox">
           <span class="lbl" id="stpLbl">จำนวนผู้เดินทาง <span class="hint">(โดยประมาณ)</span></span>
           <div class="stp" id="stp">
-            <div class="txt"><b>ผู้เดินทาง</b><span>พิมพ์ตัวเลข หรือกดค้างที่ปุ่ม + − เพื่อเปลี่ยนเร็ว</span></div>
+            <div class="txt"><b>ผู้เดินทาง</b><span>พิมพ์ตัวเลข หรือกดปุ่ม + − ค้างไว้เพื่อปรับอย่างรวดเร็ว</span></div>
             <div class="ctl">
               <button type="button" class="b" id="stpMinus" aria-label="ลดจำนวนผู้เดินทาง"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
               <div class="stpnum" id="stpNum"><input type="number" name="people" min="1" max="999" inputmode="numeric" placeholder="–" aria-labelledby="stpLbl"><span id="stpA" aria-hidden="true"></span><span id="stpB" aria-hidden="true"></span></div>
@@ -91,7 +91,7 @@
       </div>
     </fieldset>
     <div class="actions"><button class="btn grad" id="calc"><i data-ic="search"></i> ตรวจคิวและราคา</button></div>
-    <p class="small muted helpline">ดูราคาได้โดยยังไม่ต้องกรอกชื่อ · สอบถามเรื่องการเช่ากับการรถไฟฯ โทร <span class="tel"></span></p>
+    <p class="small muted helpline">ดูราคาได้โดยไม่จำเป็นต้องกรอกชื่อ · สอบถามเรื่องการเช่ากับการรถไฟฯ โทร <span class="tel"></span></p>
   </form>
 
   <div id="msg" role="status" aria-live="polite"></div>
@@ -100,7 +100,7 @@
   <div id="cfHome">
     <form id="cf" class="card" novalidate hidden aria-labelledby="cfH">
       <h2 id="cfH" class="cfh">ส่งคำขอ</h2>
-      <p class="muted">กรอกชื่อและเบอร์โทรเพื่อให้เจ้าหน้าที่ติดต่อกลับ ยังไม่ต้องชำระเงินตอนนี้</p>
+      <p class="muted">กรอกชื่อและเบอร์โทรเพื่อให้เจ้าหน้าที่ติดต่อกลับ ยังไม่จำเป็นต้องชำระเงินในขั้นตอนนี้</p>
       <div class="form one">
         <label>ชื่อผู้ติดต่อ <input name="name" autocomplete="name" required></label>
         <label>หน่วยงาน / บริษัท <span class="hint">(ถ้ามี)</span><input name="org" autocomplete="organization"></label>
@@ -108,7 +108,7 @@
       </div>
       <div class="checkbox">
         <label class="check"><input type="checkbox" name="consent"> <span>ยินยอมให้ใช้ชื่อ หน่วยงาน และเบอร์โทร เพื่อติดต่อเรื่องคำขอนี้</span></label>
-        <a class="small" href="info.html#privacy" target="_blank" rel="noopener">อ่านว่าข้อมูลถูกใช้อย่างไร</a>
+        <a class="small" href="info.html#privacy" target="_blank" rel="noopener">อ่านนโยบายการใช้ข้อมูล</a>
       </div>
       <div class="note info"><i data-ic="baht"></i>
         <div><b>ส่วนลดและกรณีพิเศษ</b><br><span class="discount"></span></div>
@@ -126,16 +126,16 @@
   </section>
 
 </main>
-<script src="js/guard.js?v=20261217b"></script>
-<script src="js/stations.js?v=20261217b"></script>
-<script src="js/data.js?v=20261217b"></script>
-<script src="js/lang-data.js?v=20261217b"></script>
-<script src="js/lang.js?v=20261217b"></script>
-<script src="js/icons.js?v=20261217b"></script>
-<script src="js/core.js?v=20261217b"></script>
-<script src="js/picker.js?v=20261217b"></script>
-<script src="js/cloud.js?v=20261217b"></script>
-<script src="js/quote.js?v=20261217b"></script>
-<script src="js/stepper.js?v=20261217b"></script>
+<script src="js/guard.js?v=20261217c"></script>
+<script src="js/stations.js?v=20261217c"></script>
+<script src="js/data.js?v=20261217c"></script>
+<script src="js/lang-data.js?v=20261217c"></script>
+<script src="js/lang.js?v=20261217c"></script>
+<script src="js/icons.js?v=20261217c"></script>
+<script src="js/core.js?v=20261217c"></script>
+<script src="js/picker.js?v=20261217c"></script>
+<script src="js/cloud.js?v=20261217c"></script>
+<script src="js/quote.js?v=20261217c"></script>
+<script src="js/stepper.js?v=20261217c"></script>
 </body>
 </html>

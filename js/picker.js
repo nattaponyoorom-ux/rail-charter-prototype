@@ -120,7 +120,7 @@ function stationPicker(host, opts = {}) {
     } else {
       html = r.exact.map(row).join('');
       if (r.near.length) html += `<li role="presentation" class="pk-g">${r.exact.length ? 'ใกล้เคียง' : 'ไม่พบตรงตัว · สถานีที่ตัวอักษรใกล้เคียง'}</li>` + r.near.map(row).join('');
-      if (!r.total) html = '<li role="presentation" class="pk-empty">ไม่พบสถานีที่ตรงหรือใกล้เคียง ลองพิมพ์ส่วนของชื่อ หรือเลขรหัส</li>';
+      if (!r.total) html = '<li role="presentation" class="pk-empty">ไม่พบสถานีที่ตรงหรือใกล้เคียง กรุณาพิมพ์ส่วนของชื่อ หรือเลขรหัส</li>';
       else if (r.total > shown.length) html += `<li role="presentation" class="pk-empty">แสดง ${shown.length} จาก ${r.total} สถานี — พิมพ์เพิ่มเพื่อแคบลง</li>`;
       live.textContent = r.total ? `พบ ${r.total} สถานี` : 'ไม่พบสถานี';
     }

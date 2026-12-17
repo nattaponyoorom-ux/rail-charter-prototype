@@ -13,8 +13,8 @@
 <meta property="og:description" content="ติดตามสถานะคำขอเช่ารถโดยสารจัดเฉพาะด้วยเลขอ้างอิงหรือ QR">
 <meta property="og:url" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/track.html">
 <meta property="og:image" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/img/school-logo.png">
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261217b">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=20261217c">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
@@ -26,7 +26,7 @@
   </div>
   <div class="card lookup">
     <form id="f" class="toolbar">
-      <label>เลขอ้างอิง <span class="hint">(พิมพ์เฉพาะ 6 ตัวท้ายก็ได้)</span> <input name="ref" placeholder="เช่น DEMO-AB12CD" autocomplete="off" required></label>
+      <label>เลขอ้างอิง <span class="hint">(ระบุเฉพาะ 6 ตัวท้ายได้)</span> <input name="ref" placeholder="เช่น DEMO-AB12CD" autocomplete="off" required></label>
       <button class="btn grad"><i data-ic="search"></i> ค้นหา</button>
     </form>
     <div class="or"><span>หรือสแกน QR บนใบประเมิน</span></div>
@@ -59,7 +59,7 @@
 
   <section class="card" id="mine" aria-labelledby="mineH" style="margin-bottom:20px" hidden>
     <h2 id="mineH" class="cfh">คำขอที่ส่งจากเครื่องนี้</h2>
-    <p class="small muted">กดรายการเพื่อดูสถานะ ไม่ต้องจำเลขอ้างอิง</p>
+    <p class="small muted">กดรายการเพื่อดูสถานะ ไม่จำเป็นต้องจำเลขอ้างอิง</p>
     <ul class="minelist" id="mineList"></ul>
     <div class="actions"><button type="button" class="btn line small" id="mineClear">ล้างรายการจากเครื่องนี้</button></div>
   </section>
@@ -109,21 +109,21 @@
     <div class="card">
       <h2 id="guideH">วิธีติดตามสถานะ</h2>
       <ol class="howto">
-        <li><b>หา QR บนใบประเมิน</b><span>อยู่มุมขวาบนของใบประเมิน และจะขึ้นหลังส่งคำขอแล้ว ใช้ใบที่พิมพ์ไว้ หรือเปิดบนหน้าจออีกเครื่องก็ได้</span></li>
-        <li><b>สแกนด้วยกล้อง</b><span>กดปุ่มสแกน QR แล้วถือให้ QR อยู่ในกรอบ หรือเปิดแอปกล้องของมือถือสแกนก็ได้ ถ้าไม่สะดวกให้พิมพ์เลขอ้างอิงในช่องด้านบนแทน</span></li>
+        <li><b>หา QR บนใบประเมิน</b><span>อยู่มุมขวาบนของใบประเมิน และจะขึ้นหลังส่งคำขอแล้ว ใช้ใบที่พิมพ์ไว้ หรือเปิดบนหน้าจออีกเครื่องหนึ่งได้</span></li>
+        <li><b>สแกนด้วยกล้อง</b><span>กดปุ่มสแกน QR แล้วถือให้ QR อยู่ในกรอบ หรือใช้แอปกล้องของโทรศัพท์มือถือสแกนได้ หากไม่สะดวก ให้กรอกเลขอ้างอิงในช่องด้านบนแทน</span></li>
         <li><b>ดูสถานะคำขอ</b><span>เห็นขั้นตอนและประวัติการดำเนินการ และพิมพ์ใบประเมินซ้ำได้</span></li>
       </ol>
     </div>
   </section>
 </main>
-<script src="js/guard.js?v=20261217b"></script>
-<script src="js/stations.js?v=20261217b"></script>
-<script src="js/data.js?v=20261217b"></script>
-<script src="js/lang-data.js?v=20261217b"></script>
-<script src="js/lang.js?v=20261217b"></script>
-<script src="js/icons.js?v=20261217b"></script>
-<script src="js/core.js?v=20261217b"></script>
-<script src="js/cloud.js?v=20261217b"></script>
-<script src="js/track.js?v=20261217b"></script>
+<script src="js/guard.js?v=20261217c"></script>
+<script src="js/stations.js?v=20261217c"></script>
+<script src="js/data.js?v=20261217c"></script>
+<script src="js/lang-data.js?v=20261217c"></script>
+<script src="js/lang.js?v=20261217c"></script>
+<script src="js/icons.js?v=20261217c"></script>
+<script src="js/core.js?v=20261217c"></script>
+<script src="js/cloud.js?v=20261217c"></script>
+<script src="js/track.js?v=20261217c"></script>
 </body>
 </html>

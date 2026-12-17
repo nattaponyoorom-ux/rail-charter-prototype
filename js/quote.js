@@ -29,7 +29,7 @@ boot('quote.html', () => {
   let calView = new Date(first); calView.setDate(1);
   function availCal() {
     const car = +f.car.value, C = CARS[car]; if (!C) return;
-    $('#calCar').textContent = `${C.name} · ให้เช่าได้ ${C.cap} ${C.unit} ต่อวัน${lastSync.source === 'sberr' ? ' · ต่อฐานข้อมูลไม่ได้ สถานะว่าง/เต็มอาจไม่ล่าสุด' : ''}`;
+    $('#calCar').textContent = `${C.name} · ให้เช่าได้ ${C.cap} ${C.unit} ต่อวัน${lastSync.source === 'sberr' ? ' · เชื่อมต่อฐานข้อมูลไม่ได้ สถานะว่าง/เต็มอาจไม่ล่าสุด' : ''}`;
     $('#leadNote').innerHTML = `วันสีเทา "จองไม่ทัน" = ต้องยื่นหนังสือล่วงหน้าอย่างน้อย ${RULES.leadWorkdays} วันทำการ เริ่มจองได้ตั้งแต่ <b>${thDate(iso(first))}</b>`
       + (calView < new Date(first.getFullYear(), first.getMonth(), 1) ? ` <button type="button" class="btn small soft" id="goFirst">ไปเดือนที่เริ่มจองได้</button>` : '');
     $('#calMonth').innerHTML = `<span class="mo">${calView.toLocaleDateString(LOC(), { month: 'long' })}</span> <span class="yr">${calView.toLocaleDateString(LOC(), { year: 'numeric' })}</span>`;
@@ -51,10 +51,10 @@ boot('quote.html', () => {
     tabs.forEach(b => b.tabIndex = b === home ? 0 : -1);
     // สรุปวันที่เลือกใต้ปฏิทิน (คนที่พิมพ์วันเองก็เห็นว่าวันนั้นว่างไหม)
     const sel = f.date.value, pk = $('#calPick');
-    if (!sel) { pk.className = 'calpick empty'; pk.textContent = 'ยังไม่ได้เลือกวัน · กดวันที่สีเขียวในปฏิทิน'; }
+    if (!sel) { pk.className = 'calpick empty'; pk.textContent = 'ยังไม่ได้เลือกวัน · โปรดเลือกวันที่สีเขียวในปฏิทิน'; }
     else if (toDate(sel) < first) { pk.className = 'calpick warn'; pk.innerHTML = `${ic('help', 18)}<span>${thDate(sel)} จองไม่ทัน เลือกวันที่ ${thDate(iso(first))} เป็นต้นไป</span>`; }
     else { const l = free(car, sel), ok = l > 0; pk.className = 'calpick' + (ok ? '' : ' bad');
-      pk.innerHTML = `${ic(ok ? 'ok' : 'help', 18)}<span>วันเดินทาง ${thDate(sel)} · ${ok ? `ว่าง ${l} ${esc(C.unit)}` : isClosed(car, sel) ? 'ปิดให้เช่า' : 'เต็ม ลองเลือกวันอื่น'}</span>`; }
+      pk.innerHTML = `${ic(ok ? 'ok' : 'help', 18)}<span>วันเดินทาง ${thDate(sel)} · ${ok ? `ว่าง ${l} ${esc(C.unit)}` : isClosed(car, sel) ? 'ปิดให้เช่า' : 'เต็ม กรุณาเลือกวันอื่น'}</span>`; }
     $('#calPrev').disabled = calView <= new Date(today().getFullYear(), today().getMonth(), 1);
     compare(); flexDays();
   }
@@ -107,7 +107,7 @@ boot('quote.html', () => {
       people && rows.some(r => !r.seatsOk) ? 'รถที่ยังไม่ระบุจำนวนที่นั่งคำนวณจำนวนคันไม่ได้ กรุณาสอบถามความจุจากเจ้าหน้าที่' : '',
       noGo ? `รถ ${noGo} กลุ่มไม่ให้บริการเส้นทางนี้` : '',
       rows.some(r => r.price == null) ? 'รถที่ยังไม่มีอัตราในเว็บ กรุณาสอบถามราคาจากเจ้าหน้าที่' : '',
-      rows.some(r => r.price != null && r.units > 1) ? 'คำขอหนึ่งรายการเช่าได้ 1 หน่วย ถ้าต้องใช้หลายหน่วยให้ส่งคำขอทีละรายการหรือติดต่อเจ้าหน้าที่' : ''].filter(Boolean).join(' · ');
+      rows.some(r => r.price != null && r.units > 1) ? 'คำขอหนึ่งรายการเช่าได้ 1 หน่วย หากต้องใช้หลายหน่วยกรุณาส่งคำขอทีละรายการหรือติดต่อเจ้าหน้าที่' : ''].filter(Boolean).join(' · ');
   }
   // ---------- เทียบราคาและคิววันใกล้เคียง: ไม่ต้องกดลองทีละวัน (ไป-กลับ คงจำนวนคืนเท่าเดิม) ----------
   const FLEX_DAYS = 7;
@@ -154,15 +154,15 @@ boot('quote.html', () => {
         <span class="fs">${stat}</span>
         <span class="fx${!isSel && diff < 0 ? ' dn' : !isSel && diff > 0 ? ' up' : ''}">${esc(cmp)}</span></button></li>`;
     }).join('');
-    $('#flexSub').textContent = `ราคาประมาณ ${what}${trip && len ? ` · ${len} คืน` : ''} · กดวันเพื่อเปลี่ยนวันเดินทาง`;
+    $('#flexSub').textContent = `ราคาประมาณ ${what}${trip && len ? ` · ${len} คืน` : ''} · เลือกวันเพื่อเปลี่ยนวันเดินทาง`;
     box.hidden = false; row.hidden = false;
     // วันที่ว่าง ถูกกว่าวันที่เลือก และใกล้วันที่เลือกที่สุด
     const lo = avail.length ? Math.min(...avail.map(i => i.price)) : null;
     const near = (a, b) => Math.abs(toDate(a.d) - toDate(sel)) - Math.abs(toDate(b.d) - toDate(sel));
     const best = lo != null && ref != null && lo < ref ? avail.filter(i => i.price === lo).sort(near)[0] : null;
     note.innerHTML = ref == null ? 'วันที่เลือกยังไม่มีอัตราในเว็บ กรุณาสอบถามราคาจากเจ้าหน้าที่'
-      : best ? `ประหยัดได้ <b>${baht(ref - lo)}</b> ถ้าเลือกวันที่มีป้าย "ถูกกว่า" เช่น วัน${wdName(best.d)}ที่ ${thDate(best.d)} <span class="small muted">(อัตราจันทร์–ศุกร์ถูกกว่าเสาร์–อาทิตย์ · ว่างจริงตามคิวล่าสุด)</span>`
-      : !avail.length ? 'ช่วงนี้ไม่มีวันว่าง ลองเลื่อนปฏิทินไปเดือนอื่น'
+      : best ? `ประหยัดได้ <b>${baht(ref - lo)}</b> หากเลือกวันที่มีป้าย "ถูกกว่า" เช่น วัน${wdName(best.d)}ที่ ${thDate(best.d)} <span class="small muted">(อัตราจันทร์–ศุกร์ถูกกว่าเสาร์–อาทิตย์ · ว่างจริงตามคิวล่าสุด)</span>`
+      : !avail.length ? 'ช่วงนี้ไม่มีวันว่าง โปรดเลื่อนปฏิทินไปเดือนอื่น'
       : avail.some(i => i.price > ref) ? 'วันที่เลือกเป็นวันที่ราคาต่ำสุดที่ว่างในช่วงนี้' : 'ราคาเท่ากันทุกวันที่ว่างในช่วงนี้';
     if (html !== flexDrawn) row.innerHTML = flexDrawn = html;
   }
@@ -350,7 +350,7 @@ boot('quote.html', () => {
     }
     const offline = lastSync.source === 'sberr';   // ดึงคิวไม่สำเร็จ = ยังไม่ได้ตรวจจริง ห้ามบอกว่าว่าง
     const head = offline
-      ? `<b>ยังตรวจคิวล่าสุดไม่ได้</b> ${esc(lastSync.err)}<br>จึงยังยืนยันไม่ได้ว่า${span} มีรถว่าง · ดูราคาได้ตามปกติ และกดตรวจคิวอีกครั้งเมื่ออินเทอร์เน็ตกลับมา`
+      ? `<b>ยังตรวจคิวล่าสุดไม่ได้</b> ${esc(lastSync.err)}<br>จึงยังยืนยันไม่ได้ว่า${span} มีรถว่าง · ดูราคาได้ตามปกติ และกรุณาตรวจคิวอีกครั้งเมื่ออินเทอร์เน็ตกลับมา`
       : `<b>ว่าง</b> เหลือ ${left} จาก ${capOn(car, day)} ${esc(C.unit)} ${span}${closedUnits(car, day) ? ' <span class="small muted">(บางคันปิดซ่อมบำรุง)</span>' : ''}
       <span class="small muted">(ตรวจเมื่อ ${nowText()})</span>`;
     say(`${head}
@@ -437,7 +437,7 @@ boot('quote.html', () => {
 
   // กำหนดที่เจ้าหน้าที่จะตอบ (RULES.replyDays วันทำการนับจากวันนี้) · ปิดเป้าหมาย (0) = ไม่แสดง
   const replyNote = () => RULES.replyDays ? `<br>เจ้าหน้าที่จะตอบกลับ (ยืนยันหรือแจ้งว่ายืนยันไม่ได้) ภายใน <b>${RULES.replyDays} วันทำการ</b> คือภายใน <b>${thDate(iso(addWorkdays(today(), RULES.replyDays)))}</b>` : '';
-  const sayNotSent = (q, err) => say(`<b>ส่งเข้าระบบอัตโนมัติไม่สำเร็จ</b> ${esc(err)}<br>เลขอ้างอิง <b>${q.ref}</b> กดลองส่งอีกครั้ง หรือส่งลิงก์/QR ให้เจ้าหน้าที่แทน`, 'bad');
+  const sayNotSent = (q, err) => say(`<b>ส่งเข้าระบบอัตโนมัติไม่สำเร็จ</b> ${esc(err)}<br>เลขอ้างอิง <b>${q.ref}</b> กรุณาส่งอีกครั้ง หรือส่งลิงก์/QR ให้เจ้าหน้าที่แทน`, 'bad');
 
   // ส่งไม่สำเร็จ: ส่งคำขอเดิม (เลขอ้างอิงเดิม) อีกครั้งได้โดยไม่ต้องกรอกใหม่
   async function retry(q, btn) {
@@ -457,7 +457,7 @@ boot('quote.html', () => {
     if (q.pub) return `<div class="card">
       <h3>${ic('ok')} ส่งเข้าคิวแล้ว</h3>
       <div class="sendbox"><div class="qr" id="sendQR"></div>
-        <div><p class="small">เจ้าหน้าที่เห็นคำขอนี้แล้ว ไม่ต้องส่งลิงก์ซ้ำ สแกน QR หรือเก็บลิงก์ไว้เพื่อติดตามสถานะ หน้าติดตามสถานะอัปเดตเองเมื่อเจ้าหน้าที่ยืนยัน</p>
+        <div><p class="small">เจ้าหน้าที่เห็นคำขอนี้แล้ว ไม่จำเป็นต้องส่งลิงก์ซ้ำ สแกน QR หรือเก็บลิงก์ไว้เพื่อติดตามสถานะ หน้าติดตามสถานะอัปเดตเองเมื่อเจ้าหน้าที่ยืนยัน</p>
         <div class="actions" style="margin-top:8px"><button class="btn soft small" id="copy">${ic('copy')} คัดลอกลิงก์ติดตาม</button></div></div></div>
       <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
       <div class="actions" style="margin:0">

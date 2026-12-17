@@ -13,8 +13,8 @@
 <meta property="og:description" content="เช่ารถโดยสารจัดเฉพาะทั้งคัน ตรวจคิวและประมาณราคาได้ออนไลน์ (โครงงานนักเรียน ตัวอย่างเพื่อการศึกษา)">
 <meta property="og:url" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/">
 <meta property="og:image" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/img/school-logo.png">
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261217b">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=20261217c">
 </head>
 <body>
 <noscript><p style="margin:0;padding:16px;background:#FEF3C7;color:#1F2937;font:500 1rem/1.6 Sarabun,sans-serif;text-align:center">หน้านี้ต้องเปิดใช้ JavaScript ในเบราว์เซอร์จึงจะแสดงผลได้ หากใช้ไม่ได้ โทร Call Center 1690</p></noscript>
@@ -23,7 +23,7 @@
   <section class="hero">
     <div>
       <h1>เช่ารถไฟทั้งคัน<br><span class="grad-text">สำหรับหมู่คณะของคุณ</span></h1>
-      <p class="lead">ประชุม สัมมนา จัดเลี้ยง หรือท่องเที่ยว ตรวจคิวรถว่างและรู้ราคาตามอัตราจริงได้ทันที ก่อนเดินทางมาติดต่อ</p>
+      <p class="lead">ประชุม สัมมนา จัดเลี้ยง หรือท่องเที่ยว ตรวจสอบคิวรถว่างและราคาตามอัตราจริงได้ทันที ก่อนเดินทางมาติดต่อ</p>
       <div class="actions">
         <a class="btn grad" href="quote.html">ตรวจคิวและราคา <i data-ic="arrow"></i></a>
         <a class="btn line" href="cars.html">ดูประเภทรถ</a>
@@ -32,21 +32,19 @@
     </div>
     <div class="hero-media">
       <img id="heroImg" alt="ภายในรถประชุมปรับอากาศ">
-      <div class="float f1"><span class="ib"><i data-ic="baht"></i></span><span><b>ราคาตรงตามอัตรา</b><span class="muted">ไม่ต้องคำนวณใหม่</span></span></div>
-      <div class="float f2"><span class="ib" style="background:var(--ok-bg);color:var(--ok)"><i data-ic="ok"></i></span><span><b>รู้ว่าว่างหรือเต็ม</b><span class="muted">ก่อนเดินทางมา</span></span></div>
     </div>
   </section>
 
   <section class="section">
-    <div class="section-head"><div><h2>ต้องการทำอะไร</h2></div></div>
+    <div class="section-head"><div><h2>บริการที่ต้องการ</h2></div></div>
     <div class="bento" id="bento"></div>
   </section>
 
   <section class="section">
-    <div class="section-head"><div><h2>ทำไมต้องตรวจผ่านเว็บ</h2></div></div>
+    <div class="section-head"><div><h2>เหตุผลที่ควรตรวจผ่านเว็บ</h2></div></div>
     <div class="grid why">
-      <div class="card"><div class="ib"><i data-ic="baht"></i></div><h3>ราคาตรงตามอัตรา</h3><p class="muted">ระบบเปิดราคาจากตารางอัตราที่ประกาศ เจ้าหน้าที่ไม่ต้องคำนวณซ้ำ</p></div>
-      <div class="card"><div class="ib"><i data-ic="calendar"></i></div><h3>รู้ว่าว่างหรือเต็ม</h3><p class="muted">คิวรถชุดเดียวกับที่เจ้าหน้าที่ใช้ ถ้าเต็มระบบจะเสนอวันที่ว่างใกล้เคียง</p></div>
+      <div class="card"><div class="ib"><i data-ic="baht"></i></div><h3>ราคาตรงตามอัตรา</h3><p class="muted">ระบบเปิดราคาจากตารางอัตราที่ประกาศ เจ้าหน้าที่ไม่จำเป็นต้องคำนวณซ้ำ</p></div>
+      <div class="card"><div class="ib"><i data-ic="calendar"></i></div><h3>รู้ว่าว่างหรือเต็ม</h3><p class="muted">คิวรถชุดเดียวกับที่เจ้าหน้าที่ใช้ หากเต็ม ระบบจะเสนอวันที่ว่างใกล้เคียง</p></div>
       <div class="card"><div class="ib"><i data-ic="qr"></i></div><h3>ใบประเมินตรวจสอบได้</h3><p class="muted">มีเลขอ้างอิงและ QR เจ้าหน้าที่ตรวจกับข้อมูลกลางได้ทันที ปลอมแปลงยาก</p></div>
     </div>
   </section>
@@ -56,8 +54,8 @@
     <ol class="steps">
       <li><b>เลือกรถและวันเดินทาง</b><br><span class="muted">ระบบตรวจคิวและแสดงราคา</span></li>
       <li><b>ส่งคำขอให้เจ้าหน้าที่</b><br><span class="muted">ส่งลิงก์หรือแสดง QR</span></li>
-      <li><b>เจ้าหน้าที่ยืนยันคิว</b><br><span class="muted">ติดตามสถานะได้ทุกเครื่อง</span></li>
-      <li><b>ยื่นหนังสือและมัดจำ</b><br><span class="muted">ระบบเตรียมร่างหนังสือให้</span></li>
+      <li><b>เจ้าหน้าที่ยืนยันคิว</b><br><span class="muted">ติดตามสถานะได้ทุกอุปกรณ์</span></li>
+      <li><b>ยื่นหนังสือและมัดจำ</b><br><span class="muted">ระบบจัดเตรียมร่างหนังสือให้</span></li>
     </ol>
   </section>
 
@@ -67,7 +65,7 @@
   </section>
 
   <section class="section">
-    <div class="section-head"><h2>เที่ยวไหนดี</h2><a href="places.html">ดูทั้งหมด <i data-ic="arrow"></i></a></div>
+    <div class="section-head"><h2>สถานที่ท่องเที่ยวแนะนำ</h2><a href="places.html">ดูทั้งหมด <i data-ic="arrow"></i></a></div>
     <div class="grid" id="places"></div>
     <p class="small muted pnote" hidden><span>ภาพประกอบเป็นของผู้ถ่ายตามที่ระบุบนภาพ ย่อขนาดและตัดขอบภาพ</span> · <a href="places.html#photo-credits">ดูเครดิตและสัญญาอนุญาตของภาพทั้งหมด</a></p>
   </section>
@@ -77,18 +75,18 @@
   </div>
 
   <section class="band section">
-    <div><h2>พร้อมวางแผนเดินทางแล้วหรือยัง</h2><p>ตรวจคิวและราคาได้ภายในไม่กี่นาที</p></div>
+    <div><h2>พร้อมวางแผนการเดินทางหรือไม่</h2><p>ตรวจคิวและราคาได้ภายในไม่กี่นาที</p></div>
     <a class="btn" href="quote.html">เริ่มตรวจคิว <i data-ic="arrow"></i></a>
   </section>
 </main>
-<script src="js/guard.js?v=20261217b"></script>
-<script src="js/stations.js?v=20261217b"></script>
-<script src="js/data.js?v=20261217b"></script>
-<script src="js/lang-data.js?v=20261217b"></script>
-<script src="js/lang.js?v=20261217b"></script>
-<script src="js/icons.js?v=20261217b"></script>
-<script src="js/core.js?v=20261217b"></script>
-<script src="js/cloud.js?v=20261217b"></script>
-<script src="js/home.js?v=20261217b"></script>
+<script src="js/guard.js?v=20261217c"></script>
+<script src="js/stations.js?v=20261217c"></script>
+<script src="js/data.js?v=20261217c"></script>
+<script src="js/lang-data.js?v=20261217c"></script>
+<script src="js/lang.js?v=20261217c"></script>
+<script src="js/icons.js?v=20261217c"></script>
+<script src="js/core.js?v=20261217c"></script>
+<script src="js/cloud.js?v=20261217c"></script>
+<script src="js/home.js?v=20261217c"></script>
 </body>
 </html>

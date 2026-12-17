@@ -237,7 +237,7 @@ function itemRow(x, withDay) {
   return `<div class="evrow" style="--c:${t.color}">
     <span class="dot">${ic(t.icon, 16)}</span>
     <div style="flex:1;min-width:0">${withDay ? `<button type="button" class="linkish" data-goday="${x.day}"><b>${thShort(x.day)}</b> <span class="small muted" style="white-space:nowrap">(${whenText(x.day)})</span></button><br>` : ''}
-      <span class="small" style="color:${t.color};font-weight:700">${fu ? 'นัดติดตามคำขอ' : t.name}</span><br>${esc(x.label)}${sub ? `<br><span class="small muted">${sub}</span>` : ''}</div>
+      <span class="small" style="color:${t.color};font-weight: 600">${fu ? 'นัดติดตามคำขอ' : t.name}</span><br>${esc(x.label)}${sub ? `<br><span class="small muted">${sub}</span>` : ''}</div>
     ${btn ? `<button type="button" class="iconbtn evbtn" ${btn} title="${open ? 'เปิดคำขอ' : fu ? 'บันทึกและนัดติดตาม' : 'แก้ไข'}" aria-label="${open ? 'เปิดคำขอ ' + x.ref : fu ? 'เปิดบันทึกของ ' + evRef(e).ref : 'แก้ไข ' + esc(x.label)}">${ic(open ? 'search' : 'edit', 16)}</button>` : ''}</div>`;
 }
 function goDay(day) { selDay = day; view = toDate(day); view.setDate(1); show('overview'); overview(); icons(); }
@@ -972,7 +972,7 @@ function fleet() {
       ${C.hidden ? '<div><span class="badge bad">ซ่อนอยู่</span></div>' : ''}
       <b>${esc(C.name)}</b>
       <span class="small muted">ให้เช่าได้ ${C.cap} ${esc(C.unit)}/วัน · ภาพ ${C.imgs.length} · สิ่งอำนวยความสะดวก ${C.features.length} รายการ</span>
-      ${startPrice(C) ? '' : '<span class="small" style="color:var(--bad);font-weight:700">ยังไม่มีอัตราค่าเช่า</span>'}
+      ${startPrice(C) ? '' : '<span class="small" style="color:var(--bad);font-weight: 600">ยังไม่มีอัตราค่าเช่า</span>'}
       <button class="btn small soft" type="button" data-edit="${i}">${ic('edit')} แก้ไข</button>
     </div></article>`).join('');
 }
@@ -1047,7 +1047,7 @@ function thumbs() {
   $('#thumbs').innerHTML = draft.imgs.length ? draft.imgs.map((f, k) => `<div class="thumb ${k ? '' : 'main'}">
     <img src="${esc(prevSrc(f))}" alt="ภาพที่ ${k + 1}">
     <div class="row">${k ? `<button type="button" class="btn small line" data-img="main" data-k="${k}">${ic('star', 16)} ตั้งเป็นภาพหลัก</button>`
-      : '<span class="small" style="padding:4px 6px;font-weight:700;flex:1">★ ภาพหลัก</span>'}
+      : '<span class="small" style="padding:4px 6px;font-weight: 600;flex:1">★ ภาพหลัก</span>'}
       <button type="button" class="btn small danger" data-img="del" data-k="${k}" aria-label="เอาภาพที่ ${k + 1} ออก">${ic('x', 16)} เอาออก</button></div></div>`).join('')
     : '<p class="muted" style="margin:0">ยังไม่มีภาพ</p>';
 }
@@ -1110,7 +1110,7 @@ const clone = o => JSON.parse(JSON.stringify(o));
 let stnLine = 0, stnSaving = Promise.resolve(), stnQuery = '';
 const stnKm = v => { const n = Number(v); return String(v).trim() !== '' && Number.isFinite(n) && n >= 0 && n <= 3000 ? Math.round(n * 100) / 100 : null; };
 const stnUse = name => load().filter(q => q.st >= 0 && (q.stn === name || q.ori === name)).length;
-const stnMsg = (text, bad) => $('#destRes').innerHTML = text ? `<span style="color:var(${bad ? '--bad' : '--ok'});font-weight:700">${bad ? '✖' : '✔'} ${esc(text)}</span>` : '';
+const stnMsg = (text, bad) => $('#destRes').innerHTML = text ? `<span style="color:var(${bad ? '--bad' : '--ok'});font-weight: 600">${bad ? '✖' : '✔'} ${esc(text)}</span>` : '';
 const stnRows = () => $$('#destList tr[data-s]');
 const isBook = s => s.code != null && BASE_BY_CODE.has(s.code);               // สถานีจากสมุดรหัส (ลบไม่ได้ ซ่อนได้)
 const nextCode = list => Math.max(9000, ...list.map(s => s.code || 0)) + 1;   // สถานีที่เพิ่มเอง ใช้เลขรหัสตั้งแต่ 9001
@@ -1882,7 +1882,7 @@ $('#diagRun').onclick = async () => {
     const list = await sbDiagnose(), bad = list.filter(x => x.ok === false).length;
     const mark = ok => ok === true ? '✔' : ok === false ? '✖' : '–';
     $('#diagRes').innerHTML = note(bad ? 'bad' : 'ok', bad ? 'alert' : 'ok', bad ? `ไม่ผ่าน ${bad} ข้อ ดูวิธีแก้ในแต่ละข้อ` : 'ผ่านทุกข้อ ระบบพร้อมใช้งาน') +
-      `<div class="scroll"><table><tbody>${list.map(x => `<tr><td style="width:32px;font-weight:700;color:${x.ok === true ? 'var(--ok)' : x.ok === false ? 'var(--bad)' : 'var(--muted)'}">${mark(x.ok)}</td><td><b>${esc(x.name)}</b></td><td class="small">${esc(x.detail)}</td></tr>`).join('')}</tbody></table></div>`;
+      `<div class="scroll"><table><tbody>${list.map(x => `<tr><td style="width:32px;font-weight: 600;color:${x.ok === true ? 'var(--ok)' : x.ok === false ? 'var(--bad)' : 'var(--muted)'}">${mark(x.ok)}</td><td><b>${esc(x.name)}</b></td><td class="small">${esc(x.detail)}</td></tr>`).join('')}</tbody></table></div>`;
     diagText = `ผลตรวจการเชื่อมต่อ ${nowText()} · ${location.host}\n` + list.map(x => `${mark(x.ok)} ${x.name}${x.detail ? ' — ' + x.detail : ''}`).join('\n');
     $('#diagCopy').hidden = false;
   } catch (err) { $('#diagRes').innerHTML = note('bad', 'alert', 'ตรวจไม่สำเร็จ: ' + esc(err.message)); }

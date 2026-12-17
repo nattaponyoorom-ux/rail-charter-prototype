@@ -22,9 +22,9 @@
     box.style.cssText = 'position:fixed;top:12px;left:12px;right:12px;z-index:10000;max-width:640px;margin:0 auto;padding:14px 16px;'
       + 'background:#FDECEC;color:#7F1D1D;border:2px solid #B91C1C;border-radius:14px;box-shadow:0 12px 30px #0003;font-size:1rem';
     box.innerHTML = '<b>หน้านี้โหลดไม่สมบูรณ์</b> ปฏิทินหรือรายการสถานีอาจไม่ขึ้น มักเกิดช่วงที่เว็บเพิ่งอัปเดต '
-      + '<button type="button" style="margin:8px 0 0;display:block;padding:10px 18px;border:0;border-radius:10px;background:#B91C1C;color:#fff;font-weight:700;font-size:1rem;cursor:pointer">โหลดใหม่</button>'
+      + '<button type="button" style="margin:8px 0 0;display:block;padding:10px 18px;border:0;border-radius:10px;background:#B91C1C;color:#fff;font-weight: 600;font-size:1rem;cursor:pointer">โหลดใหม่</button>'
       + '<small style="display:block;margin-top:6px;opacity:.75"></small>';
-    box.querySelector('small').textContent = why ? 'ถ้ากดแล้วยังไม่หาย ส่งภาพข้อความนี้ให้ผู้ดูแลเว็บ: ' + why : '';
+    box.querySelector('small').textContent = why ? 'หากกดแล้วยังไม่หาย โปรดส่งภาพข้อความนี้ให้ผู้ดูแลเว็บ: ' + why : '';
     box.querySelector('button').onclick = e => hardReload(e.currentTarget);
     document.body.append(box);
   }

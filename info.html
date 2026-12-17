@@ -13,8 +13,8 @@
 <meta property="og:description" content="เงื่อนไขการเช่ารถโดยสารจัดเฉพาะ คำถามที่พบบ่อย และช่องทางติดต่อ">
 <meta property="og:url" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/info.html">
 <meta property="og:image" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/img/school-logo.png">
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261217b">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=20261217c">
 </head>
 <body>
 <noscript><p style="margin:0;padding:16px;background:#FEF3C7;color:#1F2937;font:500 1rem/1.6 Sarabun,sans-serif;text-align:center">หน้านี้ต้องเปิดใช้ JavaScript ในเบราว์เซอร์จึงจะแสดงผลได้ หากใช้ไม่ได้ โทร Call Center 1690</p></noscript>
@@ -52,10 +52,10 @@
   <section class="section card" id="privacy" aria-labelledby="privacyH">
     <h2 id="privacyH">ข้อมูลส่วนบุคคลของคุณ</h2>
     <ul>
-      <li><b>เก็บอะไร:</b> ชื่อผู้ติดต่อ หน่วยงาน (ถ้ากรอก) และเบอร์โทร ตอนกดส่งคำขอ พร้อมข้อมูลการเดินทาง และคะแนนหรือความเห็นถ้าคุณประเมินความพึงพอใจ</li>
-      <li><b>ใช้ทำอะไร:</b> ติดต่อกลับและดำเนินการเรื่องคำขอเช่าของคุณ</li>
-      <li><b>ใครเห็นได้:</b> ชื่อ หน่วยงาน และเบอร์โทร เห็นได้เฉพาะบัญชีเจ้าหน้าที่ของเว็บนี้ที่เข้าสู่ระบบ ส่วนข้อมูลคิว (เลขอ้างอิง รถ สถานี วันเดินทาง จำนวนคน ราคา สถานะ) ไม่มีชื่อหรือเบอร์โทร และระบบเว็บอ่านได้เพื่อแสดงคิวว่าง</li>
-      <li><b>เก็บในเครื่องของคุณ:</b> คำขอที่ส่งและการค้นหาครั้งล่าสุดถูกจำไว้ในเบราว์เซอร์นี้ ถ้าใช้เครื่องร่วมกับคนอื่น กด "ล้างรายการจากเครื่องนี้" ที่<a href="track.html">หน้าติดตามสถานะ</a></li>
+      <li><b>ข้อมูลที่จัดเก็บ:</b> ชื่อผู้ติดต่อ หน่วยงาน (หากระบุ) และเบอร์โทร เมื่อส่งคำขอ พร้อมข้อมูลการเดินทาง และคะแนนหรือความเห็นหากคุณประเมินความพึงพอใจ</li>
+      <li><b>วัตถุประสงค์:</b> ติดต่อกลับและดำเนินการเรื่องคำขอเช่าของคุณ</li>
+      <li><b>ผู้มีสิทธิ์เข้าถึง:</b> ชื่อ หน่วยงาน และเบอร์โทร เห็นได้เฉพาะบัญชีเจ้าหน้าที่ของเว็บนี้ที่เข้าสู่ระบบ ส่วนข้อมูลคิว (เลขอ้างอิง รถ สถานี วันเดินทาง จำนวนคน ราคา สถานะ) ไม่มีชื่อหรือเบอร์โทร และระบบเว็บอ่านได้เพื่อแสดงคิวว่าง</li>
+      <li><b>เก็บในเครื่องของคุณ:</b> คำขอที่ส่งและการค้นหาครั้งล่าสุดถูกจำไว้ในเบราว์เซอร์นี้ หากใช้เครื่องร่วมกับผู้อื่น กรุณากด "ล้างรายการจากเครื่องนี้" ที่<a href="track.html">หน้าติดตามสถานะ</a></li>
       <li><b>กล้องสแกน QR:</b> อ่านภาพในเครื่องของคุณ ไม่ส่งภาพออกไป</li>
       <li><b>ขอแก้ไขหรือลบข้อมูล:</b> แจ้งผู้จัดทำโครงงาน โรงเรียนวิศวกรรมรถไฟ (ไม่ใช่เบอร์ติดต่อของการรถไฟฯ)</li>
     </ul>
@@ -83,9 +83,9 @@
   <section class="section" id="faq">
     <h2>คำถามพบบ่อย</h2>
     <label class="faq-find">ค้นหาคำถาม
-      <input id="faqFind" type="search" autocomplete="off" placeholder="เช่น ยกเลิก มัดจำ รถรอ" enterkeyhint="search">
+      <input id="faqFind" type="search" autocomplete="off" placeholder="ตัวอย่าง: ยกเลิก มัดจำ รถรอ" enterkeyhint="search">
     </label>
-    <p id="faqNone" class="muted" role="status" hidden>ไม่พบคำถามที่ตรงกัน ลองใช้คำอื่น หรือโทรสอบถามเจ้าหน้าที่</p>
+    <p id="faqNone" class="muted" role="status" hidden>ไม่พบคำถามที่ตรงกัน กรุณาใช้คำอื่น หรือโทรสอบถามเจ้าหน้าที่</p>
     <div id="faqList"></div>
   </section>
 
@@ -94,14 +94,14 @@
     <ol id="refs" class="small"></ol>
   </section>
 </main>
-<script src="js/guard.js?v=20261217b"></script>
-<script src="js/stations.js?v=20261217b"></script>
-<script src="js/data.js?v=20261217b"></script>
-<script src="js/lang-data.js?v=20261217b"></script>
-<script src="js/lang.js?v=20261217b"></script>
-<script src="js/icons.js?v=20261217b"></script>
-<script src="js/core.js?v=20261217b"></script>
-<script src="js/cloud.js?v=20261217b"></script>
-<script src="js/info.js?v=20261217b"></script>
+<script src="js/guard.js?v=20261217c"></script>
+<script src="js/stations.js?v=20261217c"></script>
+<script src="js/data.js?v=20261217c"></script>
+<script src="js/lang-data.js?v=20261217c"></script>
+<script src="js/lang.js?v=20261217c"></script>
+<script src="js/icons.js?v=20261217c"></script>
+<script src="js/core.js?v=20261217c"></script>
+<script src="js/cloud.js?v=20261217c"></script>
+<script src="js/info.js?v=20261217c"></script>
 </body>
 </html>

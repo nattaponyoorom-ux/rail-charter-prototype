@@ -7,13 +7,13 @@
 const MENU = {
   service: [
     ['cars.html', 'train', 'ประเภทรถ', 'ภาพตู้ สิ่งอำนวยความสะดวก อัตราค่าเช่า'],
-    ['quote.html', 'check', 'ตรวจคิวและราคา', 'รู้ว่าว่างหรือเต็ม พร้อมใบประเมิน'],
-    ['track.html', 'search', 'ติดตามสถานะ', 'ค้นด้วยเลขอ้างอิงหรือ QR'],
+    ['quote.html', 'check', 'ตรวจคิวและราคา', 'ทราบสถานะว่างหรือเต็ม พร้อมใบประเมิน'],
+    ['track.html', 'search', 'ติดตามสถานะ', 'ค้นหาด้วยเลขอ้างอิงหรือ QR'],
   ],
   plan: [
     ['places.html', 'map', 'ที่เที่ยวตามเส้นทาง', 'จุดหมายและราคาเริ่มต้น'],
     ['info.html#rules', 'file', 'เงื่อนไขการเช่า', 'มัดจำ ยกเลิก เปลี่ยนแปลง'],
-    ['info.html#faq', 'help', 'คำถามพบบ่อย', 'คำตอบเรื่องที่ถามบ่อย'],
+    ['info.html#faq', 'help', 'คำถามพบบ่อย', 'คำตอบสำหรับข้อสงสัยที่พบบ่อย'],
   ],
   info: [
     ['info.html#contact', 'phone', 'ติดต่อเจ้าหน้าที่', 'ที่อยู่ เบอร์โทร ช่องทางยื่นหนังสือ'],
@@ -292,7 +292,7 @@ function termsHTML(q) {
   rows.push(['ขอเลื่อนวัน (หลังยื่นหนังสือแล้ว)', T.changeBy >= now
     ? `เลื่อนได้ 1 ครั้ง แจ้งเป็นหนังสือภายใน <b>${thDate(T.changeBy)}</b><br>ค่าธรรมเนียม <b>${baht(RULES.changeFee)}</b>`
     : 'พ้นกำหนดขอเลื่อนแล้ว']);
-  return `<section class="terms" aria-labelledby="termsH-${q.ref}"><h3 id="termsH-${q.ref}">ถ้าเปลี่ยนใจ · กำหนดสำคัญของทริปนี้</h3>
+  return `<section class="terms" aria-labelledby="termsH-${q.ref}"><h3 id="termsH-${q.ref}">กรณีเปลี่ยนแปลงแผน · กำหนดสำคัญของทริปนี้</h3>
     <table><tbody>${rows.map(([h, t]) => `<tr><th scope="row">${h}</th><td>${t}</td></tr>`).join('')}</tbody></table>
     <p class="small muted">ตามเงื่อนไขการเช่าที่ใช้อยู่ตอนนี้ · รายละเอียดครบอยู่ที่หน้า <a href="info.html#rules">เงื่อนไขและติดต่อ</a></p></section>`;
 }
@@ -301,7 +301,7 @@ function quoteHTML(q) {
   const deposit = baht(Math.round(q.price * RULES.depositPct / 100));
   const legs = q.trip ? legsOf(q) : null, showLegs = legs && legs[0] + legs[1] === q.price;
   const w = waitEstimate(q);
-  const contact = q.name ? `${esc(q.name)}${q.org ? ' · ' + esc(q.org) : ''}<br>${esc(q.phone)}` : `<span class="muted">${q.st == null ? 'กรอกตอนส่งคำขอ' : 'เก็บไว้กับเจ้าหน้าที่ (ไม่เผยแพร่)'}</span>`;
+  const contact = q.name ? `${esc(q.name)}${q.org ? ' · ' + esc(q.org) : ''}<br>${esc(q.phone)}` : `<span class="muted">${q.st == null ? 'ระบุเมื่อส่งคำขอ' : 'เก็บไว้กับเจ้าหน้าที่ (ไม่เผยแพร่)'}</span>`;
   return `<article class="quote">
     <div class="quote-head">
       <div>
@@ -327,7 +327,7 @@ function quoteHTML(q) {
       ${q.people ? `<tr><td>จำนวนผู้เดินทาง</td><td>${q.people} คน</td></tr>` : ''}
       ${showLegs ? `<tr><td>ขาไป (ครึ่งหนึ่งของราคาไป-กลับ)</td><td>${baht(legs[0])}</td></tr><tr><td>ขากลับ (ครึ่งหนึ่งของราคาไป-กลับ)</td><td>${baht(legs[1])}</td></tr>` : ''}
       <tr class="total"><td>ค่าเช่า (ต่อ${C.unit})</td><td>${baht(q.price)}</td></tr>
-      ${q.people > 1 && (!C.seats || q.people <= C.seats) ? `<tr><td>เฉลี่ยต่อคน (${q.people} คน)</td><td>ประมาณ ${baht(Math.ceil(q.price / q.people))}${C.seats ? '' : `<br><span class="small muted">ถ้านั่งได้ครบใน 1 ${C.unit} กรุณาสอบถามจำนวนที่นั่ง</span>`}</td></tr>` : ''}
+      ${q.people > 1 && (!C.seats || q.people <= C.seats) ? `<tr><td>เฉลี่ยต่อคน (${q.people} คน)</td><td>ประมาณ ${baht(Math.ceil(q.price / q.people))}${C.seats ? '' : `<br><span class="small muted">หากนั่งได้ครบใน 1 ${C.unit} กรุณาสอบถามจำนวนที่นั่ง</span>`}</td></tr>` : ''}
       <tr><td>เงินมัดจำ ${RULES.depositPct}% (หักเป็นส่วนหนึ่งของค่าเช่า)</td><td>${deposit}</td></tr>
       <tr><td>เงินประกันความเสียหาย</td><td>ยกเว้น <span class="small muted">(ตั้งแต่ 1 พ.ย. 2565)</span></td></tr>
       ${w ? `<tr><td>รถรอที่ปลายทาง ${w.n} คืน (ฟรี ${RULES.waitHours} ชม. แรก)</td><td>${w.fee ? `ค่ารอคอยประมาณ ${w.lo ? w.lo.toLocaleString('th-TH') + '–' : 'ไม่เกิน '}${baht(w.hi)}<br><span class="small muted">${C.unit}ละ ${baht(w.fee)} ต่อ 24 ชม. คิดตามเวลาจริง</span>` : 'เจ้าหน้าที่ประเมินค่ารอคอย'}</td></tr>` : ''}
@@ -412,8 +412,8 @@ function drawQR(box, text, size = 120) {
 // name/ref = ชื่อเอกสาร (ขึ้นในหัวกระดาษและเป็นชื่อไฟล์ PDF)
 let endPrint = null;
 function printEl(el, name = '', ref = '') {
-  if (!el) { toast('ยังไม่พบเอกสารที่จะพิมพ์ ลองโหลดหน้านี้ใหม่แล้วกดอีกครั้ง', true); return; }
-  if (typeof window.print !== 'function') { toast('เบราว์เซอร์นี้สั่งพิมพ์ไม่ได้ ลองเปิดหน้านี้ด้วย Chrome หรือ Safari', true); return; }
+  if (!el) { toast('ยังไม่พบเอกสารที่จะพิมพ์ กรุณาโหลดหน้านี้ใหม่แล้วกดอีกครั้ง', true); return; }
+  if (typeof window.print !== 'function') { toast('เบราว์เซอร์นี้สั่งพิมพ์ไม่ได้ กรุณาเปิดหน้านี้ด้วย Chrome หรือ Safari', true); return; }
   if (endPrint) endPrint();
   const root = document.createElement('div');
   root.id = 'printRoot'; root.setAttribute('aria-hidden', 'true');
@@ -435,7 +435,7 @@ function printEl(el, name = '', ref = '') {
   };
   endPrint = end;
   const t0 = performance.now();
-  try { print(); } catch (e) { end(); toast('สั่งพิมพ์ไม่สำเร็จ ลองเปิดหน้านี้ด้วย Chrome หรือ Safari', true); return; }
+  try { print(); } catch (e) { end(); toast('สั่งพิมพ์ไม่สำเร็จ กรุณาเปิดหน้านี้ด้วย Chrome หรือ Safari', true); return; }
   // เบราว์เซอร์มือถือคืนค่า print() ทันทีแล้วค่อยสร้างตัวอย่าง: แตะซ้ำสองสามวินาทีแรกต้องไม่ล้างกระดาษ ไม่งั้นได้หน้าว่าง
   // (เดสก์ท็อปค้างรอจนปิดตัวอย่างแล้ว จึงเริ่มฟังได้เลย)
   const arm = () => {
@@ -446,7 +446,7 @@ function printEl(el, name = '', ref = '') {
   if (performance.now() - t0 > 400) arm(); else setTimeout(arm, 2500);
   // เบราว์เซอร์ในแอป (LINE/Facebook/Instagram ฯลฯ) มักสั่งพิมพ์ไม่ได้และไม่แจ้งอะไร
   if (/\bLine\/|FBAN|FBAV|FB_IAB|Instagram|MicroMessenger|TikTok|; wv\)/i.test(navigator.userAgent))
-    toast('ถ้าหน้าต่างพิมพ์ไม่ขึ้น ให้เปิดหน้านี้ด้วย Chrome หรือ Safari แล้วกดพิมพ์อีกครั้ง', true);
+    toast('หากหน้าต่างพิมพ์ไม่แสดง กรุณาเปิดหน้านี้ด้วย Chrome หรือ Safari แล้วกดพิมพ์อีกครั้ง', true);
 }
 
 // ---------- ส่วนหัว เมนู และส่วนท้าย (หน้าบ้าน) ----------
@@ -458,7 +458,7 @@ function layout(active) {
   const cur = h => here(h) ? ' aria-current="page"' : '';
   document.body.insertAdjacentHTML('afterbegin', `
   <a class="skip" href="#main">ข้ามไปเนื้อหา</a>
-  <div class="demo">ต้นแบบโครงงานเพื่อการศึกษา ไม่ใช่เว็บไซต์ของการรถไฟแห่งประเทศไทย ใช้จองจริงไม่ได้</div>
+  <div class="demo">ต้นแบบโครงงานเพื่อการศึกษา ไม่ใช่เว็บไซต์ของการรถไฟแห่งประเทศไทย ไม่สามารถใช้จองจริงได้</div>
   <div class="nav-wrap"><header class="nav">
     <a class="logo" href="index.html">${MARK(34, 'ตรา' + SITE.school)}<b>${SITE.brand}</b></a>
     <nav class="links" aria-label="เมนูหลัก">
@@ -467,8 +467,8 @@ function layout(active) {
         <div class="mega">
           <div><h4>เช่ารถ</h4>${MENU.service.map(mi).join('')}</div>
           <div><h4>วางแผนเดินทาง</h4>${MENU.plan.map(mi).join('')}</div>
-          <div class="feat"><span class="tag">แนะนำ</span><b style="font-size:1.3rem">ตรวจคิวก่อนเดินทางมา</b>
-            <span class="muted small">รู้ว่ารถว่างหรือเต็ม พร้อมราคาตามอัตราจริง</span>
+          <div class="feat"><span class="tag">แนะนำ</span><b style="font-size:1.3rem">ตรวจคิวก่อนวางแผนเดินทาง</b>
+            <span class="muted small">ทราบว่ารถว่างหรือเต็ม พร้อมราคาตามอัตราจริง</span>
             <a class="btn" href="quote.html" style="align-self:start">เริ่มตรวจคิว ${ic('arrow')}</a></div>
         </div></div>
       <a href="places.html"${cur('places.html')}>ที่เที่ยว</a>
@@ -568,7 +568,7 @@ function showSync(info) {
   const el = $('#sync'); if (!el) return;
   const hm = String(info.time || '').split(' ').pop();
   const map = { github: ['ok', `คิวล่าสุด ${hm}`, `คิวล่าสุดจาก GitHub · ${info.time}`], pages: ['warn', 'คิวอาจช้า ~10 นาที', 'อ่านคิวจากไฟล์บน GitHub Pages ซึ่งอาจช้าประมาณ 10 นาที'], none: ['', 'ข้อมูลในเครื่องนี้', 'ยังอ่านคิวกลางไม่ได้ ใช้ข้อมูลในเครื่องนี้เท่านั้น'],
-    live: ['ok live', 'อัปเดตสด', `เชื่อมฐานข้อมูลแบบเรียลไทม์ ข้อมูลเปลี่ยนเมื่อไรหน้านี้อัปเดตเอง · ${info.time}`],
+    live: ['ok live', 'อัปเดตสด', `เชื่อมฐานข้อมูลแบบเรียลไทม์ ข้อมูลเปลี่ยนแปลงเมื่อใด หน้านี้จะอัปเดตโดยอัตโนมัติ · ${info.time}`],
     sb: ['ok', `คิวล่าสุด ${hm}`, `คิวล่าสุดจากฐานข้อมูล · ${info.time}`],
     sberr: ['', 'ข้อมูลในเครื่องนี้', `เชื่อมฐานข้อมูลไม่ได้: ${info.err || ''} · ใช้ข้อมูลในเครื่องนี้เท่านั้น`] };
   const [cls, text, full] = map[info.source] || map.none;
@@ -722,7 +722,7 @@ function placeCard(p) {
       <p class="muted">${esc(p.desc)}</p>
       <p class="small">${ic('map')} สถานีปลายทาง ${esc(p.stn)}${st?.km != null ? ` · ${kmText(st.km)}` : ''}${prices.length ? `<br>เริ่มต้น <b class="price">${baht(Math.min(...prices))}</b>` : ''}</p>
       <div class="actions tight">
-        <a class="btn soft" href="quote.html?stn=${encodeURIComponent(st?.name || p.stn)}">ตรวจคิวไปที่นี่ ${ic('arrow')}</a>
+        <a class="btn soft" href="quote.html?stn=${encodeURIComponent(st?.name || p.stn)}">ตรวจคิวปลายทางนี้ ${ic('arrow')}</a>
         <a class="btn line small" href="${url}" ${out} aria-label="${more} ${name} (เปิดแท็บใหม่)">${more} ${ic('ext', 16)}</a>
       </div>
     </div>

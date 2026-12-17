@@ -11,8 +11,8 @@ boot('index.html', () => {
   const tile = ([h, i, t, d], cls = '') => `<a class="tile ${cls}" href="${h}"><span class="ib">${ic(i)}</span><b>${t}</b><small>${d}</small></a>`;
   $('#bento').innerHTML =
     `<a class="tile big" href="quote.html"><span class="ib">${ic('check', 30)}</span><b>ตรวจคิวและราคา</b>
-      <small>เลือกรถ สถานีต้นทาง-ปลายทาง และวันเดินทาง รู้ทันทีว่าว่างหรือเต็ม พร้อมใบประเมินราคา</small>
-      <span class="btn go" style="background:#fff;color:var(--ink);border-color:#fff">เริ่มเลย ${ic('arrow')}</span></a>` +
+      <small>เลือกรถ สถานีต้นทาง-ปลายทาง และวันเดินทาง ทราบทันทีว่าว่างหรือเต็ม พร้อมใบประเมินราคา</small>
+      <span class="btn go" style="background:#fff;color:var(--ink);border-color:#fff">เริ่มตรวจคิว ${ic('arrow')}</span></a>` +
     tile(MENU.service[0]) + tile(MENU.plan[0]) + tile(MENU.service[2]) + tile(MENU.plan[1]) + tile(MENU.plan[2]) + tile(MENU.info[0]) +
     tile(['about.html', 'book', 'เกี่ยวกับโครงงาน', 'ที่มา ความสอดคล้องกับยุทธศาสตร์องค์กร และหลักการออกแบบ'], 'dark');
 

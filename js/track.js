@@ -8,7 +8,7 @@ boot('track.html', () => {
     if (!RULES.replyDays) return '';
     const by = replyBy(q);
     if (!by) return ` · ปกติเจ้าหน้าที่ตอบภายใน ${RULES.replyDays} วันทำการ`;
-    return replyLate(q) ? ` <span class="badge bad">เลยกำหนดตอบ (${thDate(iso(by))})</span> ถ้ายังไม่มีการติดต่อ โทร ${officeTel()}`
+    return replyLate(q) ? ` <span class="badge bad">เลยกำหนดตอบ (${thDate(iso(by))})</span> หากยังไม่มีการติดต่อ กรุณาโทร ${officeTel()}`
       : ` · เจ้าหน้าที่จะตอบภายใน <b>${thDate(iso(by))}</b>`;
   };
 
@@ -74,7 +74,7 @@ boot('track.html', () => {
   // ---------- ลองดูวันใหม่ก่อนพิมพ์หนังสือขอเลื่อน: ว่างไหม ราคาต่างเท่าไร (เจ้าหน้าที่เป็นผู้ยืนยัน) ----------
   const chgForm = q => `<div class="chg" id="chg" role="group" aria-labelledby="chgH">
       <h3 id="chgH">ลองดูวันใหม่ก่อนพิมพ์หนังสือ</h3>
-      <p class="small muted">ดูว่าวันใหม่ว่างไหมและราคาต่างจากเดิมเท่าไร · ตัวช่วยนี้เปลี่ยนเฉพาะวัน (ถ้าจะเปลี่ยนสถานีด้วย ให้เขียนเพิ่มในหนังสือหรือโทรปรึกษา)</p>
+      <p class="small muted">ตรวจสอบว่าวันใหม่ว่างหรือไม่และราคาต่างจากเดิมเท่าใด · ตัวช่วยนี้เปลี่ยนเฉพาะวัน (หากจะเปลี่ยนสถานีด้วย ให้ระบุเพิ่มในหนังสือหรือโทรปรึกษา)</p>
       <div class="form">
         <label>${q.trip ? 'วันเดินทางไปใหม่' : 'วันเดินทางใหม่'} <input type="date" id="chgDate" min="${iso(today())}"></label>
         ${q.trip ? `<label>วันเดินทางกลับใหม่ <input type="date" id="chgBack" min="${iso(today())}"></label>` : ''}
@@ -100,7 +100,7 @@ boot('track.html', () => {
   function drawChg(q) {
     const out = $('#chgOut'); if (!out) return;
     const c = chgPick(q);
-    if (!c) { out.innerHTML = '<p class="small muted">เลือกวันใหม่ เพื่อดูว่าว่างไหมและราคาต่างจากเดิมเท่าไร</p>'; return; }
+    if (!c) { out.innerHTML = '<p class="small muted">กรุณาเลือกวันใหม่ เพื่อตรวจสอบว่าว่างหรือไม่และราคาต่างจากเดิมเท่าใด</p>'; return; }
     if (c.err) { out.innerHTML = note(c.err === 'เป็นวันเดิมของคำขอนี้' ? '' : 'bad', c.err === 'เป็นวันเดิมของคำขอนี้' ? 'help' : 'alert', esc(c.err)); return; }
     const want = { ...q, date: c.nd, back: q.trip ? c.back : undefined };
     const price = priceOf(want), span = freeSpan(q.car, c.nd, lastDay(want), q.ref);   // ไม่นับคิวของคำขอนี้เอง
@@ -155,12 +155,12 @@ boot('track.html', () => {
     nextSteps(q);
     drawMine();
     if (!q && lastSync.source === 'sberr') {
-      $('#msg').innerHTML = note('bad', 'alert', `ติดต่อฐานข้อมูลไม่ได้ จึงยังตรวจไม่ได้ว่ามีคำขอ <b>${esc(ref)}</b> หรือไม่ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง
+      $('#msg').innerHTML = note('bad', 'alert', `ติดต่อฐานข้อมูลไม่ได้ จึงยังตรวจไม่ได้ว่ามีคำขอ <b>${esc(ref)}</b> หรือไม่ กรุณาตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง
         <br><button type="button" class="btn small soft" data-again>${ic('refresh')} ลองอีกครั้ง</button>`);
       return;
     }
     if (!q) {
-      $('#msg').innerHTML = note('bad', 'alert', `ไม่พบเลขอ้างอิง <b>${esc(ref)}</b> ในระบบ ถ้าเพิ่งส่งคำขอ เจ้าหน้าที่อาจยังไม่ได้บันทึกเข้าคิว หรือติดต่อ ${SITE.phone}`);
+      $('#msg').innerHTML = note('bad', 'alert', `ไม่พบเลขอ้างอิง <b>${esc(ref)}</b> ในระบบ หากเพิ่งส่งคำขอ เจ้าหน้าที่อาจยังไม่ได้บันทึกเข้าคิว หรือติดต่อ ${SITE.phone}`);
       return;
     }
     $('#msg').innerHTML = q.st < 0
@@ -180,8 +180,8 @@ boot('track.html', () => {
     if ($('#shareCopy')) {
       $('#shareCopy').onclick = async () => {
         const text = tripSummary(q);
-        try { await navigator.clipboard.writeText(text); toast('คัดลอกสรุปทริปแล้ว ส่งต่อให้คนที่เกี่ยวข้องได้เลย (ไม่มีชื่อและเบอร์โทร)'); }
-        catch { prompt('คัดลอกข้อความนี้', text); }
+        try { await navigator.clipboard.writeText(text); toast('คัดลอกสรุปทริปแล้ว สามารถส่งต่อให้ผู้ที่เกี่ยวข้องได้ (ไม่มีชื่อและเบอร์โทร)'); }
+        catch { prompt('โปรดคัดลอกข้อความนี้', text); }
       };
       $('#shareLine').onclick = e => { e.currentTarget.href = 'https://line.me/R/msg/text/?' + encodeURIComponent(tripSummary(q)); };
     }
@@ -211,9 +211,9 @@ boot('track.html', () => {
     catch (e) { if (rateFor === q.ref) box.innerHTML = `${rateHead}<p class="small muted">ยังเปิดแบบประเมินไม่ได้ (${esc(e.message)})</p>`; return; }
     if (rateFor !== q.ref) return;
     if (done) { box.innerHTML = thanks(); return; }
-    box.innerHTML = `${rateHead}<p class="small muted" style="margin-top:0">การเดินทางเสร็จสิ้นแล้ว ช่วยให้คะแนน 1–5 ดาว (ประเมินได้ครั้งเดียว ใช้เวลาไม่ถึง 1 นาที)</p>
+    box.innerHTML = `${rateHead}<p class="small muted" style="margin-top:0">การเดินทางเสร็จสิ้นแล้ว โปรดให้คะแนน 1–5 ดาว (ประเมินได้ครั้งเดียว ใช้เวลาไม่ถึง 1 นาที)</p>
       <form id="rateForm">${RATING_ASPECTS.map((a, k) => starRow('s' + k, a)).join('')}${starRow('overall', 'ความพึงพอใจโดยรวม')}
-        <label>ความคิดเห็นเพิ่มเติม <span class="hint">ไม่บังคับ ไม่เกิน 500 ตัวอักษร · ไม่ต้องใส่ชื่อหรือเบอร์โทร</span><textarea name="comment" rows="3" maxlength="500"></textarea></label>
+        <label>ความคิดเห็นเพิ่มเติม <span class="hint">ไม่บังคับ ไม่เกิน 500 ตัวอักษร · ไม่จำเป็นต้องระบุชื่อหรือเบอร์โทร</span><textarea name="comment" rows="3" maxlength="500"></textarea></label>
         <div id="rateMsg"></div>
         <div class="actions"><button class="btn grad">${ic('send')} ส่งผลประเมิน</button></div></form>`;
     const form = $('#rateForm');
@@ -228,7 +228,7 @@ boot('track.html', () => {
       const fd = new FormData(form), scores = RATING_ASPECTS.map((_, k) => +fd.get('s' + k)), overall = +fd.get('overall');
       if (scores.some(n => !n) || !overall) return $('#rateMsg').innerHTML = `<p class="note bad">${ic('alert')}<span>กรุณาให้คะแนนให้ครบทุกข้อ</span></p>`;
       const btn = e.submitter; if (btn) btn.disabled = true;
-      try { await sbRate(q.ref, scores, overall, cleanText(String(fd.get('comment') || ''), 500) || ''); box.innerHTML = thanks(); toast('ส่งผลประเมินแล้ว ขอบคุณครับ'); }
+      try { await sbRate(q.ref, scores, overall, cleanText(String(fd.get('comment') || ''), 500) || ''); box.innerHTML = thanks(); toast('ส่งผลประเมินแล้ว ขอบคุณสำหรับความคิดเห็น'); }
       catch (err) {
         if (/ประเมินความพึงพอใจแล้ว/.test(err.message)) box.innerHTML = thanks();
         else { $('#rateMsg').innerHTML = `<p class="note bad">${ic('alert')}<span>ส่งไม่สำเร็จ: ${esc(err.message)}</span></p>`; if (btn) btn.disabled = false; }
@@ -290,15 +290,15 @@ boot('track.html', () => {
   function camFail(e) {
     const n = e && e.name;
     warn(n === 'NotAllowedError' || n === 'SecurityError' ? 'เบราว์เซอร์ไม่ให้ใช้กล้อง กรุณาอนุญาตกล้องสำหรับเว็บนี้แล้วลองใหม่ หรือเลือกรูป QR แทน'
-      : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'ไม่พบกล้องในเครื่องนี้ ลองเลือกรูป QR แทน'
-      : n === 'NotReadableError' ? 'เปิดกล้องไม่ได้ อาจมีแอปอื่นใช้กล้องอยู่ ปิดแอปนั้นแล้วลองใหม่'
+      : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'ไม่พบกล้องในเครื่องนี้ กรุณาเลือกรูป QR แทน'
+      : n === 'NotReadableError' ? 'เปิดกล้องไม่ได้ อาจมีแอปอื่นใช้กล้องอยู่ กรุณาปิดแอปนั้นแล้วลองใหม่'
       : n === 'NoCameraApi' ? 'เบราว์เซอร์นี้เปิดกล้องจากหน้าเว็บไม่ได้ ใช้แอปกล้องของมือถือสแกน QR หรือเลือกรูป QR แทน'
       : e && e.message === 'JSQR_LOAD' ? LOADFAIL
-      : 'เปิดกล้องไม่สำเร็จ ลองเลือกรูป QR แทน');
+      : 'เปิดกล้องไม่สำเร็จ กรุณาเลือกรูป QR แทน');
   }
   async function gotCode(text) {
     const r = refOf(text);
-    if (!r) return warn('อ่าน QR ได้ แต่ไม่ใช่ QR ติดตามสถานะ ลองสแกน QR ที่มุมขวาบนของใบประเมิน');
+    if (!r) return warn('อ่าน QR ได้ แต่ไม่ใช่ QR ติดตามสถานะ กรุณาสแกน QR ที่มุมขวาบนของใบประเมิน');
     toast('สแกน QR สำเร็จ');
     await lookup(r);
     $('#msg').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -337,8 +337,8 @@ boot('track.html', () => {
       let v = '';
       for (const m of [1600, 1000, 600]) { v = await decode(img, img.naturalWidth, img.naturalHeight, m, true); if (v) break; }
       scanMsg.innerHTML = '';
-      if (v) gotCode(v); else warn('ไม่พบ QR ในรูปนี้ ลองถ่ายหรือแคปให้เห็น QR ชัดและเต็มรูป แล้วเลือกใหม่');
-    } catch (e) { warn(e && e.message === 'JSQR_LOAD' ? LOADFAIL : 'เปิดรูปนี้ไม่ได้ ลองใช้ไฟล์ JPG หรือ PNG'); }
+      if (v) gotCode(v); else warn('ไม่พบ QR ในรูปนี้ กรุณาใช้ภาพที่เห็น QR ชัดเจนและครบทั้งรูป แล้วเลือกใหม่');
+    } catch (e) { warn(e && e.message === 'JSQR_LOAD' ? LOADFAIL : 'เปิดรูปนี้ไม่ได้ กรุณาใช้ไฟล์ JPG หรือ PNG'); }
     finally { URL.revokeObjectURL(url); $('#scanFile').value = ''; }
   }
   $('#scanCam').onclick = startCam;
