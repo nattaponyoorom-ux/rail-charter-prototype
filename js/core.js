@@ -466,7 +466,7 @@ function layout(active) {
       <div class="has-mega"><button class="link" aria-expanded="false">บริการ ${ic('down')}</button>
         <div class="mega">
           <div><h4>เช่ารถ</h4>${MENU.service.map(mi).join('')}</div>
-          <div><h4>วางแผนเดินทาง</h4>${MENU.plan.map(mi).join('')}</div>
+          <div><h4>วางแผนเดินทาง</h4>${MENU.plan.slice(0, 1).map(mi).join('')}</div>
           <div class="feat"><span class="tag">แนะนำ</span><b style="font-size:1.3rem">ตรวจคิวก่อนวางแผนเดินทาง</b>
             <span class="muted small">ทราบว่ารถว่างหรือเต็ม พร้อมราคาตามอัตราจริง</span>
             <a class="btn" href="quote.html" style="align-self:start">เริ่มตรวจคิว ${ic('arrow')}</a></div>
