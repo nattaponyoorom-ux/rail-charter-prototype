@@ -30,6 +30,7 @@ function show(tab, pop) {
   curTab = tab;
   if (tab === 'ratings' && SB_ON && sbStaff && !RATINGS) loadRatings().then(() => { ratingsView(); alerts(); });
   if (tab === 'sb') accountViews();
+  if (tab === 'chat') chatOpen();
 }
 $$('.si[data-tab]').forEach(b => b.onclick = () => show(b.dataset.tab));
 addEventListener('popstate', e => {
@@ -52,7 +53,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#side')
 try { if (localStorage.getItem('sideMini') === '1') $('#side').classList.add('mini'); } catch {}
 $('#collapse').onclick = () => { const m = $('#side').classList.toggle('mini'); try { localStorage.setItem('sideMini', m ? '1' : '0'); } catch {} };
 
-function render() { overview(); requests(); reports(); fleet(); cloudCard(); alerts(); ratingsView(); }
+function render() { overview(); requests(); reports(); fleet(); cloudCard(); alerts(); ratingsView(); chatBadge(); }
 
 // ---------- บันทึกขึ้นที่เก็บข้อมูลกลาง (Supabase หรือ GitHub) ----------
 const setFlags = (ref, flags) => { const l = load(), q = l.find(x => x.ref === ref); if (q) { Object.assign(q, flags); save(l); } };
@@ -94,7 +95,7 @@ async function loadChanges() {
 async function refresh() {
   $('#sync').textContent = 'กำลังโหลด…';
   showSync(await syncAll());
-  await Promise.all([loadEvents(), loadRatings(), loadChanges()]);   // ปฏิทินงาน ผลประเมิน ประวัติ (เฉพาะเจ้าหน้าที่)
+  await Promise.all([loadEvents(), loadRatings(), loadChanges(), loadChats()]);   // ปฏิทินงาน ผลประเมิน ประวัติ (เฉพาะเจ้าหน้าที่)
   render();
   autoPush();
 }
@@ -2064,6 +2065,93 @@ $('#sbMigrate').onclick = async () => {
   finally { btn.disabled = false; }
 };
 
+// ---------- แชทกับผู้เช่า (น้องรางส่งต่อมาที่นี่) ----------
+// ผู้เช่าเข้าผ่าน chat_send ด้วยรหัสสนทนาแบบสุ่ม · เจ้าหน้าที่อ่านตาราง chat_* ตามสิทธิ์ · ตอบผ่าน chat_staff_reply
+let CHATS = null, chatSel = '', chatMsgs = [], chatErr = '', chatBusy = false;
+const chatUnread = c => new Date(c.last_customer_at) > new Date(c.staff_read_at);
+const chatTime = t => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+async function loadChats() {
+  if (!SB_ON || !sbStaff) { CHATS = null; chatErr = ''; return; }
+  try { CHATS = await withTimeout(sbChatThreads(), 12000); chatErr = ''; }
+  catch (e) { CHATS = null; chatErr = e.message; }
+}
+function chatBadge() {
+  const n = (CHATS || []).filter(chatUnread).length, b = $('#cChat');
+  if (b) { b.hidden = !n; b.textContent = n; }
+}
+function chatList() {
+  const L = $('#chList'), note = $('#chNote');
+  note.innerHTML = chatErr ? `<p class="note bad" role="alert">${ic('alert', 18)} โหลดแชทไม่สำเร็จ: ${esc(chatErr)} · ถ้าเพิ่งอัปเดตเว็บ ให้รันไฟล์ supabase/schema.sql ใน Supabase ก่อน</p>` : '';
+  if (!CHATS) { L.innerHTML = ''; return; }
+  L.innerHTML = CHATS.length ? CHATS.map(c => `<button type="button" role="listitem" class="chat-it${c.id === chatSel ? ' sel' : ''}${chatUnread(c) ? ' unread' : ''}" data-chat="${esc(c.id)}">
+      <span class="chat-top"><b>${esc(c.name || 'ผู้เช่า (ไม่ระบุชื่อ)')}</b><span class="small muted">${chatTime(c.last_at)}</span></span>
+      <span class="small muted chat-sub">${c.closed ? '<span class="badge">ปิดแล้ว</span> ' : ''}${c.ref ? esc(c.ref) + ' · ' : ''}${esc(c.topic || 'ไม่ระบุหัวข้อ')}</span></button>`).join('')
+    : '<p class="muted" style="padding:16px">ยังไม่มีผู้เช่าทักเข้ามา เมื่อผู้เช่ากด "คุยกับเจ้าหน้าที่" ในหน้าเว็บ จะแสดงที่นี่</p>';
+  chatBadge();
+}
+function chatPane() {
+  const P = $('#chPane'), c = (CHATS || []).find(x => x.id === chatSel);
+  if (!c) { P.innerHTML = '<p class="muted" style="padding:20px">เลือกการสนทนาจากรายการทางซ้าย</p>'; return; }
+  const keep = $('#chText')?.value || '';
+  P.innerHTML = `<div class="chat-head"><div style="min-width:0"><b>${esc(c.name || 'ผู้เช่า (ไม่ระบุชื่อ)')}</b><div class="small muted">${esc(c.topic || 'ไม่ระบุหัวข้อ')}${c.ref ? ` · <button type="button" class="linkish" data-chatref="${esc(c.ref)}"><b>${esc(c.ref)}</b></button>` : ''}</div></div>
+      <button type="button" class="btn small line" data-chatclose="${c.closed ? 0 : 1}">${c.closed ? 'เปิดสนทนาใหม่' : 'ปิดสนทนา'}</button></div>
+    <div class="chat-log" id="chLog" role="log" aria-live="polite" tabindex="0">${chatMsgs.map(m => `<div class="chat-m ${m.who}"><span class="chat-by">${m.who === 'staff' ? esc(m.by_name || 'เจ้าหน้าที่') : esc(c.name || 'ผู้เช่า')} · ${chatTime(m.created_at)}</span>${esc(m.body).replace(/\n/g, '<br>')}</div>`).join('') || '<p class="muted">ยังไม่มีข้อความ</p>'}</div>
+    <form class="chat-form" id="chForm"><label class="sr" for="chText">ข้อความตอบผู้เช่า</label>
+      <textarea id="chText" rows="2" maxlength="1000" placeholder="พิมพ์ข้อความตอบ (Enter = ส่ง · Shift+Enter = ขึ้นบรรทัดใหม่)"></textarea>
+      <button class="btn grad" type="submit">${ic('send', 16)} ส่ง</button></form>
+    <p class="small muted" style="margin:6px 0 0">ผู้เช่าเห็นชื่อที่ตั้งในบัญชีของคุณ และอ่านคำตอบเมื่อเปิดแผงน้องรางในหน้าเว็บ (ระบบตรวจข้อความใหม่ทุกไม่กี่วินาที)</p>`;
+  $('#chText').value = keep;
+  const lg = $('#chLog'); lg.scrollTop = lg.scrollHeight;
+}
+async function chatOpen(id) {
+  if (!SB_ON || !sbStaff) return;
+  if (!CHATS) await loadChats();
+  if (id) chatSel = id;
+  chatList(); chatPane(); icons();
+  if (!chatSel) return;
+  try {
+    chatMsgs = await withTimeout(sbChatMessages(chatSel), 12000);
+    const c = (CHATS || []).find(x => x.id === chatSel);
+    if (c && chatUnread(c)) { await sbChatRead(chatSel).catch(() => {}); c.staff_read_at = new Date().toISOString(); }
+  } catch (e) { toast('โหลดข้อความไม่สำเร็จ: ' + e.message, true); }
+  chatList(); chatPane(); icons();
+}
+function chatLive(kind, r) {
+  if (!r) return;
+  if (kind === 'chatThread') {
+    CHATS = [r, ...(CHATS || []).filter(x => x.id !== r.id)].sort((a, b) => String(b.last_at).localeCompare(String(a.last_at)));
+  } else if (kind === 'chatMsg') {
+    if (r.who === 'customer') { const c = (CHATS || []).find(x => x.id === r.thread); toast(`ข้อความใหม่จาก${c?.name ? ' ' + c.name : 'ผู้เช่า'}: ${String(r.body).slice(0, 40)}`); }
+    if (r.thread === chatSel && !chatMsgs.some(m => m.id === r.id)) chatMsgs = [...chatMsgs, r];
+  }
+  if (curTab === 'chat') {
+    const c = (CHATS || []).find(x => x.id === chatSel);
+    if (c && chatUnread(c)) { sbChatRead(chatSel).catch(() => {}); c.staff_read_at = new Date().toISOString(); }
+    chatList(); chatPane(); icons();
+  } else chatBadge();
+}
+$('#chList').addEventListener('click', e => { const b = e.target.closest('[data-chat]'); if (b) chatOpen(b.dataset.chat); });
+$('#chPane').addEventListener('click', async e => {
+  const o = e.target.closest('[data-chatref]'); if (o) return openRef(o.dataset.chatref);
+  const b = e.target.closest('[data-chatclose]'); if (!b || chatBusy) return;
+  chatBusy = true;
+  try { await sbChatClosed(chatSel, b.dataset.chatclose === '1'); const c = CHATS.find(x => x.id === chatSel); if (c) c.closed = b.dataset.chatclose === '1'; chatList(); chatPane(); icons(); toast(c?.closed ? 'ปิดสนทนาแล้ว' : 'เปิดสนทนาใหม่แล้ว'); }
+  catch (err) { toast('ทำรายการไม่สำเร็จ: ' + err.message, true); } finally { chatBusy = false; }
+});
+$('#chPane').addEventListener('keydown', e => { if (e.target.id === 'chText' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#chForm').requestSubmit(); } });
+$('#chPane').addEventListener('submit', async e => {
+  e.preventDefault(); if (e.target.id !== 'chForm' || chatBusy) return;
+  const t = $('#chText'), v = t.value.trim(); if (!v) return;
+  chatBusy = true;
+  try {
+    const id = await withTimeout(sbChatReply(chatSel, v), 12000);
+    const me = { id, thread: chatSel, who: 'staff', by_name: 'คุณ', body: v, created_at: new Date().toISOString() };
+    if (!chatMsgs.some(m => m.id === id)) chatMsgs = [...chatMsgs, me];
+    const c = CHATS.find(x => x.id === chatSel); if (c) { c.last_at = me.created_at; c.closed = false; c.staff_read_at = me.created_at; }
+    $('#chText').value = ''; chatList(); chatPane(); icons(); $('#chText').focus();
+  } catch (err) { toast('ส่งไม่สำเร็จ: ' + err.message, true); } finally { chatBusy = false; }
+});
+
 // อัปเดตสดของปฏิทินงานและผลประเมิน (เฉพาะเจ้าหน้าที่) · วาดใหม่รวบเป็นครั้งเดียว
 let liveT;
 function liveRender() {
@@ -2080,6 +2168,7 @@ function startStaffLive() {
       RATINGS = [r, ...(RATINGS || []).filter(x => x.ref !== r.ref)];
       toast(`ได้รับผลประเมินใหม่ ${r.ref}: ${r.overall}/5`);
     }
+    if (kind === 'chatThread' || kind === 'chatMsg') return chatLive(kind, r);
     liveRender();
   });
 }
@@ -2088,7 +2177,7 @@ async function startApp() {
   $('#gate').hidden = true; $('.app').hidden = false;
   sbPanel();
   showSync(await syncAll());
-  await Promise.all([loadEvents(), loadRatings(), loadChanges()]);
+  await Promise.all([loadEvents(), loadRatings(), loadChanges(), loadChats()]);
   rateForm(currentRates()); destForm(); placeForm(true); setForm(); walkInit();
   render();
   icons();
@@ -2118,6 +2207,7 @@ async function startApp() {
   // เมนูตามที่เก็บข้อมูลที่ใช้ (Supabase หรือ GitHub)
   $('.si[data-tab="github"]').hidden = SB_ON;
   $('.si[data-tab="sb"]').hidden = !SB_ON;
+  $('.si[data-tab="chat"]').hidden = !SB_ON;
   $('#refresh').title = `ดึงข้อมูลล่าสุดจาก${CLOUD}`;
   if (SB_ON) {
     // เลิกใช้การจำล็อกอินแบบถาวรของรุ่นก่อน

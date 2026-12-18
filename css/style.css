@@ -1333,7 +1333,7 @@ details[hidden] { display: none; }
 .bot-head .small { color: #C9CAE6; }
 .bot-x { margin-left: auto; flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 12px; background: transparent; color: #fff; cursor: pointer; }
 .bot-x:hover { background: #ffffff1F; }
-.bot-log { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: var(--bg); scroll-behavior: smooth; }
+.bot-log { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
 .bot-m { max-width: 92%; padding: 10px 12px; border-radius: 14px; line-height: 1.55; font-size: .95rem; overflow-wrap: anywhere; }
 .bot-m.them { align-self: flex-start; background: #fff; border: 1px solid var(--line); border-top-left-radius: 4px; }
 .bot-m.me { align-self: flex-end; background: var(--brand); color: #fff; border-top-right-radius: 4px; }
@@ -1356,7 +1356,7 @@ details[hidden] { display: none; }
 .bot-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); opacity: .4; animation: botdot 1s infinite; }
 .bot-dots i:nth-child(2) { animation-delay: .15s; } .bot-dots i:nth-child(3) { animation-delay: .3s; }
 @keyframes botdot { 50% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .bot-dots i { animation: none; opacity: .7; } .bot-fab { transition: none; } .bot-log { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) { .bot-dots i { animation: none; opacity: .7; } .bot-fab { transition: none; } }
 @media (max-width: 560px) {
   .bot { right: 12px; }
   .bot.open { left: 8px; right: 8px; bottom: 8px; }
@@ -1365,3 +1365,39 @@ details[hidden] { display: none; }
   .bot-fab-t { font-size: .9rem; }
 }
 @media print { .bot { display: none !important; } }
+
+/* น้องราง: แชทกับเจ้าหน้าที่จริง */
+.bot-fab { position: relative; }
+.bot-badge { position: absolute; top: -4px; right: -4px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--bad); color: #fff; font-size: .75rem; font-weight: 600; display: grid; place-items: center; border: 2px solid #fff; }
+.bot-badge[hidden] { display: none; }
+.bot-mode { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; background: var(--ok-bg); color: var(--ok); font-size: .88rem; font-weight: 600; }
+.bot-mode[hidden] { display: none; }
+.bot-mode .ic { vertical-align: -3px; }
+.bot-link { border: 0; background: none; color: var(--brand); font: inherit; font-size: .85rem; font-weight: 600; text-decoration: underline; cursor: pointer; min-height: 44px; padding: 0 4px; }
+.bot-m.staff { border-color: #A7DCC3; background: #F2FBF7; }
+.bot-who { display: flex; align-items: center; gap: 4px; margin-bottom: 2px; font-size: .8rem; font-weight: 600; color: var(--ok); }
+.bot-who .ic { width: 14px; height: 14px; }
+.bot-t { display: block; margin-top: 2px; font-size: .72rem; opacity: .7; text-align: right; }
+.bot-m.me.wait { opacity: .6; }
+.bot-m.sys { align-self: center; max-width: 96%; background: var(--warn-bg); color: var(--warn); font-size: .85rem; text-align: center; }
+
+/* แชทกับผู้เช่า (หลังบ้าน) */
+.chat-grid { display: grid; grid-template-columns: minmax(220px, 3fr) minmax(0, 7fr); gap: 0; padding: 0; overflow: hidden; min-height: 460px; }
+.chat-list { border-right: 1px solid var(--line); max-height: 640px; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.chat-it { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font: inherit; cursor: pointer; min-height: 44px; }
+.chat-it.sel { border-color: var(--brand-2); background: var(--soft); }
+.chat-it.unread { border-left: 4px solid var(--bad); }
+.chat-it.unread b::after { content: " ●"; color: var(--bad); font-size: .7em; }
+.chat-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.chat-top b { min-width: 0; overflow-wrap: anywhere; }
+.chat-sub { overflow-wrap: anywhere; }
+.chat-pane { display: flex; flex-direction: column; min-width: 0; padding: 12px 14px; }
+.chat-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.chat-log { flex: 1; min-height: 240px; max-height: 460px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 12px 2px; }
+.chat-m { max-width: 82%; padding: 8px 12px; border-radius: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.chat-m.customer { align-self: flex-start; background: #fff; border: 1px solid var(--line); border-top-left-radius: 4px; }
+.chat-m.staff { align-self: flex-end; background: var(--brand); color: #fff; border-top-right-radius: 4px; }
+.chat-by { display: block; font-size: .75rem; opacity: .75; margin-bottom: 2px; }
+.chat-form { display: flex; gap: 8px; align-items: flex-end; border-top: 1px solid var(--line); padding-top: 10px; }
+.chat-form textarea { flex: 1; min-width: 0; resize: vertical; min-height: 56px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; font: inherit; }
+@media (max-width: 760px) { .chat-grid { grid-template-columns: minmax(0, 1fr); } .chat-list { border-right: 0; border-bottom: 1px solid var(--line); max-height: 200px; } }

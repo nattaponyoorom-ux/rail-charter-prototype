@@ -61,6 +61,13 @@
   }
 
   let open = false, built = false, hist = [], busy = false;
+  // แชทกับเจ้าหน้าที่ (ต้องเชื่อมฐานข้อมูล · ตาราง chat_* ใน supabase/schema.sql)
+  const CK = 'railChat', chatCapable = () => typeof SB_ON !== 'undefined' && SB_ON && typeof sbChatSend === 'function';
+  let mode = 'bot', lastTopic = '', seen = new Set(), pending = [], cursor = 0, unread = 0, loaded = false, wasClosed = false, polling = 0, tickN = 0, sending = false, chatBroken = false;
+  const store = () => { try { return JSON.parse(localStorage.getItem(CK) || 'null') || {}; } catch { return {}; } };
+  const keep = o => { try { localStorage.setItem(CK, JSON.stringify({ ...store(), ...o })); } catch {} };
+  const newId = () => { const a = new Uint8Array(32); crypto.getRandomValues(a); return [...a].map(n => 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[n % 62]).join(''); };
+  const clock = t => new Date(t).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
 
   function build() {
     if (built) return; built = true;
@@ -69,27 +76,35 @@
       <section class="bot-panel" id="botPanel" role="dialog" aria-label="คุยกับน้องราง ผู้ช่วยของเว็บ" hidden>
         <header class="bot-head">${AVATAR(40)}<div><b>น้องราง</b><span class="small">ผู้ช่วยตอบคำถามของเว็บ</span></div>
           <button type="button" class="bot-x" id="botX" aria-label="ปิดผู้ช่วย">${ic('x')}</button></header>
+        <div class="bot-mode" id="botMode" hidden><span>${ic('user', 16)} กำลังคุยกับเจ้าหน้าที่</span><button type="button" class="bot-link" id="botBack">กลับไปคุยกับน้องราง</button></div>
         <div class="bot-log" id="botLog" role="log" aria-live="polite" tabindex="0"></div>
         <form class="bot-in" id="botForm" autocomplete="off">
           <input id="botText" type="text" maxlength="120" placeholder="พิมพ์คำถามสั้น ๆ หรือกดปุ่มด้านบน" enterkeyhint="send" aria-label="พิมพ์คำถาม">
           <button class="btn grad" type="submit" aria-label="ส่งคำถาม">${ic('send')}</button>
         </form>
       </section>
-      <button type="button" class="bot-fab" id="botFab" aria-expanded="false" aria-controls="botPanel">${AVATAR(46)}<span class="bot-fab-t">ถามน้องราง</span></button>
+      <button type="button" class="bot-fab" id="botFab" aria-expanded="false" aria-controls="botPanel">${AVATAR(46)}<span class="bot-fab-t">ถามน้องราง</span><span class="bot-badge" id="botBadge" hidden></span></button>
     </aside>`);
     icons($q('#bot'));
     place(); addEventListener('resize', place);
     $q('#botFab').onclick = () => toggle();
     $q('#botX').onclick = () => toggle(false);
     $q('#botPanel').addEventListener('keydown', e => { if (e.key === 'Escape') { toggle(false); $q('#botFab').focus(); } });
-    $q('#botForm').onsubmit = e => { e.preventDefault(); const i = $q('#botText'), v = i.value.trim(); if (!v) return; i.value = ''; say(v, 'me'); answerText(v); };
+    $q('#botBack').onclick = () => { setMode('bot'); botSay('กลับมาคุยกับน้องรางแล้วครับ ข้อความที่ส่งถึงเจ้าหน้าที่ยังอยู่ครบ เมื่อเจ้าหน้าที่ตอบ จะแจ้งที่ปุ่มน้องราง' , () => menu(false, true)); };
+    $q('#botForm').onsubmit = e => {
+      e.preventDefault(); const i = $q('#botText'), v = i.value.trim(); if (!v || sending) return;
+      if (mode === 'staff') return sendStaff(v, i);
+      i.value = ''; say(v, 'me');
+      if (mode === 'name') return gotName(v);
+      answerText(v);
+    };
     $q('#botLog').addEventListener('click', e => {
       const b = e.target.closest('[data-bot]'); if (!b) return;
       const k = b.dataset.bot; b.closest('.bot-btns')?.querySelectorAll('button').forEach(x => x.disabled = true);
       say(b.textContent.trim(), 'me');
       if (k === 'menu') menu(); else if (k === 'faq') faqMenu(); else if (k === 'staff') staff();
       else if (k.startsWith('t:')) topic(byId(k.slice(2))); else if (k.startsWith('q:')) faqAnswer(+k.slice(2));
-      else if (k === 'more') menu(true); else if (k === 'done') bye();
+      else if (k === 'more') menu(true); else if (k === 'done') bye(); else if (k === 'skipname') gotName(''); else if (k === 'call') callInfo();
     });
   }
 
@@ -99,12 +114,13 @@
     build(); open = o;
     $q('#botPanel').hidden = !o; $q('#botFab').setAttribute('aria-expanded', o); $q('#bot').classList.toggle('open', o);
     if (o && !hist.length) { hello(); }
-    if (o) setTimeout(() => $q('#botText')?.focus({ preventScroll: true }), 50);
+    if (o && unread && mode !== 'staff') botSay(`เจ้าหน้าที่ตอบข้อความของคุณแล้วครับ${btns([['staff', 'ดูคำตอบของเจ้าหน้าที่', 'staff']])}`);
+    if (o) { unread = 0; badge(); if (mode === 'staff') { pending.sort((x, y) => x.id - y.id).forEach(showStaffMsg); pending = []; pull(); } setTimeout(() => $q('#botText')?.focus({ preventScroll: true }), 50); }
   }
 
   const log = () => $q('#botLog');
   function say(html, who = 'bot') {
-    const el = document.createElement('div'); el.className = 'bot-m ' + (who === 'me' ? 'me' : 'them');
+    const el = document.createElement('div'); el.className = 'bot-m ' + (who === 'me' ? 'me' : who === 'sys' ? 'sys' : 'them');
     el.innerHTML = who === 'me' ? esc(html) : html; log().appendChild(el); hist.push(1);
     log().scrollTop = log().scrollHeight; return el;
   }
@@ -131,6 +147,7 @@
   }
   function topic(t) {
     if (!t) return menu();
+    lastTopic = t.label;
     botSay(`${t.html()}${links(t.links)}${t.staff ? btns([['staff', 'ติดต่อเจ้าหน้าที่', 'staff']]) : followUp()}`);
   }
   function faqMenu() {
@@ -148,15 +165,79 @@
     if (r?.faq) return botSay(`<b>${esc(r.faq[0])}</b><br>${esc(r.faq[1])}${followUp()}`);
     botSay(`ขออภัยครับ ผมยังไม่พบคำตอบของเรื่องนี้ ลองกดเลือกหัวข้อด้านล่าง หรือคุยกับเจ้าหน้าที่ได้เลย${btns([['menu', 'ดูหัวข้อทั้งหมด'], ['staff', 'คุยกับเจ้าหน้าที่', 'staff']])}`);
   }
-  // ส่งต่อเจ้าหน้าที่: เว็บยังไม่มีแชทสดกับเจ้าหน้าที่ จึงให้ช่องทางที่ใช้ได้จริง 3 ทาง
-  function staff() {
-    botSay(`ได้ครับ ช่องทางติดต่อเจ้าหน้าที่ มี 3 ทาง<ul class="bot-ul">
+  // ส่งต่อเจ้าหน้าที่: ถ้าเชื่อมฐานข้อมูลได้ เปิดแชทจริงกับเจ้าหน้าที่หลังบ้าน · ไม่ได้ก็ให้ช่องทางอื่น (โทร / ส่งคำขอ / ติดตามสถานะ)
+  function staffInfo(why) {
+    botSay(`${why ? esc(why) + '<br>' : ''}ช่องทางติดต่อเจ้าหน้าที่ มี 3 ทาง<ul class="bot-ul">
       <li><b>โทรหาเจ้าหน้าที่</b><br>${phoneLink()}<br><span class="small muted">${esc(SITE.office)}</span></li>
       <li><b>ฝากข้อความพร้อมคำขอ</b><br>กรอกคำขอที่หน้าตรวจคิว ขั้นตอนสุดท้ายมีช่อง "ข้อความถึงเจ้าหน้าที่" เจ้าหน้าที่จะอ่านพร้อมคำขอ${reply() ? '<br><span class="small muted">' + reply() + '</span>' : ''}</li>
       <li><b>มีเลขอ้างอิงแล้ว</b><br>ดูสถานะล่าสุดที่หน้าติดตามสถานะ</li></ul>${links([L('quote.html', 'ส่งคำขอพร้อมข้อความ'), L('track.html', 'ติดตามสถานะ')])}${btns([['menu', 'กลับเมนูหลัก']])}`);
   }
+  function callInfo() { staffInfo(''); }
+  function staff() {
+    if (!chatCapable() || chatBroken) return staffInfo(chatBroken ? 'ขออภัยครับ ระบบแชทกับเจ้าหน้าที่ยังไม่พร้อมใช้งานตอนนี้' : '');
+    if (store().id) return enterStaff(true);
+    mode = 'name';
+    botSay(`ได้ครับ จะเชื่อมคุณกับเจ้าหน้าที่ ขอทราบชื่อที่ให้เจ้าหน้าที่เรียก (พิมพ์ชื่อแล้วกดส่ง หรือกดข้าม)<br><span class="small muted">โปรดอย่าพิมพ์เลขบัตรประชาชน รหัสผ่าน หรือข้อมูลบัตรเครดิตในแชท</span>${btns([['skipname', 'ข้าม ไม่ระบุชื่อ'], ['call', 'โทรแทน']])}`, () => { $q('#botText').placeholder = 'พิมพ์ชื่อของคุณ'; });
+  }
+  function gotName(v) { const n = v.replace(/[<>"`]/g, '').slice(0, 40).trim(); keep({ id: store().id || newId(), name: n }); enterStaff(false); }
+  function setMode(m) {
+    mode = m; $q('#botMode').hidden = m !== 'staff';
+    $q('#botText').placeholder = m === 'staff' ? 'พิมพ์ข้อความถึงเจ้าหน้าที่' : m === 'name' ? 'พิมพ์ชื่อของคุณ' : 'พิมพ์คำถามสั้น ๆ หรือกดปุ่มด้านบน';
+    $q('#botText').maxLength = m === 'staff' ? 500 : 120;
+    $q('#bot').classList.toggle('staffmode', m === 'staff');
+  }
+  async function enterStaff(returning) {
+    setMode('staff');
+    botSay(`${returning ? 'กลับมาคุยกับเจ้าหน้าที่ต่อครับ' : 'เชื่อมต่อแล้วครับ'} พิมพ์ข้อความถึงเจ้าหน้าที่ได้เลย<br><span class="small muted">เจ้าหน้าที่ตอบในวันทำการ${reply() ? ' · ' + reply() : ''} ปิดหน้านี้แล้วกลับมาอ่านคำตอบได้ ข้อความไม่หาย</span>`);
+    if (!loaded) { while (polling) await new Promise(r => setTimeout(r, 100)); await pull(); }
+    pending.sort((x, y) => x.id - y.id).forEach(showStaffMsg); pending = []; unread = 0; badge(); startPoll();
+  }
+  const mineRef = t => (String(t).toUpperCase().match(/DEMO-[A-Z0-9]{4,8}/) || [''])[0];
+  async function sendStaff(v, input) {
+    const st = store(); if (!st.id) return;
+    sending = true; input.value = ''; const el = say(v, 'me'); el.classList.add('wait');
+    try {
+      const id = await withTimeout(sbChatSend(st.id, v, { name: st.name, topic: lastTopic, ref: mineRef(v) }), 12000);
+      seen.add(id); el.classList.remove('wait'); el.insertAdjacentHTML('beforeend', `<span class="bot-t">${clock(Date.now())}</span>`);
+      if (!/^DEMO-/.test(st.ref || '') && mineRef(v)) keep({ ref: mineRef(v) });
+      wasClosed = false;
+    } catch (e) {
+      el.remove(); input.value = v;
+      const busy = /BUSY/.test(e.message), miss = /could not find|does not exist|schema cache/i.test(e.message);
+      if (miss) chatBroken = true;
+      say(busy ? 'ส่งข้อความถี่เกินไป กรุณารอสักครู่แล้วลองใหม่ครับ' : miss ? 'ขออภัยครับ ระบบแชทกับเจ้าหน้าที่ยังไม่พร้อมใช้งาน' : 'ส่งไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่ หรือโทร ' + esc(SITE.phone), 'sys');
+      if (miss) { setMode('bot'); staffInfo(''); }
+    } finally { sending = false; }
+  }
+  function showStaffMsg(m) {
+    if (seen.has(m.id)) return; seen.add(m.id);
+    if (m.who === 'customer') { if (mode === 'staff') { const el = say(m.body, 'me'); el.insertAdjacentHTML('beforeend', `<span class="bot-t">${clock(m.created_at)}</span>`); } return; }
+    const el = document.createElement('div'); el.className = 'bot-m them staff';
+    el.innerHTML = `<span class="bot-who">${ic('user', 14)} ${esc(m.by_name || 'เจ้าหน้าที่')}</span>${esc(m.body).replace(/\n/g, '<br>')}<span class="bot-t">${clock(m.created_at)}</span>`;
+    log().appendChild(el); hist.push(1); log().scrollTop = log().scrollHeight;
+  }
+  // ดึงข้อความใหม่ · อยู่ในโหมดเจ้าหน้าที่และแผงเปิด = แสดงทันที · ไม่เช่นนั้นนับเป็นข้อความยังไม่อ่านบนปุ่ม
+  async function pull() {
+    const st = store(); if (!st.id || !chatCapable() || chatBroken || polling) return; polling = 1;
+    try {
+      const rows = await withTimeout(sbChatFetch(st.id, cursor), 10000);
+      const fresh = rows.filter(r => r.id != null && !seen.has(r.id) && !pending.some(x => x.id === r.id));
+      fresh.forEach(r => { cursor = Math.max(cursor, r.id); });
+      if (open && mode === 'staff') fresh.forEach(showStaffMsg);
+      else { pending.push(...fresh); const n = fresh.filter(r => r.who === 'staff').length; if (n) { unread += n; badge(); } }
+      const closed = rows.length && rows[0].closed === true;
+      if (closed && !wasClosed && mode === 'staff' && open) say('เจ้าหน้าที่ปิดการสนทนานี้แล้ว ถ้ายังมีคำถาม พิมพ์ข้อความใหม่ได้เลยครับ', 'sys');
+      wasClosed = !!closed; loaded = true;
+    } catch (e) { /* เงียบ: ลองใหม่รอบถัดไป */ } finally { polling = 0; }
+  }
+  function badge() { const b = $q('#botBadge'); if (!b) return; b.hidden = !unread; b.textContent = unread > 9 ? '9+' : unread; $q('#botFab').setAttribute('aria-label', unread ? `ถามน้องราง มีข้อความใหม่จากเจ้าหน้าที่ ${unread} ข้อความ` : 'ถามน้องราง'); }
+  let pollT = 0;
+  function startPoll() {
+    if (pollT || !chatCapable() || !store().id) return;
+    pollT = setInterval(() => { if (document.hidden) return; tickN++; if (open && mode === 'staff') pull(); else if (tickN % 5 === 0) pull(); }, window.__botPollMs || 7000);   // ตัวแปรหน้าต่างใช้ในชุดทดสอบเท่านั้น
+  }
   function bye() { botSay('ยินดีครับ ถ้ามีคำถามอีก กดที่ปุ่มน้องรางได้ตลอด'); }
 
-  window.helperInit = function () { if (!document.getElementById('bot')) build(); };
+  window.helperInit = function () { if (!document.getElementById('bot')) build(); if (store().id) { startPoll(); setTimeout(pull, 2500); } };
   window.helperOpen = () => toggle(true);
 })();

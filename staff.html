@@ -6,7 +6,7 @@
 <title>หลังบ้าน · เช่ารถโดยสารจัดเฉพาะ</title>
 <meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261219b">
+<link rel="stylesheet" href="css/style.css?v=20261219c">
 <link rel="icon" href="img/school-logo.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
@@ -40,6 +40,7 @@
     </div>
     <button class="si" data-tab="overview" aria-current="true"><i data-ic="grid"></i><span class="lbl">ภาพรวมและปฏิทิน</span></button>
     <button class="si" data-tab="requests"><i data-ic="inbox"></i><span class="lbl">คำขออนุมัติ</span><span class="count" id="cPending" hidden></span></button>
+    <button class="si" data-tab="chat" hidden><i data-ic="send"></i><span class="lbl">แชทกับผู้เช่า</span><span class="count hot" id="cChat" hidden></span></button>
     <button class="si" data-tab="alerts"><i data-ic="bell"></i><span class="lbl">แจ้งเตือน</span><span class="count hot" id="cAlerts" hidden></span></button>
     <div class="sg">
       <button type="button" class="si sgh" aria-expanded="false" aria-controls="sgData"><i data-ic="sliders"></i><span class="lbl">ข้อมูลและราคา</span><i data-ic="down" data-size="18"></i></button>
@@ -389,6 +390,15 @@
         </div>
       </section>
 
+      <!-- แชทกับผู้เช่า -->
+      <section class="tab" id="t-chat" hidden>
+        <div id="chNote"></div>
+        <div class="card chat-grid">
+          <div class="chat-list" id="chList" role="list" aria-label="รายการสนทนา"></div>
+          <div class="chat-pane" id="chPane"><p class="muted" style="padding:20px">เลือกการสนทนาจากรายการทางซ้าย</p></div>
+        </div>
+      </section>
+
       <!-- ความพึงพอใจ -->
       <section class="tab" id="t-ratings" hidden>
         <div id="rtNote"></div>
@@ -669,13 +679,13 @@
   <div id="findRes" role="listbox" aria-label="ผลการค้นหา"></div>
   <p class="small muted" style="margin-bottom:0">↑ ↓ เลือก · Enter เปิด · Esc ปิด</p>
 </dialog>
-<script src="js/guard.js?v=20261219b"></script>
-<script src="js/stations.js?v=20261219b"></script>
-<script src="js/data.js?v=20261219b"></script>
-<script src="js/icons.js?v=20261219b"></script>
-<script src="js/core.js?v=20261219b"></script>
-<script src="js/picker.js?v=20261219b"></script>
-<script src="js/cloud.js?v=20261219b"></script>
-<script src="js/staff.js?v=20261219b"></script>
+<script src="js/guard.js?v=20261219c"></script>
+<script src="js/stations.js?v=20261219c"></script>
+<script src="js/data.js?v=20261219c"></script>
+<script src="js/icons.js?v=20261219c"></script>
+<script src="js/core.js?v=20261219c"></script>
+<script src="js/picker.js?v=20261219c"></script>
+<script src="js/cloud.js?v=20261219c"></script>
+<script src="js/staff.js?v=20261219c"></script>
 </body>
 </html>

@@ -11,6 +11,7 @@
 --    changes           ประวัติการแก้ไข (ใคร ทำอะไร เมื่อไร) · เฉพาะเจ้าหน้าที่
 --    staff_events      ปฏิทินงานของเจ้าหน้าที่ (นัดหมาย ประชุม) · เฉพาะเจ้าหน้าที่
 --    ratings           ผลประเมินความพึงพอใจหลังเดินทาง · เฉพาะเจ้าหน้าที่อ่านได้
+--    chat_threads / chat_messages  แชทผู้เช่ากับเจ้าหน้าที่ (ผู้เช่าเข้าผ่าน chat_send / chat_fetch เท่านั้น)
 --    login_log         ใครเข้า/ออกระบบหลังบ้านเมื่อไร (ชื่อ + รหัสพนักงาน) · เฉพาะเจ้าหน้าที่อ่านได้ เขียนผ่าน log_login
 --  เจ้าหน้าที่เพิ่ม/แก้/ลบบัญชีและตั้งรหัสผ่านจากหน้าเว็บผ่าน staff_add / staff_update / staff_remove / staff_set_password
 --  ผู้เช่าส่งคำขอผ่านฟังก์ชัน submit_request และส่งผลประเมินผ่าน submit_rating เท่านั้น (เขียนตารางตรงไม่ได้)
@@ -602,12 +603,126 @@ grant execute on function public.log_change(text) to authenticated;
 grant execute on function public.submit_rating(text, jsonb, int, text) to anon, authenticated;
 grant execute on function public.has_rating(text) to anon, authenticated;
 
+-- ---------- แชทระหว่างผู้เช่ากับเจ้าหน้าที่ (ผู้ช่วย "น้องราง" ส่งต่อมาที่นี่) ----------
+-- ผู้เช่าไม่ล็อกอิน: เครื่องผู้เช่าสร้างรหัสสนทนาแบบสุ่ม (24–40 ตัวอักษร) เก็บไว้ในเครื่อง รหัสนี้ใช้เป็นกุญแจ
+-- อ่านและส่งข้อความได้เฉพาะสนทนาของตนผ่าน chat_send / chat_fetch (ตารางปิด ไม่มีใครอ่านตรงได้ ยกเว้นเจ้าหน้าที่)
+-- จำกัดอัตราส่ง: ต่อสนทนา 30 ข้อความ/10 นาที · ทั้งระบบ 400 ข้อความ/10 นาที · สนทนาใหม่ 60/10 นาที
+create table if not exists public.chat_threads (
+  id               text primary key check (id ~ '^[A-Za-z0-9]{24,40}$'),
+  name             text not null default '' check (length(name) <= 80),
+  topic            text not null default '' check (length(topic) <= 200),
+  ref              text not null default '' check (ref = '' or ref ~ '^DEMO-[A-Z0-9]{4,8}$'),
+  closed           boolean not null default false,
+  created_at       timestamptz not null default now(),
+  last_at          timestamptz not null default now(),
+  last_customer_at timestamptz not null default 'epoch',
+  staff_read_at    timestamptz not null default 'epoch'
+);
+create table if not exists public.chat_messages (
+  id         bigint generated always as identity primary key,
+  thread     text not null references public.chat_threads(id) on delete cascade,
+  who        text not null check (who in ('customer', 'staff')),
+  by_name    text not null default '' check (length(by_name) <= 200),
+  body       text not null check (length(body) between 1 and 1000),
+  created_at timestamptz not null default now()
+);
+create index if not exists chat_messages_thread_idx on public.chat_messages (thread, id);
+create index if not exists chat_threads_last_idx on public.chat_threads (last_at desc);
+alter table public.chat_threads  enable row level security;
+alter table public.chat_messages enable row level security;
+revoke all on public.chat_threads, public.chat_messages from public, anon, authenticated;
+grant select on public.chat_threads, public.chat_messages to authenticated;
+drop policy if exists "staff reads chat threads" on public.chat_threads;
+create policy "staff reads chat threads" on public.chat_threads for select to authenticated using ((select public.is_staff()));
+drop policy if exists "staff reads chat messages" on public.chat_messages;
+create policy "staff reads chat messages" on public.chat_messages for select to authenticated using ((select public.is_staff()));
+
+create or replace function public.chat_send(p_thread text, p_body text, p_name text default '', p_topic text default '', p_ref text default '')
+returns bigint
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_body text := btrim(coalesce(p_body, ''));
+  v_name text := left(btrim(regexp_replace(coalesce(p_name, ''), '[<>"`]', '', 'g')), 80);
+  v_topic text := left(btrim(regexp_replace(coalesce(p_topic, ''), '[<>"`]', '', 'g')), 200);
+  v_ref text := upper(btrim(coalesce(p_ref, '')));
+  v_id bigint;
+begin
+  if p_thread is null or p_thread !~ '^[A-Za-z0-9]{24,40}$' then raise exception 'BAD_INPUT thread' using errcode = '22023'; end if;
+  if length(v_body) not between 1 and 1000 then raise exception 'BAD_INPUT body' using errcode = '22023'; end if;
+  if v_ref <> '' and v_ref !~ '^DEMO-[A-Z0-9]{4,8}$' then v_ref := ''; end if;
+  if (select count(*) from public.chat_messages m where m.thread = p_thread and m.who = 'customer' and m.created_at > now() - interval '10 minutes') >= 30
+     or (select count(*) from public.chat_messages m where m.who = 'customer' and m.created_at > now() - interval '10 minutes') >= 400
+     or (not exists (select 1 from public.chat_threads t where t.id = p_thread)
+         and (select count(*) from public.chat_threads t where t.created_at > now() - interval '10 minutes') >= 60) then
+    raise exception 'BUSY' using errcode = '53400';
+  end if;
+  insert into public.chat_threads (id, name, topic, ref, last_at, last_customer_at) values (p_thread, v_name, v_topic, v_ref, now(), now())
+  on conflict (id) do update set
+    closed = false, last_at = now(), last_customer_at = now(),
+    name = case when public.chat_threads.name = '' then excluded.name else public.chat_threads.name end,
+    topic = case when excluded.topic <> '' then excluded.topic else public.chat_threads.topic end,
+    ref = case when excluded.ref <> '' then excluded.ref else public.chat_threads.ref end;
+  insert into public.chat_messages (thread, who, body) values (p_thread, 'customer', v_body) returning id into v_id;
+  return v_id;
+end $$;
+
+-- ผู้เช่าดึงข้อความของสนทนาตนเอง (id > p_after) · มี 1 แถวเสมอถ้าสนทนามีอยู่ (id เป็นค่าว่างถ้าไม่มีข้อความใหม่) ใช้บอกสถานะปิดด้วย
+create or replace function public.chat_fetch(p_thread text, p_after bigint default 0)
+returns table (id bigint, who text, by_name text, body text, created_at timestamptz, closed boolean)
+language sql stable security definer set search_path = '' as $$
+  select m.id, m.who, m.by_name, m.body, m.created_at, t.closed
+    from public.chat_threads t
+    left join public.chat_messages m on m.thread = t.id and m.id > coalesce(p_after, 0)
+   where t.id = p_thread
+   order by m.id
+   limit 200
+$$;
+
+create or replace function public.chat_staff_reply(p_thread text, p_body text) returns bigint
+language plpgsql security definer set search_path = '' as $$
+declare v_body text := btrim(coalesce(p_body, '')); v_id bigint;
+begin
+  if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
+  if length(v_body) not between 1 and 1000 then raise exception 'BAD_INPUT body' using errcode = '22023'; end if;
+  if not exists (select 1 from public.chat_threads t where t.id = p_thread) then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
+  insert into public.chat_messages (thread, who, by_name, body)
+    values (p_thread, 'staff', coalesce(nullif(btrim((select s.name from public.staff s where s.user_id = auth.uid())), ''), 'เจ้าหน้าที่'), v_body)
+    returning id into v_id;
+  update public.chat_threads set last_at = now(), staff_read_at = now(), closed = false where id = p_thread;
+  return v_id;
+end $$;
+
+create or replace function public.chat_mark_read(p_thread text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
+  update public.chat_threads set staff_read_at = now() where id = p_thread;
+end $$;
+
+create or replace function public.chat_set_closed(p_thread text, p_closed boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
+  update public.chat_threads set closed = coalesce(p_closed, true), staff_read_at = now() where id = p_thread;
+end $$;
+
+revoke all on function public.chat_send(text, text, text, text, text) from public;
+revoke all on function public.chat_fetch(text, bigint) from public;
+revoke all on function public.chat_staff_reply(text, text) from public, anon;
+revoke all on function public.chat_mark_read(text) from public, anon;
+revoke all on function public.chat_set_closed(text, boolean) from public, anon;
+grant execute on function public.chat_send(text, text, text, text, text) to anon, authenticated;
+grant execute on function public.chat_fetch(text, bigint) to anon, authenticated;
+grant execute on function public.chat_staff_reply(text, text) to authenticated;
+grant execute on function public.chat_mark_read(text) to authenticated;
+grant execute on function public.chat_set_closed(text, boolean) to authenticated;
+
 -- ---------- อัปเดตแบบเรียลไทม์ (ไม่รวมข้อมูลผู้ติดต่อ) ----------
 -- ปฏิทินงานและผลประเมิน: ระบบเรียลไทม์ส่งให้เฉพาะผู้ที่อ่านได้ตาม RLS (เจ้าหน้าที่)
 do $$
 declare t text;
 begin
-  foreach t in array array['bookings', 'site_config', 'staff_events', 'ratings'] loop
+  foreach t in array array['bookings', 'site_config', 'staff_events', 'ratings', 'chat_threads', 'chat_messages'] loop
     if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
       execute format('alter publication supabase_realtime add table public.%I', t);
     end if;

@@ -602,6 +602,28 @@ async function sbSubmit(q) {
     throw e;
   }
 }
+// ---------- แชทผู้เช่า ↔ เจ้าหน้าที่ (ตาราง chat_* ใน supabase/schema.sql) ----------
+// ผู้เช่าไม่ล็อกอิน ใช้รหัสสนทนาแบบสุ่มที่เก็บในเครื่องเป็นกุญแจ · เจ้าหน้าที่อ่านตารางโดยตรงได้ตาม RLS
+async function sbChatSend(thread, body, o = {}) {
+  const sb = await sbInit();
+  return sbData(await sb.rpc('chat_send', { p_thread: thread, p_body: body, p_name: o.name || '', p_topic: o.topic || '', p_ref: o.ref || '' }));
+}
+async function sbChatFetch(thread, after = 0) {
+  const sb = await sbInit();
+  return sbData(await sb.rpc('chat_fetch', { p_thread: thread, p_after: after })) || [];
+}
+async function sbChatThreads() {
+  const sb = await sbInit();
+  return sbData(await sb.from('chat_threads').select('id,name,topic,ref,closed,created_at,last_at,last_customer_at,staff_read_at').order('last_at', { ascending: false }).limit(80)) || [];
+}
+async function sbChatMessages(thread) {
+  const sb = await sbInit();
+  return sbData(await sb.from('chat_messages').select('id,thread,who,by_name,body,created_at').eq('thread', thread).order('id', { ascending: true }).limit(300)) || [];
+}
+async function sbChatReply(thread, body) { const sb = await sbInit(); return sbData(await sb.rpc('chat_staff_reply', { p_thread: thread, p_body: body })); }
+async function sbChatRead(thread) { const sb = await sbInit(); return sbData(await sb.rpc('chat_mark_read', { p_thread: thread })); }
+async function sbChatClosed(thread, closed) { const sb = await sbInit(); return sbData(await sb.rpc('chat_set_closed', { p_thread: thread, p_closed: closed })); }
+
 // เจ้าหน้าที่เปลี่ยนสถานะ (ฐานข้อมูลตรวจคิวเต็มและลำดับขั้นอีกครั้ง) → รายการที่อัปเดตแล้ว
 async function sbSetStatus(q, st, msg) {
   const sb = await sbInit();
@@ -753,6 +775,8 @@ function sbLiveStaff(onChange) {
       onChange('events', e);
     })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'ratings' }, p => onChange('ratings', p.new))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_threads' }, p => onChange('chatThread', p.new))
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, p => onChange('chatMsg', p.new))
     .subscribe();
 }
 
