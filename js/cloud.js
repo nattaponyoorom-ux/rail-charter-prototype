@@ -271,6 +271,7 @@ function applyConfig(cfg) {
     if (CARS[i]) CARS[i] = mergeCar(CARS[i], c);
     else if (i === CARS.length && cleanText(c.name, 80)) CARS.push(mergeCar(blankCar(), c));   // รถที่เพิ่มจากหลังบ้าน
   });
+  if (isInt(cfg.heroSec, 0, 60)) SITE.heroSec = cfg.heroSec;
   if (Array.isArray(cfg.heroes)) SITE.heroes = cfg.heroes.filter(okImg).slice(0, 8);
   if (Array.isArray(cfg.holidaysExtra)) HOLIDAYS.extra = cfg.holidaysExtra.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d));
   if (Array.isArray(cfg.closures)) CLOSURES.splice(0, CLOSURES.length, ...cfg.closures.slice(0, MAX_CLOSURES).map(cleanClosure).filter(Boolean));
@@ -293,7 +294,7 @@ function buildConfig(over = {}) {
   const cfg = {
     updated: new Date().toISOString(), rateVersion: SITE.rateVersion,
     cars: CARS, stations: STATIONS, places: PLACES, holidaysExtra: HOLIDAYS.extra, closures: CLOSURES,
-    notice: NOTICE, rules: RULES, contact: { phone: SITE.phone, office: SITE.office }, heroes: SITE.heroes || [], ...over,
+    notice: NOTICE, rules: RULES, contact: { phone: SITE.phone, office: SITE.office }, heroes: SITE.heroes || [], heroSec: SITE.heroSec, ...over,
   };
   const full = cfg.stations.map(cleanStation).filter(Boolean);   // รายชื่อสถานีทั้งหมดตอนนี้
   cfg.dests = groupsOf(full);

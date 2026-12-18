@@ -11,7 +11,7 @@ const MENU = {
     ['track.html', 'search', 'ติดตามสถานะ', 'ค้นหาด้วยเลขอ้างอิงหรือ QR'],
   ],
   plan: [
-    ['places.html', 'map', 'ที่เที่ยวตามเส้นทาง', 'จุดหมายและราคาเริ่มต้น'],
+    ['places.html', 'map', 'สถานที่ท่องเที่ยวตามเส้นทาง', 'จุดหมายและราคาเริ่มต้น'],
     ['info.html#rules', 'file', 'เงื่อนไขการเช่า', 'มัดจำ ยกเลิก เปลี่ยนแปลง'],
     ['info.html#faq', 'help', 'คำถามพบบ่อย', 'คำตอบสำหรับข้อสงสัยที่พบบ่อย'],
   ],
@@ -480,7 +480,7 @@ function layout(active) {
             <span class="muted small">ทราบว่ารถว่างหรือเต็ม พร้อมราคาตามอัตราจริง</span>
             <a class="btn" href="quote.html" style="align-self:start">เริ่มต้นใช้งาน ${ic('arrow')}</a></div>
         </div></div>
-      <a href="places.html"${cur('places.html')}>ที่เที่ยว</a>
+      <a href="places.html"${cur('places.html')}>สถานที่ท่องเที่ยว</a>
       <a href="track.html"${cur('track.html')}>ติดตามสถานะ</a>
       <div class="has-mega"><button class="link" aria-expanded="false">ข้อมูล ${ic('down')}</button>
         <div class="mega" style="grid-template-columns:1fr 1fr">

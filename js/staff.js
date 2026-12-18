@@ -1508,7 +1508,7 @@ $('#heroAddUrl').onclick = () => {
 };
 $('#heroDefault').onclick = () => { heroDraft = []; heroThumbs(); };
 function setForm() {
-  heroDraft = [...(SITE.heroes || [])]; heroThumbs();
+  heroDraft = [...(SITE.heroes || [])]; heroThumbs(); SF('heroSec').value = SITE.heroSec ?? 5;
   SF('noticeOn').checked = NOTICE.on; SF('noticeLevel').value = NOTICE.level; SF('noticeText').value = NOTICE.text;
   SF('phone').value = SITE.phone; SF('office').value = SITE.office;
   $('#ruleInputs').innerHTML = Object.keys(RULES).map(k => `<label>${RULE_LABELS[k] || k} <span class="hint">0–${(RULE_MAX[k] ?? 1e6).toLocaleString('th-TH')}</span><input type="number" min="0" max="${RULE_MAX[k] ?? 1e6}" step="1" name="rule_${k}" value="${RULES[k]}" required></label>`).join('');
@@ -1530,11 +1530,13 @@ $('#setForm').onsubmit = async e => {
   if (over) return res.innerHTML = note('bad', 'alert', `"${RULE_LABELS[over]}" ต้องไม่เกิน ${(RULE_MAX[over]).toLocaleString('th-TH')}`);
   const notice = { on: SF('noticeOn').checked, level: SF('noticeLevel').value === 'warn' ? 'warn' : 'info', text: cleanText(SF('noticeText').value, 300) || '' };
   if (notice.on && !notice.text) return res.innerHTML = note('bad', 'alert', 'กรุณาใส่ข้อความประกาศ หรือเอาติ๊ก "แสดงประกาศ" ออก');
+  const heroSec = Math.round(+SF('heroSec').value);
+  if (!(heroSec >= 0 && heroSec <= 60)) return res.innerHTML = note('bad', 'alert', 'วินาทีที่เลื่อนรูปหน้าแรกต้องอยู่ระหว่าง 0–60 (0 = ไม่เลื่อนเอง)');
   const contact = { phone: cleanText(SF('phone').value, 40), office: cleanText(SF('office').value, 200) };
   if (!contact.phone || !contact.office) return res.innerHTML = note('bad', 'alert', 'กรุณาใส่เบอร์โทรและสำนักงาน');
   res.innerHTML = note('', 'refresh', 'กำลังเผยแพร่…');
   try {
-    showSync(await saveConfig(() => ({ notice, rules, contact, heroes: heroDraft.filter(okImg).slice(0, 8) }), 'แก้ไขประกาศ เงื่อนไข รูปหน้าแรก และข้อมูลติดต่อ'));
+    showSync(await saveConfig(() => ({ notice, rules, contact, heroSec, heroes: heroDraft.filter(okImg).slice(0, 8) }), 'แก้ไขประกาศ เงื่อนไข รูปหน้าแรก และข้อมูลติดต่อ'));
     res.innerHTML = note('ok', 'ok', `เผยแพร่ขึ้น${CLOUD}แล้ว`); setForm(); render();
   } catch (err) { res.innerHTML = note('bad', 'alert', 'เผยแพร่ไม่สำเร็จ: ' + esc(err.message)); }
 };
@@ -2154,7 +2156,7 @@ $('#sbMigrate').onclick = async () => {
 
 // ---------- แชทกับผู้เช่า (น้องรางส่งต่อมาที่นี่) ----------
 // ผู้เช่าเข้าผ่าน chat_send ด้วยรหัสสนทนาแบบสุ่ม · เจ้าหน้าที่อ่านตาราง chat_* ตามสิทธิ์ · ตอบผ่าน chat_staff_reply
-let CHATS = null, chatSel = '', chatMsgs = [], chatErr = '', chatBusy = false;
+let CHATS = null, chatSel = '', chatMsgs = [], chatErr = '', chatBusy = false, chatFilter = 'open';   // chatFilter: open = กำลังคุย · closed = ปิดแล้ว
 const chatUnread = c => new Date(c.last_customer_at) > new Date(c.staff_read_at);
 const chatTime = t => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 async function loadChats() {
@@ -2170,10 +2172,12 @@ function chatList() {
   const L = $('#chList'), note = $('#chNote');
   note.innerHTML = chatErr ? `<p class="note bad" role="alert">${ic('alert', 18)} โหลดแชทไม่สำเร็จ: ${esc(chatErr)} · ถ้าเพิ่งอัปเดตเว็บ ให้รันไฟล์ supabase/schema.sql ใน Supabase ก่อน</p>` : '';
   if (!CHATS) { L.innerHTML = ''; return; }
-  L.innerHTML = CHATS.length ? CHATS.map(c => `<button type="button" role="listitem" class="chat-it${c.id === chatSel ? ' sel' : ''}${chatUnread(c) ? ' unread' : ''}" data-chat="${esc(c.id)}">
+  const nOpen = CHATS.filter(c => !c.closed).length, nClosed = CHATS.length - nOpen, shown = CHATS.filter(c => chatFilter === 'closed' ? c.closed : !c.closed);
+  const tabs = `<div class="chat-tabs" role="group" aria-label="กรองสนทนา"><button type="button" class="tabbtn" data-chtab="open" aria-pressed="${chatFilter === 'open'}">กำลังคุย <b>${nOpen}</b></button><button type="button" class="tabbtn" data-chtab="closed" aria-pressed="${chatFilter === 'closed'}">ปิดแล้ว <b>${nClosed}</b></button></div>`;
+  L.innerHTML = tabs + (shown.length ? shown.map(c => `<button type="button" role="listitem" class="chat-it${c.id === chatSel ? ' sel' : ''}${chatUnread(c) ? ' unread' : ''}" data-chat="${esc(c.id)}">
       <span class="chat-top"><b>${esc(c.name || 'ผู้เช่า (ไม่ระบุชื่อ)')}</b><span class="small muted">${chatTime(c.last_at)}</span></span>
       <span class="small muted chat-sub">${c.closed ? '<span class="badge">ปิดแล้ว</span> ' : ''}${c.ref ? esc(c.ref) + ' · ' : ''}${esc(c.topic || 'ไม่ระบุหัวข้อ')}</span></button>`).join('')
-    : '<p class="muted" style="padding:16px">ยังไม่มีผู้เช่าทักเข้ามา เมื่อผู้เช่ากด "คุยกับเจ้าหน้าที่" ในหน้าเว็บ จะแสดงที่นี่</p>';
+    : chatFilter === 'closed' ? '<p class="muted" style="padding:16px">ยังไม่มีสนทนาที่ปิดแล้ว</p>' : '<p class="muted" style="padding:16px">ยังไม่มีผู้เช่าทักเข้ามา เมื่อผู้เช่ากด "คุยกับเจ้าหน้าที่" ในหน้าเว็บ จะแสดงที่นี่</p>');
   chatBadge();
 }
 function chatPane() {
@@ -2194,7 +2198,7 @@ function chatPane() {
 async function chatOpen(id) {
   if (!SB_ON || !sbStaff) return;
   if (!CHATS) await loadChats();
-  if (id) chatSel = id;
+  if (id) { chatSel = id; const c0 = (CHATS || []).find(x => x.id === id); if (c0) chatFilter = c0.closed ? 'closed' : 'open'; }
   chatList(); chatPane(); icons();
   if (!chatSel) return;
   try {
@@ -2220,12 +2224,20 @@ function chatLive(kind, r) {
   } else chatBadge();
   alerts();
 }
-$('#chList').addEventListener('click', e => { const b = e.target.closest('[data-chat]'); if (b) chatOpen(b.dataset.chat); });
+$('#chList').addEventListener('click', e => {
+  const t = e.target.closest('[data-chtab]'); if (t) { chatFilter = t.dataset.chtab; const first = (CHATS || []).find(c => chatFilter === 'closed' ? c.closed : !c.closed); chatSel = first ? first.id : ''; chatMsgs = []; return chatOpen(); }
+  const b = e.target.closest('[data-chat]'); if (b) chatOpen(b.dataset.chat);
+});
 // ปิด/เปิด/ลบสนทนา (ใช้ทั้งในแท็บแชทและหน้าแจ้งเตือน)
 async function chatSetClosed(id, closed) {
   if (chatBusy) return toast('กำลังทำรายการก่อนหน้า รอสักครู่แล้วกดอีกครั้ง', true);
   chatBusy = true;
-  try { await withTimeout(sbChatClosed(id, closed), 12000); const c = (CHATS || []).find(x => x.id === id); if (c) { c.closed = closed; c.staff_read_at = new Date().toISOString(); } chatRefresh(); toast(closed ? 'ปิดสนทนาแล้ว' : 'เปิดสนทนาใหม่แล้ว'); }
+  try { await withTimeout(sbChatClosed(id, closed), 12000); const c = (CHATS || []).find(x => x.id === id); if (c) { c.closed = closed; c.staff_read_at = new Date().toISOString(); }
+    if (chatSel === id) {   // ปิดแล้ว: รายการนี้ย้ายไปแท็บ "ปิดแล้ว" → เลือกสนทนาที่กำลังคุยรายการถัดไป · เปิดใหม่: ตามไปที่แท็บ "กำลังคุย"
+      if (closed && chatFilter === 'open') { const nx = (CHATS || []).find(x => !x.closed); chatSel = nx ? nx.id : ''; chatMsgs = []; if (nx) chatOpen(); }
+      if (!closed) chatFilter = 'open';
+    }
+    chatRefresh(); toast(closed ? 'ปิดสนทนาแล้ว · ดูได้ที่แท็บ "ปิดแล้ว"' : 'เปิดสนทนาใหม่แล้ว'); }
   catch (err) { toast('ทำรายการไม่สำเร็จ: ' + err.message, true); } finally { chatBusy = false; }
 }
 async function chatDelete(id) {

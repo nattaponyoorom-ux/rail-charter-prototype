@@ -23,17 +23,18 @@ boot('index.html', () => {
   const pnote = $('.pnote'); if (pnote && typeof creditList === 'function') pnote.hidden = !creditList(homePlaces);   // หมายเหตุภาพ (ย่อ/ตัด + ลิงก์ไปเครดิตทั้งหมด) แสดงเมื่อมีรูปบนการ์ดอย่างน้อยหนึ่งใบ
 });
 
-// รูปหน้าแรกเลื่อนเองทุก 5 วินาที · หยุดเมื่อชี้เมาส์/โฟกัส/แตะ (กลับมาเลื่อนหลังไม่ได้ใช้ 8 วินาที) · หยุดเมื่อแท็บถูกซ่อน · ไม่เลื่อนถ้าผู้ใช้ตั้งลดการเคลื่อนไหว
+// รูปหน้าแรกเลื่อนเองตามวินาทีที่ตั้งจากหลังบ้าน (SITE.heroSec · 0 = ไม่เลื่อน) · หยุดเมื่อชี้เมาส์/โฟกัส/แตะ (กลับมาเลื่อนหลังไม่ได้ใช้ 8 วินาที) · หยุดเมื่อแท็บถูกซ่อน · ไม่เลื่อนถ้าผู้ใช้ตั้งลดการเคลื่อนไหว
 function heroAuto() {
-  const tr = document.querySelector('#heroSlides .track');
-  if (!tr || tr.children.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  clearInterval(window.__heroT);   // วาดหน้าใหม่ (ค่าเว็บเปลี่ยน) ต้องไม่ซ้อนตัวจับเวลา
+  const tr = document.querySelector('#heroSlides .track'), sec = SITE.heroSec;
+  if (!tr || tr.children.length < 2 || !(sec >= 1) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const box = tr.closest('.slider'); let last = 0, over = false;
   const touch = () => { last = Date.now(); };
   ['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach(t => box.addEventListener(t, touch, { passive: true }));
   box.addEventListener('mouseenter', () => over = true); box.addEventListener('mouseleave', () => { over = false; touch(); });
-  setInterval(() => {
+  window.__heroT = setInterval(() => {
     if (over || document.hidden || box.contains(document.activeElement) || Date.now() - last < 8000) return;
     const w = tr.clientWidth, n = tr.children.length, i = Math.round(tr.scrollLeft / w);
     tr.scrollTo({ left: ((i + 1) % n) * w, behavior: i + 1 >= n ? 'auto' : 'smooth' });
-  }, 5000);
+  }, sec * 1000);
 }

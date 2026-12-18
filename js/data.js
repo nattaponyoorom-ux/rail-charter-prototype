@@ -37,6 +37,7 @@ const SITE = {
   rateVersion: 'อัตราโปรโมชั่นพ่วงขบวนประจำ ตั้งแต่ 1 พ.ย. 2565',
   img: 'https://www.railway.co.th/assetsBackend/images/ckNewsImg/images/SRT_Profile/services/',
   hero: 'img/cars/meeting/1.jpg',
+  heroSec: 5,   // เลื่อนรูปหน้าแรกทุกกี่วินาที (0 = ไม่เลื่อนเอง) ตั้งได้จากหลังบ้าน
   heroes: [],   // รูปหน้าแรกที่ตั้งจากหลังบ้าน (ว่าง = ใช้ hero + ภาพแรกของรถแต่ละประเภท)
   photoCredit: 'ภาพรถ: การรถไฟแห่งประเทศไทย (ภาพ Royal Blossom: ทีมพีอาร์การรถไฟ)',
   // สถานศึกษาเจ้าของโครงงาน — ตราแสดงที่หัวเว็บ ท้ายเว็บ และหลังบ้าน (เปลี่ยนไฟล์ภาพได้ที่ img/school-logo.png)
