@@ -6,7 +6,7 @@
 <title>หลังบ้าน · เช่ารถโดยสารจัดเฉพาะ</title>
 <meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261218f">
+<link rel="stylesheet" href="css/style.css?v=20261218h">
 <link rel="icon" href="img/school-logo.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
@@ -98,6 +98,17 @@
             <button type="button" class="btn small line" id="todayAll" hidden>ดูแจ้งเตือนทั้งหมด</button>
           </div>
           <div id="todayList"></div>
+        </section>
+        <!-- ต้องให้คุณตัดสินใจ: คำขอรอยืนยัน (ซ้าย) + สรุปและปุ่มตัดสินใจของรายการที่เลือก (ขวา) -->
+        <section class="card needs" id="needs" aria-labelledby="needsTitle" hidden>
+          <div class="needs-head">
+            <h2 id="needsTitle" style="margin:0">ต้องให้คุณตัดสินใจ <span class="needs-n" id="needsN"></span></h2>
+            <p class="small muted" style="margin:4px 0 0">คำขอที่รอยืนยัน เรียงตามที่ควรตอบก่อน · เลือกรายการเพื่อดูสรุปและตัดสินใจได้ทันที</p>
+          </div>
+          <div class="needs-grid">
+            <div class="needs-list" id="needsList" role="group" aria-label="รายการที่รอตัดสินใจ"></div>
+            <div class="needs-detail" id="needsDetail" aria-live="polite"></div>
+          </div>
         </section>
         <div class="stats" id="stats"></div>
         <div class="split">
@@ -658,13 +669,13 @@
   <div id="findRes" role="listbox" aria-label="ผลการค้นหา"></div>
   <p class="small muted" style="margin-bottom:0">↑ ↓ เลือก · Enter เปิด · Esc ปิด</p>
 </dialog>
-<script src="js/guard.js?v=20261218f"></script>
-<script src="js/stations.js?v=20261218f"></script>
-<script src="js/data.js?v=20261218f"></script>
-<script src="js/icons.js?v=20261218f"></script>
-<script src="js/core.js?v=20261218f"></script>
-<script src="js/picker.js?v=20261218f"></script>
-<script src="js/cloud.js?v=20261218f"></script>
-<script src="js/staff.js?v=20261218f"></script>
+<script src="js/guard.js?v=20261218h"></script>
+<script src="js/stations.js?v=20261218h"></script>
+<script src="js/data.js?v=20261218h"></script>
+<script src="js/icons.js?v=20261218h"></script>
+<script src="js/core.js?v=20261218h"></script>
+<script src="js/picker.js?v=20261218h"></script>
+<script src="js/cloud.js?v=20261218h"></script>
+<script src="js/staff.js?v=20261218h"></script>
 </body>
 </html>
