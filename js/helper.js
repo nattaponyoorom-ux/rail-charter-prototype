@@ -177,18 +177,18 @@
     if (!chatCapable() || chatBroken) return staffInfo(chatBroken ? 'ขออภัยครับ ระบบแชทกับเจ้าหน้าที่ยังไม่พร้อมใช้งานตอนนี้' : '');
     if (store().id) return enterStaff(true);
     mode = 'name';
-    botSay(`ได้ครับ จะเชื่อมคุณกับเจ้าหน้าที่ ขอทราบชื่อที่ให้เจ้าหน้าที่เรียก (พิมพ์ชื่อแล้วกดส่ง หรือกดข้าม)<br><span class="small muted">โปรดอย่าพิมพ์เลขบัตรประชาชน รหัสผ่าน หรือข้อมูลบัตรเครดิตในแชท</span>${btns([['skipname', 'ข้าม ไม่ระบุชื่อ'], ['call', 'โทรแทน']])}`, () => { $q('#botText').placeholder = 'พิมพ์ชื่อของคุณ'; });
+    botSay(`ได้ครับ จะเชื่อมคุณกับเจ้าหน้าที่ ขอทราบชื่อที่ให้เจ้าหน้าที่เรียก (พิมพ์ชื่อแล้วกดส่ง หรือกดข้าม)<br><b>เจ้าหน้าที่อาจไม่ว่างตอบทันที ทิ้งข้อความฝากไว้ได้เลย</b> เจ้าหน้าที่จะอ่านและตอบกลับภายหลัง<br><span class="small muted">โปรดอย่าพิมพ์เลขบัตรประชาชน รหัสผ่าน หรือข้อมูลบัตรเครดิตในแชท</span>${btns([['skipname', 'ข้าม ไม่ระบุชื่อ'], ['call', 'โทรแทน']])}`, () => { $q('#botText').placeholder = 'พิมพ์ชื่อของคุณ'; });
   }
   function gotName(v) { const n = v.replace(/[<>"`]/g, '').slice(0, 40).trim(); keep({ id: store().id || newId(), name: n }); enterStaff(false); }
   function setMode(m) {
     mode = m; $q('#botMode').hidden = m !== 'staff';
-    $q('#botText').placeholder = m === 'staff' ? 'พิมพ์ข้อความถึงเจ้าหน้าที่' : m === 'name' ? 'พิมพ์ชื่อของคุณ' : 'พิมพ์คำถามสั้น ๆ หรือกดปุ่มด้านบน';
+    $q('#botText').placeholder = m === 'staff' ? 'พิมพ์ข้อความถึงเจ้าหน้าที่ (ฝากไว้ได้)' : m === 'name' ? 'พิมพ์ชื่อของคุณ' : 'พิมพ์คำถามสั้น ๆ หรือกดปุ่มด้านบน';
     $q('#botText').maxLength = m === 'staff' ? 500 : 120;
     $q('#bot').classList.toggle('staffmode', m === 'staff');
   }
   async function enterStaff(returning) {
     setMode('staff');
-    botSay(`${returning ? 'กลับมาคุยกับเจ้าหน้าที่ต่อครับ' : 'เชื่อมต่อแล้วครับ'} พิมพ์ข้อความถึงเจ้าหน้าที่ได้เลย<br><span class="small muted">เจ้าหน้าที่ตอบในวันทำการ${reply() ? ' · ' + reply() : ''} ปิดหน้านี้แล้วกลับมาอ่านคำตอบได้ ข้อความไม่หาย</span>`);
+    botSay(`${returning ? 'กลับมาคุยกับเจ้าหน้าที่ต่อครับ' : 'เชื่อมต่อแล้วครับ'} พิมพ์ข้อความถึงเจ้าหน้าที่ได้เลย<br><b>ถ้าเจ้าหน้าที่ยังไม่ว่างตอบ ฝากข้อความไว้ได้</b> บอกเรื่องที่ต้องการและเลขอ้างอิง (ถ้ามี) ให้ครบในข้อความเดียว<br><span class="small muted">เจ้าหน้าที่ตอบในวันทำการ${reply() ? ' · ' + reply() : ''} ปิดหน้านี้แล้วกลับมาอ่านคำตอบได้ ข้อความไม่หาย</span>`);
     if (!loaded) { while (polling) await new Promise(r => setTimeout(r, 100)); await pull(); }
     pending.sort((x, y) => x.id - y.id).forEach(showStaffMsg); pending = []; unread = 0; badge(); startPoll();
   }
@@ -225,6 +225,11 @@
       fresh.forEach(r => { cursor = Math.max(cursor, r.id); });
       if (open && mode === 'staff') fresh.forEach(showStaffMsg);
       else { pending.push(...fresh); const n = fresh.filter(r => r.who === 'staff').length; if (n) { unread += n; badge(); } }
+      if (!rows.length && loaded && seen.size) {   // สนทนานี้ไม่อยู่ในฐานข้อมูลแล้ว (เจ้าหน้าที่ลบ) → เริ่มสนทนาใหม่ได้
+        seen = new Set(); pending = []; cursor = 0; loaded = false; keep({ id: newId(), ref: '' });
+        if (open && mode === 'staff') say('การสนทนาก่อนหน้านี้ถูกลบแล้ว ข้อความใหม่ที่คุณพิมพ์จะเริ่มสนทนาใหม่กับเจ้าหน้าที่ครับ', 'sys');
+        return;
+      }
       const closed = rows.length && rows[0].closed === true;
       if (closed && !wasClosed && mode === 'staff' && open) say('เจ้าหน้าที่ปิดการสนทนานี้แล้ว ถ้ายังมีคำถาม พิมพ์ข้อความใหม่ได้เลยครับ', 'sys');
       wasClosed = !!closed; loaded = true;

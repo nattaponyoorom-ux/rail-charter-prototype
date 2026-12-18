@@ -1509,7 +1509,7 @@ function reports() {
     ['baht', 'ค่าเช่าเฉลี่ยต่อเที่ยว', held.length ? baht(Math.round(rent / held.length)) : '–'],
     ['x', 'ปฏิเสธ/ยกเลิก', pctOf(a.filter(q => q.st < 0).length, a.length)],
     ['calendar', 'เดินทางเสาร์-อาทิตย์', pctOf(held.filter(q => isWeekend(q.date)).length, held.length)],
-  ].map(([i, t, n]) => `<div class="card"><span class="ib">${ic(i)}</span>${t}<strong>${n}</strong></div>`).join('');
+  ].map(([i, t, n]) => `<div class="card"><span class="ib">${ic(i)}</span><span class="sl">${t}</span><strong>${n}</strong></div>`).join('');
   const U = utilRows(), uAll = U.filter(r => r.pct != null);
   $('#byUtil').innerHTML = U.length ? U.map(r => bar(`${esc(r.c.name)}<br><span class="small muted">${r.best.n
       ? `ว่างทั้งกลุ่มติดกันนานสุด ${r.best.n} วัน (${thShort(r.best.from)}${r.best.n > 1 ? ' – ' + thShort(r.best.to) : ''})` : 'ไม่มีวันที่ว่างทั้งกลุ่มใน 60 วันนี้'}${r.closedDays ? ` · ปิดซ่อม ${r.closedDays} วัน` : ''}</span>`,
@@ -1584,6 +1584,8 @@ function alertItems() {
       add('clash:' + ref, 'urgent', 'bad', 'wrench', `${ref} ชนกับวันปิดรถ`, `${info} — รถไม่พอในบางวัน ติดต่อผู้เช่าหรือแก้วันปิดรถ`, go);
     if (q.st >= 1 && q.st <= 3 && q.date >= now && n <= 7) add('trip:' + ref, 'calendar', 'info', 'train', `${ref} ออกเดินทาง${whenText(q.date)}`, info, { day: q.date });
   });
+  (typeof CHATS !== 'undefined' && CHATS || []).filter(c => !c.closed && chatUnread(c)).forEach(c =>
+    add('chat:' + c.id, 'request', 'warn', 'send', `ข้อความใหม่จาก ${c.name || 'ผู้เช่า (ไม่ระบุชื่อ)'}`, `${c.ref ? c.ref + ' · ' : ''}${c.topic || 'แชทกับผู้เช่า'} · ${chatTime(c.last_customer_at)}`, { chat: c.id }));
   const in7 = iso(addDays(today(), 7));
   CLOSURES.forEach(c => { if (c.to >= now && c.from <= in7) add('closure:' + c.id, 'calendar', 'info', 'wrench', `ปิด ${CARS[c.car].name}${c.from <= now ? ' (กำลังปิดอยู่)' : ' ' + whenText(c.from)}`, `${rangeText(c.from, c.to)}${c.note ? ' · ' + c.note : ''}`, { day: c.from > now ? c.from : now }); });
   EVENTS.forEach(e => {
@@ -1625,18 +1627,26 @@ function alerts() {
     return `<button type="button" class="tabbtn" data-cat="${k}" aria-pressed="${alertCat === k}">${t}${n ? ` <b>${n}</b>` : ''}</button>`;
   }).join('');
   const list = ALERTS.filter(a => !alertCat || a.cat === alertCat);
-  $('#alertList').innerHTML = list.length ? list.map((a, i) => `<button type="button" class="alert ${a.level} ${seen.has(a.id) || a.level === 'info' ? '' : 'unseen'}" data-alert="${ALERTS.indexOf(a)}">
+  $('#alertList').innerHTML = list.length ? list.map((a, i) => {
+      const row = `<button type="button" class="alert ${a.level} ${seen.has(a.id) || a.level === 'info' ? '' : 'unseen'}" data-alert="${ALERTS.indexOf(a)}">
       <span class="dot">${ic(a.icon, 18)}</span><span style="flex:1;min-width:0"><b>${esc(a.title)}</b><br><span class="small muted">${esc(a.detail)}</span></span>
-      <span class="small go">เปิดดู ${ic('arrow', 14)}</span></button>`).join('')
+      <span class="small go">เปิดดู ${ic('arrow', 14)}</span></button>`;
+      return a.act.chat ? `<div class="alertrow">${row}<div class="alertacts"><button type="button" class="btn small line" data-alchatclose="${esc(a.act.chat)}">ปิดแชท</button><button type="button" class="btn small danger" data-alchatdel="${esc(a.act.chat)}">ลบแชท</button></div></div>` : row;
+    }).join('')
     : `<div class="card" style="text-align:center"><p style="font-size:2rem;margin:0">✓</p><p class="muted">ไม่มีเรื่องที่ต้องดำเนินการ${alertCat ? 'ในหมวดนี้' : ''}</p></div>`;
 }
 $('#alertTabs').onclick = e => { const b = e.target.closest('[data-cat]'); if (b) { alertCat = b.dataset.cat; alerts(); } };
 function openAlert(i) {
   const a = ALERTS[+i]; if (!a) return;
   seen.add(a.id); saveSeen(); alerts();
+  if (a.act.chat) { show('chat'); chatOpen(a.act.chat); return; }
   if (a.act.note) openNotes(a.act.note); else if (a.act.ref) openRef(a.act.ref); else if (a.act.day) goDay(a.act.day); else if (a.act.tab) show(a.act.tab);
 }
-$('#alertList').onclick = e => { const b = e.target.closest('[data-alert]'); if (b) openAlert(b.dataset.alert); };
+$('#alertList').onclick = e => {
+  const cl = e.target.closest('[data-alchatclose]'); if (cl) return chatSetClosed(cl.dataset.alchatclose, true);
+  const de = e.target.closest('[data-alchatdel]'); if (de) return chatDelete(de.dataset.alchatdel);
+  const b = e.target.closest('[data-alert]'); if (b) openAlert(b.dataset.alert);
+};
 $('#todayList').onclick = e => { const b = e.target.closest('[data-alert]'); if (b) openAlert(b.dataset.alert); };
 $('#todayAll').onclick = () => show('alerts');
 $('#alertsRead').onclick = () => { ALERTS.forEach(a => seen.add(a.id)); saveSeen(); alerts(); toast('ทำเครื่องหมายว่าอ่านแล้ว'); };
@@ -1663,7 +1673,7 @@ function ratingsView() {
     ['star', 'คะแนนรวมเฉลี่ย', R.length ? `${fix1(avg(R.map(r => r.overall)))} / 5` : '–'],
     ['ok', 'พอใจถึงพอใจมาก (4–5)', R.length ? Math.round(R.filter(r => r.overall >= 4).length / R.length * 100) + '%' : '–'],
     ['inbox', 'อัตราการตอบแบบประเมิน', done ? Math.min(100, Math.round(R.length / done * 100)) + '%' : '–'],
-  ].map(([i, t, n]) => `<div class="card"><span class="ib">${ic(i)}</span>${t}<strong>${n}</strong></div>`).join('');
+  ].map(([i, t, n]) => `<div class="card"><span class="ib">${ic(i)}</span><span class="sl">${t}</span><strong>${n}</strong></div>`).join('');
   $('#rtAspects').innerHTML = RATING_ASPECTS.map((a, k) => {
     const s = R.map(r => r.scores?.[k]).filter(n => Number.isInteger(n));
     return bar(`${esc(a)} <span class="small muted">(${s.length} คน)</span>`, s.length ? +avg(s).toFixed(1) : 0, 5, s.length && avg(s) < 3 ? 'var(--bad)' : 'var(--ok)', ' / 5');
@@ -2094,7 +2104,8 @@ function chatPane() {
   if (!c) { P.innerHTML = '<p class="muted" style="padding:20px">เลือกการสนทนาจากรายการทางซ้าย</p>'; return; }
   const keep = $('#chText')?.value || '';
   P.innerHTML = `<div class="chat-head"><div style="min-width:0"><b>${esc(c.name || 'ผู้เช่า (ไม่ระบุชื่อ)')}</b><div class="small muted">${esc(c.topic || 'ไม่ระบุหัวข้อ')}${c.ref ? ` · <button type="button" class="linkish" data-chatref="${esc(c.ref)}"><b>${esc(c.ref)}</b></button>` : ''}</div></div>
-      <button type="button" class="btn small line" data-chatclose="${c.closed ? 0 : 1}">${c.closed ? 'เปิดสนทนาใหม่' : 'ปิดสนทนา'}</button></div>
+      <div class="chat-acts"><button type="button" class="btn small line" data-chatclose="${c.closed ? 0 : 1}">${c.closed ? 'เปิดสนทนาใหม่' : 'ปิดสนทนา'}</button>
+        <button type="button" class="btn small danger" data-chatdel="${esc(c.id)}">${ic('x', 16)} ลบแชท</button></div></div>
     <div class="chat-log" id="chLog" role="log" aria-live="polite" tabindex="0">${chatMsgs.map(m => `<div class="chat-m ${m.who}"><span class="chat-by">${m.who === 'staff' ? esc(m.by_name || 'เจ้าหน้าที่') : esc(c.name || 'ผู้เช่า')} · ${chatTime(m.created_at)}</span>${esc(m.body).replace(/\n/g, '<br>')}</div>`).join('') || '<p class="muted">ยังไม่มีข้อความ</p>'}</div>
     <form class="chat-form" id="chForm"><label class="sr" for="chText">ข้อความตอบผู้เช่า</label>
       <textarea id="chText" rows="2" maxlength="1000" placeholder="พิมพ์ข้อความตอบ (Enter = ส่ง · Shift+Enter = ขึ้นบรรทัดใหม่)"></textarea>
@@ -2118,6 +2129,7 @@ async function chatOpen(id) {
 }
 function chatLive(kind, r) {
   if (!r) return;
+  if (kind === 'chatThread' && r.deleted) return chatGone(r.id);
   if (kind === 'chatThread') {
     CHATS = [r, ...(CHATS || []).filter(x => x.id !== r.id)].sort((a, b) => String(b.last_at).localeCompare(String(a.last_at)));
   } else if (kind === 'chatMsg') {
@@ -2129,14 +2141,33 @@ function chatLive(kind, r) {
     if (c && chatUnread(c)) { sbChatRead(chatSel).catch(() => {}); c.staff_read_at = new Date().toISOString(); }
     chatList(); chatPane(); icons();
   } else chatBadge();
+  alerts();
 }
 $('#chList').addEventListener('click', e => { const b = e.target.closest('[data-chat]'); if (b) chatOpen(b.dataset.chat); });
+// ปิด/เปิด/ลบสนทนา (ใช้ทั้งในแท็บแชทและหน้าแจ้งเตือน)
+async function chatSetClosed(id, closed) {
+  if (chatBusy) return; chatBusy = true;
+  try { await sbChatClosed(id, closed); const c = (CHATS || []).find(x => x.id === id); if (c) { c.closed = closed; c.staff_read_at = new Date().toISOString(); } chatRefresh(); toast(closed ? 'ปิดสนทนาแล้ว' : 'เปิดสนทนาใหม่แล้ว'); }
+  catch (err) { toast('ทำรายการไม่สำเร็จ: ' + err.message, true); } finally { chatBusy = false; }
+}
+async function chatDelete(id) {
+  if (chatBusy) return;
+  const c = (CHATS || []).find(x => x.id === id);
+  if (!await ask({ title: 'ลบแชทนี้ใช่ไหม?', ok: 'ลบแชท', body: `ข้อความทั้งหมดของ <b>${esc(c?.name || 'ผู้เช่า (ไม่ระบุชื่อ)')}</b> จะถูกลบถาวร กู้คืนไม่ได้ และผู้เช่าจะไม่เห็นประวัติอีก` })) return;
+  chatBusy = true;
+  try { await sbChatDelete(id); chatGone(id); toast('ลบแชทแล้ว'); }
+  catch (err) { toast('ลบไม่สำเร็จ: ' + err.message, true); } finally { chatBusy = false; }
+}
+function chatGone(id) {
+  CHATS = (CHATS || []).filter(x => x.id !== id);
+  if (chatSel === id) { chatSel = ''; chatMsgs = []; }
+  chatRefresh();
+}
+function chatRefresh() { chatList(); chatPane(); alerts(); icons(); }
 $('#chPane').addEventListener('click', async e => {
   const o = e.target.closest('[data-chatref]'); if (o) return openRef(o.dataset.chatref);
-  const b = e.target.closest('[data-chatclose]'); if (!b || chatBusy) return;
-  chatBusy = true;
-  try { await sbChatClosed(chatSel, b.dataset.chatclose === '1'); const c = CHATS.find(x => x.id === chatSel); if (c) c.closed = b.dataset.chatclose === '1'; chatList(); chatPane(); icons(); toast(c?.closed ? 'ปิดสนทนาแล้ว' : 'เปิดสนทนาใหม่แล้ว'); }
-  catch (err) { toast('ทำรายการไม่สำเร็จ: ' + err.message, true); } finally { chatBusy = false; }
+  const d = e.target.closest('[data-chatdel]'); if (d) return chatDelete(d.dataset.chatdel);
+  const b = e.target.closest('[data-chatclose]'); if (b) chatSetClosed(chatSel, b.dataset.chatclose === '1');
 });
 $('#chPane').addEventListener('keydown', e => { if (e.target.id === 'chText' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#chForm').requestSubmit(); } });
 $('#chPane').addEventListener('submit', async e => {

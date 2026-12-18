@@ -622,6 +622,7 @@ async function sbChatMessages(thread) {
 }
 async function sbChatReply(thread, body) { const sb = await sbInit(); return sbData(await sb.rpc('chat_staff_reply', { p_thread: thread, p_body: body })); }
 async function sbChatRead(thread) { const sb = await sbInit(); return sbData(await sb.rpc('chat_mark_read', { p_thread: thread })); }
+async function sbChatDelete(thread) { const sb = await sbInit(); return sbData(await sb.rpc('chat_delete', { p_thread: thread })); }
 async function sbChatClosed(thread, closed) { const sb = await sbInit(); return sbData(await sb.rpc('chat_set_closed', { p_thread: thread, p_closed: closed })); }
 
 // เจ้าหน้าที่เปลี่ยนสถานะ (ฐานข้อมูลตรวจคิวเต็มและลำดับขั้นอีกครั้ง) → รายการที่อัปเดตแล้ว
@@ -775,7 +776,7 @@ function sbLiveStaff(onChange) {
       onChange('events', e);
     })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'ratings' }, p => onChange('ratings', p.new))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_threads' }, p => onChange('chatThread', p.new))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_threads' }, p => onChange('chatThread', p.eventType === 'DELETE' ? { id: p.old?.id, deleted: true } : p.new))
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, p => onChange('chatMsg', p.new))
     .subscribe();
 }

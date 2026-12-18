@@ -706,16 +706,29 @@ begin
   update public.chat_threads set closed = coalesce(p_closed, true), staff_read_at = now() where id = p_thread;
 end $$;
 
+create or replace function public.chat_delete(p_thread text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_name text;
+begin
+  if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
+  select t.name into v_name from public.chat_threads t where t.id = p_thread;
+  if not found then return; end if;
+  delete from public.chat_threads where id = p_thread;   -- ข้อความในสนทนาถูกลบตามด้วย (on delete cascade)
+  perform public.log_change('ลบแชทผู้เช่า' || case when coalesce(v_name, '') <> '' then ' ' || left(v_name, 40) else '' end);
+end $$;
+
 revoke all on function public.chat_send(text, text, text, text, text) from public;
 revoke all on function public.chat_fetch(text, bigint) from public;
 revoke all on function public.chat_staff_reply(text, text) from public, anon;
 revoke all on function public.chat_mark_read(text) from public, anon;
 revoke all on function public.chat_set_closed(text, boolean) from public, anon;
+revoke all on function public.chat_delete(text) from public, anon;
 grant execute on function public.chat_send(text, text, text, text, text) to anon, authenticated;
 grant execute on function public.chat_fetch(text, bigint) to anon, authenticated;
 grant execute on function public.chat_staff_reply(text, text) to authenticated;
 grant execute on function public.chat_mark_read(text) to authenticated;
 grant execute on function public.chat_set_closed(text, boolean) to authenticated;
+grant execute on function public.chat_delete(text) to authenticated;
 
 -- ---------- อัปเดตแบบเรียลไทม์ (ไม่รวมข้อมูลผู้ติดต่อ) ----------
 -- ปฏิทินงานและผลประเมิน: ระบบเรียลไทม์ส่งให้เฉพาะผู้ที่อ่านได้ตาม RLS (เจ้าหน้าที่)

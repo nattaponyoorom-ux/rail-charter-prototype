@@ -1401,3 +1401,17 @@ details[hidden] { display: none; }
 .chat-form { display: flex; gap: 8px; align-items: flex-end; border-top: 1px solid var(--line); padding-top: 10px; }
 .chat-form textarea { flex: 1; min-width: 0; resize: vertical; min-height: 56px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; font: inherit; }
 @media (max-width: 760px) { .chat-grid { grid-template-columns: minmax(0, 1fr); } .chat-list { border-right: 0; border-bottom: 1px solid var(--line); max-height: 200px; } }
+
+/* แชท: ปุ่มจัดการ + แจ้งเตือนแชท + รายงาน */
+.chat-acts { display: flex; flex-wrap: wrap; gap: 8px; flex: none; }
+.alertrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; margin-bottom: 10px; }
+.alertrow .alert { flex: 1 1 360px; width: auto; margin-bottom: 0; min-width: 0; }
+.alertacts { display: flex; gap: 8px; flex: none; padding: 6px 0; }
+.rep-wide { grid-column: 1 / -1; }
+.occ2 { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 12px 32px; }
+.occ2 > p { grid-column: 1 / -1; }
+#rstats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+#rstats .card { padding: 12px 14px; row-gap: 2px; }
+#rstats strong { font-size: 1.4rem; }
+@media (max-width: 640px) { #rstats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+#t-reports .grid { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; }
