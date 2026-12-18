@@ -209,12 +209,14 @@ function overview() {
   const up = [];
   a.forEach(q => {
     if (q.st >= 0 && q.st < 4 && q.date >= now) up.push({ day: q.date, type: q.st === 0 ? 'pending' : 'trip', ref: q.ref, label: `${q.org || q.name || q.ref} · ${CARS[q.car].name}` });
-    if ((q.st === 0 || q.st === 1) && submitDeadline(q.date) >= now) up.push({ day: submitDeadline(q.date), type: 'due', ref: q.ref, label: `ยื่นหนังสือและมัดจำ ${q.ref}` });
+    if ((q.st === 0 || q.st === 1) && submitDeadline(q.date) >= now) up.push({ day: submitDeadline(q.date), type: 'due', ref: q.ref, label: `${q.org || q.name || 'ผู้เช่า'} · ${q.ref}` });
   });
   CLOSURES.forEach(c => { if (carOk(c.car) && c.to >= now) up.push({ day: c.from > now ? c.from : now, type: 'close', closure: c, label: `ปิด ${CARS[c.car].name} ${rangeText(c.from, c.to)}` }); });
   EVENTS.forEach(e => { if (!isNoteEv(e) && carOk(e.car) && e.ends >= now) up.push({ day: e.starts > now ? e.starts : now, type: e.kind, ev: e, label: evLabel(e) }); });
-  const list = up.filter(x => !evHide.has(x.type)).sort((x, y) => x.day.localeCompare(y.day)).slice(0, 8);
-  $('#upcoming').innerHTML = list.length ? list.map(x => itemRow(x, true)).join('') : '<p class="muted">ยังไม่มี</p>';
+  const list = up.filter(x => !evHide.has(x.type)).sort((x, y) => x.day.localeCompare(y.day)).slice(0, 12);
+  // จัดกลุ่มตามวัน: หัววัน (กดเพื่อไปวันนั้นในปฏิทิน) แล้วตามด้วยงานของวันนั้นแบบกะทัดรัด
+  const byDay = new Map(); list.forEach(x => byDay.set(x.day, [...(byDay.get(x.day) || []), x]));
+  $('#upcoming').innerHTML = list.length ? [...byDay].map(([day, xs]) => `<div class="upday"><button type="button" class="linkish upday-h" data-goday="${day}"><b>${thShort(day)}</b> <span class="small muted">${whenText(day)}</span><span class="upday-n">${xs.length}</span></button>${xs.map(x => itemRow(x, false)).join('')}</div>`).join('') : '<p class="muted">ยังไม่มี</p>';
 }
 // กล่อง "วันนี้ต้องทำอะไร": วันที่ + เรื่องเร่งด่วนจากระบบแจ้งเตือน (กดแล้วไปทำเรื่องนั้นได้เลย)
 // ---------- ต้องให้คุณตัดสินใจ (แนวศูนย์ควบคุม: รายการซ้าย · สรุปและปุ่มตัดสินใจขวา) ----------
