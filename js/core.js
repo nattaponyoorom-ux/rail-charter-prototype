@@ -195,8 +195,8 @@ function newRef() { return 'DEMO-' + [...crypto.getRandomValues(new Uint8Array(6
 const statusName = st => st == null ? 'ยังไม่ได้ส่งคำขอ' : (OFF[st] || FLOW[st]);
 function badge(st) {
   const cls = st == null ? 'muted' : st < 0 ? 'bad' : st === 0 ? 'warn' : 'ok';
-  const icon = st == null ? '○' : st < 0 ? '✖' : st === 0 ? '⏳' : '✔';
-  return `<span class="badge ${cls}">${icon} ${statusName(st)}</span>`;
+  const icon = st == null ? '' : st < 0 ? ic('x', 14) : st === 0 ? ic('clock', 14) : ic('ok', 14);
+  return `<span class="badge ${cls}">${icon}${icon ? ' ' : ''}${statusName(st)}</span>`;
 }
 
 // ---------- ลิงก์ส่งคำขอให้เจ้าหน้าที่ (ข้อมูลอยู่ในลิงก์) ----------
