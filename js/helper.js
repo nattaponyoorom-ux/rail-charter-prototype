@@ -63,7 +63,7 @@
   let open = false, built = false, hist = [], busy = false;
   // แชทกับเจ้าหน้าที่ (ต้องเชื่อมฐานข้อมูล · ตาราง chat_* ใน supabase/schema.sql)
   const CK = 'railChat', chatCapable = () => typeof SB_ON !== 'undefined' && SB_ON && typeof sbChatSend === 'function';
-  let mode = 'bot', lastTopic = '', mine = new Map(), seen = new Set(), pending = [], cursor = 0, unread = 0, loaded = false, wasClosed = false, polling = 0, tickN = 0, sending = false, chatBroken = false;
+  let locked = false, mode = 'bot', lastTopic = '', mine = new Map(), seen = new Set(), pending = [], cursor = 0, unread = 0, loaded = false, wasClosed = false, polling = 0, tickN = 0, sending = false, chatBroken = false;
   const store = () => { try { return JSON.parse(localStorage.getItem(CK) || 'null') || {}; } catch { return {}; } };
   const keep = o => { try { localStorage.setItem(CK, JSON.stringify({ ...store(), ...o })); } catch {} };
   const newId = () => { const a = new Uint8Array(32); crypto.getRandomValues(a); return [...a].map(n => 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[n % 62]).join(''); };
@@ -102,7 +102,8 @@
       const b = e.target.closest('[data-bot]'); if (!b) return;
       const k = b.dataset.bot; b.closest('.bot-btns')?.querySelectorAll('button').forEach(x => x.disabled = true);
       say(b.textContent.trim(), 'me');
-      if (k === 'menu') menu(); else if (k === 'faq') faqMenu(); else if (k === 'staff') staff();
+      if (k === 'newchat') return newChat();
+      if (k === 'menu') { if (locked) setMode('bot'); menu(); } else if (k === 'faq') faqMenu(); else if (k === 'staff') staff();
       else if (k.startsWith('t:')) topic(byId(k.slice(2))); else if (k.startsWith('q:')) faqAnswer(+k.slice(2));
       else if (k === 'more') menu(true); else if (k === 'done') bye(); else if (k === 'skipname') gotName(''); else if (k === 'call') callInfo();
     });
@@ -180,7 +181,24 @@
     botSay(`ได้ครับ จะเชื่อมคุณกับเจ้าหน้าที่ ขอทราบชื่อที่ให้เจ้าหน้าที่เรียก (พิมพ์ชื่อแล้วกดส่ง หรือกดข้าม)<br><b>เจ้าหน้าที่อาจไม่ว่างตอบทันที ทิ้งข้อความฝากไว้ได้เลย</b> เจ้าหน้าที่จะอ่านและตอบกลับภายหลัง<br><span class="small muted">โปรดอย่าพิมพ์เลขบัตรประชาชน รหัสผ่าน หรือข้อมูลบัตรเครดิตในแชท</span>${btns([['skipname', 'ข้าม ไม่ระบุชื่อ'], ['call', 'โทรแทน']])}`, () => { $q('#botText').placeholder = 'พิมพ์ชื่อของคุณ'; });
   }
   function gotName(v) { const n = v.replace(/[<>"`]/g, '').slice(0, 40).trim(); keep({ id: store().id || newId(), name: n }); enterStaff(false); }
+  // สนทนาที่เจ้าหน้าที่ปิดแล้ว: ผู้เช่าพิมพ์ตอบไม่ได้ (ช่องพิมพ์ถูกล็อก) · เริ่มสนทนาใหม่ได้
+  function setLocked(b) {
+    locked = b; const i = $q('#botText'), s = $q('#botForm button[type=submit]');
+    i.disabled = b; s.disabled = b; $q('#bot').classList.toggle('locked', b);
+    if (b) { i.value = ''; i.placeholder = 'เจ้าหน้าที่ปิดการสนทนานี้แล้ว'; }
+    else i.placeholder = mode === 'staff' ? 'พิมพ์ข้อความถึงเจ้าหน้าที่ (ฝากไว้ได้)' : mode === 'name' ? 'พิมพ์ชื่อของคุณ' : 'พิมพ์คำถามสั้น ๆ หรือกดปุ่มด้านบน';
+  }
+  function closedNotice() {
+    const again = locked; setLocked(true); if (again) return;
+    say('เจ้าหน้าที่ปิดการสนทนานี้แล้ว จึงพิมพ์ตอบกลับในแชทนี้ไม่ได้', 'sys');
+    botSay(`หากยังมีคำถาม เริ่มสนทนาใหม่กับเจ้าหน้าที่ได้ หรือกลับไปถามน้องราง${btns([['newchat', 'เริ่มสนทนาใหม่', 'staff'], ['menu', 'กลับเมนูหลัก']])}`);
+  }
+  function newChat() {
+    seen = new Set(); mine.clear(); pending = []; cursor = 0; loaded = false; wasClosed = false; unread = 0; badge();
+    keep({ id: newId(), ref: '' }); log().innerHTML = ''; hist = []; setLocked(false); setMode('bot'); enterStaff(false);
+  }
   function setMode(m) {
+    if (m !== 'staff' && locked) setLocked(false);
     mode = m; $q('#botMode').hidden = m !== 'staff';
     $q('#botText').placeholder = m === 'staff' ? 'พิมพ์ข้อความถึงเจ้าหน้าที่ (ฝากไว้ได้)' : m === 'name' ? 'พิมพ์ชื่อของคุณ' : 'พิมพ์คำถามสั้น ๆ หรือกดปุ่มด้านบน';
     $q('#botText').maxLength = m === 'staff' ? 500 : 120;
@@ -191,6 +209,7 @@
     botSay(`${returning ? 'กลับมาคุยกับเจ้าหน้าที่ต่อครับ' : 'เชื่อมต่อแล้วครับ'} พิมพ์ข้อความถึงเจ้าหน้าที่ได้เลย<br><b>ถ้าเจ้าหน้าที่ยังไม่ว่างตอบ ฝากข้อความไว้ได้</b> บอกเรื่องที่ต้องการและเลขอ้างอิง (ถ้ามี) ให้ครบในข้อความเดียว<br><span class="small muted">เจ้าหน้าที่ตอบในวันทำการ${reply() ? ' · ' + reply() : ''} ปิดหน้านี้แล้วกลับมาอ่านคำตอบได้ ข้อความไม่หาย</span>`);
     if (!loaded) { while (polling) await new Promise(r => setTimeout(r, 100)); await pull(); }
     pending.sort((x, y) => x.id - y.id).forEach(showStaffMsg); pending = []; unread = 0; badge(); startPoll();
+    if (wasClosed) closedNotice();
   }
   const mineRef = t => (String(t).toUpperCase().match(/DEMO-[A-Z0-9]{4,8}/) || [''])[0];
   async function sendStaff(v, input) {
@@ -198,11 +217,12 @@
     sending = true; input.value = ''; const el = say(v, 'me'); el.classList.add('wait');
     try {
       const id = await withTimeout(sbChatSend(st.id, v, { name: st.name, topic: lastTopic, ref: mineRef(v) }), 12000);
-      seen.add(id); mine.set(id, el); el.classList.remove('wait'); el.insertAdjacentHTML('beforeend', `<span class="bot-t">${clock(Date.now())}</span>`);
+      seen.add(id); el.dataset.sent = Date.now(); mine.set(id, el); el.classList.remove('wait'); el.insertAdjacentHTML('beforeend', `<span class="bot-t">${clock(Date.now())}</span>`);
       if (!/^DEMO-/.test(st.ref || '') && mineRef(v)) keep({ ref: mineRef(v) });
       wasClosed = false;
     } catch (e) {
       el.remove(); input.value = v;
+      if (/CLOSED/.test(e.message)) { wasClosed = true; input.value = ''; closedNotice(); return; }
       const busy = /BUSY/.test(e.message), miss = /could not find|does not exist|schema cache/i.test(e.message);
       if (miss) chatBroken = true;
       say(busy ? 'ส่งข้อความถี่เกินไป กรุณารอสักครู่แล้วลองใหม่ครับ' : miss ? 'ขออภัยครับ ระบบแชทกับเจ้าหน้าที่ยังไม่พร้อมใช้งาน' : 'ส่งไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่ หรือโทร ' + esc(SITE.phone), 'sys');
@@ -220,7 +240,8 @@
   function markRead(rows) {
     rows.forEach(r => { const el = r.id != null && mine.get(r.id); if (el && r.created_at) el.dataset.ts = r.created_at; });
     const at = Date.parse(rows[0]?.staff_read_at || ''); if (!(at > 86400000)) return;   // ยังไม่เคยอ่าน (epoch) = ไม่แสดง
-    mine.forEach(el => { if (el.dataset.ts && Date.parse(el.dataset.ts) <= at && !el.querySelector('.bot-seen')) el.insertAdjacentHTML('beforeend', `<span class="bot-seen">${ic('ok', 12)} อ่านแล้ว</span>`); });
+    mine.forEach(el => { const t = el.dataset.ts ? Date.parse(el.dataset.ts) : at > +el.dataset.sent ? 0 : Infinity;   // ไม่รู้เวลาของฐานข้อมูล (ข้อความเพิ่งส่ง) → ใช้เวลาเครื่องที่ส่ง เทียบแบบเข้มงวด
+      if (t <= at && !el.querySelector('.bot-seen')) el.insertAdjacentHTML('beforeend', `<span class="bot-seen">${ic('ok', 12)} อ่านแล้ว</span>`); });
   }
   // ดึงข้อความใหม่ · อยู่ในโหมดเจ้าหน้าที่และแผงเปิด = แสดงทันที · ไม่เช่นนั้นนับเป็นข้อความยังไม่อ่านบนปุ่ม
   async function pull() {
@@ -234,12 +255,13 @@
       else { pending.push(...fresh); const n = fresh.filter(r => r.who === 'staff').length; if (n) { unread += n; badge(); } }
       if (!rows.length && loaded && seen.size) {   // สนทนานี้ไม่อยู่ในฐานข้อมูลแล้ว (เจ้าหน้าที่ลบ) → เริ่มสนทนาใหม่ได้
         seen = new Set(); mine.clear(); pending = []; cursor = 0; loaded = false; keep({ id: newId(), ref: '' });
-        unread = 0; badge(); log().innerHTML = ''; hist = []; setMode('bot');   // เจ้าหน้าที่ลบแชท → ล้างข้อความหน้าบ้านด้วย กลับเป็นเมนูน้องราง
+        unread = 0; badge(); log().innerHTML = ''; hist = []; wasClosed = false; setLocked(false); setMode('bot');   // เจ้าหน้าที่ลบแชท → ล้างข้อความหน้าบ้านด้วย กลับเป็นเมนูน้องราง
         if (open) { say('เจ้าหน้าที่ลบการสนทนานี้แล้ว หากต้องการคุยกับเจ้าหน้าที่อีกครั้ง กด "คุยกับเจ้าหน้าที่" ได้เลยครับ', 'sys'); menu(); }
         return;
       }
       const closed = rows.length && rows[0].closed === true;
-      if (closed && !wasClosed && mode === 'staff' && open) say('เจ้าหน้าที่ปิดการสนทนานี้แล้ว ถ้ายังมีคำถาม พิมพ์ข้อความใหม่ได้เลยครับ', 'sys');
+      if (closed && !wasClosed && mode === 'staff') closedNotice();
+      if (!closed && locked && mode === 'staff') { setLocked(false); say('เจ้าหน้าที่เปิดการสนทนานี้อีกครั้ง พิมพ์ข้อความได้แล้วครับ', 'sys'); }
       wasClosed = !!closed; loaded = true;
     } catch (e) { /* เงียบ: ลองใหม่รอบถัดไป */ } finally { polling = 0; }
   }

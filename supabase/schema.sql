@@ -650,6 +650,7 @@ begin
   if p_thread is null or p_thread !~ '^[A-Za-z0-9]{24,40}$' then raise exception 'BAD_INPUT thread' using errcode = '22023'; end if;
   if length(v_body) not between 1 and 1000 then raise exception 'BAD_INPUT body' using errcode = '22023'; end if;
   if v_ref <> '' and v_ref !~ '^DEMO-[A-Z0-9]{4,8}$' then v_ref := ''; end if;
+  if exists (select 1 from public.chat_threads t where t.id = p_thread and t.closed) then raise exception 'CLOSED' using errcode = 'P0001'; end if;   -- เจ้าหน้าที่ปิดสนทนาแล้ว ผู้เช่าตอบกลับไม่ได้ (เริ่มสนทนาใหม่ได้ด้วยรหัสใหม่)
   if (select count(*) from public.chat_messages m where m.thread = p_thread and m.who = 'customer' and m.created_at > now() - interval '10 minutes') >= 30
      or (select count(*) from public.chat_messages m where m.who = 'customer' and m.created_at > now() - interval '10 minutes') >= 400
      or (not exists (select 1 from public.chat_threads t where t.id = p_thread)

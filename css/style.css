@@ -1375,6 +1375,7 @@ details[hidden] { display: none; }
 .bot-m.staff { border-color: #A7DCC3; background: #F2FBF7; }
 .bot-who { display: flex; align-items: center; gap: 4px; margin-bottom: 2px; font-size: .8rem; font-weight: 600; color: var(--ok); }
 .bot-who .ic { width: 14px; height: 14px; }
+.bot.locked .bot-in { opacity: .6; }
 .bot-seen { display: block; margin-top: 2px; font-size: .72rem; opacity: .85; text-align: right; }
 .bot-seen svg { vertical-align: -2px; }
 .bot-t { display: block; margin-top: 2px; font-size: .72rem; opacity: .7; text-align: right; }
