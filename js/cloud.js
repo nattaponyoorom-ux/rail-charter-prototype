@@ -161,7 +161,9 @@ function mergeCar(base, c) {
   if (/^#[0-9a-f]{6}$/i.test(c.color || '')) out.color = c.color;
   if (Array.isArray(c.imgs)) out.imgs = c.imgs.filter(okImg).slice(0, 12);
   if (Array.isArray(c.features)) out.features = c.features.map(f => cleanText(f, 120)).filter(Boolean).slice(0, 20);
-  if (c.rates && okRates(c.rates.near) && okRates(c.rates.far)) out.rates = { near: [...c.rates.near], far: [...c.rates.far] };
+  // อัตราในฐานข้อมูลเป็น 0 ทั้งหมด (ยังไม่เคยกรอก) แต่โค้ดมีอัตราเริ่มต้นแล้ว → ใช้ของโค้ด (ถ้าไม่ต้องการแสดงราคาให้ซ่อนรถที่หลังบ้านแทน)
+  const allZero = r => r && [...r.near, ...r.far].every(n => !n);
+  if (c.rates && okRates(c.rates.near) && okRates(c.rates.far) && !(allZero(c.rates) && !allZero(base.rates))) out.rates = { near: [...c.rates.near], far: [...c.rates.far] };
   if (Array.isArray(c.noStn)) {
     const names = nowNames(cleanNames(c.noStn));
     out.noStn = base.noStn?.length > names.length && sameNames(names, nowNames(OLD_OTOP_NOSTN)) ? base.noStn : names;
