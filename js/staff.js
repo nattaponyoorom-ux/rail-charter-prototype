@@ -248,7 +248,7 @@ function openRef(ref) { show('verify'); $('#vf').ref.value = ref; verify(ref); i
 $('#stats').onclick = e => {
   const b = e.target.closest('[data-go]'); if (!b) return;
   if (b.dataset.go === 'upcoming') { $('#upcoming').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-  reqTab = b.dataset.go; reqQuick = ''; reqDone = null; $('#q').value = ''; requests(); show('requests');
+  reqTab = b.dataset.go; reqQuick = ''; reqLine = ''; reqDone = null; $('#q').value = ''; requests(); show('requests');
 };
 $('#pills').onclick = e => { const b = e.target.closest('[data-car]'); if (b) { pick = +b.dataset.car; overview(); icons(); } };
 $('#cal').onclick = e => { const b = e.target.closest('[data-day]'); if (b) { selDay = b.dataset.day; overview(); icons(); } };
@@ -385,7 +385,9 @@ const reqTabOf = st => st < 0 ? 'off' : String(st);
 const tabName = k => REQ_TABS.find(t => t[0] === k)[1];
 let reqTab = '0', reqDone = null;   // reqDone = ผลการกดล่าสุด { ref, st, text }
 // ตัวกรองด่วน (ตัดตามเรื่องที่ต้องรีบ ไม่ว่าสถานะไหน) · ซ้อนกับแท็บสถานะ
-let reqQuick = '';
+let reqQuick = '', reqLine = '';   // reqLine = สายของสถานีปลายทาง ('' = ทุกสาย, 0–3 = index ใน LINES)
+const LINE_SHORT = ['เหนือ', 'อีสาน', 'ใต้', 'ตะวันออก'];
+const reqLineOf = q => String(stationOf(q.stn)?.line ?? '');
 const QUICK = now => {
   const live = q => q.st >= 0 && q.st < 4, soon3 = iso(addDays(today(), 3)), in14 = iso(addDays(today(), 14));
   return [
@@ -519,24 +521,30 @@ function requests() {
   $('#reqTabs').innerHTML = REQ_TABS.map(([k, label, f]) => `<button type="button" class="tabbtn" data-req="${k}" aria-pressed="${!text && reqTab === k}">${label}${all.filter(f).length ? ` <b>${all.filter(f).length}</b>` : ''}</button>`).join('');
   const base = text ? all.filter(q => [q.ref, q.name, q.org, q.phone, oriName(q), destName(q), ...[...notesOf(q.ref), ...followsOf(q.ref)].map(e => e.note)].join(' ').toLowerCase().includes(text))
     : all.filter(REQ_TABS.find(t => t[0] === reqTab)[2]);
+  const lineN = LINES.map((_, i) => base.filter(q => reqLineOf(q) === String(i)).length);
+  $('#reqLines').innerHTML = `<span class="qlabel">สายปลายทาง</span>` + [['', 'ทุกสาย', base.length], ...LINES.map((_, i) => [String(i), LINE_SHORT[i], lineN[i]])]
+    .map(([k, label, n]) => `<button type="button" class="tabbtn" data-line="${k}" aria-pressed="${k === reqLine}" aria-label="${k === '' ? 'ทุกสาย' : LINES[+k]} ${n} รายการ">${label} <b>${n}</b></button>`).join('');
+  const lined = reqLine === '' ? base : base.filter(q => reqLineOf(q) === reqLine);
   const Q = QUICK(iso(today())), qf = Q.find(x => x[0] === reqQuick);
-  const chips = Q.map(([k, label, f]) => { const n = base.filter(f).length;
+  const chips = Q.map(([k, label, f]) => { const n = lined.filter(f).length;
     return n || k === reqQuick ? `<button type="button" class="tabbtn" data-quick="${k}" aria-pressed="${k === reqQuick}">${label}${n ? ` <b>${n}</b>` : ''}</button>` : ''; }).join('');
   $('#reqQuick').hidden = !chips; $('#reqQuick').innerHTML = chips ? `<span class="qlabel">กรองด่วน</span>${chips}` : '';
-  const rows = (qf ? base.filter(qf[2]) : base)
+  const rows = (qf ? lined.filter(qf[2]) : lined)
     .sort((x, y) => qf?.[0] === 'fu' ? followsOf(x.ref)[0].starts.localeCompare(followsOf(y.ref)[0].starts)
       : (y.st === 0) - (x.st === 0) || (reqTab === '4' || reqTab === 'off' ? y.date.localeCompare(x.date) : x.date.localeCompare(y.date)));
   const moved = reqDone && !rows.some(q => q.ref === reqDone.ref);
   $('#reqNote').innerHTML = (reqDone ? note('ok', 'ok', `<b>${reqDone.ref}: ${statusName(reqDone.st)}</b> · ${esc(reqDone.text)} <button type="button" class="btn small soft" data-msg="${reqDone.ref}">${ic('send', 16)} ข้อความแจ้งผู้เช่า</button>${moved ? ` <button type="button" class="btn small line" data-req="${reqTabOf(reqDone.st)}">ดูในแท็บ "${tabName(reqTabOf(reqDone.st))}"</button>` : ''}`) : '')
     + (text ? `<p class="small muted">พบ ${rows.length} รายการ (ค้นจากทุกสถานะ)</p>` : '')
+    + (reqLine !== '' ? `<p class="small muted">แสดงเฉพาะปลายทาง${LINES[+reqLine]} · ${rows.length} รายการ <button type="button" class="btn small line" data-line="">ล้างตัวกรองสาย</button></p>` : '')
     + (qf ? `<p class="small muted">กรองด่วน “${qf[1]}” · ${rows.length} รายการ <button type="button" class="btn small line" data-quick="">ล้างตัวกรอง</button></p>` : '');
   $('#table').innerHTML = rows.length ? rows.map(reqCard).join('')
-    : `<div class="card" style="text-align:center"><p style="font-size:2rem;margin:0">✓</p><p class="muted">${qf ? 'ไม่มีคำขอที่ตรงกับตัวกรองนี้' : text ? 'ไม่พบคำขอที่ค้นหา' : reqTab === '0' ? 'ไม่มีคำขอรอยืนยัน' : 'ไม่มีคำขอในหมวดนี้'}</p></div>`;
+    : `<div class="card" style="text-align:center"><p style="font-size:2rem;margin:0">✓</p><p class="muted">${qf || reqLine !== '' ? 'ไม่มีคำขอที่ตรงกับตัวกรองนี้' : text ? 'ไม่พบคำขอที่ค้นหา' : reqTab === '0' ? 'ไม่มีคำขอรอยืนยัน' : 'ไม่มีคำขอในหมวดนี้'}</p></div>`;
 }
 $('#q').oninput = () => { reqDone = null; requests(); };
 $('#t-requests').addEventListener('click', e => {
-  const tab = e.target.closest('[data-req]'), open = e.target.closest('[data-open]'), tell = e.target.closest('[data-msg]'), quick = e.target.closest('[data-quick]'), del = e.target.closest('[data-del]');
+  const ln = e.target.closest('#reqLines [data-line]'), tab = e.target.closest('[data-req]'), open = e.target.closest('[data-open]'), tell = e.target.closest('[data-msg]'), quick = e.target.closest('[data-quick]'), del = e.target.closest('[data-del]');
   if (del) openDel(del.dataset.del);
+  else if (ln || e.target.closest('[data-line]')) { reqLine = (ln || e.target.closest('[data-line]')).dataset.line; reqDone = null; requests(); $(`#reqLines [data-line="${reqLine}"]`)?.focus(); }
   else if (quick) { reqQuick = quick.dataset.quick === reqQuick ? '' : quick.dataset.quick; reqDone = null; requests(); const k = $(`#reqQuick [data-quick="${reqQuick}"]`); if (k) k.focus(); }
   else if (tell) openNotice(tell.dataset.msg);
   else if (tab) { reqTab = tab.dataset.req; reqDone = null; $('#q').value = ''; requests(); }
@@ -950,7 +958,7 @@ $('#walkForm').onsubmit = async e => {
     save([...load(), rec]);
     const done = await publish(rec, `เพิ่มคำขอ ${rec.ref} (รับแทนผู้เช่าทาง${via})`);
     reqDone = { ref: rec.ref, st: 0, text: done ? `รับทาง${via} บันทึกลง${CLOUD}แล้ว` : `รับทาง${via} บันทึกในเครื่องนี้ (ระบบจะส่งซ้ำให้เอง)` };
-    reqTab = '0'; reqQuick = ''; $('#q').value = '';
+    reqTab = '0'; reqQuick = ''; reqLine = ''; $('#q').value = '';
     walkReset(); render(); show('requests'); icons();
     toast(`บันทึกคำขอ ${rec.ref} แล้ว`);
   } catch (err) { bad('บันทึกไม่สำเร็จ: ' + err.message); }
