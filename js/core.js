@@ -610,6 +610,7 @@ async function slowNote(p, ms = 1500) {
 async function boot(active, render) {
   layout(active);
   icons();
+  window.helperInit?.();   // ผู้ช่วย "น้องราง" (js/helper.js)
   showSync(await slowNote(syncAll()));
   siteBits();
   const live = render() || (kinds => { if (kinds.has('config') || kinds.has('resync')) render(); });
