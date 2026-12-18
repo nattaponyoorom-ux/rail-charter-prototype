@@ -40,6 +40,8 @@ const imgUrl = f => /^(https?:|data:|img\/)/.test(f) ? f
   : f.includes('/') ?`https://raw.githubusercontent.com/${GITHUB.owner}/${GITHUB.repo}/${GITHUB.branch}/${f}`
   : SITE.img + f;
 const shownCars = () => CARS.map((c, i) => [c, i]).filter(([c]) => !c.hidden);   // [รถ, ลำดับเดิม] เฉพาะที่เปิดให้เช่า
+// รูปสไลด์หน้าแรก: ที่ตั้งจากหลังบ้าน · ไม่ได้ตั้ง = รูปหลัก + ภาพแรกของรถแต่ละประเภท (ไม่ซ้ำ)
+const heroList = () => [...new Set(SITE.heroes?.length ? SITE.heroes : [SITE.hero, ...shownCars().map(([c]) => c.imgs?.[0])].filter(Boolean))].slice(0, 8);
 // ตราโรงเรียน (โลโก้ข้างชื่อเว็บ)
 const MARK = (s = 34, alt = '') => `<img class="mark" src="${esc(SITE.schoolLogo)}" alt="${esc(alt)}" width="${s}" height="${s}" style="width:${s}px;height:${s}px">`;
 const startPrice = C => { const p = C.rates.near.concat(C.rates.far).filter(n => n > 0); return p.length ? Math.min(...p) : null; };

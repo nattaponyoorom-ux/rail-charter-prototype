@@ -1468,7 +1468,47 @@ const RULE_LABELS = {
   replyDays: 'เป้าหมายตอบคำขอภายใน (วันทำการ) · 0 = ปิด',
 };
 const SF = k => $('#setForm').elements.namedItem(k);
+// ---------- รูปหน้าแรก (สไลด์) ----------
+//   heroDraft = รายการที่กำลังแก้ · ว่าง = ใช้ค่าเริ่มต้น (รูปหลัก + ภาพแรกของรถแต่ละประเภท) · บันทึกพร้อมปุ่ม "เผยแพร่" ของแท็บนี้
+let heroDraft = [];
+function heroThumbs() {
+  $('#heroThumbs').innerHTML = heroDraft.length ? heroDraft.map((f, k) => `<div class="thumb ${k ? '' : 'main'}">
+    <img src="${esc(prevSrc(f))}" alt="รูปหน้าแรกที่ ${k + 1}">
+    <div class="row">${k ? `<button type="button" class="btn small line" data-hero="up" data-k="${k}">${ic('up', 16)} ย้ายขึ้น</button>`
+      : '<span class="small" style="padding:4px 6px;font-weight: 600;flex:1">★ รูปแรก</span>'}
+      <button type="button" class="btn small danger" data-hero="del" data-k="${k}" aria-label="เอารูปที่ ${k + 1} ออก">${ic('x', 16)} เอาออก</button></div></div>`).join('')
+    : '<p class="muted" style="margin:0">ยังไม่ได้ตั้ง</p>';
+  $('#heroNote').textContent = heroDraft.length ? `${heroDraft.length} รูป · เลื่อนเองเมื่อมีตั้งแต่ 2 รูปขึ้นไป`
+    : `ใช้ค่าเริ่มต้น: รูปหลักและภาพแรกของรถแต่ละประเภท (${heroList().length} รูป) · เพิ่มรูปด้านบนเพื่อกำหนดเอง`;
+  const on = canWrite(); $('#heroFile').disabled = !on;
+  $('#heroHint').textContent = on ? 'ภาพขึ้นที่เก็บไฟล์ทันที แต่ต้องกด "เผยแพร่" ด้านล่างจึงขึ้นหน้าเว็บ' : 'เข้าสู่ระบบเจ้าหน้าที่ก่อนจึงจะอัปโหลดได้';
+}
+$('#heroThumbs').onclick = e => {
+  const b = e.target.closest('[data-hero]'); if (!b) return; const k = +b.dataset.k;
+  if (b.dataset.hero === 'del') heroDraft.splice(k, 1);
+  else if (k > 0) [heroDraft[k - 1], heroDraft[k]] = [heroDraft[k], heroDraft[k - 1]];
+  heroThumbs(); icons($('#heroThumbs'));
+};
+$('#heroFile').onchange = async e => {
+  const files = [...e.target.files]; e.target.value = '';
+  if (!canWrite()) return toast(needLogin(), true);
+  for (const file of files) {
+    if (heroDraft.length >= 8) { toast('ใส่รูปหน้าแรกได้สูงสุด 8 รูป', true); break; }
+    $('#heroHint').textContent = `กำลังย่อและอัปโหลด ${file.name}…`;
+    try { const { path, dataUrl } = await uploadCarImage(file); localPrev[path] = dataUrl; heroDraft.push(path); heroThumbs(); icons($('#heroThumbs')); }
+    catch (err) { toast(`อัปโหลด ${file.name} ไม่สำเร็จ: ${err.message}`, true); }
+  }
+  heroThumbs();
+};
+$('#heroAddUrl').onclick = () => {
+  const u = $('#heroUrl').value.trim();
+  if (!/^https:\/\//.test(u) || !okImg(u)) return toast('ลิงก์ภาพต้องขึ้นต้นด้วย https:// และไม่มีช่องว่าง', true);
+  if (heroDraft.length >= 8) return toast('ใส่รูปหน้าแรกได้สูงสุด 8 รูป', true);
+  heroDraft.push(u); $('#heroUrl').value = ''; heroThumbs(); icons($('#heroThumbs'));
+};
+$('#heroDefault').onclick = () => { heroDraft = []; heroThumbs(); };
 function setForm() {
+  heroDraft = [...(SITE.heroes || [])]; heroThumbs();
   SF('noticeOn').checked = NOTICE.on; SF('noticeLevel').value = NOTICE.level; SF('noticeText').value = NOTICE.text;
   SF('phone').value = SITE.phone; SF('office').value = SITE.office;
   $('#ruleInputs').innerHTML = Object.keys(RULES).map(k => `<label>${RULE_LABELS[k] || k} <span class="hint">0–${(RULE_MAX[k] ?? 1e6).toLocaleString('th-TH')}</span><input type="number" min="0" max="${RULE_MAX[k] ?? 1e6}" step="1" name="rule_${k}" value="${RULES[k]}" required></label>`).join('');
@@ -1494,7 +1534,7 @@ $('#setForm').onsubmit = async e => {
   if (!contact.phone || !contact.office) return res.innerHTML = note('bad', 'alert', 'กรุณาใส่เบอร์โทรและสำนักงาน');
   res.innerHTML = note('', 'refresh', 'กำลังเผยแพร่…');
   try {
-    showSync(await saveConfig(() => ({ notice, rules, contact }), 'แก้ไขประกาศ เงื่อนไข และข้อมูลติดต่อ'));
+    showSync(await saveConfig(() => ({ notice, rules, contact, heroes: heroDraft.filter(okImg).slice(0, 8) }), 'แก้ไขประกาศ เงื่อนไข รูปหน้าแรก และข้อมูลติดต่อ'));
     res.innerHTML = note('ok', 'ok', `เผยแพร่ขึ้น${CLOUD}แล้ว`); setForm(); render();
   } catch (err) { res.innerHTML = note('bad', 'alert', 'เผยแพร่ไม่สำเร็จ: ' + esc(err.message)); }
 };
@@ -2183,8 +2223,9 @@ function chatLive(kind, r) {
 $('#chList').addEventListener('click', e => { const b = e.target.closest('[data-chat]'); if (b) chatOpen(b.dataset.chat); });
 // ปิด/เปิด/ลบสนทนา (ใช้ทั้งในแท็บแชทและหน้าแจ้งเตือน)
 async function chatSetClosed(id, closed) {
-  if (chatBusy) return; chatBusy = true;
-  try { await sbChatClosed(id, closed); const c = (CHATS || []).find(x => x.id === id); if (c) { c.closed = closed; c.staff_read_at = new Date().toISOString(); } chatRefresh(); toast(closed ? 'ปิดสนทนาแล้ว' : 'เปิดสนทนาใหม่แล้ว'); }
+  if (chatBusy) return toast('กำลังทำรายการก่อนหน้า รอสักครู่แล้วกดอีกครั้ง', true);
+  chatBusy = true;
+  try { await withTimeout(sbChatClosed(id, closed), 12000); const c = (CHATS || []).find(x => x.id === id); if (c) { c.closed = closed; c.staff_read_at = new Date().toISOString(); } chatRefresh(); toast(closed ? 'ปิดสนทนาแล้ว' : 'เปิดสนทนาใหม่แล้ว'); }
   catch (err) { toast('ทำรายการไม่สำเร็จ: ' + err.message, true); } finally { chatBusy = false; }
 }
 async function chatDelete(id) {

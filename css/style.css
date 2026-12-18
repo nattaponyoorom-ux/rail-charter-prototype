@@ -1375,6 +1375,8 @@ details[hidden] { display: none; }
 .bot-m.staff { border-color: #A7DCC3; background: #F2FBF7; }
 .bot-who { display: flex; align-items: center; gap: 4px; margin-bottom: 2px; font-size: .8rem; font-weight: 600; color: var(--ok); }
 .bot-who .ic { width: 14px; height: 14px; }
+.bot-seen { display: block; margin-top: 2px; font-size: .72rem; opacity: .85; text-align: right; }
+.bot-seen svg { vertical-align: -2px; }
 .bot-t { display: block; margin-top: 2px; font-size: .72rem; opacity: .7; text-align: right; }
 .bot-m.me.wait { opacity: .6; }
 .bot-m.sys { align-self: center; max-width: 96%; background: var(--warn-bg); color: var(--warn); font-size: .85rem; text-align: center; }
@@ -1425,3 +1427,7 @@ details[hidden] { display: none; }
   .steps li { position: relative; }
   .steps li:not(:last-child)::after { content: ""; position: absolute; top: 38px; left: 100%; width: 16px; height: 2px; background: var(--brand); }
 }
+
+/* รูปหน้าแรกแบบสไลด์ (ต้องอยู่หลังกฎของ .slider) */
+.hero-media .hero-slider { border-radius: 30px; box-shadow: 0 20px 40px #14142B24; }
+.hero-media .hero-slider .track img { aspect-ratio: 4 / 3.3; border-radius: 0; box-shadow: none; cursor: default; }

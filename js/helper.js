@@ -63,7 +63,7 @@
   let open = false, built = false, hist = [], busy = false;
   // แชทกับเจ้าหน้าที่ (ต้องเชื่อมฐานข้อมูล · ตาราง chat_* ใน supabase/schema.sql)
   const CK = 'railChat', chatCapable = () => typeof SB_ON !== 'undefined' && SB_ON && typeof sbChatSend === 'function';
-  let mode = 'bot', lastTopic = '', seen = new Set(), pending = [], cursor = 0, unread = 0, loaded = false, wasClosed = false, polling = 0, tickN = 0, sending = false, chatBroken = false;
+  let mode = 'bot', lastTopic = '', mine = new Map(), seen = new Set(), pending = [], cursor = 0, unread = 0, loaded = false, wasClosed = false, polling = 0, tickN = 0, sending = false, chatBroken = false;
   const store = () => { try { return JSON.parse(localStorage.getItem(CK) || 'null') || {}; } catch { return {}; } };
   const keep = o => { try { localStorage.setItem(CK, JSON.stringify({ ...store(), ...o })); } catch {} };
   const newId = () => { const a = new Uint8Array(32); crypto.getRandomValues(a); return [...a].map(n => 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[n % 62]).join(''); };
@@ -198,7 +198,7 @@
     sending = true; input.value = ''; const el = say(v, 'me'); el.classList.add('wait');
     try {
       const id = await withTimeout(sbChatSend(st.id, v, { name: st.name, topic: lastTopic, ref: mineRef(v) }), 12000);
-      seen.add(id); el.classList.remove('wait'); el.insertAdjacentHTML('beforeend', `<span class="bot-t">${clock(Date.now())}</span>`);
+      seen.add(id); mine.set(id, el); el.classList.remove('wait'); el.insertAdjacentHTML('beforeend', `<span class="bot-t">${clock(Date.now())}</span>`);
       if (!/^DEMO-/.test(st.ref || '') && mineRef(v)) keep({ ref: mineRef(v) });
       wasClosed = false;
     } catch (e) {
@@ -211,22 +211,29 @@
   }
   function showStaffMsg(m) {
     if (seen.has(m.id)) return; seen.add(m.id);
-    if (m.who === 'customer') { if (mode === 'staff') { const el = say(m.body, 'me'); el.insertAdjacentHTML('beforeend', `<span class="bot-t">${clock(m.created_at)}</span>`); } return; }
+    if (m.who === 'customer') { if (mode === 'staff') { const el = say(m.body, 'me'); el.dataset.ts = m.created_at; mine.set(m.id, el); el.insertAdjacentHTML('beforeend', `<span class="bot-t">${clock(m.created_at)}</span>`); } return; }
     const el = document.createElement('div'); el.className = 'bot-m them staff';
     el.innerHTML = `<span class="bot-who">${ic('user', 14)} ${esc(m.by_name || 'เจ้าหน้าที่')}</span>${esc(m.body).replace(/\n/g, '<br>')}<span class="bot-t">${clock(m.created_at)}</span>`;
     log().appendChild(el); hist.push(1); log().scrollTop = log().scrollHeight;
+  }
+  // "อ่านแล้ว": ข้อความของผู้เช่าที่ส่งก่อนเวลาที่เจ้าหน้าที่เปิดอ่านล่าสุด (staff_read_at) · เวลาของข้อความใช้ของฐานข้อมูล ไม่ใช้นาฬิกาเครื่อง
+  function markRead(rows) {
+    rows.forEach(r => { const el = r.id != null && mine.get(r.id); if (el && r.created_at) el.dataset.ts = r.created_at; });
+    const at = Date.parse(rows[0]?.staff_read_at || ''); if (!(at > 86400000)) return;   // ยังไม่เคยอ่าน (epoch) = ไม่แสดง
+    mine.forEach(el => { if (el.dataset.ts && Date.parse(el.dataset.ts) <= at && !el.querySelector('.bot-seen')) el.insertAdjacentHTML('beforeend', `<span class="bot-seen">${ic('ok', 12)} อ่านแล้ว</span>`); });
   }
   // ดึงข้อความใหม่ · อยู่ในโหมดเจ้าหน้าที่และแผงเปิด = แสดงทันที · ไม่เช่นนั้นนับเป็นข้อความยังไม่อ่านบนปุ่ม
   async function pull() {
     const st = store(); if (!st.id || !chatCapable() || chatBroken || polling) return; polling = 1;
     try {
       const rows = await withTimeout(sbChatFetch(st.id, cursor), 10000);
+      markRead(rows);
       const fresh = rows.filter(r => r.id != null && !seen.has(r.id) && !pending.some(x => x.id === r.id));
       fresh.forEach(r => { cursor = Math.max(cursor, r.id); });
       if (open && mode === 'staff') fresh.forEach(showStaffMsg);
       else { pending.push(...fresh); const n = fresh.filter(r => r.who === 'staff').length; if (n) { unread += n; badge(); } }
       if (!rows.length && loaded && seen.size) {   // สนทนานี้ไม่อยู่ในฐานข้อมูลแล้ว (เจ้าหน้าที่ลบ) → เริ่มสนทนาใหม่ได้
-        seen = new Set(); pending = []; cursor = 0; loaded = false; keep({ id: newId(), ref: '' });
+        seen = new Set(); mine.clear(); pending = []; cursor = 0; loaded = false; keep({ id: newId(), ref: '' });
         unread = 0; badge(); log().innerHTML = ''; hist = []; setMode('bot');   // เจ้าหน้าที่ลบแชท → ล้างข้อความหน้าบ้านด้วย กลับเป็นเมนูน้องราง
         if (open) { say('เจ้าหน้าที่ลบการสนทนานี้แล้ว หากต้องการคุยกับเจ้าหน้าที่อีกครั้ง กด "คุยกับเจ้าหน้าที่" ได้เลยครับ', 'sys'); menu(); }
         return;

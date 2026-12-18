@@ -667,10 +667,11 @@ begin
 end $$;
 
 -- ผู้เช่าดึงข้อความของสนทนาตนเอง (id > p_after) · มี 1 แถวเสมอถ้าสนทนามีอยู่ (id เป็นค่าว่างถ้าไม่มีข้อความใหม่) ใช้บอกสถานะปิดด้วย
+drop function if exists public.chat_fetch(text, bigint);   -- เปลี่ยนคอลัมน์ที่คืนค่า (เพิ่ม staff_read_at = เจ้าหน้าที่อ่านถึงเมื่อไร)
 create or replace function public.chat_fetch(p_thread text, p_after bigint default 0)
-returns table (id bigint, who text, by_name text, body text, created_at timestamptz, closed boolean)
+returns table (id bigint, who text, by_name text, body text, created_at timestamptz, closed boolean, staff_read_at timestamptz)
 language sql stable security definer set search_path = '' as $$
-  select m.id, m.who, m.by_name, m.body, m.created_at, t.closed
+  select m.id, m.who, m.by_name, m.body, m.created_at, t.closed, t.staff_read_at
     from public.chat_threads t
     left join public.chat_messages m on m.thread = t.id and m.id > coalesce(p_after, 0)
    where t.id = p_thread

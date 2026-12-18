@@ -1,6 +1,7 @@
 // หน้าแรก
 boot('index.html', () => {
-  $('#heroImg').src = imgUrl(SITE.hero);
+  $('#heroSlides').innerHTML = slider(heroList(), 'ภายในรถโดยสารจัดเฉพาะ', { zoom: false, cls: 'hero-slider' });
+  heroAuto();
   $('#heroStats').innerHTML = [
     [shownCars().length, 'ประเภทรถให้เช่า'],
     [new Set(shownStations().map(s => s.name)).size, 'สถานีปลายทาง'],
@@ -21,3 +22,18 @@ boot('index.html', () => {
   $('#places').innerHTML = homePlaces.map(placeCard).join('');
   const pnote = $('.pnote'); if (pnote && typeof creditList === 'function') pnote.hidden = !creditList(homePlaces);   // หมายเหตุภาพ (ย่อ/ตัด + ลิงก์ไปเครดิตทั้งหมด) แสดงเมื่อมีรูปบนการ์ดอย่างน้อยหนึ่งใบ
 });
+
+// รูปหน้าแรกเลื่อนเองทุก 5 วินาที · หยุดเมื่อชี้เมาส์/โฟกัส/แตะ (กลับมาเลื่อนหลังไม่ได้ใช้ 8 วินาที) · หยุดเมื่อแท็บถูกซ่อน · ไม่เลื่อนถ้าผู้ใช้ตั้งลดการเคลื่อนไหว
+function heroAuto() {
+  const tr = document.querySelector('#heroSlides .track');
+  if (!tr || tr.children.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = tr.closest('.slider'); let last = 0, over = false;
+  const touch = () => { last = Date.now(); };
+  ['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach(t => box.addEventListener(t, touch, { passive: true }));
+  box.addEventListener('mouseenter', () => over = true); box.addEventListener('mouseleave', () => { over = false; touch(); });
+  setInterval(() => {
+    if (over || document.hidden || box.contains(document.activeElement) || Date.now() - last < 8000) return;
+    const w = tr.clientWidth, n = tr.children.length, i = Math.round(tr.scrollLeft / w);
+    tr.scrollTo({ left: ((i + 1) % n) * w, behavior: i + 1 >= n ? 'auto' : 'smooth' });
+  }, 5000);
+}
