@@ -159,6 +159,70 @@ function dayItems(day, all = load(), withHidden = false) {
   return out;
 }
 
+// ---------- ปรับส่วนที่แสดงในหน้าภาพรวม (วิดเจ็ต: เพิ่ม/ลบ/เรียงลำดับ · เก็บในเครื่องนี้) ----------
+const OV = [['pills', 'กรองตามกลุ่มรถ', '#pills', 'full'], ['today', 'วันนี้ต้องทำอะไร', '#todayCard', 'full'], ['stats', 'ตัวเลขสรุป', '#stats', 'full'],
+  ['cal', 'ปฏิทิน', '#wCal', 'wide'], ['day', 'รายละเอียดวันที่เลือก', '#wDay', 'side'], ['up', 'งานที่จะถึง', '#wUp', 'side']];
+const OV_STATS = ['รอยืนยัน', 'กันคิวแล้ว', 'เดินทางใน 7 วัน', 'ยังรอรับชำระ', 'ค่าเช่าที่กันคิว'];
+const ovName = k => OV.find(w => w[0] === k)[1];
+let ovPref = { order: OV.map(w => w[0]), off: [], statOff: [] }, ovDone = false;
+try {
+  const p = JSON.parse(localStorage.getItem('charterOv')), ids = OV.map(w => w[0]);
+  if (p && typeof p === 'object') {
+    ovPref.order = [...new Set([...(Array.isArray(p.order) ? p.order : []).filter(k => ids.includes(k)), ...ids])];
+    ovPref.off = (Array.isArray(p.off) ? p.off : []).filter(k => ids.includes(k));
+    ovPref.statOff = (Array.isArray(p.statOff) ? p.statOff : []).filter(i => Number.isInteger(i) && i >= 0 && i < OV_STATS.length);
+  }
+} catch {}
+const ovSave = () => { try { localStorage.setItem('charterOv', JSON.stringify(ovPref)); } catch {} };
+function ovLayout() {
+  const root = $('#t-overview'), el = k => $(OV.find(w => w[0] === k)[2]), kind = k => OV.find(w => w[0] === k)[3];
+  OV.forEach(w => el(w[0]).classList.toggle('wd-off', ovPref.off.includes(w[0])));
+  const rows = []; let grp = null;
+  ovPref.order.filter(k => !ovPref.off.includes(k)).forEach(k => {
+    if (kind(k) === 'full') { grp = null; rows.push(el(k)); }
+    else { if (!grp) { grp = { wide: [], side: [] }; rows.push(grp); } grp[kind(k)].push(el(k)); }
+  });
+  const frag = document.createDocumentFragment();
+  rows.forEach(r => {
+    if (r instanceof Element) return frag.append(r);
+    const d = document.createElement('div'); d.className = 'split ovsplit' + (r.wide.length ? '' : ' solo') + (r.side.length ? '' : ' nosd');
+    [r.wide, r.side].filter(x => x.length).forEach(list => { const c = document.createElement('div'); c.className = 'ovcol'; c.append(...list); d.append(c); });
+    frag.append(d);
+  });
+  OV.filter(w => ovPref.off.includes(w[0])).forEach(w => frag.append(el(w[0])));
+  root.querySelectorAll(':scope > .ovsplit').forEach(x => x.remove());
+  root.append(frag);
+}
+function ovPanel() {
+  const on = k => !ovPref.off.includes(k);
+  $('#ovPanel').innerHTML = `<h3 style="margin:0 0 4px">ปรับหน้าภาพรวม</h3>
+    <p class="small muted" style="margin:0 0 12px">ติ๊กเพื่อแสดงหรือซ่อนแต่ละส่วน กดลูกศรเพื่อเลื่อนลำดับ · ค่านี้เก็บไว้ในเครื่องและเบราว์เซอร์นี้เท่านั้น</p>
+    <ul class="ovlist">${ovPref.order.map((k, i) => `<li><div class="ovrow"><label><input type="checkbox" data-ovk="${k}" ${on(k) ? 'checked' : ''}> <span>${ovName(k)}</span></label>
+      <span class="ovmv"><button type="button" class="iconbtn" data-ovmv="${k}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="เลื่อน ${ovName(k)} ขึ้น">↑</button><button type="button" class="iconbtn" data-ovmv="${k}" data-d="1" ${i === ovPref.order.length - 1 ? 'disabled' : ''} aria-label="เลื่อน ${ovName(k)} ลง">↓</button></span></div>
+      ${k === 'stats' ? `<ul class="ovsub">${OV_STATS.map((n, j) => `<li><label><input type="checkbox" data-ovs="${j}" ${ovPref.statOff.includes(j) ? '' : 'checked'} ${on('stats') ? '' : 'disabled'}> ${n}</label></li>`).join('')}</ul>` : ''}</li>`).join('')}</ul>
+    <div class="actions" style="margin-top:12px"><button type="button" class="btn small line" data-ovreset>คืนค่าเริ่มต้น</button><button type="button" class="btn small grad" data-ovclose>เสร็จ</button></div>`;
+}
+function ovToggle(open) {
+  $('#ovPanel').hidden = !open; $('#ovEdit').setAttribute('aria-expanded', String(open));
+  if (open) { ovPanel(); $('#ovPanel input')?.focus(); } else $('#ovEdit').focus();
+}
+$('#ovbar').addEventListener('click', e => {
+  const mv = e.target.closest('[data-ovmv]');
+  if (e.target.closest('#ovEdit')) return ovToggle($('#ovPanel').hidden);
+  if (e.target.closest('[data-ovclose]')) return ovToggle(false);
+  if (e.target.closest('[data-ovreset]')) { ovPref = { order: OV.map(w => w[0]), off: [], statOff: [] }; ovSave(); ovLayout(); ovPanel(); overview(); icons(); return; }
+  if (mv) {
+    const k = mv.dataset.ovmv, i = ovPref.order.indexOf(k), j = i + +mv.dataset.d;
+    if (j < 0 || j >= ovPref.order.length) return;
+    [ovPref.order[i], ovPref.order[j]] = [ovPref.order[j], ovPref.order[i]]; ovSave(); ovLayout(); ovPanel();
+    ($(`#ovPanel [data-ovmv="${k}"][data-d="${mv.dataset.d}"]:not(:disabled)`) || $(`#ovPanel [data-ovmv="${k}"]:not(:disabled)`))?.focus();
+  }
+});
+$('#ovbar').addEventListener('change', e => {
+  const k = e.target.dataset.ovk, s = e.target.dataset.ovs;
+  if (k) { ovPref.off = e.target.checked ? ovPref.off.filter(x => x !== k) : [...new Set([...ovPref.off, k])]; ovSave(); ovLayout(); ovPanel(); $(`#ovPanel [data-ovk="${k}"]`)?.focus(); }
+  else if (s != null) { const j = +s; ovPref.statOff = e.target.checked ? ovPref.statOff.filter(x => x !== j) : [...new Set([...ovPref.statOff, j])]; ovSave(); overview(); icons(); }
+});
 function overview() {
   const all = load(), a = all.filter(q => pick < 0 || q.car === pick), now = iso(today()), in7 = iso(addDays(today(), 7));
   const pend = all.filter(q => q.st === 0).length;
@@ -173,9 +237,10 @@ function overview() {
     ['calendar', 'เดินทางใน 7 วัน', a.filter(q => holds(q) && q.st < 4 && q.date >= now && q.date <= in7).length, 'var(--bad)', 'var(--bad-bg)', 'upcoming'],
     ['baht', 'ยังรอรับชำระ', baht(owe), 'var(--warn)', 'var(--warn-bg)', '1'],
     ['baht', 'ค่าเช่าที่กันคิว', baht(a.filter(holds).reduce((s, q) => s + q.price, 0)), 'var(--brand)', 'var(--soft)', 'all'],
-  ].map(([i, t, n, c, bg, go]) =>
+  ].filter((_, j) => !ovPref.statOff.includes(j)).map(([i, t, n, c, bg, go]) =>
     `<button type="button" class="card statgo" data-go="${go}" aria-label="${t} ${n} — ${go === 'upcoming' ? 'ดูงานที่จะถึง' : 'ดูรายการคำขอ'}"><span class="ib" style="color:${c};background:${bg}">${ic(i)}</span><span class="sl">${t}</span><strong style="color:${c}">${String(n).replace(/ บาท$/, '<small>บาท</small>')}</strong>${ic('chev', 20)}</button>`).join('');
   todayCard(all, now);
+  if (!ovDone) { ovDone = true; ovLayout(); }
 
   $('#month').textContent = view.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
   const ym = iso(view).slice(0, 7), days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();

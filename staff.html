@@ -6,7 +6,7 @@
 <title>หลังบ้าน · เช่ารถโดยสารจัดเฉพาะ</title>
 <meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261219m">
+<link rel="stylesheet" href="css/style.css?v=20261219n">
 <link rel="icon" href="img/school-logo.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
@@ -92,6 +92,10 @@
 
       <!-- ภาพรวม -->
       <section class="tab" id="t-overview">
+        <div class="ovbar" id="ovbar">
+          <button type="button" class="btn small line" id="ovEdit" aria-expanded="false" aria-controls="ovPanel">ปรับหน้านี้ (เพิ่ม/ลบส่วนที่แสดง)</button>
+          <section class="card ovpanel" id="ovPanel" hidden aria-label="ปรับส่วนที่แสดงในหน้าภาพรวม"></section>
+        </div>
         <div class="pills" id="pills" role="group" aria-label="กรองตามกลุ่มรถ"></div>
         <section class="card todaycard" id="todayCard" aria-labelledby="todayTitle">
           <div class="todayhead">
@@ -101,8 +105,7 @@
           <div id="todayList"></div>
         </section>
         <div class="stats" id="stats"></div>
-        <div class="split">
-          <div class="card">
+        <div class="card" id="wCal">
             <div class="calhead">
               <button class="iconbtn" id="prev" aria-label="เดือนก่อน" style="transform:rotate(180deg)"><i data-ic="chev"></i></button>
               <h2 id="month" style="margin:0"></h2>
@@ -116,16 +119,13 @@
             <p class="small" id="evWarn" hidden></p>
             <div class="cal" id="cal"><p class="muted" style="grid-column:1/-1">กำลังโหลดปฏิทิน…</p></div>
           </div>
-          <div>
-            <div class="card"><h3 id="dayTitle"></h3><div class="occ" id="occ"></div>
+        <div class="card" id="wDay"><h3 id="dayTitle"></h3><div class="occ" id="occ"></div>
               <div id="dayEvents"></div>
               <div class="actions" style="margin-top:14px">
                 <button type="button" class="btn small soft" id="addEvDay"><i data-ic="plus"></i> เพิ่มงานวันนี้</button>
                 <button type="button" class="btn small line" id="printDay"><i data-ic="print"></i> พิมพ์รายการเดินทางวันนี้</button></div>
               <div id="dayPrint" hidden></div></div>
-            <div class="card" style="margin-top:20px"><h3>งานที่จะถึง</h3><div id="upcoming"></div></div>
-          </div>
-        </div>
+        <div class="card" id="wUp"><h3>งานที่จะถึง</h3><div id="upcoming"></div></div>
       </section>
 
       <!-- คำขออนุมัติ -->
@@ -698,13 +698,13 @@
   <div id="findRes" role="listbox" aria-label="ผลการค้นหา"></div>
   <p class="small muted" style="margin-bottom:0">↑ ↓ เลือก · Enter เปิด · Esc ปิด</p>
 </dialog>
-<script src="js/guard.js?v=20261219m"></script>
-<script src="js/stations.js?v=20261219m"></script>
-<script src="js/data.js?v=20261219m"></script>
-<script src="js/icons.js?v=20261219m"></script>
-<script src="js/core.js?v=20261219m"></script>
-<script src="js/picker.js?v=20261219m"></script>
-<script src="js/cloud.js?v=20261219m"></script>
-<script src="js/staff.js?v=20261219m"></script>
+<script src="js/guard.js?v=20261219n"></script>
+<script src="js/stations.js?v=20261219n"></script>
+<script src="js/data.js?v=20261219n"></script>
+<script src="js/icons.js?v=20261219n"></script>
+<script src="js/core.js?v=20261219n"></script>
+<script src="js/picker.js?v=20261219n"></script>
+<script src="js/cloud.js?v=20261219n"></script>
+<script src="js/staff.js?v=20261219n"></script>
 </body>
 </html>
