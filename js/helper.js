@@ -227,7 +227,8 @@
       else { pending.push(...fresh); const n = fresh.filter(r => r.who === 'staff').length; if (n) { unread += n; badge(); } }
       if (!rows.length && loaded && seen.size) {   // สนทนานี้ไม่อยู่ในฐานข้อมูลแล้ว (เจ้าหน้าที่ลบ) → เริ่มสนทนาใหม่ได้
         seen = new Set(); pending = []; cursor = 0; loaded = false; keep({ id: newId(), ref: '' });
-        if (open && mode === 'staff') say('การสนทนาก่อนหน้านี้ถูกลบแล้ว ข้อความใหม่ที่คุณพิมพ์จะเริ่มสนทนาใหม่กับเจ้าหน้าที่ครับ', 'sys');
+        unread = 0; badge(); log().innerHTML = ''; hist = []; setMode('bot');   // เจ้าหน้าที่ลบแชท → ล้างข้อความหน้าบ้านด้วย กลับเป็นเมนูน้องราง
+        if (open) { say('เจ้าหน้าที่ลบการสนทนานี้แล้ว หากต้องการคุยกับเจ้าหน้าที่อีกครั้ง กด "คุยกับเจ้าหน้าที่" ได้เลยครับ', 'sys'); menu(); }
         return;
       }
       const closed = rows.length && rows[0].closed === true;
