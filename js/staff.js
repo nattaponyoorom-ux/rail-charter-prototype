@@ -223,18 +223,18 @@ function overview() {
 let needSel = '';
 // แผนผังเส้นทางแบบย่อ: 4 สายเรียงเป็นแถว วัดระยะจากกรุงเทพตามหลักกิโล (ไม่ใช่แผนที่จริง) · จุดสี = ปลายทางของคำขอที่รอตัดสินใจ (สีตามประเภทรถ)
 const MAP_ROWS = ['สายเหนือ', 'สายอีสาน', 'สายใต้', 'สายตะวันออก'], MAP_MAX = 1200;
-const mapXY = (line, km) => [64 + Math.min(km, MAP_MAX) / MAP_MAX * 340, 34 + line * 44];
+const mapXY = (line, km) => [64 + Math.min(km, MAP_MAX) / MAP_MAX * 340, 22 + line * 34];
 function needMap(rows, sel) {
   const pts = rows.map(({ q }) => { const s = stationOf(q.stn); return s && s.km != null && s.line >= 0 && s.line < 4 ? { q, s, xy: mapXY(s.line, s.km) } : null; }).filter(Boolean);
   const tracks = MAP_ROWS.map((n, l) => `<text x="0" y="${mapXY(l, 0)[1] + 4}" class="mp-lab">${n}</text><line x1="64" y1="${mapXY(l, 0)[1]}" x2="404" y2="${mapXY(l, 0)[1]}" class="mp-line"/>`).join('');
-  const axis = [0, 300, 600, 900, 1200].map(k => `<text x="${mapXY(0, k)[0]}" y="214" class="mp-lab" text-anchor="middle">${k} กม.</text><line x1="${mapXY(0, k)[0]}" y1="18" x2="${mapXY(0, k)[0]}" y2="202" class="mp-grid"/>`).join('');
+  const axis = [0, 300, 600, 900, 1200].map(k => `<text x="${mapXY(0, k)[0]}" y="148" class="mp-lab" text-anchor="middle">${k} กม.</text><line x1="${mapXY(0, k)[0]}" y1="8" x2="${mapXY(0, k)[0]}" y2="134" class="mp-grid"/>`).join('');
   const dots = STATIONS.filter(s => s.km != null && !s.hidden && s.line >= 0 && s.line < 4).map(s => { const [x, y] = mapXY(s.line, s.km); return `<circle cx="${x.toFixed(1)}" cy="${y}" r="1.6" class="mp-st"/>`; }).join('');
   const sp = pts.find(p => p.q.ref === sel);
   const marks = pts.filter(p => p !== sp).concat(sp ? [sp] : []).map(p => { const on = p === sp; return `<g class="mp-pt${on ? ' on' : ''}" data-need="${p.q.ref}" style="--c:${CARS[p.q.car].color}"><circle cx="${p.xy[0].toFixed(1)}" cy="${p.xy[1]}" r="${on ? 9 : 7}"/><title>${esc(p.s.name)} · ${esc(CARS[p.q.car].name)} · ${p.q.ref}</title></g>`; }).join('');
   const tag = sp ? `<text x="${Math.min(Math.max(sp.xy[0], 70), 360).toFixed(1)}" y="${sp.xy[1] - 14}" class="mp-sel" text-anchor="middle">${esc(sp.s.name)}</text>` : '';
   const label = sp ? `${esc(sp.s.name)} · ${LINES[sp.s.line]} · ${sp.s.km} กม. จากกรุงเทพ` : 'เลือกรายการเพื่อดูปลายทางบนแผนผัง';
-  return `<figure class="need-map"><svg viewBox="0 0 420 222" role="img" aria-label="แผนผังเส้นทางแบบย่อ ${label}">${axis}${tracks}<g>${dots}</g>${marks}${tag}</svg>
-    <figcaption class="small muted">${label} · แผนผังแบบย่อตามหลักกิโล ไม่ใช่แผนที่จริง</figcaption></figure>`;
+  return `<figure class="need-map"><svg viewBox="0 0 420 152" role="img" aria-label="แผนผังเส้นทางแบบย่อ ${label}">${axis}${tracks}<g>${dots}</g>${marks}${tag}</svg>
+    <figcaption class="small muted">${label} <span class="muted">· แผนผังแบบย่อ ไม่ใช่แผนที่จริง</span></figcaption></figure>`;
 }
 // แถบรถว่าง 14 วันของรถประเภทนั้น (เริ่มจากวันที่แรกที่จองได้)
 function carStrip(car, sel) {
@@ -256,29 +256,27 @@ function needsYou(list) {
     const C = CARS[q.car], f = freeSpan(q.car, q.date, lastDay(q), q.ref), full = f.left <= 0;
     return `<button type="button" class="need${q.ref === needSel ? ' sel' : ''}" data-need="${q.ref}" aria-pressed="${q.ref === needSel}" style="--c:${C.color}">
       <span class="need-top"><b>${esc(C.name)}</b><span class="need-price">${baht(q.price)}</span></span>
-      <span class="small muted need-route">${esc(routeName(q))}</span>
-      <span class="small need-meta">${thShort(q.date)}${lastDay(q) !== q.date ? ` – ${thShort(lastDay(q))}` : ''} · ${q.ref}${late ? ' · <b style="color:var(--bad)">เลยกำหนดตอบ</b>' : ''}${full ? ` · <b style="color:var(--bad)">${f.closed ? 'ปิดรถ' : 'คิวเต็ม'}</b>` : ''}</span></button>`;
+      <span class="small need-meta"><span class="muted">${esc(routeName(q))} · ${thShort(q.date)}${lastDay(q) !== q.date ? ` – ${thShort(lastDay(q))}` : ''}</span>${late ? ' · <b style="color:var(--bad)">เลยกำหนดตอบ</b>' : ''}${full ? ` · <b style="color:var(--bad)">${f.closed ? 'ปิดรถ' : 'คิวเต็ม'}</b>` : ''}</span></button>`;
   }).join('') + (rows.length > shown.length ? `<button type="button" class="btn small line" data-needall>ดูคำขอรอยืนยันทั้งหมด (${rows.length})</button>` : '');
   const r = rows.find(x => x.q.ref === needSel), q = r.q, C = CARS[q.car], f = freeSpan(q.car, q.date, lastDay(q), q.ref), dl = submitDeadline(q.date);
   const tbl = priceAdj(q) ? q.price : priceOf(q);
   const img = C.imgs?.[0] ? imgUrl(C.imgs[0]) : '', todayLeft = free(q.car, now), closedNow = isClosed(q.car, now);
   $('#needsDetail').innerHTML = needMap(rows, q.ref) + `<div class="need-car">
-      ${img ? `<img src="${esc(img)}" alt="${esc(C.name)}" loading="lazy" width="132" height="92">` : `<span class="need-car-ph">${ic('train', 32)}</span>`}
+      ${img ? `<img src="${esc(img)}" alt="${esc(C.name)}" loading="lazy" width="72" height="52">` : `<span class="need-car-ph">${ic('train', 32)}</span>`}
       <div style="min-width:0"><b>${esc(C.name)}</b> <span class="badge ${closedNow ? 'bad' : todayLeft > 0 ? 'ok' : 'warn'}">${closedNow ? 'ปิดรถวันนี้' : todayLeft > 0 ? `วันนี้ว่าง ${todayLeft}/${C.cap}` : 'วันนี้ใช้งานเต็ม'}</span>
         <div class="small muted">ให้เช่าได้ ${C.cap} ${esc(C.unit)}ต่อวัน${C.seats ? ` · ${C.seats} ที่นั่ง` : ''}</div>
         ${carStrip(q.car, q.date)}</div></div>
-    <div class="need-dhead"><span class="chip" style="--c:${C.color}">${esc(C.name)}</span> <b class="ref">${q.ref}</b></div>
-    <h3 style="margin:8px 0 2px">${esc(routeName(q))}</h3>
-    <p class="small muted" style="margin:0 0 12px">${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'}${q.people ? ` · ${q.people} คน` : ''} · ${whenText(q.date)}</p>
+    <div class="need-dhead"><h3>${esc(routeName(q))}</h3><b class="ref">${q.ref}</b></div>
+    <p class="small muted" style="margin:2px 0 10px">${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'}${q.people ? ` · ${q.people} คน` : ''} · ${whenText(q.date)}</p>
     <div class="facts3" role="list">
       <div role="listitem"><span class="small muted">วันเดินทาง</span><b>${thShort(q.date)}${lastDay(q) !== q.date ? ` – ${thShort(lastDay(q))}` : ''}</b></div>
       <div role="listitem"><span class="small muted">ค่าเช่า</span><b>${baht(q.price)}</b></div>
       <div role="listitem"><span class="small muted">รถว่าง</span><b style="color:${f.left > 0 ? 'var(--ok)' : 'var(--bad)'}">${f.left > 0 ? `${f.left} จาก ${C.cap} ${esc(C.unit)}` : f.closed ? 'ปิดรถ' : 'เต็ม'}</b></div>
     </div>
-    <p style="margin:14px 0 4px">${q.name ? `<b>${esc(q.name)}</b>${q.org ? ' · ' + esc(q.org) : ''}${q.phone ? `<br>${ic('phone', 16)} ${telLink(q.phone)}` : ''}` : noContact()}</p>
+    <div class="need-who"><p style="margin:0">${q.name ? `<b>${esc(q.name)}</b>${q.org ? ' · ' + esc(q.org) : ''}${q.phone ? `<br>${ic('phone', 16)} ${telLink(q.phone)}` : ''}` : noContact()}</p>
+    <p class="small muted" style="margin:0">ยื่นหนังสือภายใน ${thShort(dl)}${r.by ? ` · ควรตอบภายใน ${thShort(iso(r.by))}${r.late ? ' (เลยกำหนด)' : ''}` : ''}</p></div>
     ${q.msg ? `<p class="req-msg"><b>ข้อความจากผู้เช่า:</b> ${esc(q.msg)}</p>` : ''}
     ${tbl != null && tbl !== q.price ? `<p class="small" style="color:var(--bad)">ราคาไม่ตรงตาราง (ตาราง ${baht(tbl)})</p>` : ''}
-    <p class="small muted">ยื่นหนังสือภายใน ${thShort(dl)}${r.by ? ` · ควรตอบภายใน ${thShort(iso(r.by))}${r.late ? ' (เลยกำหนด)' : ''}` : ''}</p>
     <div class="need-actions">${actions(q)}</div>
     <div class="actions" style="margin:10px 0 0;gap:8px">
       <button type="button" class="btn small line" data-open="${q.ref}">${ic('file', 16)} ใบประเมินและประวัติ</button>

@@ -1264,24 +1264,29 @@ details[hidden] { display: none; }
 .needs { margin-bottom: 20px; }
 .needs-head { margin-bottom: 14px; }
 .needs-n { display: inline-block; min-width: 28px; padding: 0 10px; border-radius: 999px; background: var(--warn-bg); color: #92400E; font-size: .9rem; font-weight: 600; vertical-align: middle; text-align: center; }
-.needs-grid { display: grid; grid-template-columns: minmax(260px, 5fr) minmax(0, 7fr); gap: 16px; align-items: start; }
-.needs-list { display: flex; flex-direction: column; gap: 8px; max-height: 460px; overflow-y: auto; padding: 2px; }
-.need { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-left: 4px solid var(--c, var(--brand)); border-radius: 14px; background: #fff; cursor: pointer; }
+.needs-grid { display: grid; grid-template-columns: minmax(240px, 4fr) minmax(0, 7fr); gap: 16px; align-items: start; }
+.needs-list { display: flex; flex-direction: column; gap: 6px; max-height: 520px; overflow-y: auto; padding: 2px; }
+.need { display: flex; flex-direction: column; gap: 0; width: 100%; text-align: left; padding: 8px 12px; border: 1px solid var(--line); border-left: 4px solid var(--c, var(--brand)); border-radius: 14px; background: #fff; cursor: pointer; }
 .need.sel { border-color: var(--brand-2); border-left-color: var(--c, var(--brand)); background: var(--soft); box-shadow: 0 0 0 1px var(--brand-2) inset; }
-.need-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.need-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; align-items: baseline; }
+.need-top b { min-width: 0; overflow-wrap: anywhere; }
 .need-price { font-weight: 600; white-space: nowrap; }
 .need-route, .need-meta { overflow-wrap: anywhere; }
-.needs-detail { border: 1px solid var(--line); border-radius: 16px; padding: 18px; background: #fff; min-width: 0; }
+.needs-detail { border: 1px solid var(--line); border-radius: 16px; padding: 14px; background: #fff; min-width: 0; }
 .facts3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-.facts3 > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; }
+.facts3 > div { display: flex; flex-direction: column; gap: 0; padding: 6px 12px; }
 .facts3 > div + div { border-left: 1px solid var(--line); }
-.need-actions { margin-top: 12px; }
-@media (max-width: 900px) { .needs-grid { grid-template-columns: minmax(0, 1fr); } .needs-list { max-height: none; } }
+.need-actions { margin-top: 10px; }
+.need-dhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; }
+.need-dhead .ref { font-size: 1rem; overflow-wrap: anywhere; }
+.need-dhead h3 { margin: 0; font-size: 1.15rem; }
+.need-who { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin: 10px 0 6px; }
+@media (max-width: 900px) { .needs-grid { grid-template-columns: minmax(0, 1fr); } .needs-list { max-height: 232px; } }
 @media (max-width: 480px) { .facts3 { grid-template-columns: minmax(0, 1fr); } .facts3 > div + div { border-left: 0; border-top: 1px solid var(--line); } }
 
 /* แผนผังเส้นทางแบบย่อ + การ์ดรถในแผง "ต้องให้คุณตัดสินใจ" */
-.need-map { margin: 0 0 14px; border: 1px solid var(--line); border-radius: 14px; background: #F4F5FB; padding: 8px 8px 6px; }
-.need-map svg { display: block; width: 100%; height: auto; max-height: 280px; }
+.need-map { margin: 0 0 10px; border: 1px solid var(--line); border-radius: 14px; background: #F4F5FB; padding: 8px 8px 6px; }
+.need-map svg { display: block; width: 100%; height: auto; max-height: 150px; }
 .need-map figcaption { padding: 2px 6px 2px; }
 .mp-line { stroke: #B9BCDB; stroke-width: 3; stroke-linecap: round; }
 .mp-st { fill: #A9ACCB; }
@@ -1291,15 +1296,15 @@ details[hidden] { display: none; }
 .mp-pt { cursor: pointer; }
 .mp-pt circle { fill: var(--c, var(--brand)); stroke: #fff; stroke-width: 2; }
 .mp-pt.on circle { stroke: var(--dark); stroke-width: 2.5; }
-.need-car { display: flex; gap: 14px; align-items: flex-start; margin: 0 0 14px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; }
-.need-car img, .need-car-ph { flex: none; width: 132px; height: 92px; border-radius: 10px; object-fit: cover; background: #EEF0FE; }
+.need-car { display: flex; gap: 12px; align-items: center; margin: 0 0 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 14px; }
+.need-car img, .need-car-ph { flex: none; width: 72px; height: 52px; border-radius: 8px; object-fit: cover; background: #EEF0FE; }
 .need-car-ph { display: grid; place-items: center; color: var(--brand); }
-.car-strip { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; margin-top: 10px; }
-.cs { height: 14px; border-radius: 4px; background: #D7F3E4; }
+.car-strip { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; margin-top: 6px; }
+.cs { height: 10px; border-radius: 4px; background: #D7F3E4; }
 .cs.full { background: #F6C9C9; } .cs.closed { background: repeating-linear-gradient(135deg, #FDE2E2 0 3px, #F6C9C9 3px 6px); }
 .cs.sel { outline: 2px solid var(--dark); outline-offset: 1px; }
 .car-strip-l { display: flex; justify-content: space-between; margin-top: 2px; }
-@media (max-width: 480px) { .need-car { flex-direction: column; } .need-car img, .need-car-ph { width: 100%; height: 140px; } }
+
 
 /* งานที่จะถึง: จัดกลุ่มตามวัน กะทัดรัด เลื่อนดูในกรอบเมื่อยาว */
 #upcoming { max-height: 420px; overflow-y: auto; margin: 0 -6px; padding: 0 6px; scrollbar-gutter: stable; }
