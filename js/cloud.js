@@ -125,7 +125,8 @@ function cleanRecord(b) {
     ref: b.ref, date: b.date, ...(back ? { back } : {}), car: b.car, dest: b.dest, ...(stn ? { stn } : {}), ...(ori ? { ori } : {}), trip: b.trip, st: b.st, price: b.price,
     ...(at ? { at } : {}), people: isInt(b.people, 0, 99999) ? b.people : 0,
     made: String(b.made || '').slice(0, 40), rateVersion: String(b.rateVersion || '').slice(0, 120),
-    log: Array.isArray(b.log) ? b.log.slice(0, 50).map(l => ({ t: String(l.t || '').slice(0, 40), st: isInt(l.st, -2, 9) ? l.st : 0, by: String(l.by || '').slice(0, 60) })) : [],
+    log: Array.isArray(b.log) ? b.log.slice(0, 50).map(l => ({ t: String(l.t || '').slice(0, 40), st: isInt(l.st, -2, 9) ? l.st : 0, by: String(l.by || '').slice(0, 60),
+      ...(Array.isArray(l.adj) && l.adj.length === 2 && l.adj.every(n => Number.isInteger(n) && n >= 0 && n < 1e8) ? { adj: [l.adj[0], l.adj[1]] } : {}) })) : [],
   };
 }
 // ข้อมูลที่เผยแพร่ได้ (ไม่มีชื่อ หน่วยงาน เบอร์โทร)
@@ -426,7 +427,9 @@ const fromRow = r => r && cleanRecord({ ref: r.ref, car: r.car, dest: r.dest, st
   people: r.people, price: r.price, st: r.st, made: r.made, at: r.created_at, rateVersion: r.rate_version, log: r.log });
 const toRow = q => ({ ref: q.ref, car: q.car, dest: q.dest, stn: q.stn || '', ori: q.ori || '', trip: q.trip, date: q.date, back: q.back || null, people: q.people || 0,
   price: Math.round(q.price), st: q.st, made: q.made || '', rate_version: q.rateVersion || '', log: q.log || [] });
-const contactRow = q => ({ ref: q.ref, name: String(q.name || '').slice(0, 80), org: String(q.org || '').slice(0, 120), phone: String(q.phone || '').slice(0, 20) });
+// msg = ข้อความถึงเจ้าหน้าที่ (คอลัมน์ msg ต้องเพิ่มในฐานข้อมูลด้วย schema.sql · ส่งเฉพาะเมื่อมีข้อความ)
+const contactRow = q => ({ ref: q.ref, name: String(q.name || '').slice(0, 80), org: String(q.org || '').slice(0, 120), phone: String(q.phone || '').slice(0, 20),
+  ...(q.msg ? { msg: String(q.msg).slice(0, 500) } : {}) });
 
 // อ่านทั้งตาราง (ทีละ 1,000 แถว)
 async function sbAll(table, cols) {
@@ -441,11 +444,11 @@ async function sbAll(table, cols) {
 // dbc = ชื่อ/เบอร์ที่ดึงจากฐานข้อมูล (ต้องลบออกจากเครื่องเมื่อไม่ได้ล็อกอิน)
 function mergeContacts(list) {
   const local = load(); let n = 0;
-  list.forEach(c => { const q = local.find(x => x.ref === c.ref); if (q) { Object.assign(q, { name: c.name, org: c.org, phone: c.phone, dbc: true }); n++; } });
+  list.forEach(c => { const q = local.find(x => x.ref === c.ref); if (q) { Object.assign(q, { name: c.name, org: c.org, phone: c.phone, dbc: true }); if (c.msg) q.msg = String(c.msg).slice(0, 500); else delete q.msg; n++; } });
   if (n) save(local);
 }
 // ลบชื่อ/เบอร์โทรออกจากเครื่องนี้ (match = รายการที่ต้องลบ)
-const dropContacts = match => save(load().map(q => { if (!match(q)) return q; const { name, org, phone, dbc, ...r } = q; return r; }));
+const dropContacts = match => save(load().map(q => { if (!match(q)) return q; const { name, org, phone, msg, dbc, ...r } = q; return r; }));
 async function sbSync() {
   const sb = await sbInit();
   const [cfg, rows] = await Promise.all([
@@ -460,7 +463,10 @@ async function sbSync() {
   const onServer = new Set(rows.map(r => r.ref)), migrated = cfgVersion > 0;
   save(load().filter(q => onServer.has(q.ref) || !(migrated ? q.pub : q.sb)));
   mergeQueue(rows.map(fromRow), SB_MARK);
-  if (sbStaff) mergeContacts(await sbAll('booking_contacts', 'ref,name,org,phone'));
+  if (sbStaff) {   // คอลัมน์ msg อาจยังไม่มีในฐานข้อมูลที่ยังไม่ได้รัน schema.sql ล่าสุด → ลองใหม่โดยไม่มี msg
+    let cs; try { cs = await sbAll('booking_contacts', 'ref,name,org,phone,msg'); } catch { cs = await sbAll('booking_contacts', 'ref,name,org,phone'); }
+    mergeContacts(cs);
+  }
 }
 
 // ล็อกอินเจ้าหน้าที่ (Supabase Auth)
@@ -582,7 +588,7 @@ async function sbSubmit(q) {
     const sb = await sbInit();
     return sbData(await sb.rpc('submit_request', { p: {
       ref: q.ref, car: q.car, dest: q.dest, stn: q.stn || '', ori: q.ori || '', trip: q.trip, date: q.date, back: q.back || '', people: q.people || 0, price: q.price,
-      made: q.made, rateVersion: q.rateVersion || '', name: q.name, org: q.org || '', phone: q.phone,
+      made: q.made, rateVersion: q.rateVersion || '', name: q.name, org: q.org || '', phone: q.phone, msg: q.msg || '',
     } }));
   };
   const arrived = async () => {

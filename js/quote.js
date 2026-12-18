@@ -423,7 +423,7 @@ boot('quote.html', () => {
     const phone = normPhone(c.phone.value);
     if (!phone) return fail(c.phone, 'กรุณากรอกเบอร์โทรศัพท์ 9–10 หลัก');
     if (!c.consent.checked) return fail(c.consent, 'กรุณาติ๊กยินยอมให้ใช้ข้อมูลติดต่อ ก่อนส่งคำขอ');
-    Object.assign(q, { name: c.name.value.trim(), org: c.org.value.trim(), phone });
+    Object.assign(q, { name: c.name.value.trim(), org: c.org.value.trim(), phone, msg: c.msg.value.trim().slice(0, 500) });
     btn.disabled = true;
     q.st = 0;
     q.log = [{ t: q.made, st: 0, by: 'ผู้เช่า (ส่งผ่านเว็บ)' }];

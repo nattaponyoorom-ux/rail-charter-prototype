@@ -57,6 +57,8 @@ create table if not exists public.booking_contacts (
   org   text not null default '' check (length(org) <= 120),
   phone text not null default '' check (length(phone) <= 20)
 );
+-- ข้อความถึงเจ้าหน้าที่ที่ผู้เช่าพิมพ์ตอนส่งคำขอ (เฉพาะเจ้าหน้าที่อ่านได้ เหมือนชื่อและเบอร์โทร)
+alter table public.booking_contacts add column if not exists msg text not null default '' check (length(msg) <= 500);
 
 create table if not exists public.staff (
   user_id  uuid primary key references auth.users (id) on delete cascade,
@@ -211,6 +213,7 @@ declare
   v_name   text := btrim(coalesce(p ->> 'name', ''));
   v_org    text := btrim(coalesce(p ->> 'org', ''));
   v_phone  text := regexp_replace(coalesce(p ->> 'phone', ''), '[^0-9]', '', 'g');
+  v_msg    text := left(btrim(regexp_replace(coalesce(p ->> 'msg', ''), '[<>`]', '', 'g')), 500);
   v_made   text := left(coalesce(p ->> 'made', ''), 40);
   v_stn    text := btrim(regexp_replace(coalesce(p ->> 'stn', ''), '[<>"`]', '', 'g'));
   v_ori    text := btrim(regexp_replace(coalesce(p ->> 'ori', ''), '[<>"`]', '', 'g'));
@@ -290,7 +293,7 @@ begin
   exception when unique_violation then
     raise exception 'DUP_REF' using errcode = '23505';
   end;
-  insert into public.booking_contacts (ref, name, org, phone) values (v_ref, v_name, v_org, v_phone);
+  insert into public.booking_contacts (ref, name, org, phone, msg) values (v_ref, v_name, v_org, v_phone, v_msg);
   return v_ref;
 end $$;
 

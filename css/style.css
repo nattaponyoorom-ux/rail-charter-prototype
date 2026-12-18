@@ -1256,3 +1256,6 @@ details[hidden] { display: none; }
   .pillbar, html.nav-tight .pillbar { display: none; }
   body, html.nav-tight body { padding-bottom: 0; }
 }
+
+/* ข้อความจากผู้เช่าในการ์ดคำขอ (หลังบ้าน) */
+.req-msg { margin: 10px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--soft); font-size: .92rem; overflow-wrap: anywhere; white-space: pre-line; }

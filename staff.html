@@ -6,7 +6,7 @@
 <title>หลังบ้าน · เช่ารถโดยสารจัดเฉพาะ</title>
 <meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261218e">
+<link rel="stylesheet" href="css/style.css?v=20261218f">
 <link rel="icon" href="img/school-logo.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
@@ -620,6 +620,28 @@
   </form>
 </dialog>
 
+<!-- ปรับราคาคำขอ (เหตุผลเก็บเป็นบันทึกภายใน ผู้เช่าไม่เห็น) -->
+<dialog id="priceDlg" aria-labelledby="priceTitle">
+  <h2 id="priceTitle" style="margin-top:0">ปรับราคาคำขอ</h2>
+  <p id="priceInfo" class="small muted" style="margin-top:0"></p>
+  <form id="priceForm" novalidate>
+    <label for="priceNew">ค่าเช่าใหม่ (บาท)</label>
+    <input type="number" id="priceNew" min="1" max="99999999" step="1" inputmode="numeric" required>
+    <div class="nq" id="priceQuick" role="group" aria-label="ตัวช่วยกำหนดราคา">
+      <button type="button" class="btn small line" id="priceTbl" data-pq="tbl">ใช้ราคาตามตาราง</button>
+      <button type="button" class="btn small line" data-pq="-5">ลด 5%</button>
+      <button type="button" class="btn small line" data-pq="-10">ลด 10%</button>
+      <button type="button" class="btn small line" data-pq="5">เพิ่ม 5%</button>
+    </div>
+    <p id="pricePrev" class="small muted" aria-live="polite"></p>
+    <label for="priceWhy" style="margin-top:12px">เหตุผล <span class="hint">(บันทึกภายใน ผู้เช่าไม่เห็น)</span></label>
+    <input id="priceWhy" maxlength="150" required placeholder="เช่น ส่วนลดตามที่ตกลงกับผู้เช่า / เพิ่มค่าบริการพ่วงตู้">
+    <p class="small muted">ผู้เช่าจะเห็นราคาใหม่ในหน้าติดตามสถานะ และเงินมัดจำคิดจากราคาใหม่</p>
+    <div id="priceRes" role="alert"></div>
+    <div class="actions"><button class="btn grad" type="submit"><i data-ic="ok"></i> บันทึกราคาใหม่</button><button type="button" class="btn line" id="priceClose">ปิด</button></div>
+  </form>
+</dialog>
+
 <dialog id="askDlg" aria-labelledby="askTitle">
   <h2 id="askTitle" style="margin-top:0"></h2>
   <div id="askBody"></div>
@@ -636,13 +658,13 @@
   <div id="findRes" role="listbox" aria-label="ผลการค้นหา"></div>
   <p class="small muted" style="margin-bottom:0">↑ ↓ เลือก · Enter เปิด · Esc ปิด</p>
 </dialog>
-<script src="js/guard.js?v=20261218e"></script>
-<script src="js/stations.js?v=20261218e"></script>
-<script src="js/data.js?v=20261218e"></script>
-<script src="js/icons.js?v=20261218e"></script>
-<script src="js/core.js?v=20261218e"></script>
-<script src="js/picker.js?v=20261218e"></script>
-<script src="js/cloud.js?v=20261218e"></script>
-<script src="js/staff.js?v=20261218e"></script>
+<script src="js/guard.js?v=20261218f"></script>
+<script src="js/stations.js?v=20261218f"></script>
+<script src="js/data.js?v=20261218f"></script>
+<script src="js/icons.js?v=20261218f"></script>
+<script src="js/core.js?v=20261218f"></script>
+<script src="js/picker.js?v=20261218f"></script>
+<script src="js/cloud.js?v=20261218f"></script>
+<script src="js/staff.js?v=20261218f"></script>
 </body>
 </html>

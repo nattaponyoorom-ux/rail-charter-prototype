@@ -150,6 +150,13 @@ function legsOf(q) {
   const a = r[k(q.date) + 1], b = r[k(q.back || q.date) + 1];
   return a > 0 && b > 0 ? [Math.ceil(a / 200) * 100, Math.ceil(b / 200) * 100] : null;
 }
+// ราคาที่เจ้าหน้าที่ปรับเอง: ประวัติ (log) รายการล่าสุดที่มี adj = [ราคาเดิม, ราคาใหม่] และราคาปัจจุบันยังเท่ากับราคาที่ปรับไว้ แต่ไม่ตรงตารางอัตรา
+function priceAdj(q) {
+  const a = [...(q.log || [])].reverse().find(l => l.adj);
+  return a && a.adj[1] === q.price && q.price !== priceOf(q) ? { from: a.adj[0], to: a.adj[1] } : null;
+}
+// ข้อความรายการในประวัติ (สถานะ หรือการปรับราคา)
+const logText = l => l.adj ? `เจ้าหน้าที่ปรับราคา ${baht(l.adj[0])} → ${baht(l.adj[1])}` : statusName(l.st);
 function priceOf(q) {
   const l = legsOf(q);
   return l ? l.reduce((s, n) => s + n, 0) : null;

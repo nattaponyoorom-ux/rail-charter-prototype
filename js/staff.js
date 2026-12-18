@@ -391,7 +391,7 @@ const QUICK = now => {
     ['late', 'รอเกินกำหนดตอบ', q => replyLate(q)],
     ['fu', 'มีนัดติดตาม', q => followsOf(q.ref).length > 0],
     ['gone', 'เดินทางแล้ว รอปิดงาน', q => q.st >= 1 && q.st <= 3 && lastDay(q) < now],
-    ['price', 'ราคาไม่ตรงตาราง', q => q.st === 0 && q.date >= now && priceOf(q) !== q.price],
+    ['price', 'ราคาไม่ตรงตาราง', q => q.st === 0 && q.date >= now && priceOf(q) !== q.price && !priceAdj(q)],
     ['local', `ยังไม่ขึ้น${CLOUD}`, q => !q.pub && canWrite() && !isSample(q)],
   ];
 };
@@ -412,7 +412,7 @@ function lastAction(q) {
   const c = CHANGES.find(c => c.message.startsWith(q.ref + ':') || c.message === `เพิ่มคำขอ ${q.ref}`);
   if (c) return `${c.message.startsWith('เพิ่ม') ? 'บันทึกเข้าคิว' : c.message.slice(q.ref.length + 1).trim()} · โดย ${c.by_email || '-'} · ${histTime(c.at)}`;
   const l = q.log?.[q.log.length - 1];
-  return l ? `${statusName(l.st)} · ${l.t} (${l.by})` : '';
+  return l ? `${logText(l)} · ${l.t} (${l.by})` : '';
 }
 // เหตุผลปฏิเสธ/ยกเลิก (เลือกในกล่องยืนยัน) · เขียนให้ต่อท้าย "เนื่องจาก…" ได้
 const REASONS = {
@@ -467,12 +467,14 @@ $('#msgClose').onclick = () => $('#msgDlg').close();
 const ageDays = q => { const t = q.at ? new Date(q.at) : null; return t && !isNaN(t) ? Math.max(0, Math.round((today() - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5)) : null; };
 function reqCard(q) {
   const C = CARS[q.car], last = lastDay(q), now = iso(today()), dl = submitDeadline(q.date), who = lastAction(q);
-  const f = q.st === 0 ? freeSpan(q.car, q.date, last, q.ref) : null, again = q.st === 0 ? priceOf(q) : q.price;
+  const f = q.st === 0 ? freeSpan(q.car, q.date, last, q.ref) : null, again = q.st === 0 && !priceAdj(q) ? priceOf(q) : q.price, adj = priceAdj(q);
   const nn = notesOf(q.ref).length, fus = followsOf(q.ref), fu = fus[0];
   const age = q.st === 0 ? ageDays(q) : null, by = replyBy(q), late = replyLate(q);
   const tags = [
     f && (f.left > 0 ? `<span class="badge ok">รถว่าง ${f.left} จาก ${C.cap} ${esc(C.unit)}</span>`
       : `<span class="badge bad">${f.closed ? 'ปิดรถ' : 'คิวเต็ม'}วันที่ ${thShort(f.day)}</span>`),
+    adj && `<span class="badge warn">${ic('tag', 14)} ราคาปรับโดยเจ้าหน้าที่ (ตาราง ${priceOf(q) == null ? 'ไม่มีอัตรา' : baht(priceOf(q))})</span>`,
+    q.msg && `<span class="badge muted">${ic('edit', 14)} มีข้อความจากผู้เช่า</span>`,
     again !== q.price && `<span class="badge bad">ราคาไม่ตรงตาราง (${again == null ? 'ไม่มีอัตรา' : 'ตาราง ' + baht(again)})</span>`,
     (q.st === 0 || q.st === 1) && `<span class="badge ${dl < now ? 'bad' : 'muted'}">ยื่นหนังสือภายใน ${thShort(dl)} (${whenText(dl)})</span>`,
     q.st >= 0 && q.st < 4 && last < now && '<span class="badge bad">วันเดินทางผ่านแล้ว</span>',
@@ -494,6 +496,7 @@ function reqCard(q) {
         <br><span class="small muted">${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'}${q.people ? ` · ${q.people} คน` : ''} · ${whenText(q.date)}</span></p>
     </div>
     ${tags ? `<p class="req-tags">${tags}</p>` : ''}
+    ${q.msg ? `<p class="req-msg"><b>ข้อความจากผู้เช่า:</b> ${esc(q.msg)}</p>` : ''}
     ${steps}
     ${who ? `<p class="small muted" style="margin:0 0 10px">${ic('clock', 14)} ล่าสุด: ${esc(who)}</p>` : ''}
     <div class="req-foot">${actions(q)}
@@ -501,6 +504,7 @@ function reqCard(q) {
         <button type="button" class="btn small line" data-open="${q.ref}" aria-label="ใบประเมินและประวัติ ${q.ref}">${ic('file', 16)} ใบประเมินและประวัติ</button>
         <button type="button" class="btn small line" data-msg="${q.ref}" aria-label="ข้อความแจ้งผู้เช่า ${q.ref}">${ic('send', 16)} ข้อความแจ้งผู้เช่า</button>
         <button type="button" class="btn small line" data-note="${q.ref}" aria-label="บันทึก/นัดติดตาม${nn + fus.length ? ` (${nn + fus.length})` : ''} ${q.ref}">${ic('edit', 16)} บันทึก/นัดติดตาม${nn + fus.length ? ` (${nn + fus.length})` : ''}</button>
+        ${q.st >= 0 && q.st <= 3 ? `<button type="button" class="btn small line" data-price="${q.ref}" aria-label="ปรับราคา ${q.ref}">${ic('tag', 16)} ปรับราคา</button>` : ''}
         ${q.st >= 1 && q.st <= 3 ? `<button type="button" class="btn small line" data-handover="${q.ref}" aria-label="ใบตรวจรับ-ส่งมอบ ${q.ref}">${ic('print', 16)} ใบตรวจรับ-ส่งมอบ</button>` : ''}
         <button type="button" class="btn small line" data-copy="${esc(q.st === 4 && SB_ON ? rateLink(q.ref) : trackLink(q.ref))}" aria-label="${q.st === 4 && SB_ON ? 'ลิงก์แบบประเมิน' : 'ลิงก์ติดตาม'} ${q.ref}">${ic('copy', 16)} ${q.st === 4 && SB_ON ? 'ลิงก์แบบประเมิน' : 'ลิงก์ติดตาม'}</button>
       </div></div>
@@ -533,6 +537,67 @@ $('#t-requests').addEventListener('click', e => {
   else if (tab) { reqTab = tab.dataset.req; reqDone = null; $('#q').value = ''; requests(); }
   else if (open) openRef(open.dataset.open);
 });
+
+// ---------- ปรับราคาคำขอ (เจ้าหน้าที่) ----------
+//   ราคาใหม่เก็บที่ price ของคำขอ + ประวัติ (log) รายการ adj [เดิม, ใหม่] → ใบประเมิน เงินมัดจำ และหน้าติดตามของผู้เช่าใช้ราคาใหม่ · เหตุผลเก็บเป็นบันทึกภายใน
+let priceRef = '', priceBusy = false;
+function pricePreview() {
+  const q = findRef(priceRef), n = Math.round(+$('#priceNew').value);
+  if (!q || !(n >= 1)) { $('#pricePrev').textContent = ''; return; }
+  const d = n - q.price, dep = Math.round(n * RULES.depositPct / 100);
+  $('#pricePrev').innerHTML = `${d === 0 ? 'เท่าราคาปัจจุบัน' : `${d > 0 ? 'เพิ่มขึ้น' : 'ลดลง'} ${baht(Math.abs(d))} (${Math.round(Math.abs(d) / q.price * 100)}%)`} · มัดจำ ${RULES.depositPct}% = ${baht(dep)}`;
+}
+function openPrice(ref) {
+  const q = findRef(ref); if (!q) return;
+  priceRef = ref;
+  const tbl = priceOf(q);
+  $('#priceInfo').innerHTML = `<b>${esc(q.ref)}</b> · ${esc(CARS[q.car].name)} · ${esc(routeName(q))}<br>ราคาตามตารางอัตรา: <b>${tbl == null ? 'ไม่มีอัตรา' : baht(tbl)}</b> · ราคาปัจจุบัน: <b>${baht(q.price)}</b>${priceAdj(q) ? ' (เจ้าหน้าที่ปรับไว้แล้ว)' : ''}`;
+  $('#priceNew').value = q.price; $('#priceWhy').value = ''; $('#priceRes').innerHTML = '';
+  $('#priceTbl').hidden = tbl == null || tbl === q.price;
+  pricePreview();
+  $('#priceDlg').showModal(); $('#priceNew').focus(); $('#priceNew').select();
+}
+$('#priceNew').oninput = pricePreview;
+$('#priceQuick').onclick = e => {
+  const b = e.target.closest('[data-pq]'), q = findRef(priceRef); if (!b || !q) return;
+  const k = b.dataset.pq;
+  $('#priceNew').value = k === 'tbl' ? priceOf(q) ?? q.price : Math.round(q.price * (1 + +k / 100));
+  pricePreview();
+};
+async function applyPrice(ref, price, why) {
+  if (canWrite()) showSync(await syncAll());
+  const list = load(), q = list.find(x => x.ref === ref);
+  if (!q) throw new Error('ไม่พบคำขอนี้แล้ว');
+  if (q.st < 0 || q.st > 3) throw new Error('ปรับราคาได้เฉพาะคำขอที่ยังดำเนินการอยู่');
+  const old = q.price;
+  if (old === price) throw new Error('ราคาเท่าเดิม');
+  q.price = price;
+  (q.log = q.log || []).push({ t: nowText(), st: q.st, by: STAFF, adj: [old, price] });
+  save(list);
+  const msg = `${ref}: ปรับราคา ${baht(old)} → ${baht(price)} — ${why}`.slice(0, 200);
+  try { const d = iso(today()); await saveEvent({ kind: 'other', title: `${NOTE_MARK} ${ref}`, starts: d, ends: d, car: q.car, note: cleanText(`ปรับราคา ${baht(old)} → ${baht(price)}: ${why}`, 400) }); } catch {}
+  if (isSample(q)) return 'ข้อมูลตัวอย่าง บันทึกในเครื่องนี้เท่านั้น';
+  if (!canWrite()) return `บันทึกในเครื่องนี้แล้ว (${SB_ON ? 'ยังไม่ได้เข้าสู่ระบบ' : 'ยังไม่ได้เชื่อม GitHub'})`;
+  try { await publishRecord(q, msg); setFlags(ref, { pub: true, retry: false }); return `อัปเดต${CLOUD}แล้ว`; }
+  catch (e) { setFlags(ref, { retry: true }); return `บันทึกในเครื่องนี้แล้ว แต่ขึ้น${CLOUD}ไม่สำเร็จ (${e.message}) ระบบจะส่งซ้ำให้อัตโนมัติ`; }
+}
+$('#priceForm').onsubmit = async e => {
+  e.preventDefault();
+  if (priceBusy || !priceRef) return;
+  const res = $('#priceRes'), n = +$('#priceNew').value, why = cleanText($('#priceWhy').value, 150) || '', q = findRef(priceRef);
+  if (!q) return res.innerHTML = note('bad', 'alert', 'ไม่พบคำขอนี้แล้ว');
+  if (!Number.isInteger(n) || n < 1 || n > 99999999) return res.innerHTML = note('bad', 'alert', 'ราคาต้องเป็นจำนวนเต็มบาท ตั้งแต่ 1 ถึง 99,999,999');
+  if (n === q.price) return res.innerHTML = note('bad', 'alert', 'ราคาเท่ากับราคาปัจจุบัน ไม่มีอะไรต้องแก้');
+  if (why.length < 3) return res.innerHTML = note('bad', 'alert', 'กรุณาระบุเหตุผลที่ปรับราคา (บันทึกภายใน ผู้เช่าไม่เห็น)');
+  priceBusy = true; const btn = e.submitter; if (btn) btn.disabled = true;
+  try {
+    const text = await applyPrice(priceRef, n, why);
+    $('#priceDlg').close(); render(); icons(); toast(`ปรับราคาเป็น ${baht(n)} แล้ว · ${text}`);
+  } catch (err) { res.innerHTML = note('bad', 'alert', 'ปรับราคาไม่สำเร็จ: ' + esc(err.message)); }
+  finally { priceBusy = false; if (btn) btn.disabled = false; }
+};
+$('#priceClose').onclick = () => $('#priceDlg').close();
+$('#priceDlg').addEventListener('close', () => { priceRef = ''; });
 
 // ---------- ใบตรวจรับ-ส่งมอบรถ (พิมพ์ A4 ให้เจ้าหน้าที่ติ๊กและเขียนด้วยมือ แล้วลงนามผู้ส่งมอบ-ผู้รับมอบ) ----------
 const HANDOVER_ITEMS = ['ที่นั่งและเบาะ (จำนวนและสภาพ)', 'ระบบปรับอากาศ', 'ไฟส่องสว่างและปลั๊กไฟ', 'ห้องน้ำและอ่างล้างมือ', 'ประตู หน้าต่าง และม่าน',
@@ -660,7 +725,7 @@ function act(ref, kind) {
   if (actBusy) return;
   const st = kind === 'next' ? q.st + 1 : kind === 'reject' ? -1 : -2, C = CARS[q.car];
   actNow = { ref, from: q.st, st, kind };
-  const f = st === 1 ? freeSpan(q.car, q.date, lastDay(q), q.ref) : null, again = st === 1 ? priceOf(q) : q.price;
+  const f = st === 1 ? freeSpan(q.car, q.date, lastDay(q), q.ref) : null, again = st === 1 && !priceAdj(q) ? priceOf(q) : q.price;
   const blocked = f && f.left <= 0;
   $('#actTitle').textContent = actTitle(q, kind);
   $('#actBody').innerHTML = `<table class="lines"><tbody>
@@ -741,6 +806,8 @@ document.addEventListener('click', e => {
   if (b) act(b.dataset.ref, b.dataset.act);
   const n = e.target.closest('[data-note]');
   if (n) openNotes(n.dataset.note);
+  const pr = e.target.closest('[data-price]');
+  if (pr) openPrice(pr.dataset.price);
   const h = e.target.closest('[data-handover]');
   if (h) printHandover(h.dataset.handover);
 });
@@ -895,15 +962,17 @@ function verify(ref) {
     $('#vres').innerHTML = note('bad', 'alert', '<b>ไม่พบเลขอ้างอิงนี้ในคิว</b> ใบประเมินอาจไม่ถูกต้อง หรือยังไม่ได้นำเข้า ห้ามรับเรื่องจนกว่าจะตรวจสอบ');
     return;
   }
-  const again = priceOf(q);
+  const again = priceAdj(q) ? q.price : priceOf(q);
   $('#vres').innerHTML =
+    (q.msg ? note('info', 'edit', `<b>ข้อความจากผู้เช่า:</b> ${esc(q.msg)}`) : '') +
+    (priceAdj(q) ? note('info', 'tag', `<b>ราคาปรับโดยเจ้าหน้าที่</b> เป็น ${baht(q.price)} (ตารางอัตรา ${priceOf(q) == null ? 'ไม่มีอัตรา' : baht(priceOf(q))})`) : '') +
     (again === q.price ? note('ok', 'ok', `<b>พบในคิว และราคาตรงกับตารางอัตรา</b> (${baht(again)}) ไม่ต้องคำนวณใหม่`)
       : note('bad', 'alert', `<b>ราคาในคิวไม่ตรงกับตารางอัตราปัจจุบัน</b> คิว ${baht(q.price)} · ตาราง ${again == null ? 'ไม่มีอัตรา' : baht(again)} — อาจมีการปรับอัตราหลังออกใบประเมิน`)) +
     note('info', 'calendar', `คิว ${CARS[q.car].name} ${lastDay(q) !== q.date ? `ช่วง ${thDate(q.date)} – ${thDate(lastDay(q))}: ใช้แล้วสูงสุด ${CARS[q.car].cap - freeSpan(q.car, q.date, lastDay(q)).left}` : `วันที่ ${thDate(q.date)}: ใช้แล้ว ${used(q.car, q.date)}`} / ${CARS[q.car].cap} · ${q.pub ? `อยู่ใน${CLOUD}แล้ว` : 'อยู่ในเครื่องนี้เท่านั้น'}`) +
     `<div class="split"><div>${quoteHTML(q)}</div>
     <div><div class="card"><h3>ดำเนินการ</h3>${actions(q)}
       <div class="actions" style="margin:12px 0 0">${q.st >= 1 && q.st <= 3 ? `<button type="button" class="btn small line" data-handover="${q.ref}">${ic('print', 16)} ใบตรวจรับ-ส่งมอบ</button>` : ''}<button type="button" class="btn small line" data-note="${q.ref}">${ic('edit', 16)} บันทึก/นัดติดตาม${notesOf(q.ref).length + followsOf(q.ref).length ? ` (${notesOf(q.ref).length + followsOf(q.ref).length})` : ''}</button></div>
-      <h3 style="margin-top:20px">ประวัติ</h3><ul>${(q.log || []).map(l => `<li>${esc(l.t)} · ${statusName(l.st)} <span class="small muted">(${esc(l.by)})</span></li>`).join('')}</ul></div>
+      <h3 style="margin-top:20px">ประวัติ</h3><ul>${(q.log || []).map(l => `<li>${esc(l.t)} · ${logText(l)} <span class="small muted">(${esc(l.by)})</span></li>`).join('')}</ul></div>
       ${q.st === 4 && SB_ON ? rateCard(q) : ''}</div></div>`;
   drawQR($('#vres .qr'), trackLink(q.ref));
   if ($('#rateQR')) drawQR($('#rateQR'), rateLink(q.ref), 110);
@@ -1431,7 +1500,7 @@ function alertItems() {
       else if (f.left <= 0) add('full0:' + ref, 'urgent', 'bad', f.closed ? 'wrench' : 'calendar', `${ref} ยืนยันไม่ได้ เพราะ${f.closed ? 'ปิดรถ' : 'คิวเต็ม'}วันที่ ${thDate(f.day)}`, `${info} — แจ้งผู้เช่าให้เลือกวันอื่น`, go);
       else if (replyLate(q)) add('slow0:' + ref, 'urgent', 'bad', 'clock', `คำขอ ${ref} รอตอบเกินกำหนด`, `${info} · ส่งมาเมื่อ ${thDate(iso(new Date(q.at)))} ควรตอบภายใน ${thDate(iso(replyBy(q)))} · ยื่นหนังสือภายใน ${thDate(dl)}`, go);
       else add('new:' + ref, 'request', 'warn', 'inbox', `คำขอใหม่ ${ref} รอยืนยัน`, `${info} · ${baht(q.price)} · ยื่นหนังสือภายใน ${thDate(dl)}`, go);
-      if (q.date > now && priceOf(q) !== q.price) add('price:' + ref, 'request', 'warn', 'tag', `${ref} ราคาไม่ตรงตารางอัตรา`, `ในคำขอ ${baht(q.price)} — ตรวจก่อนยืนยัน`, go);
+      if (q.date > now && priceOf(q) !== q.price && !priceAdj(q)) add('price:' + ref, 'request', 'warn', 'tag', `${ref} ราคาไม่ตรงตารางอัตรา`, `ในคำขอ ${baht(q.price)} — ตรวจก่อนยืนยัน`, go);
     }
     if (q.st === 1 && dl < now && q.date >= now) add('late1:' + ref, 'urgent', 'bad', 'file', `${ref} เลยกำหนดยื่นหนังสือและมัดจำ`, `${info} · กำหนด ${thDate(dl)}`, go);
     if ((q.st === 1 || q.st === 2) && q.date >= now && n <= 3) add('pay:' + ref, 'urgent', 'bad', 'baht', `${ref} เดินทาง${n === 0 ? 'วันนี้' : `ในอีก ${n} วัน`} แต่ยังชำระไม่ครบ`, `${info} · สถานะ: ${statusName(q.st)}`, go);
