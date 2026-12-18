@@ -351,7 +351,7 @@ legend .ib { width: 36px; height: 36px; border-radius: 10px; }
 .cmp .ccar .badge { margin-top: 6px; }
 .cmp .cimg { display: grid; place-items: center; flex: none; width: 96px; height: 68px; margin: 0; border-radius: 12px; object-fit: cover; background: #EEF0FE; color: var(--c); }
 .cmp .badge { white-space: normal; }
-.cmp .sum { text-align: right; }
+.cmp tbody td.sum { text-align: right; white-space: normal; overflow-wrap: anywhere; }   /* ราคาหกหลักและข้อความ "คนละประมาณ" ตัดบรรทัดได้ ไม่ล้นบนจอ 320px */
 .cmp .total { display: block; font-size: 1.2rem; line-height: 1.35; color: var(--brand); }
 .cmp .act { text-align: right; }
 .cmp .act .btn { white-space: nowrap; min-height: 44px; }
