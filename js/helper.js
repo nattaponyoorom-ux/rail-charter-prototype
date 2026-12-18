@@ -5,7 +5,7 @@
   const AVATAR = (s = 44) => `<svg class="bot-av" width="${s}" height="${s}" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
     <rect x="6" y="13" width="36" height="28" rx="12" fill="#4338CA"/>
     <rect x="11" y="19" width="26" height="14" rx="7" fill="#FFF8E7"/>
-    <circle cx="19" cy="26" r="2.6" fill="#12122A"/><circle cx="29" cy="26" r="2.6" fill="#12122A"/>
+    <g class="av-eyes"><circle cx="19" cy="26" r="2.6" fill="#12122A"/><circle cx="29" cy="26" r="2.6" fill="#12122A"/></g>
     <path d="M20 30.2c1.2 1.4 2.4 2 4 2s2.8-.6 4-2" fill="none" stroke="#12122A" stroke-width="1.8" stroke-linecap="round"/>
     <path d="M10 15c0-6 6-9 14-9s14 3 14 9z" fill="#12122A"/><rect x="9" y="13" width="30" height="3.4" rx="1.7" fill="#F5B83D"/>
     <circle cx="24" cy="10.5" r="2" fill="#F5B83D"/>

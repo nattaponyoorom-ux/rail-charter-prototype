@@ -1435,3 +1435,18 @@ details[hidden] { display: none; }
 
 /* แชทหลังบ้าน: แท็บ กำลังคุย / ปิดแล้ว */
 .chat-tabs { display: flex; gap: 8px; padding: 12px 12px 4px; flex-wrap: wrap; }
+
+/* น้องราง: ลูกเล่นขยับ (ปิดเองเมื่อผู้ใช้ตั้งลดการเคลื่อนไหว) */
+@media (prefers-reduced-motion: no-preference) {
+  .bot-fab .bot-av { animation: avBob 3.4s ease-in-out infinite; transform-origin: 50% 90%; }
+  .bot-fab:hover .bot-av, .bot-fab:focus-visible .bot-av { animation: avWiggle .7s ease-in-out; }
+  .bot-fab:has(.bot-badge:not([hidden])) .bot-av { animation: avWiggle 1.4s ease-in-out infinite; }
+  .bot-av .av-eyes { transform-box: fill-box; transform-origin: center; animation: avBlink 4.6s infinite; }
+  .bot-head .bot-av { animation: avNod .9s ease-out 1; transform-origin: 50% 90%; }
+  .bot-badge:not([hidden]) { animation: avPop .5s cubic-bezier(.3, 1.6, .5, 1) 1; }
+}
+@keyframes avBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes avWiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-9deg); } 45% { transform: rotate(8deg); } 70% { transform: rotate(-5deg); } }
+@keyframes avBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes avNod { 0% { transform: translateY(-6px) rotate(-6deg); } 60% { transform: translateY(1px) rotate(2deg); } 100% { transform: none; } }
+@keyframes avPop { 0% { transform: scale(0); } 100% { transform: scale(1); } }
