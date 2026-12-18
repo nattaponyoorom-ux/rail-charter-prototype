@@ -717,18 +717,51 @@ begin
   perform public.log_change('ลบแชทผู้เช่า' || case when coalesce(v_name, '') <> '' then ' ' || left(v_name, 40) else '' end);
 end $$;
 
+-- ---------- ลบข้อมูลการจอง (เฉพาะเจ้าหน้าที่ ต้องยืนยันด้วยรหัสผ่านของตัวเอง + เขียนประวัติ) ----------
+-- ลบคำขอ + ข้อมูลผู้ติดต่อ + ผลประเมิน (ตามด้วย on delete cascade) + บันทึก/นัดติดตามของคำขอนั้น
+-- รหัสผ่านผิด: ไม่ลบ และบันทึกประวัติ · ผิด 5 ครั้งใน 10 นาที = ล็อกชั่วคราว (LOCKED)
+create or replace function public.booking_delete(p_ref text, p_password text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare v_who text; v_email text; v_b record; v_ok boolean;
+begin
+  if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
+  if p_ref is null or p_ref !~ '^DEMO-[A-Z0-9]{4,8}$' then raise exception 'BAD_INPUT' using errcode = '22023'; end if;
+  if p_password is null or length(p_password) < 1 or octet_length(p_password) > 72 then return 'BAD_PASSWORD'; end if;
+  select coalesce(nullif(s.name, ''), s.login, s.email), u.email,
+         u.encrypted_password is not null and u.encrypted_password = extensions.crypt(p_password, u.encrypted_password)
+    into v_who, v_email, v_ok
+    from auth.users u left join public.staff s on s.user_id = u.id where u.id = auth.uid();
+  if v_email is null then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
+  if (select count(*) from public.changes c where c.by_email = v_email and c.at > now() - interval '10 minutes'
+        and c.message like 'ใส่รหัสผ่านผิดตอนลบข้อมูลการจอง%') >= 5 then
+    raise exception 'LOCKED' using errcode = '42501';
+  end if;
+  select * into v_b from public.bookings where ref = p_ref;
+  if not found then return 'NOT_FOUND'; end if;
+  if not coalesce(v_ok, false) then
+    insert into public.changes (message) values ('ใส่รหัสผ่านผิดตอนลบข้อมูลการจอง ' || p_ref || ' (' || left(v_who, 40) || ')');
+    return 'BAD_PASSWORD';
+  end if;
+  delete from public.staff_events where right(title, length(p_ref)) = p_ref and title ~ '^(📝|⏰) ';
+  delete from public.bookings where ref = p_ref;   -- ผู้ติดต่อและผลประเมินถูกลบตามด้วย
+  insert into public.changes (message) values (left('ลบข้อมูลการจอง ' || p_ref || ' (รถ ' || v_b.car || ' · เดินทาง ' || v_b.date || ' · สถานะ ' || v_b.st || ') โดย ' || left(v_who, 40), 200));
+  return 'OK';
+end $$;
+
 revoke all on function public.chat_send(text, text, text, text, text) from public;
 revoke all on function public.chat_fetch(text, bigint) from public;
 revoke all on function public.chat_staff_reply(text, text) from public, anon;
 revoke all on function public.chat_mark_read(text) from public, anon;
 revoke all on function public.chat_set_closed(text, boolean) from public, anon;
 revoke all on function public.chat_delete(text) from public, anon;
+revoke all on function public.booking_delete(text, text) from public, anon;
 grant execute on function public.chat_send(text, text, text, text, text) to anon, authenticated;
 grant execute on function public.chat_fetch(text, bigint) to anon, authenticated;
 grant execute on function public.chat_staff_reply(text, text) to authenticated;
 grant execute on function public.chat_mark_read(text) to authenticated;
 grant execute on function public.chat_set_closed(text, boolean) to authenticated;
 grant execute on function public.chat_delete(text) to authenticated;
+grant execute on function public.booking_delete(text, text) to authenticated;
 
 -- ---------- อัปเดตแบบเรียลไทม์ (ไม่รวมข้อมูลผู้ติดต่อ) ----------
 -- ปฏิทินงานและผลประเมิน: ระบบเรียลไทม์ส่งให้เฉพาะผู้ที่อ่านได้ตาม RLS (เจ้าหน้าที่)

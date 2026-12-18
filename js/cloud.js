@@ -387,6 +387,7 @@ function sbInit() {
 
 // แปลงข้อความผิดพลาดจากฐานข้อมูลเป็นภาษาคน
 const SB_ERR = [
+  [/LOCKED/, 'ใส่รหัสผ่านผิดหลายครั้ง ระบบล็อกการลบชั่วคราว รอประมาณ 10 นาทีแล้วลองใหม่'],
   [/NOT_STAFF|row-level security|permission denied/i, 'บัญชีนี้ไม่มีสิทธิ์เจ้าหน้าที่'],
   [/BAD_LOGIN/, 'รหัสพนักงาน/ชื่อผู้ใช้ไม่ถูกต้อง (ยาว 3–30 ตัว ใช้ตัวอักษรไทย/อังกฤษ ตัวเลข . _ - ห้ามเว้นวรรค)'],
   [/BAD_NAME/, 'ชื่อ-นามสกุลยาวเกินไป (ไม่เกิน 60 ตัวอักษร)'],
@@ -623,6 +624,8 @@ async function sbChatMessages(thread) {
 async function sbChatReply(thread, body) { const sb = await sbInit(); return sbData(await sb.rpc('chat_staff_reply', { p_thread: thread, p_body: body })); }
 async function sbChatRead(thread) { const sb = await sbInit(); return sbData(await sb.rpc('chat_mark_read', { p_thread: thread })); }
 async function sbChatDelete(thread) { const sb = await sbInit(); return sbData(await sb.rpc('chat_delete', { p_thread: thread })); }
+// เจ้าหน้าที่ลบข้อมูลการจอง · ฐานข้อมูลตรวจรหัสผ่านของผู้ใช้ที่ล็อกอินอยู่ และเขียนประวัติเอง · คืน 'OK' | 'BAD_PASSWORD' | 'NOT_FOUND'
+async function sbDeleteBooking(ref, password) { const sb = await sbInit(); return sbData(await sb.rpc('booking_delete', { p_ref: ref, p_password: password })); }
 async function sbChatClosed(thread, closed) { const sb = await sbInit(); return sbData(await sb.rpc('chat_set_closed', { p_thread: thread, p_closed: closed })); }
 
 // เจ้าหน้าที่เปลี่ยนสถานะ (ฐานข้อมูลตรวจคิวเต็มและลำดับขั้นอีกครั้ง) → รายการที่อัปเดตแล้ว

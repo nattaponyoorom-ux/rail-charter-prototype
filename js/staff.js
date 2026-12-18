@@ -579,6 +579,7 @@ function reqCard(q) {
         <button type="button" class="btn small line" data-open="${q.ref}" aria-label="ใบประเมินและประวัติ ${q.ref}">${ic('file', 16)} ใบประเมินและประวัติ</button>
         <button type="button" class="btn small line" data-msg="${q.ref}" aria-label="ข้อความแจ้งผู้เช่า ${q.ref}">${ic('send', 16)} ข้อความแจ้งผู้เช่า</button>
         <button type="button" class="btn small line" data-note="${q.ref}" aria-label="บันทึก/นัดติดตาม${nn + fus.length ? ` (${nn + fus.length})` : ''} ${q.ref}">${ic('edit', 16)} บันทึก/นัดติดตาม${nn + fus.length ? ` (${nn + fus.length})` : ''}</button>
+        ${(SB_ON && canWrite()) || !q.pub ? `<button type="button" class="btn small line danger" data-del="${q.ref}" aria-label="ลบข้อมูลการจอง ${q.ref}">${ic('trash', 16)} ลบข้อมูลการจอง</button>` : ''}
         ${q.st >= 0 && q.st <= 3 ? `<button type="button" class="btn small line" data-price="${q.ref}" aria-label="ปรับราคา ${q.ref}">${ic('tag', 16)} ปรับราคา</button>` : ''}
         ${q.st >= 1 && q.st <= 3 ? `<button type="button" class="btn small line" data-handover="${q.ref}" aria-label="ใบตรวจรับ-ส่งมอบ ${q.ref}">${ic('print', 16)} ใบตรวจรับ-ส่งมอบ</button>` : ''}
         <button type="button" class="btn small line" data-copy="${esc(q.st === 4 && SB_ON ? rateLink(q.ref) : trackLink(q.ref))}" aria-label="${q.st === 4 && SB_ON ? 'ลิงก์แบบประเมิน' : 'ลิงก์ติดตาม'} ${q.ref}">${ic('copy', 16)} ${q.st === 4 && SB_ON ? 'ลิงก์แบบประเมิน' : 'ลิงก์ติดตาม'}</button>
@@ -606,12 +607,48 @@ function requests() {
 }
 $('#q').oninput = () => { reqDone = null; requests(); };
 $('#t-requests').addEventListener('click', e => {
-  const tab = e.target.closest('[data-req]'), open = e.target.closest('[data-open]'), tell = e.target.closest('[data-msg]'), quick = e.target.closest('[data-quick]');
-  if (quick) { reqQuick = quick.dataset.quick === reqQuick ? '' : quick.dataset.quick; reqDone = null; requests(); const k = $(`#reqQuick [data-quick="${reqQuick}"]`); if (k) k.focus(); }
+  const tab = e.target.closest('[data-req]'), open = e.target.closest('[data-open]'), tell = e.target.closest('[data-msg]'), quick = e.target.closest('[data-quick]'), del = e.target.closest('[data-del]');
+  if (del) openDel(del.dataset.del);
+  else if (quick) { reqQuick = quick.dataset.quick === reqQuick ? '' : quick.dataset.quick; reqDone = null; requests(); const k = $(`#reqQuick [data-quick="${reqQuick}"]`); if (k) k.focus(); }
   else if (tell) openNotice(tell.dataset.msg);
   else if (tab) { reqTab = tab.dataset.req; reqDone = null; $('#q').value = ''; requests(); }
   else if (open) openRef(open.dataset.open);
 });
+
+// ---------- ลบข้อมูลการจอง (เจ้าหน้าที่) ----------
+//   คำขอที่อยู่ในฐานข้อมูลกลาง: ต้องใส่รหัสผ่านของผู้ที่ล็อกอินอยู่ ฐานข้อมูลตรวจเองและเขียนประวัติ (booking_delete)
+//   คำขอที่อยู่แค่ในเครื่องนี้ (ข้อมูลตัวอย่าง / ยังไม่ได้ส่งเข้าคิวกลาง): ลบในเครื่องนี้ ไม่มีรหัสผ่าน
+let delRef = '', delBusy = false;
+function openDel(ref) {
+  const q = findRef(ref); if (!q) return;
+  delRef = ref; const central = !!(SB_ON && q.pub && canWrite());
+  $('#delForm').reset(); pwReset($('#delDlg')); $('#delRes').innerHTML = '';
+  $('#delPwBox').hidden = !central;
+  $('#delInfo').innerHTML = `<b>${esc(ref)}</b> · ${esc(CARS[q.car].name)} · ${esc(routeName(q))} · ${thDate(q.date)} · ${esc(statusName(q.st))}${central ? '' : '<br><span class="small muted">รายการนี้อยู่ในเครื่องนี้เท่านั้น ยังไม่ได้อยู่ในฐานข้อมูลกลาง</span>'}`;
+  $('#delOk').disabled = false;
+  $('#delDlg').showModal(); icons($('#delDlg'));
+  (central ? $('#delPw') : $('#delNo')).focus();
+}
+$('#delNo').onclick = () => $('#delDlg').close();
+$('#delForm').onsubmit = async e => {
+  e.preventDefault(); if (delBusy) return;
+  const q = findRef(delRef); if (!q) return $('#delDlg').close();
+  const central = !!(SB_ON && q.pub && canWrite()), pw = $('#delPw').value, res = $('#delRes');
+  if (central && !pw) { res.innerHTML = note('bad', 'alert', 'ใส่รหัสผ่านของคุณก่อน'); return; }
+  delBusy = true; $('#delOk').disabled = true;
+  try {
+    if (central) {
+      const r = await sbDeleteBooking(delRef, pw);
+      if (r === 'BAD_PASSWORD') { res.innerHTML = note('bad', 'alert', 'รหัสผ่านไม่ถูกต้อง ไม่ได้ลบข้อมูล (ระบบบันทึกประวัติการใส่รหัสผิดไว้)'); $('#delPw').select(); icons($('#delDlg')); return; }
+      if (r !== 'OK' && r !== 'NOT_FOUND') throw new Error('ลบไม่สำเร็จ');
+    }
+    save(load().filter(x => x.ref !== delRef));
+    $('#delDlg').close(); toast(`ลบข้อมูลการจอง ${delRef} แล้ว`);
+    reqDone = null; render(); icons();
+    if (central) { await Promise.all([loadEvents(), loadChanges()]); render(); icons(); }
+  } catch (err) { res.innerHTML = note('bad', 'alert', 'ลบไม่สำเร็จ: ' + esc(err.message)); icons($('#delDlg')); }
+  finally { delBusy = false; $('#delOk').disabled = false; $('#delPw').value = ''; }
+};
 
 // ---------- ปรับราคาคำขอ (เจ้าหน้าที่) ----------
 //   ราคาใหม่เก็บที่ price ของคำขอ + ประวัติ (log) รายการ adj [เดิม, ใหม่] → ใบประเมิน เงินมัดจำ และหน้าติดตามของผู้เช่าใช้ราคาใหม่ · เหตุผลเก็บเป็นบันทึกภายใน
@@ -1997,7 +2034,7 @@ $('#pwForm').onsubmit = async e => {
 
 // ประวัติการใช้งาน: โหลด 500 รายการล่าสุด แล้วค้นหา/กรองในเครื่อง ส่งออก CSV ได้
 let HIST = [], histShow = 100;
-const histType = m => /บัญชีเจ้าหน้าที่|รหัสผ่าน/.test(m) ? 'บัญชีเจ้าหน้าที่' : /^DEMO-|คำขอ/.test(m) ? 'คำขอและสถานะ' : /ปฏิทิน|ปิดรถ/.test(m) ? 'ปฏิทินและวันปิดรถ' : /ย้ายข้อมูล/.test(m) ? 'ย้ายข้อมูล' : 'ข้อมูลเว็บ (รถ อัตรา สถานี ประกาศ)';
+const histType = m => /^(ลบข้อมูลการจอง|ใส่รหัสผ่านผิดตอนลบ)/.test(m) ? 'ลบข้อมูลการจอง' : /บัญชีเจ้าหน้าที่|รหัสผ่าน/.test(m) ? 'บัญชีเจ้าหน้าที่' : /^DEMO-|คำขอ/.test(m) ? 'คำขอและสถานะ' : /ปฏิทิน|ปิดรถ/.test(m) ? 'ปฏิทินและวันปิดรถ' : /ย้ายข้อมูล/.test(m) ? 'ย้ายข้อมูล' : 'ข้อมูลเว็บ (รถ อัตรา สถานี ประกาศ)';
 const histTime = at => new Date(at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
 function histRows() {
   const t = $('#histQ').value.trim().toLowerCase(), ty = $('#histType').value, who = $('#histWho').value;
