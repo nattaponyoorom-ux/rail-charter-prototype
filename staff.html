@@ -6,7 +6,7 @@
 <title>หลังบ้าน · เช่ารถโดยสารจัดเฉพาะ</title>
 <meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261219u">
+<link rel="stylesheet" href="css/style.css?v=20261219v">
 <link rel="icon" href="img/school-logo.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
@@ -134,6 +134,13 @@
         <div class="tabs" id="reqTabs" role="group" aria-label="กรองตามสถานะ"></div>
         <div class="tabs quick" id="reqLines" role="group" aria-label="กรองตามสายปลายทาง"></div>
         <div class="tabs quick" id="reqQuick" role="group" aria-label="กรองด่วน" hidden></div>
+        <div class="reqfilters" id="reqFilters" role="group" aria-label="เรียงลำดับและตัวกรองเพิ่มเติม">
+          <label>เรียงตาม <select id="reqSort"><option value="pri">ความสำคัญ (ด่วนก่อน)</option><option value="date">วันเดินทางใกล้ที่สุด</option><option value="new">ส่งคำขอล่าสุด</option></select></label>
+          <label>ความเร่งด่วน <select id="reqUrg"><option value="">ทุกระดับ</option><option value="2">ด่วนมากเท่านั้น</option><option value="1">ด่วนขึ้นไป</option></select></label>
+          <label>กลุ่มรถ <select id="reqCar"><option value="">ทุกกลุ่ม</option></select></label>
+          <label>ช่วงเดินทาง <select id="reqWin"><option value="">ทุกช่วง</option><option value="w7">ใน 7 วัน</option><option value="w30">ใน 30 วัน</option><option value="past">เลยวันเดินทางแล้ว</option></select></label>
+          <label>ประเภท <select id="reqTrip"><option value="">ทั้งหมด</option><option value="0">เที่ยวเดียว</option><option value="1">ไป-กลับ</option></select></label>
+        </div>
         <label style="margin:14px 0"><span class="sronly">ค้นหาคำขอ</span><input id="q" type="search" placeholder="เลขอ้างอิง ชื่อ หน่วยงาน เบอร์โทร สถานี" autocomplete="off"></label>
         <div id="reqNote" role="status" aria-live="polite"></div>
         <div id="table" class="reqlist"></div>
@@ -698,13 +705,13 @@
   <div id="findRes" role="listbox" aria-label="ผลการค้นหา"></div>
   <p class="small muted" style="margin-bottom:0">↑ ↓ เลือก · Enter เปิด · Esc ปิด</p>
 </dialog>
-<script src="js/guard.js?v=20261219u"></script>
-<script src="js/stations.js?v=20261219u"></script>
-<script src="js/data.js?v=20261219u"></script>
-<script src="js/icons.js?v=20261219u"></script>
-<script src="js/core.js?v=20261219u"></script>
-<script src="js/picker.js?v=20261219u"></script>
-<script src="js/cloud.js?v=20261219u"></script>
-<script src="js/staff.js?v=20261219u"></script>
+<script src="js/guard.js?v=20261219v"></script>
+<script src="js/stations.js?v=20261219v"></script>
+<script src="js/data.js?v=20261219v"></script>
+<script src="js/icons.js?v=20261219v"></script>
+<script src="js/core.js?v=20261219v"></script>
+<script src="js/picker.js?v=20261219v"></script>
+<script src="js/cloud.js?v=20261219v"></script>
+<script src="js/staff.js?v=20261219v"></script>
 </body>
 </html>

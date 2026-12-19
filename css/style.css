@@ -1446,3 +1446,7 @@ details[hidden] { display: none; }
 main[data-qv="2"] #f { display: none; }
 main[data-qv="1"] #result, main[data-qv="1"] #cfHome, main[data-qv="1"] #qback { display: none; }
 .qback { margin: 0 0 12px; }
+/* หน้าคำขอ: เรียงลำดับและตัวกรองเพิ่มเติม */
+.reqfilters { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+.reqfilters label { display: flex; flex-direction: column; gap: 4px; flex: 1 1 130px; min-width: 120px; font-size: .85rem; font-weight: 600; color: var(--muted); }
+.reqfilters select { width: 100%; min-height: 44px; }

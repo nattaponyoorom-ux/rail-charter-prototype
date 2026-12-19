@@ -313,7 +313,7 @@ function openRef(ref) { show('verify'); $('#vf').ref.value = ref; verify(ref); i
 $('#stats').onclick = e => {
   const b = e.target.closest('[data-go]'); if (!b) return;
   if (b.dataset.go === 'upcoming') { $('#upcoming').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-  reqTab = b.dataset.go; reqQuick = ''; reqLine = ''; reqDone = null; $('#q').value = ''; requests(); show('requests');
+  reqTab = b.dataset.go; reqQuick = ''; reqLine = ''; resetReqExtra(); reqDone = null; $('#q').value = ''; requests(); show('requests');
 };
 $('#pills').onclick = e => { const b = e.target.closest('[data-car]'); if (b) { pick = +b.dataset.car; overview(); icons(); } };
 $('#cal').onclick = e => { const b = e.target.closest('[data-day]'); if (b) { selDay = b.dataset.day; overview(); icons(); } };
@@ -465,6 +465,32 @@ const QUICK = now => {
     ['local', `ยังไม่ขึ้น${CLOUD}`, q => !q.pub && canWrite() && !isSample(q)],
   ];
 };
+// ความสำคัญของคำขอ (ใช้เรียงและกรอง): รวมคะแนนจากเรื่องที่ต้องรีบ ยิ่งสูงยิ่งต้องทำก่อน
+//   ด่วนมาก ≥ 100 · ด่วน ≥ 70 · ปกติ = ต่ำกว่านั้น · คำขอที่ปิดแล้ว/ปฏิเสธ/ยกเลิก = 0
+const URG = ['ปกติ', 'ด่วน', 'ด่วนมาก'];
+function urgency(q) {
+  const now = iso(today()), why = [];
+  if (q.st == null || q.st < 0 || q.st >= 4) return { s: 0, lv: 0, why };
+  const last = lastDay(q), days = Math.round((toDate(q.date) - today()) / 864e5);   // วันก่อนเดินทาง (ติดลบ = ผ่านแล้ว)
+  let s = [40, 30, 25, 20][q.st];   // รอยืนยันต้องตัดสินใจก่อน ขั้นถัดไปรองลงมา
+  if (replyLate(q)) { s += 50; why.push('รอเกินกำหนดตอบ'); }
+  if ((q.st === 0 || q.st === 1) && q.date >= now) {
+    const dl = submitDeadline(q.date);
+    if (dl < now) { s += 45; why.push('เลยกำหนดยื่นหนังสือ'); } else if (dl <= iso(addDays(today(), 3))) { s += 40; why.push('ใกล้ครบกำหนดยื่นหนังสือ'); }
+  }
+  if (last < now && q.st >= 1) { s += 60; why.push('เดินทางแล้ว รอปิดงาน'); }
+  else if (q.date < now) { s += 20; why.push('เลยวันเดินทาง'); }
+  else if (days <= 20) { s += 40 - 2 * days; if (days <= 7) why.push(days === 0 ? 'เดินทางวันนี้' : `เดินทางอีก ${days} วัน`); }
+  const fu = followsOf(q.ref)[0];
+  if (fu && fu.starts <= now) { s += 30; why.push('ถึงกำหนดติดตาม'); }
+  if (q.st === 0 && q.date >= now && priceOf(q) !== q.price && !priceAdj(q)) { s += 10; why.push('ราคาไม่ตรงตาราง'); }
+  return { s, lv: s >= 100 ? 2 : s >= 70 ? 1 : 0, why };
+}
+// ตัวกรองเพิ่มเติมของหน้าคำขอ (ซ้อนกับแท็บสถานะ สาย และกรองด่วน) · ลำดับที่เลือกจำไว้ในเครื่อง
+let reqSort = 'pri', reqUrg = '', reqCar = '', reqWin = '', reqTrip = '';
+try { const v = localStorage.getItem('charterReqSort'); if (['pri', 'date', 'new'].includes(v)) reqSort = v; } catch {}
+const reqExtra = () => reqUrg !== '' || reqCar !== '' || reqWin !== '' || reqTrip !== '';
+const resetReqExtra = () => { reqUrg = reqCar = reqWin = reqTrip = ''; };
 const telLink = p => p ? `<a href="tel:${esc(p.replace(/[^0-9+]/g, ''))}">${esc(p)}</a>` : '';
 const noContact = () => `<span class="muted">${SB_ON && !canWrite() ? 'เข้าสู่ระบบเพื่อดูผู้ติดต่อ' : 'ไม่มีข้อมูลผู้ติดต่อในเครื่องนี้'}</span>`;
 
@@ -540,7 +566,9 @@ function reqCard(q) {
   const f = q.st === 0 ? freeSpan(q.car, q.date, last, q.ref) : null, again = q.st === 0 && !priceAdj(q) ? priceOf(q) : q.price, adj = priceAdj(q);
   const nn = notesOf(q.ref).length, fus = followsOf(q.ref), fu = fus[0];
   const age = q.st === 0 ? ageDays(q) : null, by = replyBy(q), late = replyLate(q);
+  const urg = urgency(q);
   const tags = [
+    urg.lv > 0 && `<span class="badge ${urg.lv === 2 ? 'bad' : 'warn'}">${ic('alert', 14)} ${URG[urg.lv]}${urg.why[0] ? ' · ' + urg.why[0] : ''}</span>`,
     f && (f.left > 0 ? `<span class="badge ok">รถว่าง ${f.left} จาก ${C.cap} ${esc(C.unit)}</span>`
       : `<span class="badge bad">${f.closed ? 'ปิดรถ' : 'คิวเต็ม'}วันที่ ${thShort(f.day)}</span>`),
     adj && `<span class="badge warn">${ic('tag', 14)} ราคาปรับโดยเจ้าหน้าที่ (ตาราง ${priceOf(q) == null ? 'ไม่มีอัตรา' : baht(priceOf(q))})</span>`,
@@ -584,8 +612,14 @@ function reqCard(q) {
 function requests() {
   const all = load().filter(q => q.st != null), text = $('#q').value.trim().toLowerCase();
   $('#reqTabs').innerHTML = REQ_TABS.map(([k, label, f]) => `<button type="button" class="tabbtn" data-req="${k}" aria-pressed="${!text && reqTab === k}">${label}${all.filter(f).length ? ` <b>${all.filter(f).length}</b>` : ''}</button>`).join('');
-  const base = text ? all.filter(q => [q.ref, q.name, q.org, q.phone, oriName(q), destName(q), ...[...notesOf(q.ref), ...followsOf(q.ref)].map(e => e.note)].join(' ').toLowerCase().includes(text))
+  const U = new Map(all.map(q => [q.ref, urgency(q)]));
+  $('#reqSort').value = reqSort; $('#reqUrg').value = reqUrg; $('#reqCar').value = reqCar; $('#reqWin').value = reqWin; $('#reqTrip').value = reqTrip;
+  const nowS = iso(today()), isRound = q => !!q.trip && q.trip !== '0';
+  const extraOK = q => (reqCar === '' || String(q.car) === reqCar) && (reqTrip === '' || isRound(q) === (reqTrip === '1')) && (reqUrg === '' || U.get(q.ref).lv >= +reqUrg)
+    && (reqWin === '' || (reqWin === 'w7' ? q.date >= nowS && q.date <= iso(addDays(today(), 7)) : reqWin === 'w30' ? q.date >= nowS && q.date <= iso(addDays(today(), 30)) : lastDay(q) < nowS));
+  const base0 = text ? all.filter(q => [q.ref, q.name, q.org, q.phone, oriName(q), destName(q), ...[...notesOf(q.ref), ...followsOf(q.ref)].map(e => e.note)].join(' ').toLowerCase().includes(text))
     : all.filter(REQ_TABS.find(t => t[0] === reqTab)[2]);
+  const base = reqExtra() ? base0.filter(extraOK) : base0;
   const lineN = LINES.map((_, i) => base.filter(q => reqLineOf(q) === String(i)).length);
   $('#reqLines').innerHTML = `<span class="qlabel">สายปลายทาง</span>` + [['', 'ทุกสาย', base.length], ...LINES.map((_, i) => [String(i), LINE_SHORT[i], lineN[i]])]
     .map(([k, label, n]) => `<button type="button" class="tabbtn" data-line="${k}" aria-pressed="${k === reqLine}" aria-label="${k === '' ? 'ทุกสาย' : LINES[+k]} ${n} รายการ">${label} <b>${n}</b></button>`).join('');
@@ -594,18 +628,32 @@ function requests() {
   const chips = Q.map(([k, label, f]) => { const n = lined.filter(f).length;
     return n || k === reqQuick ? `<button type="button" class="tabbtn" data-quick="${k}" aria-pressed="${k === reqQuick}">${label}${n ? ` <b>${n}</b>` : ''}</button>` : ''; }).join('');
   $('#reqQuick').hidden = !chips; $('#reqQuick').innerHTML = chips ? `<span class="qlabel">กรองด่วน</span>${chips}` : '';
-  const rows = (qf ? lined.filter(qf[2]) : lined)
-    .sort((x, y) => qf?.[0] === 'fu' ? followsOf(x.ref)[0].starts.localeCompare(followsOf(y.ref)[0].starts)
-      : (y.st === 0) - (x.st === 0) || (reqTab === '4' || reqTab === 'off' ? y.date.localeCompare(x.date) : x.date.localeCompare(y.date)));
+  const dateAsc = (x, y) => x.date.localeCompare(y.date), dateDesc = (x, y) => y.date.localeCompare(x.date);
+  const upcomingFirst = (x, y) => (y.date >= nowS) - (x.date >= nowS) || (x.date >= nowS ? dateAsc(x, y) : dateDesc(x, y));
+  const cmp = reqSort === 'new' ? (x, y) => (y.at || '').localeCompare(x.at || '') || dateAsc(x, y)
+    : reqSort === 'date' ? upcomingFirst
+    : qf?.[0] === 'fu' ? (x, y) => followsOf(x.ref)[0].starts.localeCompare(followsOf(y.ref)[0].starts)
+    : (x, y) => U.get(y.ref).s - U.get(x.ref).s || (reqTab === '4' || reqTab === 'off' ? dateDesc(x, y) : dateAsc(x, y));
+  const rows = (qf ? lined.filter(qf[2]) : lined).sort(cmp);
   const moved = reqDone && !rows.some(q => q.ref === reqDone.ref);
   $('#reqNote').innerHTML = (reqDone ? note('ok', 'ok', `<b>${reqDone.ref}: ${statusName(reqDone.st)}</b> · ${esc(reqDone.text)} <button type="button" class="btn small soft" data-msg="${reqDone.ref}">${ic('send', 16)} ข้อความแจ้งผู้เช่า</button>${moved ? ` <button type="button" class="btn small line" data-req="${reqTabOf(reqDone.st)}">ดูในแท็บ "${tabName(reqTabOf(reqDone.st))}"</button>` : ''}`) : '')
     + (text ? `<p class="small muted">พบ ${rows.length} รายการ (ค้นจากทุกสถานะ)</p>` : '')
+    + (reqExtra() ? `<p class="small muted">ตัวกรองเพิ่มเติม: ${[reqUrg !== '' && 'ความเร่งด่วน ' + (reqUrg === '2' ? 'ด่วนมาก' : 'ด่วนขึ้นไป'), reqCar !== '' && CARS[+reqCar].name, reqWin !== '' && $('#reqWin').selectedOptions[0].textContent, reqTrip !== '' && (reqTrip === '1' ? 'ไป-กลับ' : 'เที่ยวเดียว')].filter(Boolean).join(' · ')} · ${rows.length} รายการ <button type="button" class="btn small line" data-reqreset>ล้างตัวกรองเพิ่มเติม</button></p>` : '')
     + (reqLine !== '' ? `<p class="small muted">แสดงเฉพาะปลายทาง${LINES[+reqLine]} · ${rows.length} รายการ <button type="button" class="btn small line" data-line="">ล้างตัวกรองสาย</button></p>` : '')
     + (qf ? `<p class="small muted">กรองด่วน “${qf[1]}” · ${rows.length} รายการ <button type="button" class="btn small line" data-quick="">ล้างตัวกรอง</button></p>` : '');
   $('#table').innerHTML = rows.length ? rows.map(reqCard).join('')
-    : `<div class="card" style="text-align:center"><p style="margin:0">${ic('ok', 32)}</p><p class="muted">${qf || reqLine !== '' ? 'ไม่มีคำขอที่ตรงกับตัวกรองนี้' : text ? 'ไม่พบคำขอที่ค้นหา' : reqTab === '0' ? 'ไม่มีคำขอรอยืนยัน' : 'ไม่มีคำขอในหมวดนี้'}</p></div>`;
+    : `<div class="card" style="text-align:center"><p style="margin:0">${ic('ok', 32)}</p><p class="muted">${qf || reqLine !== '' || reqExtra() ? 'ไม่มีคำขอที่ตรงกับตัวกรองนี้' : text ? 'ไม่พบคำขอที่ค้นหา' : reqTab === '0' ? 'ไม่มีคำขอรอยืนยัน' : 'ไม่มีคำขอในหมวดนี้'}</p></div>`;
 }
 $('#q').oninput = () => { reqDone = null; requests(); };
+CARS.forEach((c, i) => $('#reqCar').insertAdjacentHTML('beforeend', `<option value="${i}">${esc(c.name)}</option>`));
+$('#reqFilters').addEventListener('change', e => {
+  const id = e.target.id;
+  if (id === 'reqSort') { reqSort = e.target.value; try { localStorage.setItem('charterReqSort', reqSort); } catch {} }
+  else if (id === 'reqUrg') reqUrg = e.target.value; else if (id === 'reqCar') reqCar = e.target.value;
+  else if (id === 'reqWin') reqWin = e.target.value; else if (id === 'reqTrip') reqTrip = e.target.value;
+  reqDone = null; requests();
+});
+$('#t-requests').addEventListener('click', e => { if (e.target.closest('[data-reqreset]')) { resetReqExtra(); reqDone = null; requests(); $('#reqUrg').focus(); } });
 $('#t-requests').addEventListener('click', e => {
   const ln = e.target.closest('#reqLines [data-line]'), tab = e.target.closest('[data-req]'), open = e.target.closest('[data-open]'), tell = e.target.closest('[data-msg]'), quick = e.target.closest('[data-quick]'), del = e.target.closest('[data-del]');
   if (del) openDel(del.dataset.del);
@@ -1023,7 +1071,7 @@ $('#walkForm').onsubmit = async e => {
     save([...load(), rec]);
     const done = await publish(rec, `เพิ่มคำขอ ${rec.ref} (รับแทนผู้เช่าทาง${via})`);
     reqDone = { ref: rec.ref, st: 0, text: done ? `รับทาง${via} บันทึกลง${CLOUD}แล้ว` : `รับทาง${via} บันทึกในเครื่องนี้ (ระบบจะส่งซ้ำให้เอง)` };
-    reqTab = '0'; reqQuick = ''; reqLine = ''; $('#q').value = '';
+    reqTab = '0'; reqQuick = ''; reqLine = ''; resetReqExtra(); $('#q').value = '';
     walkReset(); render(); show('requests'); icons();
     toast(`บันทึกคำขอ ${rec.ref} แล้ว`);
   } catch (err) { bad('บันทึกไม่สำเร็จ: ' + err.message); }
