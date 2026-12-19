@@ -1,4 +1,5 @@
 // หน้าตรวจคิวและราคา
+const MAX_AHEAD_DAYS = 400;   // ฐานข้อมูลรับคำขอล่วงหน้าไม่เกิน 400 วัน (submit_request)
 boot('quote.html', () => {
   const f = $('#f');
   const first = firstBookable();
@@ -6,7 +7,7 @@ boot('quote.html', () => {
   $('#lead').textContent = RULES.leadWorkdays;
 
   f.car.innerHTML = shownCars().map(([c, i]) => `<option value="${i}">${esc(c.name)}</option>`).join('');
-  f.date.min = iso(first);
+  f.date.min = iso(first); f.date.max = iso(addDays(today(), MAX_AHEAD_DAYS));
   const params = new URLSearchParams(location.search);
   const pick = (sel, v) => { if (v != null && [...sel.options].some(o => o.value === v)) sel.value = v; };   // ค่าที่ไม่มีในรายการ (เช่น รถที่ซ่อน) ไม่เลือก
   pick(f.car, params.get('car'));
@@ -182,7 +183,7 @@ boot('quote.html', () => {
   };
   $('#cmpTable').onclick = e => {
     const b = e.target.closest('[data-car]'); if (!b) return;
-    f.car.value = b.dataset.car; clear(); availCal();
+    f.car.value = b.dataset.car; if (main.dataset.qv === '2') toForm(); clear(); availCal();
     toast('เลือก ' + CARS[+b.dataset.car].name + ' แล้ว');
     $('#calc').scrollIntoView({ block: 'center' }); $('#calc').focus({ preventScroll: true });
   };
@@ -338,6 +339,8 @@ boot('quote.html', () => {
     $$('.ferr', f).forEach(m => unmark(holderOf(m)));
 
     if (!v.date) return fail(f.date, 'กรุณาเลือกวันเดินทาง');
+    if (toDate(v.date) > addDays(today(), MAX_AHEAD_DAYS)) return fail(f.date, `รับคำขอล่วงหน้าไม่เกิน ${MAX_AHEAD_DAYS} วัน กรุณาเลือกวันเดินทางที่ใกล้กว่านี้`);
+    if (!/^[0-9]*$/.test(String(v.people || '').trim()) || (String(v.people || '').trim() !== '' && (+v.people < 1 || +v.people > 999))) return fail(f.people, 'จำนวนผู้เดินทางต้องเป็นจำนวนเต็ม 1–999 คน');
     if (toDate(v.date) < first) return say(`ต้องยื่นล่วงหน้าไม่น้อยกว่า ${RULES.leadWorkdays} วันทำการ วันแรกที่เลือกได้คือ <b>${thDate(iso(first))}</b>`, 'bad');
 
     const C = CARS[car];
@@ -510,7 +513,9 @@ boot('quote.html', () => {
   // ข้อมูลเปลี่ยนแบบเรียลไทม์ (Supabase): วาดปฏิทินวันว่างใหม่ ไม่ล้างสิ่งที่กรอกไว้
   return kinds => {
     if (kinds.has('config')) { destPick.refresh(); oriPick.refresh(); kmHint(); }   // หลังบ้านเพิ่ม/แก้สถานี: อัปเดตรายการ คงสถานีที่เลือกไว้ถ้ายังมี
+    const fd = document.activeElement?.closest?.('#acal') ? document.activeElement.dataset.day : null;
     availCal();
+    if (fd) $(`#acal [data-day="${fd}"]`)?.focus({ preventScroll: true });
     if (kinds.has('config')) toast('ข้อมูลรถหรืออัตรามีการอัปเดต ราคาจะคำนวณใหม่เมื่อกดตรวจคิว');
   };
 });

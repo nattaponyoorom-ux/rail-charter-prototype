@@ -654,12 +654,13 @@ async function sbHistory(limit = 500) {
 const EVENT_KINDS = ['meet', 'meeting', 'other'];
 let EVENTS = [], eventsErr = '';
 const EV_KEY = 'charterEvents.v1';
+function evAt(v) { const d = new Date(String(v).replace(/(\.\d{3})\d+/, '$1')); return isNaN(d) ? '' : d.toISOString(); }   // เวลาจากฐานข้อมูลมีไมโครวินาที: ตัดเหลือมิลลิวินาทีก่อนแปลง
 function cleanEvent(e) {
   if (!e || typeof e !== 'object' || !EVENT_KINDS.includes(e.kind) || !isDay(e.starts) || !isDay(e.ends) || e.ends < e.starts) return null;
   const title = cleanText(e.title, 120); if (!title) return null;
   return { id: String(e.id || '').slice(0, 40), kind: e.kind, title, starts: e.starts, ends: e.ends,
     car: isInt(e.car, 0, CARS.length - 1) ? e.car : null, note: cleanText(e.note, 500) || '', by: String(e.created_by || e.by || '').slice(0, 120),
-    at: /^\d{4}-\d{2}-\d{2}T/.test(e.created_at || e.at || '') ? String(e.created_at || e.at).slice(0, 30) : '' };   // เวลาที่บันทึก (ใช้เรียงบันทึกภายใน)
+    at: /^\d{4}-\d{2}-\d{2}T/.test(e.created_at || e.at || '') ? evAt(e.created_at || e.at) : '' };   // เวลาที่บันทึก (ใช้เรียงบันทึกภายใน)
 }
 const localEvents = () => { try { return (JSON.parse(localStorage.getItem(EV_KEY)) || []).map(cleanEvent).filter(Boolean); } catch { return []; } };
 const saveLocalEvents = list => { try { localStorage.setItem(EV_KEY, JSON.stringify(list)); } catch {} };
@@ -668,7 +669,12 @@ async function loadEvents() {
   if (!sbStaff) { EVENTS = []; eventsErr = ''; return; }
   try {
     const sb = await withTimeout(sbInit(), 12000);
-    EVENTS = sbData(await withTimeout(sb.from('staff_events').select('*').order('starts').limit(2000), 12000)).map(cleanEvent).filter(Boolean);
+    const rows = [];
+    for (let i = 0; i < 10; i++) {   // เซิร์ฟเวอร์ตอบสูงสุด 1000 แถวต่อครั้ง: ดึงทีละหน้า
+      const part = sbData(await withTimeout(sb.from('staff_events').select('*').order('starts').order('id').range(i * 1000, i * 1000 + 999), 12000));
+      rows.push(...part); if (part.length < 1000) break;
+    }
+    EVENTS = rows.map(cleanEvent).filter(Boolean);
     eventsErr = '';
   } catch (e) { EVENTS = []; eventsErr = e.message; }
 }
@@ -763,7 +769,8 @@ async function sbDiagnose() {
 }
 async function sbContactOf(ref) {
   const sb = await sbInit();
-  const r = await sb.from('booking_contacts').select('ref,name,org,phone').eq('ref', ref);
+  let r = await sb.from('booking_contacts').select('ref,name,org,phone,msg').eq('ref', ref);
+  if (r.error) r = await sb.from('booking_contacts').select('ref,name,org,phone').eq('ref', ref);   // ฐานข้อมูลรุ่นเก่ายังไม่มีคอลัมน์ msg
   if (!r.error) mergeContacts(r.data || []);
 }
 

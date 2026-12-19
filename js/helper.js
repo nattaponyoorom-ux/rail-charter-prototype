@@ -100,7 +100,8 @@
     };
     $q('#botLog').addEventListener('click', e => {
       const b = e.target.closest('[data-bot]'); if (!b) return;
-      const k = b.dataset.bot; b.closest('.bot-btns')?.querySelectorAll('button').forEach(x => x.disabled = true);
+      const k = b.dataset.bot; if (mode === 'name' && k !== 'skipname') setMode('bot');   // เลือกเมนูอื่นระหว่างรอชื่อ = เลิกรอชื่อ
+      b.closest('.bot-btns')?.querySelectorAll('button').forEach(x => x.disabled = true);
       say(b.textContent.trim(), 'me');
       if (k === 'newchat') return newChat();
       if (k === 'menu') { if (locked) setMode('bot'); menu(); } else if (k === 'faq') faqMenu(); else if (k === 'staff') staff();
@@ -223,7 +224,7 @@
     } catch (e) {
       el.remove(); input.value = v;
       if (/CLOSED/.test(e.message)) { wasClosed = true; input.value = ''; closedNotice(); return; }
-      const busy = /BUSY/.test(e.message), miss = /could not find|does not exist|schema cache/i.test(e.message);
+      const busy = /BUSY|มีคำขอเข้ามาเป็นจำนวนมาก/.test(e.message), miss = /could not find|does not exist|schema cache|ยังไม่ได้สร้างตารางในฐานข้อมูล/i.test(e.message);
       if (miss) chatBroken = true;
       say(busy ? 'ส่งข้อความถี่เกินไป กรุณารอสักครู่แล้วลองใหม่ครับ' : miss ? 'ขออภัยครับ ระบบแชทกับเจ้าหน้าที่ยังไม่พร้อมใช้งาน' : 'ส่งไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่ หรือโทร ' + esc(SITE.phone), 'sys');
       if (miss) { setMode('bot'); staffInfo(''); }

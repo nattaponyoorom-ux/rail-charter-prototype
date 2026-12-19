@@ -235,7 +235,7 @@ function overview() {
     ['inbox', 'รอยืนยัน', a.filter(q => q.st === 0).length, 'var(--warn)', 'var(--warn-bg)', '0'],
     ['ok', 'สำรองรถแล้ว', a.filter(q => q.st >= 1 && q.st < 4).length, 'var(--ok)', 'var(--ok-bg)', '1'],
     ['calendar', 'เดินทางใน 7 วัน', a.filter(q => holds(q) && q.st < 4 && q.date >= now && q.date <= in7).length, 'var(--bad)', 'var(--bad-bg)', 'upcoming'],
-    ['baht', 'ยังรอรับชำระ', baht(owe), 'var(--warn)', 'var(--warn-bg)', '1'],
+    ['baht', 'ยังรอรับชำระ', baht(owe), 'var(--warn)', 'var(--warn-bg)', 'owe'],
     ['baht', 'ค่าเช่าที่สำรองรถแล้ว', baht(a.filter(holds).reduce((s, q) => s + q.price, 0)), 'var(--brand)', 'var(--soft)', 'all'],
   ].filter((_, j) => !ovPref.statOff.includes(j)).map(([i, t, n, c, bg, go]) =>
     `<button type="button" class="card statgo" data-go="${go}" aria-label="${t} ${n} — ${go === 'upcoming' ? 'ดูงานที่จะถึง' : 'ดูรายการคำขอ'}"><span class="ib" style="color:${c};background:${bg}">${ic(i)}</span><span class="sl">${t}</span><strong style="color:${c}">${String(n).replace(/ บาท$/, '<small>บาท</small>')}</strong>${ic('chev', 20)}</button>`).join('');
@@ -312,11 +312,13 @@ function goDay(day) { selDay = day; view = toDate(day); view.setDate(1); show('o
 function openRef(ref) { show('verify'); $('#vf').ref.value = ref; verify(ref); icons(); }
 $('#stats').onclick = e => {
   const b = e.target.closest('[data-go]'); if (!b) return;
-  if (b.dataset.go === 'upcoming') { $('#upcoming').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-  reqTab = b.dataset.go; reqQuick = ''; reqLine = ''; resetReqExtra(); reqDone = null; $('#q').value = ''; requests(); show('requests');
+  const go = b.dataset.go;
+  const to = { 0: ['0', ''], 1: ['all', 'held'], owe: ['all', 'owe'], all: ['all', ''], upcoming: ['all', 'week'] }[go] || [go, ''];
+  if (go === 'upcoming' && !ovPref.off.includes('up')) { $('#upcoming').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  reqTab = to[0]; reqQuick = to[1]; reqLine = ''; resetReqExtra(); reqCar = pick >= 0 ? String(pick) : ''; reqDone = null; $('#q').value = ''; requests(); show('requests');
 };
-$('#pills').onclick = e => { const b = e.target.closest('[data-car]'); if (b) { pick = +b.dataset.car; overview(); icons(); } };
-$('#cal').onclick = e => { const b = e.target.closest('[data-day]'); if (b) { selDay = b.dataset.day; overview(); icons(); } };
+$('#pills').onclick = e => { const b = e.target.closest('[data-car]'); if (b) { pick = +b.dataset.car; overview(); icons(); $(`#pills [data-car="${pick}"]`)?.focus(); } };
+$('#cal').onclick = e => { const b = e.target.closest('[data-day]'); if (b) { selDay = b.dataset.day; overview(); icons(); $(`#cal [data-day="${selDay}"]`)?.focus(); } };
 $('#prev').onclick = () => { view.setMonth(view.getMonth() - 1); overview(); icons(); };
 $('#next').onclick = () => { view.setMonth(view.getMonth() + 1); overview(); icons(); };
 $('#calToday').onclick = () => goDay(iso(today()));
@@ -378,7 +380,8 @@ $('#evForm').addEventListener('change', e => { if (e.target.name === 'kind') evF
 function closureClash(c, except) {
   const others = CLOSURES.filter(x => x.id !== except);
   const hit = new Set();
-  for (const d of daysOf(c.from, c.to)) {
+  const span = []; for (let x = toDate(c.from), n = 0; iso(x) <= c.to && n < 400; x = addDays(x, 1), n++) span.push(iso(x));
+  for (const d of span) {
     const closed = others.filter(x => x.car === c.car && x.from <= d && d <= x.to).reduce((s, x) => s + (x.n > 0 ? x.n : 1000), 0) + (c.n > 0 ? c.n : 1000);
     const cap = Math.max(0, CARS[c.car].cap - closed), held = load().filter(q => q.car === c.car && holds(q) && q.st < 4 && covers(q, d));
     if (held.length > cap) held.forEach(q => hit.add(q.ref));
@@ -416,7 +419,7 @@ $('#evForm').onsubmit = async e => {
       toast(SB_ON ? 'บันทึกงานในปฏิทินแล้ว เจ้าหน้าที่ทุกเครื่องเห็นทันที' : 'บันทึกงานในเครื่องนี้แล้ว');
     }
     $('#evDlg').close();
-    selDay = starts; render(); icons();
+    selDay = starts; view = toDate(starts); view.setDate(1); render(); icons();
   } catch (err) { res.innerHTML = note('bad', 'alert', 'บันทึกไม่สำเร็จ: ' + esc(err.message)); }
   finally { evBusy = false; if (btn) btn.disabled = false; }
 };
@@ -456,12 +459,15 @@ const reqLineOf = q => String(stationOf(q.stn)?.line ?? '');
 const QUICK = now => {
   const live = q => q.st >= 0 && q.st < 4, soon3 = iso(addDays(today(), 3)), in14 = iso(addDays(today(), 14));
   return [
+    ['week', 'เดินทางใน 7 วัน', q => live(q) && holds(q) && q.date >= now && q.date <= iso(addDays(today(), 7))],
     ['soon', 'เดินทางใน 14 วัน', q => live(q) && q.date >= now && q.date <= in14],
     ['dl', 'ใกล้ครบกำหนดยื่นหนังสือ', q => (q.st === 0 || q.st === 1) && q.date >= now && submitDeadline(q.date) <= soon3],
     ['late', 'รอเกินกำหนดตอบ', q => replyLate(q)],
     ['fu', 'มีนัดติดตาม', q => followsOf(q.ref).length > 0],
     ['gone', 'เดินทางแล้ว รอปิดงาน', q => q.st >= 1 && q.st <= 3 && lastDay(q) < now],
     ['price', 'ราคาไม่ตรงตาราง', q => q.st === 0 && q.date >= now && priceOf(q) !== q.price && !priceAdj(q)],
+    ['held', 'สำรองรถแล้ว (ยังไม่ปิดงาน)', q => q.st >= 1 && q.st < 4],
+    ['owe', 'ยังรอรับชำระ', q => q.st === 1 || q.st === 2],
     ['local', `ยังไม่ขึ้น${CLOUD}`, q => !q.pub && canWrite() && !isSample(q)],
   ];
 };
@@ -613,6 +619,8 @@ function requests() {
   const all = load().filter(q => q.st != null), text = $('#q').value.trim().toLowerCase();
   $('#reqTabs').innerHTML = REQ_TABS.map(([k, label, f]) => `<button type="button" class="tabbtn" data-req="${k}" aria-pressed="${!text && reqTab === k}">${label}${all.filter(f).length ? ` <b>${all.filter(f).length}</b>` : ''}</button>`).join('');
   const U = new Map(all.map(q => [q.ref, urgency(q)]));
+  $('#reqCar').innerHTML = '<option value="">ทุกกลุ่ม</option>' + CARS.map((c, i) => `<option value="${i}">${esc(c.name)}</option>`).join('');
+  if (reqCar !== '' && !CARS[+reqCar]) reqCar = '';
   $('#reqSort').value = reqSort; $('#reqUrg').value = reqUrg; $('#reqCar').value = reqCar; $('#reqWin').value = reqWin; $('#reqTrip').value = reqTrip;
   const nowS = iso(today()), isRound = q => !!q.trip && q.trip !== '0';
   const extraOK = q => (reqCar === '' || String(q.car) === reqCar) && (reqTrip === '' || isRound(q) === (reqTrip === '1')) && (reqUrg === '' || U.get(q.ref).lv >= +reqUrg)
@@ -645,7 +653,6 @@ function requests() {
     : `<div class="card" style="text-align:center"><p style="margin:0">${ic('ok', 32)}</p><p class="muted">${qf || reqLine !== '' || reqExtra() ? 'ไม่มีคำขอที่ตรงกับตัวกรองนี้' : text ? 'ไม่พบคำขอที่ค้นหา' : reqTab === '0' ? 'ไม่มีคำขอรอยืนยัน' : 'ไม่มีคำขอในหมวดนี้'}</p></div>`;
 }
 $('#q').oninput = () => { reqDone = null; requests(); };
-CARS.forEach((c, i) => $('#reqCar').insertAdjacentHTML('beforeend', `<option value="${i}">${esc(c.name)}</option>`));
 $('#reqFilters').addEventListener('change', e => {
   const id = e.target.id;
   if (id === 'reqSort') { reqSort = e.target.value; try { localStorage.setItem('charterReqSort', reqSort); } catch {} }
@@ -660,7 +667,7 @@ $('#t-requests').addEventListener('click', e => {
   else if (ln || e.target.closest('[data-line]')) { reqLine = (ln || e.target.closest('[data-line]')).dataset.line; reqDone = null; requests(); $(`#reqLines [data-line="${reqLine}"]`)?.focus(); }
   else if (quick) { reqQuick = quick.dataset.quick === reqQuick ? '' : quick.dataset.quick; reqDone = null; requests(); const k = $(`#reqQuick [data-quick="${reqQuick}"]`); if (k) k.focus(); }
   else if (tell) openNotice(tell.dataset.msg);
-  else if (tab) { reqTab = tab.dataset.req; reqDone = null; $('#q').value = ''; requests(); }
+  else if (tab) { reqTab = tab.dataset.req; if (tab.closest('#reqNote')) { reqQuick = ''; reqLine = ''; resetReqExtra(); } reqDone = null; $('#q').value = ''; requests(); }
   else if (open) openRef(open.dataset.open);
 });
 
@@ -692,6 +699,7 @@ $('#delForm').onsubmit = async e => {
       if (r !== 'OK' && r !== 'NOT_FOUND') throw new Error('ลบไม่สำเร็จ');
     }
     save(load().filter(x => x.ref !== delRef));
+    if (!central) for (const ev of EVENTS.filter(x => evRef(x)?.ref === delRef)) { try { await deleteEvent(ev); } catch {} }
     $('#delDlg').close(); toast(`ลบข้อมูลการจอง ${delRef} แล้ว`);
     reqDone = null; render(); icons();
     if (central) { await Promise.all([loadEvents(), loadChanges()]); render(); icons(); }
@@ -1923,7 +1931,7 @@ function pwShow(input, show) {
 }
 const pwReset = root => root.querySelectorAll('.pw input').forEach(i => pwShow(i, false));
 document.addEventListener('click', async e => {
-  const tg = e.target.closest('.pwtoggle'), gen = e.target.closest('[data-gen]'), cp = e.target.closest('[data-copy]');
+  const tg = e.target.closest('.pwtoggle'), gen = e.target.closest('[data-gen]'), cp = e.target.closest('[data-copypw]');
   if (tg) { const i = tg.parentElement.querySelector('input'); pwShow(i, i.type === 'password'); i.focus(); }
   if (gen) {
     const p = genPassword();
@@ -1931,7 +1939,7 @@ document.addEventListener('click', async e => {
     toast('สุ่มรหัสผ่านให้แล้ว กด "คัดลอกรหัสผ่าน" เพื่อแจ้งเจ้าหน้าที่');
   }
   if (cp) {
-    const v = document.getElementById(cp.dataset.copy).value;
+    const v = document.getElementById(cp.dataset.copypw).value;
     if (!v) return toast('ยังไม่มีรหัสผ่านให้คัดลอก', true);
     try { await navigator.clipboard.writeText(v); toast('คัดลอกรหัสผ่านแล้ว'); } catch { prompt('คัดลอกรหัสผ่าน', v); }
   }
@@ -2194,7 +2202,7 @@ function chatList() {
 function chatPane() {
   const P = $('#chPane'), c = (CHATS || []).find(x => x.id === chatSel);
   if (!c) { P.innerHTML = '<p class="muted" style="padding:20px">เลือกการสนทนาจากรายการทางซ้าย</p>'; return; }
-  const keep = $('#chText')?.value || '';
+  const keep = $('#chText')?.value || '', hadFocus = document.activeElement === $('#chText'), ss = $('#chText')?.selectionStart, se = $('#chText')?.selectionEnd;
   P.innerHTML = `<div class="chat-head"><div style="min-width:0"><b>${esc(c.name || 'ผู้เช่า (ไม่ระบุชื่อ)')}</b><div class="small muted">${esc(c.topic || 'ไม่ระบุหัวข้อ')}${c.ref ? ` · <button type="button" class="linkish" data-chatref="${esc(c.ref)}"><b>${esc(c.ref)}</b></button>` : ''}</div></div>
       <div class="chat-acts"><button type="button" class="btn small line" data-chatclose="${c.closed ? 0 : 1}">${c.closed ? 'เปิดสนทนาใหม่' : 'ปิดสนทนา'}</button>
         <button type="button" class="btn small danger" data-chatdel="${esc(c.id)}">${ic('x', 16)} ลบแชท</button></div></div>
@@ -2204,6 +2212,7 @@ function chatPane() {
       <button class="btn grad" type="submit">${ic('send', 16)} ส่ง</button></form>
     <p class="small muted" style="margin:6px 0 0">ผู้เช่าเห็นชื่อที่ตั้งในบัญชีของคุณ และอ่านคำตอบเมื่อเปิดแผงน้องรางในหน้าเว็บ (ระบบตรวจข้อความใหม่ทุกไม่กี่วินาที)</p>`;
   $('#chText').value = keep;
+  if (hadFocus) { $('#chText').focus(); try { $('#chText').setSelectionRange(ss, se); } catch {} }
   const lg = $('#chLog'); lg.scrollTop = lg.scrollHeight;
 }
 async function chatOpen(id) {
@@ -2213,7 +2222,9 @@ async function chatOpen(id) {
   chatList(); chatPane(); icons();
   if (!chatSel) return;
   try {
-    chatMsgs = await withTimeout(sbChatMessages(chatSel), 12000);
+    const my = chatSel, got = await withTimeout(sbChatMessages(my), 12000);
+    if (my !== chatSel) return;   // สลับสนทนาระหว่างโหลด: ทิ้งผลของสนทนาเก่า
+    chatMsgs = got;
     const c = (CHATS || []).find(x => x.id === chatSel);
     if (c && chatUnread(c)) { await sbChatRead(chatSel).catch(() => {}); c.staff_read_at = new Date().toISOString(); }
   } catch (e) { toast('โหลดข้อความไม่สำเร็จ: ' + e.message, true); }
@@ -2276,10 +2287,11 @@ $('#chPane').addEventListener('submit', async e => {
   const t = $('#chText'), v = t.value.trim(); if (!v) return;
   chatBusy = true;
   try {
-    const id = await withTimeout(sbChatReply(chatSel, v), 12000);
-    const me = { id, thread: chatSel, who: 'staff', by_name: 'คุณ', body: v, created_at: new Date().toISOString() };
-    if (!chatMsgs.some(m => m.id === id)) chatMsgs = [...chatMsgs, me];
-    const c = CHATS.find(x => x.id === chatSel); if (c) { c.last_at = me.created_at; c.closed = false; c.staff_read_at = me.created_at; }
+    const tid = chatSel, id = await withTimeout(sbChatReply(tid, v), 12000);
+    const me = { id, thread: tid, who: 'staff', by_name: 'คุณ', body: v, created_at: new Date().toISOString() };
+    if (tid === chatSel && !chatMsgs.some(m => m.id === id)) chatMsgs = [...chatMsgs, me];
+    const c = CHATS.find(x => x.id === tid); if (c) { if (c.closed && tid === chatSel) chatFilter = 'open'; c.last_at = me.created_at; c.closed = false; c.staff_read_at = me.created_at; }
+    if (tid !== chatSel) { toast('ส่งคำตอบแล้ว'); chatList(); return; }
     $('#chText').value = ''; chatList(); chatPane(); icons(); $('#chText').focus();
   } catch (err) { toast('ส่งไม่สำเร็จ: ' + err.message, true); } finally { chatBusy = false; }
 });

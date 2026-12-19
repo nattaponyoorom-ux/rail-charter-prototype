@@ -124,7 +124,7 @@ function replyBy(q) {
   return isNaN(t) ? null : addWorkdays(t, RULES.replyDays);
 }
 const replyLate = q => { const by = replyBy(q); return !!by && by < today(); };
-function firstBookable() { let s = today(); while (!isWorkday(s)) s = addDays(s, 1); let d = s; while (workdaysBetween(s, d) < RULES.leadWorkdays) d = addDays(d, 1); return d; }
+function firstBookable() { let s = today(); while (!isWorkday(s)) s = addDays(s, 1); let d = s; while (workdaysBetween(s, d) < RULES.leadWorkdays) d = addDays(d, 1); const tm = addDays(today(), 1); return d < tm ? tm : d; }   // อย่างน้อยพรุ่งนี้ (ฐานข้อมูลไม่รับคำขอวันเดินทางเป็นวันนี้)
 function submitDeadline(s) { let d = addDays(toDate(s), -1); while (workdaysBetween(d, toDate(s)) < RULES.leadWorkdays) d = addDays(d, -1); while (!isWorkday(d)) d = addDays(d, -1); return iso(d); }
 // กำหนดวันและเงินของคำขอ ใช้ร่วมกันในใบประเมิน หน้าติดตาม และไฟล์ปฏิทิน (.ics): ยื่นหนังสือ+มัดจำ ชำระที่เหลือ ยกเลิก ขอเลื่อน
 // ขอเลื่อนต้องแจ้งเป็นหนังสือในวันทำการ: กำหนดตรงวันหยุดให้นับวันทำการก่อนหน้า
@@ -235,7 +235,7 @@ function rememberMine(ref) {
 // ล้างรายการ: ลบชื่อและเบอร์โทรของคำขอเหล่านั้นออกจากเบราว์เซอร์นี้ด้วย (สำหรับเครื่องที่ใช้ร่วมกัน)
 function forgetMine() {
   const refs = new Set(mineRefs());
-  save(load().map(q => { if (!refs.has(q.ref)) return q; const { name, org, phone, ...rest } = q; return rest; }));
+  save(load().map(q => { if (!refs.has(q.ref)) return q; const { name, org, phone, msg, dbc, ...rest } = q; return rest; }));
   try { localStorage.removeItem(MINE); localStorage.removeItem('charterLast'); } catch {}
 }
 
@@ -680,13 +680,13 @@ document.addEventListener('click', e => {
   if (e.target.closest('.prev')) slideTo(s, slideIndex(s) - 1);
   else if (e.target.closest('.next')) slideTo(s, slideIndex(s) + 1);
   else if (e.target.closest('[data-go]')) slideTo(s, +e.target.closest('[data-go]').dataset.go);
-  else if (e.target.closest('.full') || (e.target.matches('.track img') && !s.classList.contains('big'))) lightbox(s, slideIndex(s));
+  else if (e.target.closest('.full') || (e.target.matches('.track img') && !s.classList.contains('big') && !s.classList.contains('hero-slider'))) lightbox(s, slideIndex(s));
 });
 document.addEventListener('keydown', e => {
   const s = e.target.closest?.('.slider'); if (!s) return;
   if (e.key === 'ArrowLeft') { e.preventDefault(); slideTo(s, slideIndex(s) - 1); }
   if (e.key === 'ArrowRight') { e.preventDefault(); slideTo(s, slideIndex(s) + 1); }
-  if (e.key === 'Enter' && !s.classList.contains('big') && e.target === s) lightbox(s, slideIndex(s));
+  if (e.key === 'Enter' && !s.classList.contains('big') && !s.classList.contains('hero-slider') && e.target === s) lightbox(s, slideIndex(s));
 });
 document.addEventListener('scroll', e => { const s = e.target.closest?.('.slider'); if (s) slideMark(s); }, true);
 

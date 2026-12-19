@@ -25,7 +25,9 @@ boot('track.html', () => {
     const left = d => { const n = Math.round((toDate(d) - today()) / 864e5); return n === 0 ? 'ภายในวันนี้' : n === 1 ? 'เหลือ 1 วัน' : `เหลือ ${n} วัน`; };
     const call = `โทร ${officeTel()}`;
     const items = [];
-    if (q.date < now) items.push(`เลยวันเดินทางตามคำขอแล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
+    if (lastDay(q) < now) items.push(`เลยวันเดินทางตามคำขอแล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
+    else if (q.date < now && q.st >= 3) items.push('อยู่ระหว่างการเดินทางตามคำขอ หากมีเหตุขัดข้องโทรแจ้งเจ้าหน้าที่ ' + officeTel());
+    else if (q.date < now) items.push(`เลยวันเดินทางตามคำขอแล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
     else if (q.st < 2) {
       if (!q.pub && q.st === 0) items.push('โทรแจ้งเลขอ้างอิงให้เจ้าหน้าที่ หรือกลับไปหน้าตรวจคิวเพื่อส่งอีกครั้ง');
       else if (q.st === 0) items.push(`รอเจ้าหน้าที่ยืนยันคิว ระบบจะสำรองรถให้เมื่อยืนยันแล้ว${replyLine(q)}`);
@@ -94,7 +96,7 @@ boot('track.html', () => {
     const len = q.trip ? Math.round((toDate(back) - toDate(nd)) / 864e5) : 0;
     const err = isNaN(toDate(nd)) ? 'วันที่ไม่ถูกต้อง' : nd < iso(today()) ? 'เลือกวันที่ยังไม่ผ่านมา'
       : q.trip && back < nd ? 'วันเดินทางกลับต้องไม่ก่อนวันเดินทางไป' : len > MAX_TRIP_DAYS ? `วันกลับห่างจากวันไปได้ไม่เกิน ${MAX_TRIP_DAYS} วัน`
-      : nd === q.date && (!q.trip || back === q.back) ? 'เป็นวันเดิมของคำขอนี้' : '';
+      : nd === q.date && (!q.trip || back === (q.back || q.date)) ? 'เป็นวันเดิมของคำขอนี้' : '';
     return { nd, back, len, err, ok: !err };
   }
   function drawChg(q) {
@@ -144,11 +146,12 @@ boot('track.html', () => {
   $('#msg').addEventListener('click', e => { if (e.target.closest('[data-again]')) lookup(shown); });
   $('#mineClear').onclick = () => {
     if (!confirm('ล้างรายการคำขอ และลบชื่อกับเบอร์โทรออกจากเครื่องนี้? คำขอที่ส่งให้เจ้าหน้าที่แล้วยังอยู่ตามเดิม')) return;
-    forgetMine(); drawMine(); toast('ล้างรายการจากเครื่องนี้แล้ว');
+    forgetMine(); shown = null; $('#result').hidden = true; $('#guide').hidden = false; $('#msg').innerHTML = ''; rateBox(null); nextSteps(null); drawMine(); toast('ล้างรายการจากเครื่องนี้แล้ว');
   };
 
   function show(ref) {
     const q = findRef(ref);
+    seenRef = q ? q.ref : null; seenSt = q ? q.st : undefined;
     $('#result').hidden = !q;
     $('#guide').hidden = !!q;   // มีผลแสดงแล้ว ไม่ต้องโชว์วิธีใช้
     rateBox(q);
@@ -208,7 +211,7 @@ boot('track.html', () => {
     box.innerHTML = `${rateHead}<p class="small muted">กำลังตรวจ…</p>`;
     let done;
     try { done = await sbHasRating(q.ref); }
-    catch (e) { if (rateFor === q.ref) box.innerHTML = `${rateHead}<p class="small muted">ยังเปิดแบบประเมินไม่ได้ (${esc(e.message)})</p>`; return; }
+    catch (e) { if (rateFor === q.ref) { box.innerHTML = `${rateHead}<p class="small muted">ยังเปิดแบบประเมินไม่ได้ (${esc(e.message)}) ระบบจะลองใหม่เมื่อเปิดหรืออัปเดตหน้านี้อีกครั้ง</p>`; rateFor = null; } return; }
     if (rateFor !== q.ref) return;
     if (done) { box.innerHTML = thanks(); return; }
     box.innerHTML = `${rateHead}<p class="small muted" style="margin-top:0">การเดินทางเสร็จสิ้นแล้ว โปรดให้คะแนน 1–5 ดาว (ประเมินได้ครั้งเดียว ใช้เวลาไม่ถึง 1 นาที)</p>
@@ -228,8 +231,9 @@ boot('track.html', () => {
       const fd = new FormData(form), scores = RATING_ASPECTS.map((_, k) => +fd.get('s' + k)), overall = +fd.get('overall');
       if (scores.some(n => !n) || !overall) return $('#rateMsg').innerHTML = `<p class="note bad">${ic('alert')}<span>กรุณาให้คะแนนให้ครบทุกข้อ</span></p>`;
       const btn = e.submitter; if (btn) btn.disabled = true;
-      try { await sbRate(q.ref, scores, overall, cleanText(String(fd.get('comment') || ''), 500) || ''); box.innerHTML = thanks(); toast('ส่งผลประเมินแล้ว ขอบคุณสำหรับความคิดเห็น'); }
+      try { await sbRate(q.ref, scores, overall, cleanText(String(fd.get('comment') || ''), 500) || ''); if (rateFor !== q.ref) return; box.innerHTML = thanks(); toast('ส่งผลประเมินแล้ว ขอบคุณสำหรับความคิดเห็น'); }
       catch (err) {
+        if (rateFor !== q.ref) return;
         if (/ประเมินความพึงพอใจแล้ว/.test(err.message)) box.innerHTML = thanks();
         else { $('#rateMsg').innerHTML = `<p class="note bad">${ic('alert')}<span>ส่งไม่สำเร็จ: ${esc(err.message)}</span></p>`; if (btn) btn.disabled = false; }
       }
@@ -238,6 +242,7 @@ boot('track.html', () => {
   }
 
   let shown = null;   // เลขอ้างอิงที่แสดงอยู่
+  let seenSt, seenRef;   // สถานะล่าสุดที่ผู้เช่าเห็น (ใช้แจ้งเฉพาะเมื่อสถานะเปลี่ยนจริง)
   async function lookup(v) { v = normRef(v); $('#scanMsg').innerHTML = ''; f.ref.value = v; showSync(await slowNote(syncAll())); shown = v; show(v); }
   f.onsubmit = e => { e.preventDefault(); lookup(f.ref.value); };
 
@@ -356,7 +361,9 @@ boot('track.html', () => {
   return (kinds, recs) => {
     if (!shown) return drawMine();
     const id = String(shown).trim().toUpperCase(), r = recs.filter(x => x.ref === id).pop();
+    const prev = seenRef === id ? seenSt : undefined;
     if (r || kinds.has('config') || kinds.has('resync')) show(shown);
-    if (r) toast(r.deleted ? 'คำขอนี้ถูกลบออกจากระบบแล้ว' : `สถานะอัปเดตแล้ว: ${statusName(r.st)}`);
+    const cur = findRef(id)?.st; seenRef = id; seenSt = cur;
+    if (r) toast(r.deleted ? 'คำขอนี้ถูกลบออกจากระบบแล้ว' : prev !== undefined && cur === prev ? 'ข้อมูลคำขอมีการอัปเดต' : `สถานะอัปเดตแล้ว: ${statusName(r.st)}`);
   };
 });

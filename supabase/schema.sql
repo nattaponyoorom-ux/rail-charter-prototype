@@ -734,7 +734,7 @@ begin
     into v_who, v_email, v_ok
     from auth.users u left join public.staff s on s.user_id = u.id where u.id = auth.uid();
   if v_email is null then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
-  if (select count(*) from public.changes c where c.by_email = v_email and c.at > now() - interval '10 minutes'
+  if (select count(*) from public.changes c where c.by_email = public.staff_label() and c.at > now() - interval '10 minutes'
         and c.message like 'ใส่รหัสผ่านผิดตอนลบข้อมูลการจอง%') >= 5 then
     raise exception 'LOCKED' using errcode = '42501';
   end if;

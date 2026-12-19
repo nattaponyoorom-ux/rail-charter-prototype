@@ -120,7 +120,7 @@ html:lang(zh-CN) body { font-family: Sarabun, "PingFang SC", "Hiragino Sans GB",
 @media (prefers-reduced-motion: reduce) { .sync.live::before { animation: none; } }
 
 /* ลิ้นชักเมนูมือถือ */
-.drawer { position: fixed; inset: 0; z-index: 60; display: none; }
+.drawer { position: fixed; inset: 0; z-index: 70; display: none; }
 .drawer.open { display: block; }
 .scrim { position: absolute; inset: 0; background: #14142B66; }
 .panel { position: absolute; top: 12px; left: 12px; bottom: 12px; width: min(360px, calc(100% - 24px)); background: #fff; border-radius: var(--radius); padding: 18px; overflow: auto; display: flex; flex-direction: column; gap: 2px; animation: slide .2s ease-out; }
@@ -234,7 +234,7 @@ legend .ib { width: 36px; height: 36px; border-radius: 10px; }
 .chip { display: inline-block; align-self: start; color: #fff; background: var(--c, var(--brand)); border-radius: 999px; padding: 2px 12px; font-size: .8rem; font-weight: 600; }
 .price { color: var(--brand); font-size: 1.15rem; }
 
-.car { padding: 0; overflow: hidden; display: flex; flex-direction: column; transition: transform .15s; }
+.card.car { padding: 0; overflow: hidden; display: flex; flex-direction: column; transition: transform .15s; }
 @media (hover: hover) { .car:hover, .place:hover, .tile:hover { transform: translateY(-3px); } }   /* จอสัมผัสไม่ค้างสถานะลอยหลังแตะ */
 .car img, .noimg { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
 .noimg { display: grid; place-items: center; background: var(--grad-soft); color: var(--brand); font-weight: 600; }
@@ -1252,7 +1252,7 @@ details[hidden] { display: none; }
   dialog, dialog[open] { width: 100%; max-width: 100%; margin: auto 0 0; max-height: 90vh; max-height: 90dvh; border-radius: 22px 22px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px)); }
   dialog[open] { animation: sheetIn .22s ease-out; }
   dialog:has(form > .actions:last-child) { padding-bottom: 0; }
-  #send { position: sticky; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 5; width: 100%; box-shadow: 0 8px 24px #14142B40; }
+  #send { position: sticky; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 5; width: 100%; box-shadow: 0 8px 24px #14142B40; }
 }
 
 /* คอมพิวเตอร์ (เมาส์ + หน้าต่างกว้างกว่า 700px): ไม่แสดงแถบแท็บด้านล่างแบบมือถือ แม้เมนูบนจะแน่นหรือหน้าต่างแคบกว่า 1000px (ใช้ปุ่มเมนูแทน) */
@@ -1445,7 +1445,8 @@ details[hidden] { display: none; }
 /* หน้าตรวจคิวและราคาแยกเป็น 2 หน้า (main[data-qv]) */
 main[data-qv="2"] #f { display: none; }
 main[data-qv="1"] #result, main[data-qv="1"] #cfHome, main[data-qv="1"] #qback { display: none; }
-.qback { margin: 0 0 12px; }
+.qback { margin: 0 0 12px; display: none; }
+main[data-qv="2"] .qback { display: block; }
 /* หน้าคำขอ: เรียงลำดับและตัวกรองเพิ่มเติม */
 .reqfilters { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
 .reqfilters label { display: flex; flex-direction: column; gap: 4px; flex: 1 1 130px; min-width: 120px; font-size: .85rem; font-weight: 600; color: var(--muted); }
