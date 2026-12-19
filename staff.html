@@ -6,7 +6,7 @@
 <title>หลังบ้าน · เช่ารถโดยสารจัดเฉพาะ</title>
 <meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261219zj">
+<link rel="stylesheet" href="css/style.css?v=20261219zk">
 <link rel="icon" href="img/school-logo.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
@@ -116,6 +116,18 @@
           <div id="todayList"></div>
         </section>
         <div class="stats" id="stats"></div>
+        <div class="sumgrid" id="wSum">
+          <section class="card" aria-labelledby="sumBarsT">
+            <h3 id="sumBarsT" style="margin:0">รถที่ใช้งานในอีก 7 วัน</h3>
+            <p class="small muted" style="margin:4px 0 0">จำนวนคำขอที่สำรองรถแล้วในแต่ละวัน · แถบลายเส้น = ยังไม่มี · กดแท่งเพื่อดูรายละเอียดวันนั้นในปฏิทิน</p>
+            <div class="sumbars" id="sumBars"></div>
+          </section>
+          <section class="card" aria-labelledby="sumGaugeT">
+            <h3 id="sumGaugeT" style="margin:0">สัดส่วนคำขอทั้งหมด</h3>
+            <div class="gauge" id="sumGauge"></div>
+            <ul class="glegend" id="sumLegend"></ul>
+          </section>
+        </div>
         <div class="card" id="wCal">
             <div class="calhead">
               <button class="iconbtn" id="prev" aria-label="เดือนก่อน" style="transform:rotate(180deg)"><i data-ic="chev"></i></button>
@@ -706,13 +718,13 @@
   <div id="findRes" role="listbox" aria-label="ผลการค้นหา"></div>
   <p class="small muted" style="margin-bottom:0">↑ ↓ เลือก · Enter เปิด · Esc ปิด</p>
 </dialog>
-<script src="js/guard.js?v=20261219zj"></script>
-<script src="js/stations.js?v=20261219zj"></script>
-<script src="js/data.js?v=20261219zj"></script>
-<script src="js/icons.js?v=20261219zj"></script>
-<script src="js/core.js?v=20261219zj"></script>
-<script src="js/picker.js?v=20261219zj"></script>
-<script src="js/cloud.js?v=20261219zj"></script>
-<script src="js/staff.js?v=20261219zj"></script>
+<script src="js/guard.js?v=20261219zk"></script>
+<script src="js/stations.js?v=20261219zk"></script>
+<script src="js/data.js?v=20261219zk"></script>
+<script src="js/icons.js?v=20261219zk"></script>
+<script src="js/core.js?v=20261219zk"></script>
+<script src="js/picker.js?v=20261219zk"></script>
+<script src="js/cloud.js?v=20261219zk"></script>
+<script src="js/staff.js?v=20261219zk"></script>
 </body>
 </html>
