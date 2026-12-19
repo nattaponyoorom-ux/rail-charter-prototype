@@ -279,10 +279,10 @@ boot('quote.html', () => {
   }
 
   // แถบบอกขั้นตอน: 0 = กรอกการเดินทาง · 1 = เห็นราคาแล้ว · 2 = ส่งคำขอแล้ว
-  const step = n => $$('#progress li').forEach((li, i) => {
+  const step = n => { window.stepGo?.(n); $$('#progress li').forEach((li, i) => {
     li.toggleAttribute('data-done', i < n);
     if (i === n) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
-  });
+  }); };
 
   const cf = $('#cf');
   let pending = null;   // ใบประเมินที่รอกรอกชื่อแล้วส่ง
