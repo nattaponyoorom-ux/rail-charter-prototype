@@ -6,7 +6,7 @@
 <title>หลังบ้าน · เช่ารถโดยสารจัดเฉพาะ</title>
 <meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261219zi">
+<link rel="stylesheet" href="css/style.css?v=20261219zj">
 <link rel="icon" href="img/school-logo.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
@@ -14,21 +14,33 @@
 <div class="demo">ต้นแบบโครงงานเพื่อการศึกษา ไม่ใช่ระบบของการรถไฟแห่งประเทศไทย</div>
 <!-- ต้องเข้าสู่ระบบก่อนใช้หลังบ้าน (โหมด Supabase) -->
 <div class="gate" id="gate">
-  <div class="card gatebox">
-    <div class="loginhead"><img src="img/school-logo.png" alt="ตราโรงเรียนวิศวกรรมรถไฟ" width="64" height="64">
-      <div><span class="small muted">ระบบหลังบ้าน Rail Charter · โครงงานนักเรียนโรงเรียนวิศวกรรมรถไฟ</span><h2 style="margin:2px 0 0">เข้าสู่ระบบเจ้าหน้าที่</h2></div></div>
-    <p class="muted" id="gateWait">กำลังตรวจการเข้าสู่ระบบ…</p>
-    <form id="gateForm" hidden novalidate>
-      <label for="gateId">รหัสพนักงาน หรือ ชื่อผู้ใช้</label>
-      <input id="gateId" name="login" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="120" required>
-      <label for="gatePw" style="margin-top:14px">รหัสผ่าน</label>
-      <div class="pw"><input id="gatePw" name="password" type="password" autocomplete="current-password" enterkeyhint="go" maxlength="72" required>
-        <button type="button" class="pwtoggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><i data-ic="eye"></i></button></div>
-      <div id="gateRes" role="alert"></div>
-      <div class="actions"><button class="btn grad"><i data-ic="shield"></i> เข้าสู่ระบบ</button><a class="btn line" href="index.html">กลับหน้าเว็บลูกค้า</a></div>
-      <p class="small muted" style="margin:16px 0 0">เข้าได้เฉพาะบัญชีที่ผู้ดูแลเพิ่มให้ · ไม่ต้องใช้อีเมล (บัญชีเดิมที่ใช้อีเมลยังพิมพ์อีเมลได้) · ระบบบันทึกว่าใครเข้าสู่ระบบเมื่อไร · ปิดแท็บแล้วต้องเข้าใหม่</p>
-    </form>
-  </div>
+  <section class="gate-form">
+    <div class="gatebox">
+      <div class="loginhead gi" style="--d:0"><img src="img/school-logo.png" alt="ตราโรงเรียนวิศวกรรมรถไฟ" width="64" height="64">
+        <span class="small muted">ระบบหลังบ้าน Rail Charter · โครงงานนักเรียนโรงเรียนวิศวกรรมรถไฟ</span></div>
+      <h1 class="gi" style="--d:100">เข้าสู่ระบบเจ้าหน้าที่</h1>
+      <p class="muted gi" style="--d:200" id="gateWait">กำลังตรวจการเข้าสู่ระบบ…</p>
+      <form id="gateForm" hidden novalidate>
+        <div class="gi" style="--d:300"><label for="gateId">รหัสพนักงาน หรือ ชื่อผู้ใช้</label>
+        <input id="gateId" name="login" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="120" required></div>
+        <div class="gi" style="--d:400"><label for="gatePw" style="margin-top:16px">รหัสผ่าน</label>
+        <div class="pw"><input id="gatePw" name="password" type="password" autocomplete="current-password" enterkeyhint="go" maxlength="72" required>
+          <button type="button" class="pwtoggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><i data-ic="eye"></i></button></div></div>
+        <div id="gateRes" role="alert"></div>
+        <div class="actions gi" style="--d:500"><button class="btn grad"><i data-ic="shield"></i> เข้าสู่ระบบ</button><a class="btn line" href="index.html">กลับหน้าเว็บลูกค้า</a></div>
+        <p class="small muted gi" style="margin:20px 0 0;--d:600">เข้าได้เฉพาะบัญชีที่ผู้ดูแลเพิ่มให้ · ไม่ต้องใช้อีเมล (บัญชีเดิมที่ใช้อีเมลยังพิมพ์อีเมลได้) · ระบบบันทึกว่าใครเข้าสู่ระบบเมื่อไร</p>
+      </form>
+    </div>
+  </section>
+  <section class="gate-hero" aria-label="เกี่ยวกับระบบหลังบ้าน">
+    <div class="hero-img" role="img" aria-label="อุทยานประวัติศาสตร์พระนครศรีอยุธยา"></div>
+    <a class="hero-credit" href="https://commons.wikimedia.org/wiki/File:Ayutthaya_Thailand_2004.jpg" target="_blank" rel="noopener">ภาพ: Evilarry · Public domain</a>
+    <div class="hero-cards">
+      <div class="hcard" style="--d:1000"><span class="hic"><i data-ic="shield"></i></span><div><b>เข้าได้เฉพาะบัญชีที่ผู้ดูแลเพิ่มให้</b><span>ไม่เปิดสมัครเอง ผู้ดูแลกำหนดสิทธิ์รายบัญชี</span></div></div>
+      <div class="hcard" style="--d:1200"><span class="hic"><i data-ic="inbox"></i></span><div><b>คำขอเข้าคิวแบบสด</b><span>เห็นคำขอใหม่จากผู้เช่าได้ทันที พร้อมเรียงตามความเร่งด่วน</span></div></div>
+      <div class="hcard" style="--d:1400"><span class="hic"><i data-ic="clock"></i></span><div><b>บันทึกประวัติการทำงาน</b><span>ทุกการอนุมัติและแก้ไขระบุผู้ทำและเวลา</span></div></div>
+    </div>
+  </section>
 </div>
 
 <div class="app" hidden>
@@ -694,13 +706,13 @@
   <div id="findRes" role="listbox" aria-label="ผลการค้นหา"></div>
   <p class="small muted" style="margin-bottom:0">↑ ↓ เลือก · Enter เปิด · Esc ปิด</p>
 </dialog>
-<script src="js/guard.js?v=20261219zi"></script>
-<script src="js/stations.js?v=20261219zi"></script>
-<script src="js/data.js?v=20261219zi"></script>
-<script src="js/icons.js?v=20261219zi"></script>
-<script src="js/core.js?v=20261219zi"></script>
-<script src="js/picker.js?v=20261219zi"></script>
-<script src="js/cloud.js?v=20261219zi"></script>
-<script src="js/staff.js?v=20261219zi"></script>
+<script src="js/guard.js?v=20261219zj"></script>
+<script src="js/stations.js?v=20261219zj"></script>
+<script src="js/data.js?v=20261219zj"></script>
+<script src="js/icons.js?v=20261219zj"></script>
+<script src="js/core.js?v=20261219zj"></script>
+<script src="js/picker.js?v=20261219zj"></script>
+<script src="js/cloud.js?v=20261219zj"></script>
+<script src="js/staff.js?v=20261219zj"></script>
 </body>
 </html>
