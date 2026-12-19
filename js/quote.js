@@ -284,6 +284,22 @@ boot('quote.html', () => {
     if (i === n) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
   }); };
 
+  // ---------- แยกเป็น 2 หน้า: 1 = กรอกการเดินทาง · 2 = ผลตรวจคิว/ราคา และส่งคำขอ (ไม่ต้องเลื่อนลงยาว) ----------
+  const main = $('#main'), topBar = () => $('.sp') || $('#progress');
+  const toTop = () => topBar().scrollIntoView({ block: 'start', behavior: 'auto' });
+  main.dataset.qv = '1';
+  function toForm() {   // กลับไปแก้การเดินทาง: ค่าที่กรอกไว้ยังอยู่ครบ
+    if (main.dataset.qv !== '2') return;
+    main.dataset.qv = '1'; say(''); step(0); toTop();
+  }
+  function toResult() {
+    if (main.dataset.qv === '2') return;
+    main.dataset.qv = '2';
+    try { history.pushState({ qv: 2 }, ''); } catch {}   // ปุ่มย้อนกลับของเบราว์เซอร์/มือถือ กลับมาหน้ากรอกได้
+  }
+  $('#qBack').onclick = () => { if (history.state && history.state.qv === 2) history.back(); else toForm(); };
+  addEventListener('popstate', toForm);
+
   const cf = $('#cf');
   let pending = null;   // ใบประเมินที่รอกรอกชื่อแล้วส่ง
   const parkContact = () => { cf.hidden = true; $('#cfHome').append(cf); };   // ย้ายแบบฟอร์มออกก่อนวาดผลใหม่ (ค่าที่กรอกไว้ไม่หาย)
@@ -375,7 +391,7 @@ boot('quote.html', () => {
       car, dest, stn, ori, trip, date: v.date, ...(len ? { back } : {}), price, rateVersion: SITE.rateVersion,
     });
     $('#msg .note > div')?.insertAdjacentHTML('beforeend', `<br><button type="button" class="btn small soft" data-tosend>กรอกชื่อและส่งคำขอ</button>`);
-    $('#msg').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    toTop();
   };
 
   // กดวันว่างใกล้เคียง: เลื่อนวันไป (ไป-กลับ เลื่อนวันกลับตามให้จำนวนคืนเท่าเดิม)
@@ -391,6 +407,7 @@ boot('quote.html', () => {
     const sent = q.st != null;
     pending = sent ? null : q;
     parkContact();
+    toResult();
     step(sent ? 2 : 1);
     $('#result').innerHTML = `<div class="split" style="margin-top:20px">
       <div id="quoteBox">${quoteHTML(q)}</div>
@@ -442,7 +459,7 @@ boot('quote.html', () => {
       ติดตามสถานะได้ที่หน้าติดตามสถานะ (อัปเดตเองเมื่อเจ้าหน้าที่ยืนยัน) · คิวจะถูกกันเมื่อเจ้าหน้าที่ยืนยัน${replyNote()}`, 'ok');
     else if (err) sayNotSent(q, err);
     else say(`<b>สร้างคำขอแล้ว</b> เลขอ้างอิง <b>${q.ref}</b> ขั้นต่อไป: ส่งลิงก์หรือแสดง QR ให้เจ้าหน้าที่ เพื่อบันทึกเข้าคิว`, 'ok');
-    $('#msg').scrollIntoView({ block: 'start' });
+    toTop();
   };
 
   // กำหนดที่เจ้าหน้าที่จะตอบ (RULES.replyDays วันทำการนับจากวันนี้) · ปิดเป้าหมาย (0) = ไม่แสดง
@@ -459,7 +476,7 @@ boot('quote.html', () => {
     showQuote(q);
     if (err) sayNotSent(q, err);
     else say(`<b>ส่งคำขอเข้าคิวแล้ว</b> เลขอ้างอิง <b>${q.ref}</b> เจ้าหน้าที่เห็นคำขอทันที`, 'ok');
-    $('#msg').scrollIntoView({ block: 'start' });
+    toTop();
   }
 
   function sendBox(q) {

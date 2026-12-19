@@ -189,7 +189,7 @@ input[aria-invalid=true], select[aria-invalid=true] { border: 2px solid #B91C1C;
 .seg input:focus-visible + .opt { outline: 3px solid var(--brand); outline-offset: 2px; }
 @media (max-width: 420px) { .seg .opt { flex-direction: column; gap: 4px; } }
 /* แถบบอกขั้นตอนการจอง */
-.sp { max-width: 440px; margin: 0 auto 20px; padding: 0 44px; }
+.sp { max-width: none; margin: 0 0 20px; padding: 20px 96px 8px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
 .sp-track { position: relative; height: 32px; margin: 0 14px; }
 .sp-track::before { content: ""; position: absolute; left: 0; right: 0; top: 14px; height: 4px; border-radius: 2px; background: #D9D7EC; }
 .sp-bar { position: absolute; left: 0; top: 14px; height: 4px; width: 0; border-radius: 2px; background: var(--ok); will-change: width; }
@@ -202,7 +202,8 @@ input[aria-invalid=true], select[aria-invalid=true] { border: 2px solid #B91C1C;
 .progress li span { display: none; }
 .progress li[data-done], .progress li[aria-current=step] { color: var(--ink); }
 .progress li[aria-current=step] { font-weight: 600; }
-@media (max-width: 480px) { .sp { padding: 0 24px; } .progress li { width: 84px; margin-left: -42px; font-size: .8125rem; } }
+@media (max-width: 640px) { .sp { padding: 16px 48px 4px; } .progress li { width: 112px; margin-left: -56px; font-size: .8125rem; text-wrap: balance; } }
+@media (max-width: 400px) { .sp { padding: 14px 40px 2px; } .progress li { width: 84px; margin-left: -42px; } }
 a.tellink, .foot a.tellink { display: inline-block; font-weight: 600; white-space: nowrap; min-height: 44px; line-height: 24px; padding: 10px 2px; vertical-align: middle; }
 /* รายการคำขอของเครื่องนี้ */
 .minelist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -1441,3 +1442,7 @@ details[hidden] { display: none; }
 .hero-slider .dots { left: 50%; right: auto; transform: translateX(-50%); bottom: 16px; gap: 14px; height: 28px; padding: 0 14px; align-items: center; border-radius: 999px; background: #14142B66; }
 .hero-slider .dots button, .hero-slider .dots button[aria-current=true] { width: 8px; height: 8px; border: 0; border-radius: 50%; background: #FFFFFF80; }
 .hero-slider .dots .act { position: absolute; left: 0; top: 10px; height: 8px; border-radius: 4px; background: #fff; pointer-events: none; will-change: transform, width; }
+/* หน้าตรวจคิวและราคาแยกเป็น 2 หน้า (main[data-qv]) */
+main[data-qv="2"] #f { display: none; }
+main[data-qv="1"] #result, main[data-qv="1"] #cfHome, main[data-qv="1"] #qback { display: none; }
+.qback { margin: 0 0 12px; }
