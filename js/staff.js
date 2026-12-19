@@ -553,7 +553,7 @@ function reqCard(q) {
     age != null && `<span class="badge ${late ? 'bad' : 'muted'}">${ic('clock', 14)} ส่งมา${age === 0 ? 'วันนี้' : ` ${age} วัน`}${late ? ` · เลยกำหนดตอบ ${thShort(iso(by))}` : by ? ` · ควรตอบภายใน ${thShort(iso(by))}` : ''}</span>`,
   ].filter(Boolean).join(' ');
   const steps = q.st >= 0 ? `<ol class="req-steps" aria-label="ความคืบหน้า">${['ส่งคำขอ', 'ยืนยันคิว', 'หนังสือ+มัดจำ', 'ชำระครบ', 'เสร็จสิ้น']
-    .map((t, i) => `<li class="${i <= q.st ? 'done' : i === q.st + 1 ? 'next' : ''}">${i <= q.st ? '✔ ' : ''}${t}</li>`).join('')}</ol>` : '';
+    .map((t, i) => `<li class="${i <= q.st ? 'done' : i === q.st + 1 ? 'next' : ''}">${i <= q.st ? ic('check', 14) + ' ' : ''}${t}</li>`).join('')}</ol>` : '';
   return `<article class="card req s${q.st < 0 ? 'off' : q.st}${reqDone?.ref === q.ref ? ' flash' : ''}" data-card="${q.ref}">
     <div class="req-head">${badge(q.st)}
       <span class="req-id"><b class="ref">${q.ref}</b>${q.pub ? `<span title="อยู่ใน${CLOUD}แล้ว" style="color:var(--ok)">${ic('cloud', 16)}</span>` : ''}</span>
@@ -603,7 +603,7 @@ function requests() {
     + (reqLine !== '' ? `<p class="small muted">แสดงเฉพาะปลายทาง${LINES[+reqLine]} · ${rows.length} รายการ <button type="button" class="btn small line" data-line="">ล้างตัวกรองสาย</button></p>` : '')
     + (qf ? `<p class="small muted">กรองด่วน “${qf[1]}” · ${rows.length} รายการ <button type="button" class="btn small line" data-quick="">ล้างตัวกรอง</button></p>` : '');
   $('#table').innerHTML = rows.length ? rows.map(reqCard).join('')
-    : `<div class="card" style="text-align:center"><p style="font-size:2rem;margin:0">✓</p><p class="muted">${qf || reqLine !== '' ? 'ไม่มีคำขอที่ตรงกับตัวกรองนี้' : text ? 'ไม่พบคำขอที่ค้นหา' : reqTab === '0' ? 'ไม่มีคำขอรอยืนยัน' : 'ไม่มีคำขอในหมวดนี้'}</p></div>`;
+    : `<div class="card" style="text-align:center"><p style="margin:0">${ic('ok', 32)}</p><p class="muted">${qf || reqLine !== '' ? 'ไม่มีคำขอที่ตรงกับตัวกรองนี้' : text ? 'ไม่พบคำขอที่ค้นหา' : reqTab === '0' ? 'ไม่มีคำขอรอยืนยัน' : 'ไม่มีคำขอในหมวดนี้'}</p></div>`;
 }
 $('#q').oninput = () => { reqDone = null; requests(); };
 $('#t-requests').addEventListener('click', e => {
@@ -898,7 +898,7 @@ $('#actOk').onclick = async () => {
     }
     reqDone = { ref, st, text };
     $('#actDlg').close();
-    toast(`✔ ${ref}: ${statusName(st)}`);
+    toast(`${ref}: ${statusName(st)}`);
     render(); icons();
     loadChanges().then(() => { requests(); });
     if (normRef($('#vf').ref.value) === ref) { verify(ref); icons(); }
@@ -1229,7 +1229,7 @@ function thumbs() {
   $('#thumbs').innerHTML = draft.imgs.length ? draft.imgs.map((f, k) => `<div class="thumb ${k ? '' : 'main'}">
     <img src="${esc(prevSrc(f))}" alt="ภาพที่ ${k + 1}">
     <div class="row">${k ? `<button type="button" class="btn small line" data-img="main" data-k="${k}">${ic('star', 16)} ตั้งเป็นภาพหลัก</button>`
-      : '<span class="small" style="padding:4px 6px;font-weight: 600;flex:1">★ ภาพหลัก</span>'}
+      : `<span class="small" style="padding:4px 6px;font-weight: 600;flex:1">${ic('star', 14)} ภาพหลัก</span>`}
       <button type="button" class="btn small danger" data-img="del" data-k="${k}" aria-label="เอาภาพที่ ${k + 1} ออก">${ic('x', 16)} เอาออก</button></div></div>`).join('')
     : '<p class="muted" style="margin:0">ยังไม่มีภาพ</p>';
 }
@@ -1292,7 +1292,7 @@ const clone = o => JSON.parse(JSON.stringify(o));
 let stnLine = 0, stnSaving = Promise.resolve(), stnQuery = '';
 const stnKm = v => { const n = Number(v); return String(v).trim() !== '' && Number.isFinite(n) && n >= 0 && n <= 3000 ? Math.round(n * 100) / 100 : null; };
 const stnUse = name => load().filter(q => q.st >= 0 && (q.stn === name || q.ori === name)).length;
-const stnMsg = (text, bad) => $('#destRes').innerHTML = text ? `<span style="color:var(${bad ? '--bad' : '--ok'});font-weight: 600">${bad ? '✖' : '✔'} ${esc(text)}</span>` : '';
+const stnMsg = (text, bad) => $('#destRes').innerHTML = text ? `<span style="color:var(${bad ? '--bad' : '--ok'});font-weight: 600">${ic(bad ? 'x' : 'check', 14)} ${esc(text)}</span>` : '';
 const stnRows = () => $$('#destList tr[data-s]');
 const isBook = s => s.code != null && BASE_BY_CODE.has(s.code);               // สถานีจากสมุดรหัส (ลบไม่ได้ ซ่อนได้)
 const nextCode = list => Math.max(9000, ...list.map(s => s.code || 0)) + 1;   // สถานีที่เพิ่มเอง ใช้เลขรหัสตั้งแต่ 9001
@@ -1304,7 +1304,7 @@ function stnSyncView(msg, bad) {
   if (!SB_ON) { box.innerHTML = ''; return; }
   box.innerHTML = msg ? note(bad ? 'bad' : '', bad ? 'alert' : 'refresh', esc(msg))
     : stationsStale() ? note('bad', 'alert', 'รายชื่อสถานีในฐานข้อมูลยังเป็นรุ่นเก่า ลูกค้าจึงส่งคำขอที่ใช้สถานีใหม่ไม่ได้จนกว่าจะอัปเดต <button type="button" class="btn small grad" id="stnSyncBtn">อัปเดตรายชื่อสถานีตอนนี้</button>')
-    : `<p class="small muted" style="margin:0 0 10px">✔ รายชื่อสถานีในฐานข้อมูลตรงกับเว็บแล้ว (${STATIONS.filter(x => !x.hidden).length} สถานีที่เปิดให้เลือก)</p>`;
+    : `<p class="small muted" style="margin:0 0 10px">${ic('check', 14)} รายชื่อสถานีในฐานข้อมูลตรงกับเว็บแล้ว (${STATIONS.filter(x => !x.hidden).length} สถานีที่เปิดให้เลือก)</p>`;
 }
 async function syncStations() {
   if (stnSyncing || !canWrite() || !stationsStale()) return;
@@ -1350,7 +1350,7 @@ function saveStations(change, message) {
       showSync(await saveConfig(() => { const v = { stations: clone(STATIONS), cars: clone(CARS), places: clone(PLACES) }; change(v); return v; }, message));
       ok = true;
       stnMsg(`${message} · อัปเดต${CLOUD}แล้ว ${new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}`);
-      toast(`✔ ${message}`);
+      toast(message);
     } catch (err) { stnMsg(err.message, true); toast(err.message, true); }
     destForm(); placeForm(); render(); icons();
     return ok;
@@ -1476,7 +1476,7 @@ function heroThumbs() {
   $('#heroThumbs').innerHTML = heroDraft.length ? heroDraft.map((f, k) => `<div class="thumb ${k ? '' : 'main'}">
     <img src="${esc(prevSrc(f))}" alt="รูปหน้าแรกที่ ${k + 1}">
     <div class="row">${k ? `<button type="button" class="btn small line" data-hero="up" data-k="${k}">${ic('up', 16)} ย้ายขึ้น</button>`
-      : '<span class="small" style="padding:4px 6px;font-weight: 600;flex:1">★ รูปแรก</span>'}
+      : `<span class="small" style="padding:4px 6px;font-weight: 600;flex:1">${ic('star', 14)} รูปแรก</span>`}
       <button type="button" class="btn small danger" data-hero="del" data-k="${k}" aria-label="เอารูปที่ ${k + 1} ออก">${ic('x', 16)} เอาออก</button></div></div>`).join('')
     : '<p class="muted" style="margin:0">ยังไม่ได้ตั้ง</p>';
   $('#heroNote').textContent = heroDraft.length ? `${heroDraft.length} รูป · เลื่อนเองเมื่อมีตั้งแต่ 2 รูปขึ้นไป`
@@ -1713,7 +1713,7 @@ function alerts() {
       <span class="small go">เปิดดู ${ic('arrow', 14)}</span></button>`;
       return a.act.chat ? `<div class="alertrow">${row}<div class="alertacts"><button type="button" class="btn small line" data-alchatclose="${esc(a.act.chat)}">ปิดแชท</button><button type="button" class="btn small danger" data-alchatdel="${esc(a.act.chat)}">ลบแชท</button></div></div>` : row;
     }).join('')
-    : `<div class="card" style="text-align:center"><p style="font-size:2rem;margin:0">✓</p><p class="muted">ไม่มีเรื่องที่ต้องดำเนินการ${alertCat ? 'ในหมวดนี้' : ''}</p></div>`;
+    : `<div class="card" style="text-align:center"><p style="margin:0">${ic('ok', 32)}</p><p class="muted">ไม่มีเรื่องที่ต้องดำเนินการ${alertCat ? 'ในหมวดนี้' : ''}</p></div>`;
 }
 $('#alertTabs').onclick = e => { const b = e.target.closest('[data-cat]'); if (b) { alertCat = b.dataset.cat; alerts(); } };
 function openAlert(i) {
@@ -2011,13 +2011,13 @@ $('#staffForm').onsubmit = async e => {
       $('#staffDlg').close();
       if (me) { await sbAuth(); sbPanel(); }   // ชื่อที่แสดงมุมขวาบนเปลี่ยนตาม
       $('#staffRes').innerHTML = note('ok', 'ok', `บันทึกข้อมูลของ <b>${esc(name)}</b> แล้ว${renamed ? ` · ครั้งหน้า${me ? 'คุณ' : 'เจ้าหน้าที่คนนี้'}ต้องเข้าสู่ระบบด้วยรหัสพนักงาน <b>${esc(login)}</b>` : ''}`);
-      toast('✔ แก้ไขข้อมูลเจ้าหน้าที่แล้ว');
+      toast('แก้ไขข้อมูลเจ้าหน้าที่แล้ว');
     } else {
       const how = await sbAddStaff({ login, name, password: pw });
       f.reset();
       $('#staffDlg').close();
       $('#staffRes').innerHTML = note('ok', 'ok', `เพิ่ม <b>${esc(name)}</b> เป็นเจ้าหน้าที่แล้ว${how === 'restored' ? ' (มีบัญชีนี้ในระบบอยู่แล้ว จึงตั้งรหัสผ่านใหม่ให้)' : ''}<br><span class="small">เข้าสู่ระบบได้ทันทีด้วยรหัสพนักงาน/ชื่อผู้ใช้ <b>${esc(login)}</b> กับรหัสผ่านที่ตั้งไว้</span>`);
-      toast('✔ เพิ่มเจ้าหน้าที่แล้ว');
+      toast('เพิ่มเจ้าหน้าที่แล้ว');
     }
     await accountViews();
   } catch (err) { res.innerHTML = note('bad', 'alert', esc(err.message)); }
@@ -2069,7 +2069,7 @@ $('#pwForm').onsubmit = async e => {
     if (t.is_me) { try { await sbCheckLogin(t.login, cur); } catch { throw new Error('รหัสผ่านปัจจุบันไม่ถูกต้อง'); } }
     await sbSetPassword(t.user_id, t.login, pw);
     f.reset(); $('#pwDlg').close();
-    toast(`✔ เปลี่ยนรหัสผ่านของ ${staffName(t)} แล้ว`);
+    toast(`เปลี่ยนรหัสผ่านของ ${staffName(t)} แล้ว`);
     await accountViews();
   } catch (err) { res.innerHTML = note('bad', 'alert', esc(err.message)); icons($('#pwDlg')); }
   finally { btn.disabled = false; }

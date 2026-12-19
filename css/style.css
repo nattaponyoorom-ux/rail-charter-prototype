@@ -17,7 +17,7 @@
   --grad-soft: #EEF0FF;
   --ok: #047857;  --ok-bg: #E7F6EF;
   --warn: #92400E; --warn-bg: #FFF4DC;
-  --bad: #B91C1C; --bad-bg: #FDECEC;
+  --bad: #B91C1C; --bad-bg: #FDECEC; --bad-line: #F3B4B4; --bad-stripe: #F9D5D5; --bad-ink: #991B1B; --bad-deep: #7F1D1D;
   --radius: 22px;
   --shadow: 0 10px 30px #14142B10;
 }
@@ -53,7 +53,7 @@ button { cursor: pointer; }
 .btn.grad { background: var(--grad); border-color: transparent; box-shadow: 0 4px 12px #14142B1F; }
 .btn.line { background: #fff; color: var(--ink); border-color: #C5C7DF; }
 .btn.soft { background: var(--soft); color: var(--brand); border-color: transparent; }
-.btn.danger { background: #fff; color: var(--bad); border-color: #F3B4B4; }
+.btn.danger { background: #fff; color: var(--bad); border-color: var(--bad-line); }
 .btn.danger.solid { background: var(--bad); border-color: var(--bad); color: #fff; }
 .btn.small { min-height: 40px; padding: 6px 14px; font-size: .85rem; border-radius: 10px; }
 @media (pointer: coarse) { .btn.small { min-height: 44px; padding: 8px 16px; } }
@@ -63,7 +63,7 @@ button { cursor: pointer; }
   .btn.line:hover { background: #F8F8FF; border-color: var(--brand); }
   .btn.soft:hover { background: #E1E5FF; }
   .btn.danger:hover { background: var(--bad-bg); border-color: var(--bad); }
-  .btn.danger.solid:hover { background: #991B1B; border-color: #991B1B; box-shadow: 0 8px 20px #B91C1C40; }
+  .btn.danger.solid:hover { background: var(--bad-ink); border-color: var(--bad-ink); box-shadow: 0 8px 20px #B91C1C40; }
 }
 .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; filter: none; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
@@ -167,7 +167,7 @@ label { display: block; font-weight: 600; }
 .qchip { min-height: 44px; padding: 6px 16px; border-radius: 999px; border: 1px solid #8B8DAA; background: #fff; font: inherit; font-size: .92rem; color: var(--ink); cursor: pointer; }
 .qchip[aria-pressed=true] { background: var(--soft); border-color: var(--brand); color: var(--brand); font-weight: 600; }
 /* ข้อความผิดพลาดใต้ช่องที่ผิด */
-.ferr { display: block; margin-top: 6px; color: #991B1B; font-size: .92rem; font-weight: 600; }
+.ferr { display: block; margin-top: 6px; color: var(--bad-ink); font-size: .92rem; font-weight: 600; }
 input[aria-invalid=true], select[aria-invalid=true] { border: 2px solid #B91C1C; }
 /* ช่องติ๊กยินยอม */
 .checkbox { margin: 16px 0; }
@@ -326,7 +326,7 @@ legend .ib { width: 36px; height: 36px; border-radius: 10px; }
 .note { display: flex; gap: 12px; align-items: flex-start; border-radius: 16px; padding: 14px 18px; margin: 16px 0; background: var(--warn-bg); border: 1px solid #F5D9A0; }
 .note > .ic { margin-top: 3px; }
 .note.ok { background: var(--ok-bg); border-color: #A7DEC4; }
-.note.bad { background: var(--bad-bg); border-color: #F3B4B4; }
+.note.bad { background: var(--bad-bg); border-color: var(--bad-line); }
 .note.info { background: var(--soft); border-color: #C7CCF5; }
 .badge { display: inline-block; border-radius: 999px; padding: 2px 12px; font-weight: 600; font-size: .82rem; white-space: nowrap; }
 .badge.ok { background: var(--ok-bg); color: var(--ok); }
@@ -589,7 +589,7 @@ td input { margin: 0; padding: 6px 8px; text-align: right; min-width: 90px; }
 .notelist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .notelist li { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 .notelist li > div:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
-.notelist li.late { border-color: #F3B4B4; background: var(--bad-bg); }
+.notelist li.late { border-color: var(--bad-line); background: var(--bad-bg); }
 .notelist li.due { border-color: #F2D199; background: var(--warn-bg); }
 .notelist .actions { margin: 0; gap: 6px; flex: none; flex-wrap: nowrap; }
 .notef { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
@@ -635,7 +635,7 @@ details.amend summary { padding: 8px 0; }
 .aday.few:not(.sel) { background: #FFF7E6; border-color: #F5D08A; color: #92400E; }
 .aday.few:not(.sel) span::before { background: #F59E0B; }
 .form .aday.full { grid-column: auto; }   /* .form .full = ช่องเต็มแถวของฟอร์ม ห้ามกระทบวัน "เต็ม" ในปฏิทิน */
-.aday.full { background: #FEF2F2; border-color: #F6C9C9; color: #991B1B; }
+.aday.full { background: #FEF2F2; border-color: #F6C9C9; color: var(--bad-ink); }
 .aday.full span::before { background: #EF4444; }
 .aday.past { background: transparent; border-color: transparent; color: #85859E; font-weight: 500; }
 .aday.we b { color: #92400E; text-decoration: underline dotted; text-underline-offset: 4px; }
@@ -658,13 +658,13 @@ details.amend summary { padding: 8px 0; }
 .callegend span { display: inline-flex; align-items: center; gap: 6px; }
 .lg { display: inline-block; width: 16px; height: 16px; border-radius: 5px; border: 1px solid #E6E4F4; flex: none; background: #fff; }
 .lg.free { position: relative; background: #fff; border-color: #D9D7EC; } .lg.free::after { content: ''; position: absolute; left: 4px; bottom: 3px; width: 6px; height: 6px; border-radius: 50%; background: #10B981; } .lg.few { background: #FFF7E6; border-color: #F5D08A; } .lg.full { background: #FEF2F2; border-color: #F6C9C9; }
-.lg.closed { background: repeating-linear-gradient(135deg, var(--bad-bg) 0 4px, #F9D5D5 4px 8px); border-color: #F3B4B4; }
+.lg.closed { background: repeating-linear-gradient(135deg, var(--bad-bg) 0 4px, var(--bad-stripe) 4px 8px); border-color: var(--bad-line); }
 .lg.past { background: #F1F1F6; border-color: transparent; }
 .lgu { font-weight: 600; color: #92400E; text-decoration: underline dotted; text-underline-offset: 3px; }
 .calpick { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--soft); color: var(--brand); font-weight: 600; }
 .calpick.empty { background: #F3F3F8; color: var(--muted); font-weight: 500; }
 .calpick.warn { background: var(--warn-bg); color: #92400E; }
-.calpick.bad { background: var(--bad-bg); color: #991B1B; }
+.calpick.bad { background: var(--bad-bg); color: var(--bad-ink); }
 .calpick svg { flex: none; }
 .calpick + p { margin-top: 12px; }
 /* เทียบราคาวันใกล้เคียง (ใต้ปฏิทินรถว่าง) */
@@ -681,8 +681,8 @@ details.amend summary { padding: 8px 0; }
 .fday .fx { font-size: .78rem; min-height: 1.3em; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; gap: 3px; flex-wrap: wrap; }
 .fday.st-free { background: #ECFAF2; border-color: #A7E3C4; } .fday.st-free .fs { color: #065F46; }
 .fday.st-few { background: #FFF7E6; border-color: #F5D08A; } .fday.st-few .fs { color: #92400E; }
-.fday.st-full { background: #FEF2F2; border-color: #F6C9C9; } .fday.st-full .fs { color: #991B1B; }
-.fday.st-closed { background: repeating-linear-gradient(135deg, var(--bad-bg) 0 8px, #F9D5D5 8px 16px); border-color: #F3B4B4; } .fday.st-closed .fs { color: #991B1B; }
+.fday.st-full { background: #FEF2F2; border-color: #F6C9C9; } .fday.st-full .fs { color: var(--bad-ink); }
+.fday.st-closed { background: repeating-linear-gradient(135deg, var(--bad-bg) 0 8px, var(--bad-stripe) 8px 16px); border-color: var(--bad-line); } .fday.st-closed .fs { color: var(--bad-ink); }
 .fday[aria-disabled="true"] { cursor: not-allowed; }
 .fday[aria-disabled="true"] .fp { color: #6B6B80; }
 .fday .fx.dn { color: #065F46; font-weight: 600; }
@@ -819,7 +819,7 @@ img.mark { background: none; object-fit: contain; border-radius: 50%; }
 .evtype b { background: #ECEDF4; border-radius: 999px; padding: 0 8px; }
 .evtype[aria-pressed=false] { border-style: dashed; background: #F6F6FB; color: var(--muted); text-decoration: line-through; }
 .evtype[aria-pressed=false] .ic { color: var(--muted); }
-.ev.closed { background: repeating-linear-gradient(135deg, var(--c) 0 6px, #7F1D1D 6px 12px); }
+.ev.closed { background: repeating-linear-gradient(135deg, var(--c) 0 6px, var(--bad-deep) 6px 12px); }
 .ev.due { background: #fff; color: var(--c); border: 1px solid var(--c); font-weight: 600; }
 .ev.task { background: color-mix(in srgb, var(--c) 14%, #fff); color: var(--c); border-left: 3px solid var(--c); font-weight: 600; }
 .cal .more { font-size: .72rem; color: var(--muted); font-weight: 600; }
@@ -879,7 +879,7 @@ dialog::backdrop { background: #14142B66; }
 .rstars input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .rstars label:has(input:focus-visible) { outline: 3px solid var(--brand); border-radius: 8px; }
 .rstars .rword { margin-left: 8px; }
-.aday.closed { background: repeating-linear-gradient(135deg, var(--bad-bg) 0 8px, #F9D5D5 8px 16px); }
+.aday.closed { background: repeating-linear-gradient(135deg, var(--bad-bg) 0 8px, var(--bad-stripe) 8px 16px); }
 
 /* ---------- ช่องเลือกสถานี (js/picker.js): พิมพ์ค้นหา หรือเลื่อนเลือก ---------- */
 .lab > label { display: block; }
@@ -1189,9 +1189,7 @@ table.rt td.dt { white-space: nowrap; }
     linear-gradient(#fff, #fff) left bottom / 26px 4px, linear-gradient(#fff, #fff) left bottom / 4px 26px,
     linear-gradient(#fff, #fff) right bottom / 26px 4px, linear-gradient(#fff, #fff) right bottom / 4px 26px;
   background-repeat: no-repeat; }
-.scanline { position: absolute; left: 25%; right: 25%; top: 24%; height: 3px; border-radius: 2px; background: #A5A0FF; pointer-events: none; animation: scanmove 2.4s ease-in-out infinite alternate; }
-@keyframes scanmove { to { top: 76%; } }
-@media (prefers-reduced-motion: reduce) { .scanline { animation: none; top: 50%; } }
+.scanline { position: absolute; left: 25%; right: 25%; top: 24%; height: 3px; border-radius: 2px; top: 50%; background: rgba(255,255,255,.7); pointer-events: none; }
 #scanMsg:not(:empty) { margin-top: 16px; }
 #scanMsg .note { margin: 0; }
 
