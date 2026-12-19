@@ -283,7 +283,7 @@ function saveIcs(q) {
 
 // ---------- ใบประเมินราคา ----------
 const rateName = d => isWeekend(d) ? 'อัตราเสาร์-อาทิตย์' : 'อัตราจันทร์-ศุกร์';
-// ค่าเสียประโยชน์รอคอยโดยประมาณ (ข้อ 45): รอฟรี 24 ชม. แรก เกินคิดเป็นช่วงละ 24 ชม. ขึ้นกับเวลารถถึงและออกจริง
+// ค่าเสียประโยชน์รอคอยโดยประมาณ (ข้อ 45): รอไม่คิดค่าบริการ 24 ชม. แรก เกินคิดเป็นช่วงละ 24 ชม. ขึ้นกับเวลารถถึงและออกจริง
 function waitEstimate(q) {
   const n = nights(q), fee = CARS[q.car]?.wait || 0;
   return n ? { n, fee, lo: (n - 1) * fee, hi: n * fee } : null;
@@ -339,7 +339,7 @@ function quoteHTML(q) {
       ${q.people > 1 && (!C.seats || q.people <= C.seats) ? `<tr><td>เฉลี่ยต่อคน (${q.people} คน)</td><td>ประมาณ ${baht(Math.ceil(q.price / q.people))}${C.seats ? '' : `<br><span class="small muted">หากนั่งได้ครบใน 1 ${C.unit} กรุณาสอบถามจำนวนที่นั่ง</span>`}</td></tr>` : ''}
       <tr><td>เงินมัดจำ ${RULES.depositPct}% (หักเป็นส่วนหนึ่งของค่าเช่า)</td><td>${deposit}</td></tr>
       <tr><td>เงินประกันความเสียหาย</td><td>ยกเว้น <span class="small muted">(ตั้งแต่ 1 พ.ย. 2565)</span></td></tr>
-      ${w ? `<tr><td>รถรอที่ปลายทาง ${w.n} คืน (ฟรี ${RULES.waitHours} ชม. แรก)</td><td>${w.fee ? `ค่ารอคอยประมาณ ${w.lo ? w.lo.toLocaleString('th-TH') + '–' : 'ไม่เกิน '}${baht(w.hi)}<br><span class="small muted">${C.unit}ละ ${baht(w.fee)} ต่อ 24 ชม. คิดตามเวลาจริง</span>` : 'เจ้าหน้าที่ประเมินค่ารอคอย'}</td></tr>` : ''}
+      ${w ? `<tr><td>รถรอที่ปลายทาง ${w.n} คืน (ไม่คิดค่าบริการ ${RULES.waitHours} ชม. แรก)</td><td>${w.fee ? `ค่ารอคอยประมาณ ${w.lo ? w.lo.toLocaleString('th-TH') + '–' : 'ไม่เกิน '}${baht(w.hi)}<br><span class="small muted">${C.unit}ละ ${baht(w.fee)} ต่อ 24 ชม. คิดตามเวลาจริง</span>` : 'เจ้าหน้าที่ประเมินค่ารอคอย'}</td></tr>` : ''}
     </table>
     <p class="small muted" style="margin-top:12px">ยังไม่รวมค่าเจ้าหน้าที่ควบคุมเครื่องเสียง ${baht(RULES.soundFee)}/เที่ยว${w ? '' : ` และค่าเสียประโยชน์รอคอยกรณีรอเกิน ${RULES.waitHours} ชั่วโมง`} ·
     ${esc(q.rateVersion || SITE.rateVersion)} · ขบวนพิเศษต้องให้เจ้าหน้าที่ประเมิน<br>

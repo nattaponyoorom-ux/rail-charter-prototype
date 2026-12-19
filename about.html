@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/about.html">
 <meta property="og:image" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/img/school-logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261219t">
+<link rel="stylesheet" href="css/style.css?v=20261219u">
 </head>
 <body>
 <noscript><p style="margin:0;padding:16px;background:#FEF3C7;color:#1F2937;font:500 1rem/1.6 Sarabun,sans-serif;text-align:center">หน้านี้ต้องเปิดใช้ JavaScript ในเบราว์เซอร์จึงจะแสดงผลได้ หากใช้ไม่ได้ โทร Call Center 1690</p></noscript>
@@ -87,7 +87,7 @@
     <div class="flow">
       <div><b>ผู้เช่า</b><br><span class="small muted">ตรวจสอบรถว่าง · ใบประเมิน · ส่งคำขอ</span></div><span>→ บันทึก →</span>
       <div><b>ฐานข้อมูล Supabase</b><br><span class="small muted">PostgreSQL · คิว ค่าเว็บ ผู้ติดต่อ ปฏิทินงาน ผลประเมิน</span></div><span>⇄ เรียลไทม์ ⇄</span>
-      <div><b>เจ้าหน้าที่ (หลังบ้าน)</b><br><span class="small muted">ล็อกอิน · ยืนยัน · แก้อัตรา</span></div><span>→ ทันที →</span>
+      <div><b>เจ้าหน้าที่ (หลังบ้าน)</b><br><span class="small muted">เข้าสู่ระบบ · ยืนยัน · แก้อัตรา</span></div><span>→ ทันที →</span>
       <div><b>ทุกเครื่อง</b><br><span class="small muted">เห็นคิวชุดเดียวกัน</span></div>
     </div>
     <p class="small muted" style="margin-top:12px">ตารางคิวในฐานข้อมูลไม่มีชื่อและเบอร์โทร ทุกคนอ่านได้เพื่อตรวจวันว่าง ส่วนชื่อ หน่วยงาน และเบอร์โทรอยู่ในตารางแยกที่เปิดได้เฉพาะบัญชีเจ้าหน้าที่ (Row Level Security) ฐานข้อมูลตรวจสอบว่ารถเต็มอีกชั้นตอนยืนยัน กันเจ้าหน้าที่ 2 คนยืนยันพร้อมกันจนเกินจำนวนรถ ·
@@ -113,7 +113,7 @@
   <section class="section card">
     <h2>ข้อจำกัดของต้นแบบ</h2>
     <ul>
-      <li>ถ้าเชื่อม Supabase เจ้าหน้าที่ล็อกอินด้วยรหัสพนักงานหรือชื่อผู้ใช้และรหัสผ่าน (เจ้าหน้าที่ที่เข้าระบบแล้วเพิ่ม แก้ไข และลบบัญชีคนอื่นได้เอง) ถ้าใช้แบบสำรองบน GitHub ใช้ token ของ GitHub เป็นสิทธิ์ในการแก้ข้อมูล</li>
+      <li>ถ้าเชื่อม Supabase เจ้าหน้าที่เข้าสู่ระบบด้วยรหัสพนักงานหรือชื่อผู้ใช้และรหัสผ่าน (เจ้าหน้าที่ที่เข้าระบบแล้วเพิ่ม แก้ไข และลบบัญชีคนอื่นได้เอง) ถ้าใช้แบบสำรองบน GitHub ใช้ token ของ GitHub เป็นสิทธิ์ในการแก้ข้อมูล</li>
       <li>ราคาที่ผู้เช่าส่งมาคำนวณในเบราว์เซอร์ หลังบ้านจึงตรวจราคากับตารางอัตราให้อีกครั้ง (แสดงป้าย "ราคาไม่ตรงตาราง") ก่อนเจ้าหน้าที่ยืนยัน</li>
       <li>จำนวนรถต่อกลุ่มและสิ่งอำนวยความสะดวกเป็นค่าสมมติ ต้องให้เจ้าหน้าที่ยืนยัน</li>
       <li>ราคาเป็นอัตราพ่วงขบวนประจำ ขบวนพิเศษต้องให้เจ้าหน้าที่ประเมิน</li>
@@ -122,15 +122,15 @@
     </ul>
   </section>
 </main>
-<script src="js/guard.js?v=20261219t"></script>
-<script src="js/stations.js?v=20261219t"></script>
-<script src="js/data.js?v=20261219t"></script>
-<script src="js/lang-data.js?v=20261219t"></script>
-<script src="js/lang.js?v=20261219t"></script>
-<script src="js/icons.js?v=20261219t"></script>
-<script src="js/core.js?v=20261219t"></script>
-<script src="js/helper.js?v=20261219t"></script>
-<script src="js/cloud.js?v=20261219t"></script>
+<script src="js/guard.js?v=20261219u"></script>
+<script src="js/stations.js?v=20261219u"></script>
+<script src="js/data.js?v=20261219u"></script>
+<script src="js/lang-data.js?v=20261219u"></script>
+<script src="js/lang.js?v=20261219u"></script>
+<script src="js/icons.js?v=20261219u"></script>
+<script src="js/core.js?v=20261219u"></script>
+<script src="js/helper.js?v=20261219u"></script>
+<script src="js/cloud.js?v=20261219u"></script>
 <script>boot('about.html', () => {});</script>
 </body>
 </html>

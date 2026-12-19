@@ -114,7 +114,7 @@ function cloudCard() {
 // ---------- ภาพรวมและปฏิทินงาน ----------
 // ประเภทงานในปฏิทิน: 3 แบบแรกระบบสร้างจากคิวเอง · ปิดรถเก็บในค่าเว็บ (ลูกค้าเห็นว่าไม่ว่าง) · ที่เหลือเป็นงานของเจ้าหน้าที่
 const EV_TYPES = {
-  trip:    { name: 'เดินทาง (กันคิวแล้ว)', color: '#047857', icon: 'train' },
+  trip:    { name: 'เดินทาง (สำรองรถแล้ว)', color: '#047857', icon: 'train' },
   pending: { name: 'คำขอรอยืนยัน', color: '#B45309', icon: 'inbox' },
   due:     { name: 'ครบกำหนดยื่นหนังสือ', color: '#DB2777', icon: 'file' },
   close:   { name: 'ปิดรถ / ซ่อมบำรุง', color: '#B91C1C', icon: 'wrench' },
@@ -162,7 +162,7 @@ function dayItems(day, all = load(), withHidden = false) {
 // ---------- ปรับส่วนที่แสดงในหน้าภาพรวม (วิดเจ็ต: เพิ่ม/ลบ/เรียงลำดับ · เก็บในเครื่องนี้) ----------
 const OV = [['pills', 'กรองตามกลุ่มรถ', '#pills', 'full'], ['today', 'วันนี้ต้องทำอะไร', '#todayCard', 'full'], ['stats', 'ตัวเลขสรุป', '#stats', 'full'],
   ['cal', 'ปฏิทิน', '#wCal', 'wide'], ['day', 'รายละเอียดวันที่เลือก', '#wDay', 'side'], ['up', 'งานที่จะถึง', '#wUp', 'side']];
-const OV_STATS = ['รอยืนยัน', 'กันคิวแล้ว', 'เดินทางใน 7 วัน', 'ยังรอรับชำระ', 'ค่าเช่าที่กันคิว'];
+const OV_STATS = ['รอยืนยัน', 'สำรองรถแล้ว', 'เดินทางใน 7 วัน', 'ยังรอรับชำระ', 'ค่าเช่าที่สำรองรถแล้ว'];
 const ovName = k => OV.find(w => w[0] === k)[1];
 let ovPref = { order: OV.map(w => w[0]), off: [], statOff: [] }, ovDone = false;
 try {
@@ -196,7 +196,7 @@ function ovLayout() {
 function ovPanel() {
   const on = k => !ovPref.off.includes(k);
   $('#ovPanel').innerHTML = `<h3 style="margin:0 0 4px">ปรับหน้าภาพรวม</h3>
-    <p class="small muted" style="margin:0 0 12px">ติ๊กเพื่อแสดงหรือซ่อนแต่ละส่วน กดลูกศรเพื่อเลื่อนลำดับ · ค่านี้เก็บไว้ในเครื่องและเบราว์เซอร์นี้เท่านั้น</p>
+    <p class="small muted" style="margin:0 0 12px">ทำเครื่องหมายเพื่อแสดงหรือซ่อนแต่ละส่วน กดลูกศรเพื่อเลื่อนลำดับ · ค่านี้เก็บไว้ในเครื่องและเบราว์เซอร์นี้เท่านั้น</p>
     <ul class="ovlist">${ovPref.order.map((k, i) => `<li><div class="ovrow"><label><input type="checkbox" data-ovk="${k}" ${on(k) ? 'checked' : ''}> <span>${ovName(k)}</span></label>
       <span class="ovmv"><button type="button" class="iconbtn" data-ovmv="${k}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="เลื่อน ${ovName(k)} ขึ้น">↑</button><button type="button" class="iconbtn" data-ovmv="${k}" data-d="1" ${i === ovPref.order.length - 1 ? 'disabled' : ''} aria-label="เลื่อน ${ovName(k)} ลง">↓</button></span></div>
       ${k === 'stats' ? `<ul class="ovsub">${OV_STATS.map((n, j) => `<li><label><input type="checkbox" data-ovs="${j}" ${ovPref.statOff.includes(j) ? '' : 'checked'} ${on('stats') ? '' : 'disabled'}> ${n}</label></li>`).join('')}</ul>` : ''}</li>`).join('')}</ul>
@@ -233,10 +233,10 @@ function overview() {
   const owe = a.filter(q => q.st === 1 || q.st === 2).reduce((n, q) => n + (q.st === 1 ? q.price : q.price - Math.round(q.price * RULES.depositPct / 100)), 0);
   $('#stats').innerHTML = [
     ['inbox', 'รอยืนยัน', a.filter(q => q.st === 0).length, 'var(--warn)', 'var(--warn-bg)', '0'],
-    ['ok', 'กันคิวแล้ว', a.filter(q => q.st >= 1 && q.st < 4).length, 'var(--ok)', 'var(--ok-bg)', '1'],
+    ['ok', 'สำรองรถแล้ว', a.filter(q => q.st >= 1 && q.st < 4).length, 'var(--ok)', 'var(--ok-bg)', '1'],
     ['calendar', 'เดินทางใน 7 วัน', a.filter(q => holds(q) && q.st < 4 && q.date >= now && q.date <= in7).length, 'var(--bad)', 'var(--bad-bg)', 'upcoming'],
     ['baht', 'ยังรอรับชำระ', baht(owe), 'var(--warn)', 'var(--warn-bg)', '1'],
-    ['baht', 'ค่าเช่าที่กันคิว', baht(a.filter(holds).reduce((s, q) => s + q.price, 0)), 'var(--brand)', 'var(--soft)', 'all'],
+    ['baht', 'ค่าเช่าที่สำรองรถแล้ว', baht(a.filter(holds).reduce((s, q) => s + q.price, 0)), 'var(--brand)', 'var(--soft)', 'all'],
   ].filter((_, j) => !ovPref.statOff.includes(j)).map(([i, t, n, c, bg, go]) =>
     `<button type="button" class="card statgo" data-go="${go}" aria-label="${t} ${n} — ${go === 'upcoming' ? 'ดูงานที่จะถึง' : 'ดูรายการคำขอ'}"><span class="ib" style="color:${c};background:${bg}">${ic(i)}</span><span class="sl">${t}</span><strong style="color:${c}">${String(n).replace(/ บาท$/, '<small>บาท</small>')}</strong>${ic('chev', 20)}</button>`).join('');
   todayCard(all, now);
@@ -425,8 +425,8 @@ $('#evDel').onclick = async () => {
   const { kind, src } = evEdit, res = $('#evRes');
   if (evBusy || !src) return;
   const yes = await ask(kind === 'close'
-    ? { title: 'ยกเลิกการปิดรถนี้ใช่ไหม?', ok: 'ยกเลิกการปิดรถ', body: `${esc(CARS[src.car].name)} ${esc(rangeText(src.from, src.to))}<br>ลูกค้าจะจองวันนั้นได้อีกครั้ง` }
-    : { title: 'ลบงานนี้ใช่ไหม?', ok: 'ลบงาน', body: `“${esc(src.title)}”` });
+    ? { title: 'ยกเลิกการปิดรถนี้หรือไม่?', ok: 'ยกเลิกการปิดรถ', body: `${esc(CARS[src.car].name)} ${esc(rangeText(src.from, src.to))}<br>ลูกค้าจะจองวันนั้นได้อีกครั้ง` }
+    : { title: 'ลบงานนี้หรือไม่?', ok: 'ลบงาน', body: `“${esc(src.title)}”` });
   if (!yes || evBusy || !$('#evDlg').open) return;
   evBusy = true; $('#evDel').disabled = true;
   try {
@@ -617,7 +617,7 @@ $('#t-requests').addEventListener('click', e => {
 });
 
 // ---------- ลบข้อมูลการจอง (เจ้าหน้าที่) ----------
-//   คำขอที่อยู่ในฐานข้อมูลกลาง: ต้องใส่รหัสผ่านของผู้ที่ล็อกอินอยู่ ฐานข้อมูลตรวจเองและเขียนประวัติ (booking_delete)
+//   คำขอที่อยู่ในฐานข้อมูลกลาง: ต้องใส่รหัสผ่านของผู้ที่เข้าสู่ระบบอยู่ ฐานข้อมูลตรวจเองและเขียนประวัติ (booking_delete)
 //   คำขอที่อยู่แค่ในเครื่องนี้ (ข้อมูลตัวอย่าง / ยังไม่ได้ส่งเข้าคิวกลาง): ลบในเครื่องนี้ ไม่มีรหัสผ่าน
 let delRef = '', delBusy = false;
 function openDel(ref) {
@@ -712,7 +712,7 @@ $('#priceForm').onsubmit = async e => {
 $('#priceClose').onclick = () => $('#priceDlg').close();
 $('#priceDlg').addEventListener('close', () => { priceRef = ''; });
 
-// ---------- ใบตรวจรับ-ส่งมอบรถ (พิมพ์ A4 ให้เจ้าหน้าที่ติ๊กและเขียนด้วยมือ แล้วลงนามผู้ส่งมอบ-ผู้รับมอบ) ----------
+// ---------- ใบตรวจรับ-ส่งมอบรถ (พิมพ์ A4 ให้เจ้าหน้าที่ทำเครื่องหมายและเขียนด้วยมือ แล้วลงนามผู้ส่งมอบ-ผู้รับมอบ) ----------
 const HANDOVER_ITEMS = ['ที่นั่งและเบาะ (จำนวนและสภาพ)', 'ระบบปรับอากาศ', 'ไฟส่องสว่างและปลั๊กไฟ', 'ห้องน้ำและอ่างล้างมือ', 'ประตู หน้าต่าง และม่าน',
   'เครื่องเสียง / ไมโครโฟน (ถ้าเช่า)', 'อุปกรณ์ดับเพลิงและกล่องยาปฐมพยาบาล', 'ความสะอาดภายในตู้', 'ป้ายและหมายเลขตู้'];
 function handoverHTML(q) {
@@ -800,7 +800,7 @@ $('#noteList').onclick = async e => {
   const done = e.target.closest('[data-fudone]'), del = e.target.closest('[data-notedel]'), res = $('#noteRes');
   const id = (done || del)?.dataset.fudone || del?.dataset.notedel, ev = EVENTS.find(x => x.id === id);
   if (!ev || noteBusy) return;
-  if (del && !(await ask({ title: isFollowEv(ev) ? 'ลบนัดติดตามนี้ใช่ไหม?' : 'ลบบันทึกนี้ใช่ไหม?', ok: 'ลบ', body: ev.note ? `“${esc(ev.note)}”` : esc(thDate(ev.starts)) }))) return;
+  if (del && !(await ask({ title: isFollowEv(ev) ? 'ลบนัดติดตามนี้หรือไม่?' : 'ลบบันทึกนี้หรือไม่?', ok: 'ลบ', body: ev.note ? `“${esc(ev.note)}”` : esc(thDate(ev.starts)) }))) return;
   if (!$('#noteDlg').open || noteBusy) return;
   noteBusy = true;
   try {
@@ -829,8 +829,8 @@ $('#actBody').addEventListener('change', e => {
   if (e.target.id !== 'actReason') return;
   const t = $('#actReasonText'); t.hidden = e.target.value !== 'x'; if (!t.hidden) t.focus();
 });
-const actTitle = (q, kind) => kind === 'reject' ? `ปฏิเสธคำขอ ${q.ref} ใช่ไหม?` : kind === 'cancel' ? `ยกเลิกคิว ${q.ref} ใช่ไหม?`
-  : [`ยืนยันคิว ${q.ref} ใช่ไหม?`, `รับหนังสือและมัดจำของ ${q.ref} แล้วใช่ไหม?`, `${q.ref} ชำระค่าเช่าครบแล้วใช่ไหม?`, `${q.ref} เดินทางเสร็จสิ้นแล้วใช่ไหม?`][q.st];
+const actTitle = (q, kind) => kind === 'reject' ? `ปฏิเสธคำขอ ${q.ref} หรือไม่?` : kind === 'cancel' ? `ยกเลิกคิว ${q.ref} หรือไม่?`
+  : [`ยืนยันคิว ${q.ref} หรือไม่?`, `รับหนังสือและมัดจำของ ${q.ref} แล้วหรือไม่?`, `${q.ref} ชำระค่าเช่าครบแล้วหรือไม่?`, `${q.ref} เดินทางเสร็จสิ้นแล้วหรือไม่?`][q.st];
 function act(ref, kind) {
   const q = findRef(ref);
   if (!q) return;
@@ -851,7 +851,7 @@ function act(ref, kind) {
     ${blocked ? note('bad', 'alert', `<b>ยืนยันไม่ได้:</b> ${esc(C.name)} ${f.closed ? 'ปิดรถ (ซ่อมบำรุง)' : 'เต็มแล้ว'}วันที่ ${thDate(f.day)}`) : ''}
     ${again !== q.price ? note('', 'alert', `ราคาในคำขอไม่ตรงตารางปัจจุบัน (${again == null ? 'ไม่มีอัตรา' : baht(again)}) ตรวจก่อนยืนยัน`) : ''}
     ${st < 0 ? reasonBlock(kind, kind === 'reject' && freeSpan(q.car, q.date, lastDay(q), q.ref).left <= 0 ? 0 : -1) : ''}
-    <p class="small muted">${st < 0 ? 'คำขอนี้จะไม่กันคิวรถ' : st === 1 ? 'ระบบจะกันคิวรถให้ทันที' : 'บันทึกความคืบหน้าของคำขอ'} · ผู้เช่าเห็นสถานะใหม่ทันที · <b>เปลี่ยนกลับไม่ได้</b></p>`;
+    <p class="small muted">${st < 0 ? 'คำขอนี้จะไม่สำรองรถ' : st === 1 ? 'ระบบจะสำรองรถให้ทันที' : 'บันทึกความคืบหน้าของคำขอ'} · ผู้เช่าเห็นสถานะใหม่ทันที · <b>เปลี่ยนกลับไม่ได้</b></p>`;
   const ok = $('#actOk');
   ok.className = `btn ${st < 0 ? 'danger' : 'grad'}`;
   ok.textContent = st === -1 ? 'ใช่ ปฏิเสธคำขอ' : st === -2 ? 'ใช่ ยกเลิกคิว' : st === 1 ? 'ใช่ ยืนยันคิว' : 'ใช่ บันทึก';
@@ -1011,7 +1011,7 @@ $('#walkForm').onsubmit = async e => {
   if (!phone) { WK('phone').focus(); return bad('กรอกเบอร์โทรศัพท์ 9–10 หลัก'); }
   const { q, errs } = walkRead();
   if (errs.length) return bad(errs[0]);
-  if (!WK('consent').checked) { WK('consent').focus(); return bad('ติ๊กยืนยันว่าผู้เช่ายินยอมให้เก็บชื่อและเบอร์โทร'); }
+  if (!WK('consent').checked) { WK('consent').focus(); return bad('ทำเครื่องหมายยืนยันว่าผู้เช่ายินยอมให้เก็บชื่อและเบอร์โทร'); }
   if (!canWrite()) return bad(needLogin());
   const { left, day, closed } = freeSpan(q.car, q.date, lastDay(q));
   if (left <= 0) return bad(`${CARS[q.car].name} ${closed ? 'ปิดรถ' : 'เต็ม'}วันที่ ${thDate(day)} รับคำขอนี้ไม่ได้`);
@@ -1220,7 +1220,7 @@ function preview() {
   $('#carPreview').innerHTML = (draft.hidden ? note('bad', 'alert', 'รถนี้ถูกซ่อน ลูกค้าจะไม่เห็น') : '') +
     carCard({ ...draft, name: draft.name || 'ชื่อรถ', imgs: draft.imgs.map(prevSrc) }, draftIdx);
 }
-// "ทั้งสาย": ติ๊ก/เอาติ๊กสถานีในสายนั้นทั้งหมด
+// "ทั้งสาย": ทำเครื่องหมาย/เอาเครื่องหมายสถานีในสายนั้นทั้งหมด
 $('#carDests').addEventListener('change', e => { if (e.target.matches('[data-all]')) $$('input[name=nd]', e.target.closest('details')).forEach(x => x.checked = e.target.checked); });
 $('#carForm').oninput = $('#carForm').onchange = e => { if (e.target.type !== 'file' && e.target.id !== 'imgUrlIn') preview(); };
 
@@ -1402,8 +1402,8 @@ $('#destList').addEventListener('change', e => {
 $('#destList').addEventListener('click', async e => {
   const b = e.target.closest('[data-del]'); if (!b) return;
   const name = b.closest('[data-s]').dataset.s, n = stnUse(name);
-  if (!(await ask({ title: `ลบสถานี ${name} ใช่ไหม?`, ok: 'ลบสถานี',
-    body: n ? `มีคำขอ <b>${n} รายการ</b>ใช้สถานีนี้ ถ้าลบจะตรวจราคาคำขอเหล่านั้นไม่ได้ (แนะนำให้ติ๊ก “ซ่อน” แทน)` : 'ลบแล้วลูกค้าจะเลือกสถานีนี้ไม่ได้' }))) return;
+  if (!(await ask({ title: `ลบสถานี ${name} หรือไม่?`, ok: 'ลบสถานี',
+    body: n ? `มีคำขอ <b>${n} รายการ</b>ใช้สถานีนี้ ถ้าลบจะตรวจราคาคำขอเหล่านั้นไม่ได้ (แนะนำให้ทำเครื่องหมาย “ซ่อน” แทน)` : 'ลบแล้วลูกค้าจะเลือกสถานีนี้ไม่ได้' }))) return;
   saveStations(v => { v.stations = v.stations.filter(s => s.name !== name); v.cars.forEach(c => c.noStn = (c.noStn || []).filter(x => x !== name)); }, `ลบสถานี ${name}`);
 });
 
@@ -1465,7 +1465,7 @@ $('#savePlaces').onclick = async () => {
 const RULE_LABELS = {
   leadWorkdays: 'ยื่นล่วงหน้าไม่น้อยกว่า (วันทำการ)', depositPct: 'เงินมัดจำ (% ของค่าเช่า)', payDays: 'ชำระค่าเช่าเต็มจำนวนภายใน (วันทำการ)',
   cancelDays: 'ยกเลิกล่วงหน้าอย่างน้อย (วัน)', cancelPct: 'ค่าธรรมเนียมยกเลิก (%)', cancelMin: 'ค่าธรรมเนียมยกเลิกขั้นต่ำ (บาท/คัน)',
-  changeFee: 'ค่าเปลี่ยนแปลงการเดินทาง (บาท/คัน)', soundFee: 'ค่าเจ้าหน้าที่ควบคุมเครื่องเสียง (บาท/เที่ยว)', waitHours: 'รอรับกลับฟรีไม่เกิน (ชั่วโมง)',
+  changeFee: 'ค่าเปลี่ยนแปลงการเดินทาง (บาท/คัน)', soundFee: 'ค่าเจ้าหน้าที่ควบคุมเครื่องเสียง (บาท/เที่ยว)', waitHours: 'รอรับกลับไม่คิดค่าบริการสำหรับช่วงไม่เกิน (ชั่วโมง)',
   replyDays: 'เป้าหมายตอบคำขอภายใน (วันทำการ) · 0 = ปิด',
 };
 const SF = k => $('#setForm').elements.namedItem(k);
@@ -1519,7 +1519,7 @@ function noticePrev() {
   const t = cleanText(SF('noticeText').value, 300), w = SF('noticeLevel').value === 'warn';
   $('#noticePrev').innerHTML = SF('noticeOn').checked && t
     ? `<div class="notice ${w ? 'warn' : ''}" style="border-radius:14px">${ic(w ? 'alert' : 'megaphone')}<span>${esc(t)}</span></div>`
-    : '<p class="muted">ไม่แสดงประกาศ (ติ๊ก "แสดงประกาศ" และใส่ข้อความ)</p>';
+    : '<p class="muted">ไม่แสดงประกาศ (ทำเครื่องหมาย "แสดงประกาศ" และใส่ข้อความ)</p>';
 }
 $('#setForm').addEventListener('input', noticePrev);
 $('#resetSet').onclick = async () => { showSync(await syncAll()); setForm(); toast('โหลดค่าล่าสุดแล้ว'); };
@@ -1530,7 +1530,7 @@ $('#setForm').onsubmit = async e => {
   const over = Object.keys(rules).find(k => rules[k] > (RULE_MAX[k] ?? 1e6));
   if (over) return res.innerHTML = note('bad', 'alert', `"${RULE_LABELS[over]}" ต้องไม่เกิน ${(RULE_MAX[over]).toLocaleString('th-TH')}`);
   const notice = { on: SF('noticeOn').checked, level: SF('noticeLevel').value === 'warn' ? 'warn' : 'info', text: cleanText(SF('noticeText').value, 300) || '' };
-  if (notice.on && !notice.text) return res.innerHTML = note('bad', 'alert', 'กรุณาใส่ข้อความประกาศ หรือเอาติ๊ก "แสดงประกาศ" ออก');
+  if (notice.on && !notice.text) return res.innerHTML = note('bad', 'alert', 'กรุณาใส่ข้อความประกาศ หรือเอาเครื่องหมาย "แสดงประกาศ" ออก');
   const heroSec = Math.round(+SF('heroSec').value);
   if (!(heroSec >= 0 && heroSec <= 60)) return res.innerHTML = note('bad', 'alert', 'วินาทีที่เลื่อนรูปหน้าแรกต้องอยู่ระหว่าง 0–60 (0 = ไม่เลื่อนเอง)');
   const contact = { phone: cleanText(SF('phone').value, 40), office: cleanText(SF('office').value, 200) };
@@ -1566,7 +1566,7 @@ $('#printDay').onclick = () => {
 };
 
 // ---------- รายงาน ----------
-// การใช้รถล่วงหน้า: สัดส่วนรถ-วันที่กันคิวแล้ว (ไม่นับวันปิดซ่อม) ใน win วัน และช่วงว่างติดกันนานสุดใน horizon วัน
+// การใช้รถล่วงหน้า: สัดส่วนรถ-วันที่สำรองรถแล้ว (ไม่นับวันปิดซ่อม) ใน win วัน และช่วงว่างติดกันนานสุดใน horizon วัน
 function utilRows(win = 30, horizon = 60) {
   const day = n => iso(addDays(today(), n));
   return CARS.map((c, i) => {
@@ -1585,7 +1585,7 @@ function reports() {
   $('#rstats').innerHTML = [
     ['inbox', 'คำขอทั้งหมด', a.length],
     ['ok', 'อัตรายืนยัน', pctOf(held.length, decided.length)],
-    ['baht', 'ค่าเช่าที่กันคิว', baht(rent)],
+    ['baht', 'ค่าเช่าที่สำรองรถแล้ว', baht(rent)],
     ['baht', 'ค่าเช่าเฉลี่ยต่อเที่ยว', held.length ? baht(Math.round(rent / held.length)) : '–'],
     ['x', 'ปฏิเสธ/ยกเลิก', pctOf(a.filter(q => q.st < 0).length, a.length)],
     ['calendar', 'เดินทางเสาร์-อาทิตย์', pctOf(held.filter(q => isWeekend(q.date)).length, held.length)],
@@ -1600,7 +1600,7 @@ function reports() {
     return h.length ? bar(`${esc(c.name)}<br><span class="small muted">${baht(h.reduce((s, q) => s + q.price, 0))}</span>`, h.length, maxCar, c.color, ' รายการ') : '';
   }).filter(Boolean);
   const carNone = CARS.length - carRows.length;
-  $('#byCar').innerHTML = carRows.join('') + (!carRows.length ? '<p class="muted">ยังไม่มีคิวที่กันไว้</p>'
+  $('#byCar').innerHTML = carRows.join('') + (!carRows.length ? '<p class="muted">ยังไม่มีรายการที่สำรองรถไว้</p>'
     : carNone ? `<p class="small muted">อีก ${carNone} กลุ่มยังไม่มีรายการ</p>` : '');
   const maxSt = Math.max(1, ...ALL_ST.map(s => a.filter(q => q.st === s).length));
   $('#bySt').innerHTML = ALL_ST.filter(s => a.some(q => q.st === s))
@@ -1635,7 +1635,7 @@ $('#seed').onclick = () => {
   view = new Date(base); view.setDate(1);
   render(); toast(`สร้างข้อมูลตัวอย่างในเครื่องนี้แล้ว (ไม่อัปขึ้น${CLOUD})`);
 };
-$('#wipe').onclick = async () => { if (await ask({ title: 'ล้างคำขอในเครื่องนี้ทั้งหมดใช่ไหม?', ok: 'ล้างในเครื่องนี้', body: `ข้อมูลใน${CLOUD}ไม่ถูกลบ` })) { save([]); refresh(); } };
+$('#wipe').onclick = async () => { if (await ask({ title: 'ล้างคำขอในเครื่องนี้ทั้งหมดหรือไม่?', ok: 'ล้างในเครื่องนี้', body: `ข้อมูลใน${CLOUD}ไม่ถูกลบ` })) { save([]); refresh(); } };
 
 // ---------- ศูนย์แจ้งเตือน (คำนวณจากคิว ปฏิทิน และผลประเมิน) ----------
 const ALERT_CATS = [['', 'ทั้งหมด'], ['urgent', 'ด่วน'], ['request', 'คำขอ'], ['calendar', 'ปฏิทิน 7 วัน'], ['rating', 'ความพึงพอใจ'], ['system', 'ระบบ']];
@@ -1843,7 +1843,7 @@ function sbPanel() {
   $('#sbTools').hidden = !sbStaff;
 }
 // หลังบ้านต้องเข้าสู่ระบบก่อน (โหมด Supabase)
-//   ★ ด่านนี้กันที่หน้าเว็บ ส่วนที่กันจริงคือสิทธิ์ในฐานข้อมูล (RLS): ไม่ล็อกอินอ่านชื่อ/เบอร์โทรและแก้ข้อมูลไม่ได้
+//   ★ ด่านนี้กันที่หน้าเว็บ ส่วนที่กันจริงคือสิทธิ์ในฐานข้อมูล (RLS): ไม่เข้าสู่ระบบอ่านชื่อ/เบอร์โทรและแก้ข้อมูลไม่ได้
 function showGate(msg) {
   dropContacts(q => q.dbc);
   $('#gate').hidden = false; $('.app').hidden = true;
@@ -2043,7 +2043,7 @@ $('#staffList').onclick = async e => {
   if (rm) {
     const a = find(rm.dataset.rm);
     if (!a) return;
-    const yes = await ask({ title: 'ลบเจ้าหน้าที่คนนี้ใช่ไหม?', ok: 'ลบเจ้าหน้าที่',
+    const yes = await ask({ title: 'ลบเจ้าหน้าที่คนนี้หรือไม่?', ok: 'ลบเจ้าหน้าที่',
       body: `<p><b>${esc(staffName(a))}</b>${a.name ? ` (${esc(a.login)})` : ''}<br>บัญชีนี้จะเข้าหลังบ้านไม่ได้อีก · ประวัติที่เคยทำไว้ยังอยู่</p>` });
     if (!yes) return;
     rm.disabled = true;
@@ -2244,7 +2244,7 @@ async function chatSetClosed(id, closed) {
 async function chatDelete(id) {
   if (chatBusy) return;
   const c = (CHATS || []).find(x => x.id === id);
-  if (!await ask({ title: 'ลบแชทนี้ใช่ไหม?', ok: 'ลบแชท', body: `ข้อความทั้งหมดของ <b>${esc(c?.name || 'ผู้เช่า (ไม่ระบุชื่อ)')}</b> จะถูกลบถาวร กู้คืนไม่ได้ และผู้เช่าจะไม่เห็นประวัติอีก` })) return;
+  if (!await ask({ title: 'ลบแชทนี้หรือไม่?', ok: 'ลบแชท', body: `ข้อความทั้งหมดของ <b>${esc(c?.name || 'ผู้เช่า (ไม่ระบุชื่อ)')}</b> จะถูกลบถาวร กู้คืนไม่ได้ และผู้เช่าจะไม่เห็นประวัติอีก` })) return;
   chatBusy = true;
   try { await sbChatDelete(id); chatGone(id); toast('ลบแชทแล้ว'); }
   catch (err) { toast('ลบไม่สำเร็จ: ' + err.message, true); } finally { chatBusy = false; }
@@ -2332,7 +2332,7 @@ async function startApp() {
   $('.si[data-tab="chat"]').hidden = !SB_ON;
   $('#refresh').title = `ดึงข้อมูลล่าสุดจาก${CLOUD}`;
   if (SB_ON) {
-    // เลิกใช้การจำล็อกอินแบบถาวรของรุ่นก่อน
+    // เลิกใช้การจำเข้าสู่ระบบแบบถาวรของรุ่นก่อน
     try { localStorage.removeItem(`sb-${new URL(SUPABASE.url).host.split('.')[0]}-auth-token`); } catch {}
     let msg = '';
     try { await withTimeout(sbAuth(), 12000); } catch (e) { msg = sbErr(e); }

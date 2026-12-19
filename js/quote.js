@@ -380,7 +380,7 @@ boot('quote.html', () => {
       : `<b>ว่าง</b> เหลือ ${left} จาก ${capOn(car, day)} ${esc(C.unit)} ${span}${closedUnits(car, day) ? ' <span class="small muted">(บางคันปิดซ่อมบำรุง)</span>' : ''}
       <span class="small muted">(ตรวจเมื่อ ${nowText()})</span>`;
     say(`${head}
-      ${len ? `<br>รถจะรอที่ปลายทาง ${len} คืน ฟรี ${RULES.waitHours} ชั่วโมงแรก เกินจากนั้นมีค่าเสียประโยชน์รอคอย` : ''}
+      ${len ? `<br>รถจะรอที่ปลายทาง ${len} คืน ไม่คิดค่าบริการ ${RULES.waitHours} ชั่วโมงแรก เกินจากนั้นมีค่าเสียประโยชน์รอคอย` : ''}
       <br>${fareText(want)}
       ${isBkk(ori) ? '' : `<br>ขึ้นรถที่สถานี${esc(ori)}: คิดระยะจากสถานีกรุงเทพตามระเบียบ ใช้หลักกิโลของสถานีที่ไกลกว่า เจ้าหน้าที่จะยืนยันขบวนที่พ่วงและเวลาขึ้นรถ`}
       ${C.seats && +v.people > C.seats ? `<br><b>หมายเหตุ:</b> ผู้เดินทาง ${+v.people} คน มากกว่าที่นั่ง ${C.seats} ที่ต่อ${esc(C.unit)} อาจต้องเช่าเพิ่ม กรุณาสอบถามเจ้าหน้าที่` : ''}`, offline ? 'bad' : 'ok');
@@ -439,7 +439,7 @@ boot('quote.html', () => {
     if (!c.name.value.trim()) return fail(c.name, 'กรุณากรอกชื่อผู้ติดต่อ');
     const phone = normPhone(c.phone.value);
     if (!phone) return fail(c.phone, 'กรุณากรอกเบอร์โทรศัพท์ 9–10 หลัก');
-    if (!c.consent.checked) return fail(c.consent, 'กรุณาติ๊กยินยอมให้ใช้ข้อมูลติดต่อ ก่อนส่งคำขอ');
+    if (!c.consent.checked) return fail(c.consent, 'กรุณาทำเครื่องหมายยินยอมให้ใช้ข้อมูลติดต่อ ก่อนส่งคำขอ');
     Object.assign(q, { name: c.name.value.trim(), org: c.org.value.trim(), phone, msg: c.msg.value.trim().slice(0, 500) });
     btn.disabled = true;
     q.st = 0;
@@ -456,7 +456,7 @@ boot('quote.html', () => {
     rememberMine(q.ref);
     showQuote(q);
     if (q.pub) say(`<b>ส่งคำขอเข้าคิวแล้ว</b> เลขอ้างอิง <b>${q.ref}</b> เจ้าหน้าที่เห็นคำขอทันที
-      ติดตามสถานะได้ที่หน้าติดตามสถานะ (อัปเดตเองเมื่อเจ้าหน้าที่ยืนยัน) · คิวจะถูกกันเมื่อเจ้าหน้าที่ยืนยัน${replyNote()}`, 'ok');
+      ติดตามสถานะได้ที่หน้าติดตามสถานะ (อัปเดตเองเมื่อเจ้าหน้าที่ยืนยัน) · ระบบจะสำรองรถเมื่อเจ้าหน้าที่ยืนยัน${replyNote()}`, 'ok');
     else if (err) sayNotSent(q, err);
     else say(`<b>สร้างคำขอแล้ว</b> เลขอ้างอิง <b>${q.ref}</b> ขั้นต่อไป: ส่งลิงก์หรือแสดง QR ให้เจ้าหน้าที่ เพื่อบันทึกเข้าคิว`, 'ok');
     toTop();

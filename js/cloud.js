@@ -1,6 +1,6 @@
 // =====================================================================
 //  เชื่อมข้อมูลกลาง มี 2 แบบ
-//  1) Supabase (ถ้าใส่ SUPABASE.url/key ใน data.js): ฐานข้อมูล + เรียลไทม์ ผู้เช่าส่งคำขอเข้าคิวเอง เจ้าหน้าที่ล็อกอินด้วยอีเมล
+//  1) Supabase (ถ้าใส่ SUPABASE.url/key ใน data.js): ฐานข้อมูล + เรียลไทม์ ผู้เช่าส่งคำขอเข้าคิวเอง เจ้าหน้าที่เข้าสู่ระบบด้วยอีเมล
 //  2) GitHub (ค่าเริ่มต้น): ทุกคนอ่านคิวและอัตราจาก repo · เจ้าหน้าที่เขียนเมื่อใส่ token ในหน้าหลังบ้าน
 // =====================================================================
 const GH_API = 'https://api.github.com';
@@ -362,7 +362,7 @@ async function publishConfig(cfg, message) {
   await ghPut(GITHUB.configPath, cfg, sha, message);
 }
 
-// สิทธิ์แก้ข้อมูลกลาง: Supabase = ล็อกอินเป็นเจ้าหน้าที่ · GitHub = มี token
+// สิทธิ์แก้ข้อมูลกลาง: Supabase = เข้าสู่ระบบเป็นเจ้าหน้าที่ · GitHub = มี token
 const canWrite = () => SB_ON ? sbStaff : !!ghToken();
 const needLogin = () => SB_ON ? 'ต้องเข้าสู่ระบบเจ้าหน้าที่ก่อน (เมนู ฐานข้อมูลกลาง)' : 'ต้องเชื่อม GitHub ก่อน (เมนู เชื่อมต่อ GitHub)';
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('ฐานข้อมูลไม่ตอบสนอง')), ms))]);
@@ -381,7 +381,7 @@ function sbInit() {
       s.src = SUPABASE.sdk; s.onload = ok; s.onerror = () => no(new Error('โหลดไลบรารี Supabase ไม่ได้'));
       document.head.append(s);
     });
-    // จำการล็อกอินไว้เฉพาะแท็บนี้ (sessionStorage): ปิดแท็บแล้วต้องใส่รหัสใหม่
+    // จำการเข้าสู่ระบบไว้เฉพาะแท็บนี้ (sessionStorage): ปิดแท็บแล้วต้องใส่รหัสใหม่
     let storage; try { storage = window.sessionStorage; } catch {}
     return sbClient = window.supabase.createClient(SUPABASE.url, SUPABASE.key, storage ? { auth: { storage } } : undefined);
   })().catch(e => { sbReady = null; throw e; });
@@ -444,7 +444,7 @@ async function sbAll(table, cols) {
   }
   return out;
 }
-// dbc = ชื่อ/เบอร์ที่ดึงจากฐานข้อมูล (ต้องลบออกจากเครื่องเมื่อไม่ได้ล็อกอิน)
+// dbc = ชื่อ/เบอร์ที่ดึงจากฐานข้อมูล (ต้องลบออกจากเครื่องเมื่อไม่ได้เข้าสู่ระบบ)
 function mergeContacts(list) {
   const local = load(); let n = 0;
   list.forEach(c => { const q = local.find(x => x.ref === c.ref); if (q) { Object.assign(q, { name: c.name, org: c.org, phone: c.phone, dbc: true }); if (c.msg) q.msg = String(c.msg).slice(0, 500); else delete q.msg; n++; } });
@@ -472,7 +472,7 @@ async function sbSync() {
   }
 }
 
-// ล็อกอินเจ้าหน้าที่ (Supabase Auth)
+// เข้าสู่ระบบเจ้าหน้าที่ (Supabase Auth)
 async function sbAuth() {
   const sb = await sbInit();
   const { data } = await sb.auth.getSession();
@@ -520,7 +520,7 @@ async function sbLogout() {
   const sb = await sbInit();
   await sb.auth.signOut({ scope: 'local' });   // ออกเฉพาะเครื่องนี้
   sbUser = null; sbProfile = null; sbStaff = false;
-  dropContacts(q => q.pub || q.dbc);   // ล็อกอินใหม่จะดึงกลับมา
+  dropContacts(q => q.pub || q.dbc);   // เข้าสู่ระบบใหม่จะดึงกลับมา
 }
 
 // ---------- ประวัติการเข้าสู่ระบบ และชื่ออุปกรณ์ ----------
@@ -606,7 +606,7 @@ async function sbSubmit(q) {
   }
 }
 // ---------- แชทผู้เช่า ↔ เจ้าหน้าที่ (ตาราง chat_* ใน supabase/schema.sql) ----------
-// ผู้เช่าไม่ล็อกอิน ใช้รหัสสนทนาแบบสุ่มที่เก็บในเครื่องเป็นกุญแจ · เจ้าหน้าที่อ่านตารางโดยตรงได้ตาม RLS
+// ผู้เช่าไม่เข้าสู่ระบบ ใช้รหัสสนทนาแบบสุ่มที่เก็บในเครื่องเป็นกุญแจ · เจ้าหน้าที่อ่านตารางโดยตรงได้ตาม RLS
 async function sbChatSend(thread, body, o = {}) {
   const sb = await sbInit();
   return sbData(await sb.rpc('chat_send', { p_thread: thread, p_body: body, p_name: o.name || '', p_topic: o.topic || '', p_ref: o.ref || '' }));
@@ -626,7 +626,7 @@ async function sbChatMessages(thread) {
 async function sbChatReply(thread, body) { const sb = await sbInit(); return sbData(await sb.rpc('chat_staff_reply', { p_thread: thread, p_body: body })); }
 async function sbChatRead(thread) { const sb = await sbInit(); return sbData(await sb.rpc('chat_mark_read', { p_thread: thread })); }
 async function sbChatDelete(thread) { const sb = await sbInit(); return sbData(await sb.rpc('chat_delete', { p_thread: thread })); }
-// เจ้าหน้าที่ลบข้อมูลการจอง · ฐานข้อมูลตรวจรหัสผ่านของผู้ใช้ที่ล็อกอินอยู่ และเขียนประวัติเอง · คืน 'OK' | 'BAD_PASSWORD' | 'NOT_FOUND'
+// เจ้าหน้าที่ลบข้อมูลการจอง · ฐานข้อมูลตรวจรหัสผ่านของผู้ใช้ที่เข้าสู่ระบบอยู่ และเขียนประวัติเอง · คืน 'OK' | 'BAD_PASSWORD' | 'NOT_FOUND'
 async function sbDeleteBooking(ref, password) { const sb = await sbInit(); return sbData(await sb.rpc('booking_delete', { p_ref: ref, p_password: password })); }
 async function sbChatClosed(thread, closed) { const sb = await sbInit(); return sbData(await sb.rpc('chat_set_closed', { p_thread: thread, p_closed: closed })); }
 
