@@ -882,14 +882,19 @@ dialog::backdrop { background: #14142B66; }
 
 /* ---------- ความพึงพอใจ ---------- */
 .stars { color: #F59E0B; letter-spacing: 2px; white-space: nowrap; }
-.rstars { border: 0; padding: 0; margin: 0 0 14px; }
+.rstars { --star-on: #F59E0B; --star-off: #D4D4DE; border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
 .rstars legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
-.rstars > div { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-.rstars label { position: relative; cursor: pointer; font-size: 2rem; line-height: 1; color: #D4D4DE; padding: 2px; }
-.rstars label.on { color: #F59E0B; }
+.rstars > div { display: flex; align-items: center; gap: 2px 12px; flex-wrap: wrap; }
+.rstars label { position: relative; cursor: pointer; display: grid; place-items: center; width: 44px; height: 44px; color: var(--star-off); -webkit-tap-highlight-color: transparent; }
+.rstars .star { display: grid; place-items: center; font-size: 2rem; line-height: 1; }   /* ก่อน stars.js โหลด ใช้ตัว ★ ธรรมดา */
+.rstars svg { width: 34px; height: 34px; display: block; will-change: transform; }
+.rstars path { fill: currentColor; }
 .rstars input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.rstars label:has(input:focus-visible) { outline: 3px solid var(--brand); border-radius: 8px; }
-.rstars .rword { margin-left: 8px; }
+.rstars label:has(input:focus-visible) { outline: 3px solid var(--brand); border-radius: 10px; }
+.rstars label:has(input:checked) { color: var(--star-on); }   /* สำรอง: ถ้าสคริปต์ไม่ทำงาน ดาวที่เลือกยังเห็น */
+.rstars .rword { height: 24px; overflow: hidden; min-width: 8.5em; font-size: .9rem; }
+.rstars .rword .col { display: flex; flex-direction: column; will-change: transform; }
+.rstars .rword b { display: block; height: 24px; line-height: 24px; font-weight: 500; color: #5B5B73; white-space: nowrap; }
 .aday.closed { background: repeating-linear-gradient(135deg, var(--bad-bg) 0 8px, var(--bad-stripe) 8px 16px); }
 
 /* ---------- ช่องเลือกสถานี (js/picker.js): พิมพ์ค้นหา หรือเลื่อนเลือก ---------- */

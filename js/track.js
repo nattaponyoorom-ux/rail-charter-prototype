@@ -201,8 +201,8 @@ boot('track.html', () => {
   const rateHead = `<h3 style="margin-top:0">${ic('star')} ประเมินความพึงพอใจ</h3>`;
   const thanks = () => `${rateHead}<p class="note ok">${ic('ok')}<span>ขอบคุณที่ประเมิน ความคิดเห็นของท่านช่วยให้บริการดีขึ้น</span></p>`;
   const starRow = (name, label) => `<fieldset class="rstars"><legend>${esc(label)}</legend><div>${[1, 2, 3, 4, 5].map(n =>
-    `<label title="${n} ${RATING_WORDS[n]}"><input type="radio" name="${name}" value="${n}" required aria-label="${esc(label)} ${n} ${RATING_WORDS[n]}"><span aria-hidden="true">★</span></label>`).join('')}
-    <span class="small muted rword"></span></div></fieldset>`;
+    `<label title="${n} ${RATING_WORDS[n]}"><input type="radio" name="${name}" value="${n}" required aria-label="${esc(label)} ${n} ${RATING_WORDS[n]}"><span class="star" aria-hidden="true">★</span></label>`).join('')}
+    <span class="rword" aria-hidden="true"></span></div></fieldset>`;
   async function rateBox(q) {
     const box = $('#rate');
     if (!q || !SB_ON || q.st !== 4 || !q.pub) { box.hidden = true; rateFor = null; return; }
@@ -220,12 +220,7 @@ boot('track.html', () => {
         <div id="rateMsg"></div>
         <div class="actions"><button class="btn grad">${ic('send')} ส่งผลประเมิน</button></div></form>`;
     const form = $('#rateForm');
-    form.onchange = e => {
-      const fs = e.target.closest('.rstars'); if (!fs) return;
-      const v = +e.target.value;
-      $$('label', fs).forEach((l, i) => l.classList.toggle('on', i < v));
-      $('.rword', fs).textContent = `${v} ${RATING_WORDS[v]}`;
-    };
+    $$('.rstars', form).forEach(fs => window.StarRating?.attach(fs, RATING_WORDS.slice(1), 'แตะดาวเพื่อให้คะแนน'));   // ดาวเคลื่อนไหว (stars.js)
     form.onsubmit = async e => {
       e.preventDefault();
       const fd = new FormData(form), scores = RATING_ASPECTS.map((_, k) => +fd.get('s' + k)), overall = +fd.get('overall');
