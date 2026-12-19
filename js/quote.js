@@ -489,8 +489,11 @@ boot('quote.html', () => {
     if (q.pub) return `<div class="card">
       <h3>${ic('ok')} ส่งเข้าคิวแล้ว</h3>
       <div class="sendbox"><div class="qr" id="sendQR"></div>
-        <div><p class="small">เจ้าหน้าที่เห็นคำขอนี้แล้ว ไม่จำเป็นต้องส่งลิงก์ซ้ำ สแกน QR หรือเก็บลิงก์ไว้เพื่อติดตามสถานะ หน้าติดตามสถานะอัปเดตเองเมื่อเจ้าหน้าที่ยืนยัน</p>
-        <div class="actions" style="margin-top:8px"><button class="btn soft small" id="copy">${ic('copy')} คัดลอกลิงก์ติดตาม</button></div></div></div>
+        <div class="sendtext">
+          <p><b>เจ้าหน้าที่เห็นคำขอนี้แล้ว</b> ไม่จำเป็นต้องส่งลิงก์ซ้ำ</p>
+          <p>สแกน QR หรือเก็บลิงก์ไว้เพื่อติดตามสถานะ</p>
+          <p class="muted">หน้าติดตามสถานะอัปเดตเองเมื่อเจ้าหน้าที่ยืนยัน</p>
+        <div class="actions" style="margin-top:14px"><button class="btn soft small" id="copy">${ic('copy')} คัดลอกลิงก์ติดตาม</button></div></div></div>
       <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
       <div class="actions" style="margin:0">
         <button class="btn grad" id="printQuote">${ic('print')} พิมพ์ใบประเมิน</button>
