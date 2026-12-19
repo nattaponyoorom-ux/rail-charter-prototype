@@ -261,21 +261,21 @@ boot('quote.html', () => {
     $('#msg').innerHTML = html ? `<div class="note ${cls}">${ic(icon)}<div>${html}</div></div>` : '';
   };
   // ---------- ข้อความผิดพลาดติดกับช่องที่ผิด ----------
-  const holderOf = el => el.closest('.checkbox') || el.closest('.lab, label') || el.closest('#availCard') || (el.name === 'date' ? $('#availCard') : null);
+  const holderOf = el => el.closest('.checkbox') || el.closest('.lab, label') || el.closest('#availCard') || (el.name === 'date' || el.name === 'back' ? $('#availCard') : null);
   function unmark(holder) {
     if (!holder) return;
     holder.querySelector('.ferr')?.remove();
     holder.querySelectorAll('[aria-invalid]').forEach(x => { x.removeAttribute('aria-invalid'); x.removeAttribute('aria-describedby'); });
-    if (holder.id === 'availCard') { f.date.removeAttribute('aria-invalid'); f.date.removeAttribute('aria-describedby'); }   // วันเดินทางเป็นช่องซ่อน ข้อความผิดพลาดอยู่ที่ปฏิทิน
+    if (holder.id === 'availCard') [f.date, f.back].forEach(h => { h.removeAttribute('aria-invalid'); h.removeAttribute('aria-describedby'); });   // วันเดินทางเป็นช่องซ่อน ข้อความผิดพลาดอยู่ที่ปฏิทิน
   }
   const calFocus = () => ($('#acal [data-day][tabindex="0"]') || $('#acal [data-day]:not([disabled])'))?.focus();
-  function fail(el, text, focus = () => (el === f.date ? calFocus() : el.focus())) {
+  function fail(el, text, focus = () => (el === f.date || el === f.back ? calFocus() : el.focus())) {
     const holder = holderOf(el);
     unmark(holder);
     const m = document.createElement('span');
     m.className = 'ferr'; m.id = 'err-' + (el.name || el.id); m.innerHTML = text;
     const picker = el.closest('#oriPick, #destPick');   // วางข้อความใต้ช่องที่ผิดพอดี
-    if (el === f.date) $('#calPick').after(m); else if (picker) picker.after(m); else if (el.type === 'checkbox') holder.append(m); else el.after(m);
+    if (el === f.date || el === f.back) $('#calPick').after(m); else if (picker) picker.after(m); else if (el.type === 'checkbox') holder.append(m); else el.after(m);
     el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', m.id);
     if (!cf.contains(el)) say(text, 'bad');   // ช่องในแบบส่งคำขอ: ไม่ทับผลว่าง/ราคาด้านบน (โฟกัสที่ช่องแล้วอ่านข้อความให้)
     focus();

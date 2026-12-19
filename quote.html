@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/quote.html">
 <meta property="og:image" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/img/school-logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261219zf">
+<link rel="stylesheet" href="css/style.css?v=20261219zg">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
@@ -47,7 +47,8 @@
         <div class="lab"><label for="oriIn">สถานีต้นทาง <span class="hint">(สถานีที่ขึ้นรถ)</span></label><div id="oriPick"><input class="pk-in" disabled placeholder="กำลังโหลดสถานี…"></div></div>
         <div class="lab"><label for="destIn">สถานีปลายทาง</label><div id="destPick"><input class="pk-in" disabled placeholder="กำลังโหลดสถานี…"></div><span class="hint" id="kmHint"></span></div>
         <input type="hidden" name="date">   <!-- วันเดินทางเลือกจากปฏิทินรถว่างด้านล่าง -->
-        <label id="backWrap" hidden>วันเดินทางกลับ <span class="hint">(กลับวันเดียวกันได้)</span><input type="date" name="back"></label>
+        <input type="hidden" name="back">   <!-- วันกลับเลือกจากปฏิทินรถว่างด้านล่าง -->
+        <p id="backWrap" class="full small muted" hidden>ไป-กลับ: เลือกวันไปในปฏิทินก่อน แล้วเลือกวันกลับ (กดวันเดิมซ้ำ = กลับวันเดียวกัน)</p>
         <div class="full availbox" id="availCard" role="group" aria-labelledby="calTitle">
     <div class="toolbar">
       <div style="flex:1 1 260px"><h2 id="calTitle" style="margin:0;font-size:1.15rem">ปฏิทินรถว่าง · เลือกวันที่ต้องการ</h2><p class="small muted" id="calCar" style="margin:0"></p></div>
@@ -129,18 +130,18 @@
   </section>
 
 </main>
-<script src="js/guard.js?v=20261219zf"></script>
-<script src="js/stations.js?v=20261219zf"></script>
-<script src="js/data.js?v=20261219zf"></script>
-<script src="js/lang-data.js?v=20261219zf"></script>
-<script src="js/lang.js?v=20261219zf"></script>
-<script src="js/icons.js?v=20261219zf"></script>
-<script src="js/core.js?v=20261219zf"></script>
-<script src="js/helper.js?v=20261219zf"></script>
-<script src="js/picker.js?v=20261219zf"></script>
-<script src="js/cloud.js?v=20261219zf"></script>
-<script src="js/stepprog.js?v=20261219zf"></script>
-<script src="js/quote.js?v=20261219zf"></script>
-<script src="js/stepper.js?v=20261219zf"></script>
+<script src="js/guard.js?v=20261219zg"></script>
+<script src="js/stations.js?v=20261219zg"></script>
+<script src="js/data.js?v=20261219zg"></script>
+<script src="js/lang-data.js?v=20261219zg"></script>
+<script src="js/lang.js?v=20261219zg"></script>
+<script src="js/icons.js?v=20261219zg"></script>
+<script src="js/core.js?v=20261219zg"></script>
+<script src="js/helper.js?v=20261219zg"></script>
+<script src="js/picker.js?v=20261219zg"></script>
+<script src="js/cloud.js?v=20261219zg"></script>
+<script src="js/stepprog.js?v=20261219zg"></script>
+<script src="js/quote.js?v=20261219zg"></script>
+<script src="js/stepper.js?v=20261219zg"></script>
 </body>
 </html>
