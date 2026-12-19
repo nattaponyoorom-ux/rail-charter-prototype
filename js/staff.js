@@ -161,7 +161,7 @@ function dayItems(day, all = load(), withHidden = false) {
 
 // ---------- ปรับส่วนที่แสดงในหน้าภาพรวม (วิดเจ็ต: เพิ่ม/ลบ/เรียงลำดับ · เก็บในเครื่องนี้) ----------
 const OV = [['pills', 'กรองตามกลุ่มรถ', '#pills', 'full'], ['today', 'วันนี้ต้องทำอะไร', '#todayCard', 'full'], ['stats', 'ตัวเลขสรุป', '#stats', 'full'],
-  ['sum', 'กราฟรถที่ใช้งานและสัดส่วนคำขอ', '#wSum', 'full'], ['cal', 'ปฏิทิน', '#wCal', 'wide'], ['day', 'รายละเอียดวันที่เลือก', '#wDay', 'side'], ['up', 'งานที่จะถึง', '#wUp', 'side']];
+  ['cal', 'ปฏิทิน', '#wCal', 'wide'], ['day', 'รายละเอียดวันที่เลือก', '#wDay', 'side'], ['up', 'งานที่จะถึง', '#wUp', 'side']];
 const OV_STATS = ['รอยืนยัน', 'สำรองรถแล้ว', 'เดินทางใน 7 วัน', 'ยังรอรับชำระ', 'ค่าเช่าที่สำรองรถแล้ว'];
 const ovName = k => OV.find(w => w[0] === k)[1];
 let ovPref = { order: OV.map(w => w[0]), off: [], statOff: [] }, ovDone = false;
@@ -223,63 +223,6 @@ $('#ovbar').addEventListener('change', e => {
   if (k) { ovPref.off = e.target.checked ? ovPref.off.filter(x => x !== k) : [...new Set([...ovPref.off, k])]; ovSave(); ovLayout(); ovPanel(); $(`#ovPanel [data-ovk="${k}"]`)?.focus(); }
   else if (s != null) { const j = +s; ovPref.statOff = e.target.checked ? ovPref.statOff.filter(x => x !== j) : [...new Set([...ovPref.statOff, j])]; ovSave(); overview(); icons(); }
 });
-// ---------- ตัวเลขนับขึ้น + กราฟสรุปหน้าภาพรวม (ใช้ข้อมูลจริงของคำขอ) ----------
-// ตัวเลขนับขึ้นเฉพาะตอนค่าเปลี่ยน (ไม่เล่นซ้ำทุกครั้งที่วาดหน้าใหม่) · ใช้ setInterval จึงไม่ค้างเมื่อแท็บอยู่เบื้องหลัง · ผู้ใช้ตั้ง "ลดการเคลื่อนไหว" จะขึ้นค่าทันที
-const statLast = {};
-function countUps() {
-  const still = window.NO_ANIM || matchMedia('(prefers-reduced-motion: reduce)').matches;
-  $$('#stats .statgo').forEach((b, k) => {
-    const el = b.querySelector('.cnt'); if (!el) return;
-    const to = +el.dataset.n, key = b.dataset.go, from = statLast[key] ?? 0, text = el.textContent, baht = b.querySelector('strong small');
-    statLast[key] = to;
-    if (still || from === to || !to) return;
-    let n = 0; const total = 24;
-    el.textContent = "0";
-    const t = setInterval(() => {
-      n++; const e = 1 - Math.pow(1 - n / total, 3), v = Math.round(from + (to - from) * e);
-      el.textContent = n >= total ? text : v.toLocaleString('th-TH');
-      if (n >= total || !el.isConnected) { clearInterval(t); el.textContent = text; }
-    }, 40);
-  });
-}
-let sumSel = 0, sumUser = false, sumFirst = true;   // sumUser: ผู้ใช้เลือกแท่งเองแล้ว (ก่อนนั้นเลือกวันที่มากที่สุดให้อัตโนมัติ)
-function sumCharts(a, now) {
-  const days = Array.from({ length: 7 }, (_, i) => iso(addDays(today(), i)));
-  const cnt = days.map(d => a.filter(q => holds(q) && q.st < 4 && q.date <= d && lastDay(q) >= d).length), max = Math.max(1, ...cnt);
-  if (!sumUser) sumSel = Math.max(0, cnt.indexOf(Math.max(...cnt)));
-  const dow = d => toDate(d).toLocaleDateString('th-TH', { weekday: 'short' });
-  const lbl = (d, n) => `${toDate(d).toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long' })} · ${n ? n + ' คำขอที่สำรองรถแล้ว' : 'ยังไม่มีคำขอ'}`;
-  $('#sumBars').className = 'sumbars' + (sumFirst ? ' first' : '');
-  $('#sumBars').innerHTML = `<div class="tip" id="sumTip" aria-hidden="true"></div><ol>${days.map((d, i) =>
-    `<li><button type="button" class="bar${cnt[i] ? '' : ' none'}" data-i="${i}" data-day="${d}" aria-label="${lbl(d, cnt[i])} · ดูในปฏิทิน" aria-pressed="${i === sumSel}" style="--h:${cnt[i] ? Math.round(24 + 76 * cnt[i] / max) : 16}%;--i:${i}"><span class="fill"></span></button>
-      <span class="bd${i === sumSel ? ' on' : ''}" aria-hidden="true">${dow(d)}<small>${toDate(d).getDate()}</small></span></li>`).join('')}</ol>`;
-  const placeTip = () => {
-    const tip = $('#sumTip'); if (!tip) return;
-    tip.textContent = `${toDate(days[sumSel]).toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' })} · ${cnt[sumSel]} คำขอ`;
-    tip.style.left = ((sumSel + .5) / 7 * 100) + '%';
-    $$('#sumBars .bar').forEach((b, i) => b.setAttribute('aria-pressed', i === sumSel)); $$('#sumBars .bd').forEach((b, i) => b.classList.toggle('on', i === sumSel));
-  };
-  placeTip();
-  $('#sumBars').onpointerover = e => { const b = e.target.closest('.bar'); if (b) { sumUser = true; sumSel = +b.dataset.i; placeTip(); } };
-  $('#sumBars').onfocusin = e => { const b = e.target.closest('.bar'); if (b) { sumUser = true; sumSel = +b.dataset.i; placeTip(); } };
-  $('#sumBars').onclick = e => { const b = e.target.closest('.bar'); if (b) { sumUser = true; sumSel = +b.dataset.i; goDay(b.dataset.day); } };
-  // วงกึ่งกลม: สัดส่วนคำขอ (ไม่นับที่ถูกปฏิเสธ/ยกเลิก)
-  const live = a.filter(q => q.st >= 0), tot = live.length;
-  const ended = live.filter(q => q.st === 4).length, running = live.filter(q => q.st >= 1 && q.st < 4).length, pending = live.filter(q => q.st === 0).length;
-  const share = n => tot ? n / tot * 100 : 0;
-  const segs = [['ended', ended, 'var(--brand)'], ['running', running, '#14142B'], ['pending', pending, 'url(#gHatch)']];
-  let at = 0;
-  const D = 'M32 120a98 98 0 0 1 196 0';
-  const paths = segs.map(([k, n, col]) => { const len = share(n), s = `<path class="seg ${k}" d="${D}" pathLength="100" fill="none" stroke="${col}" stroke-width="44" stroke-linecap="${len > 99.9 ? 'butt' : 'round'}" stroke-dasharray="${len.toFixed(2)} 100" stroke-dashoffset="${(-at).toFixed(2)}" ${len < .5 ? 'opacity="0"' : ''}/>`; at += len; return s; }).reverse().join('');
-  $('#sumGauge').className = 'gauge' + (sumFirst ? ' first' : '');
-  $('#sumGauge').innerHTML = `<svg viewBox="0 0 260 142" role="img" aria-label="${tot ? `เดินทางเสร็จสิ้น ${Math.round(share(ended))}% จากคำขอ ${tot} รายการ` : 'ยังไม่มีคำขอ'}">
-    <defs><pattern id="gHatch" patternUnits="userSpaceOnUse" width="8" height="8"><rect width="8" height="8" fill="#fff"/><path d="M-2 2l4-4M0 8l8-8M6 10l4-4" stroke="#8D9A92" stroke-width="2"/></pattern></defs>
-    <path d="${D}" pathLength="100" fill="none" stroke="#EEF0FF" stroke-width="44" stroke-linecap="round"/>${tot ? paths : ''}</svg>
-    <p class="gc"><b>${tot ? Math.round(share(ended)) + '%' : '–'}</b><span>${tot ? 'เดินทางเสร็จสิ้น' : 'ยังไม่มีคำขอ'}</span></p>`;
-  $('#sumLegend').innerHTML = [['ended', ended, FLOW[4]], ['running', running, 'ยืนยันคิวแล้ว / กำลังดำเนินการ'], ['pending', pending, 'รอเจ้าหน้าที่ยืนยัน']]
-    .map(([k, n, t]) => `<li><span class="sw ${k}" aria-hidden="true"></span>${t} <b>${n}</b></li>`).join('');
-  if (sumFirst && tot + cnt.reduce((x, y) => x + y, 0) > 0) { sumFirst = false; setTimeout(() => { $('#sumBars')?.classList.remove('first'); $('#sumGauge')?.classList.remove('first'); }, 1800); }
-}
 function overview() {
   const all = load(), a = all.filter(q => pick < 0 || q.car === pick), now = iso(today()), in7 = iso(addDays(today(), 7));
   const pend = all.filter(q => q.st === 0).length;
@@ -294,10 +237,8 @@ function overview() {
     ['calendar', 'เดินทางใน 7 วัน', a.filter(q => holds(q) && q.st < 4 && q.date >= now && q.date <= in7).length, 'var(--bad)', 'var(--bad-bg)', 'upcoming'],
     ['baht', 'ยังรอรับชำระ', baht(owe), 'var(--warn)', 'var(--warn-bg)', 'owe'],
     ['baht', 'ค่าเช่าที่สำรองรถแล้ว', baht(a.filter(holds).reduce((s, q) => s + q.price, 0)), 'var(--brand)', 'var(--soft)', 'all'],
-  ].filter((_, j) => !ovPref.statOff.includes(j)).map(([i, t, n, c, bg, go], k) =>
-    `<button type="button" class="card statgo${k === 0 ? ' hero' : ''}" data-go="${go}" aria-label="${t} ${n} — ${go === 'upcoming' ? 'ดูงานที่จะถึง' : 'ดูรายการคำขอ'}"><span class="ib" style="${k === 0 ? '' : `color:${c};background:${bg}`}">${ic(i)}</span><span class="sl">${t}</span><strong style="${k === 0 ? '' : `color:${c}`}"><span class="cnt" data-n="${String(n).replace(/[^\d]/g, '')}">${String(n).replace(/ บาท$/, '')}</span>${/ บาท$/.test(String(n)) ? '<small>บาท</small>' : ''}</strong><span class="gobtn" aria-hidden="true">${ic('arrow', 20)}</span></button>`).join('');
-  countUps();
-  sumCharts(a, now);
+  ].filter((_, j) => !ovPref.statOff.includes(j)).map(([i, t, n, c, bg, go]) =>
+    `<button type="button" class="card statgo" data-go="${go}" aria-label="${t} ${n} — ${go === 'upcoming' ? 'ดูงานที่จะถึง' : 'ดูรายการคำขอ'}"><span class="ib" style="color:${c};background:${bg}">${ic(i)}</span><span class="sl">${t}</span><strong style="color:${c}">${String(n).replace(/ บาท$/, '<small>บาท</small>')}</strong>${ic('chev', 20)}</button>`).join('');
   todayCard(all, now);
   if (!ovDone) { ovDone = true; ovLayout(); }
 
