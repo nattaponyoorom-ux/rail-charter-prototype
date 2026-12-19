@@ -423,7 +423,6 @@ boot('quote.html', () => {
       <div class="actions"><button class="btn line" id="printLetter">${ic('print')} พิมพ์หนังสือ</button></div></details>` : ''}`;
     if (!sent) { $('#sendCol').append(cf); cf.hidden = false; return; }
     drawQR($('#quoteBox .qr'), trackLink(q.ref));
-    if (q.pub) drawQR($('#sendQR'), trackLink(q.ref), 200);
     $('#printQuote').onclick = () => printEl($('#quoteBox .quote'), 'ใบประเมินราคาเบื้องต้น', q.ref);
     $('#printLetter').onclick = () => printEl($('#letterBox .letter'), 'ร่างหนังสือขอเช่า', q.ref);
     $('#result .addcal').onclick = () => saveIcs(q);
@@ -460,8 +459,7 @@ boot('quote.html', () => {
     save([...load().filter(x => x.ref !== q.ref), q]);
     rememberMine(q.ref);
     showQuote(q);
-    if (q.pub) say(`<b>ส่งคำขอเข้าคิวแล้ว</b> เลขอ้างอิง <b>${q.ref}</b> เจ้าหน้าที่เห็นคำขอทันที
-      ติดตามสถานะได้ที่หน้าติดตามสถานะ (อัปเดตเองเมื่อเจ้าหน้าที่ยืนยัน) · ระบบจะสำรองรถเมื่อเจ้าหน้าที่ยืนยัน${replyNote()}`, 'ok');
+    if (q.pub) say(`<b>ส่งคำขอเข้าคิวแล้ว</b> เลขอ้างอิง <b>${q.ref}</b> ระบบจะสำรองรถให้เมื่อเจ้าหน้าที่ยืนยัน${replyNote()}`, 'ok');
     else if (err) sayNotSent(q, err);
     else say(`<b>สร้างคำขอแล้ว</b> เลขอ้างอิง <b>${q.ref}</b> ขั้นต่อไป: กดส่งอีกครั้ง หรือโทรแจ้งเลขอ้างอิงให้เจ้าหน้าที่`, 'ok');
     toTop();
@@ -480,7 +478,7 @@ boot('quote.html', () => {
     save([...load().filter(x => x.ref !== q.ref), q]);
     showQuote(q);
     if (err) sayNotSent(q, err);
-    else say(`<b>ส่งคำขอเข้าคิวแล้ว</b> เลขอ้างอิง <b>${q.ref}</b> เจ้าหน้าที่เห็นคำขอทันที`, 'ok');
+    else say(`<b>ส่งคำขอเข้าคิวแล้ว</b> เลขอ้างอิง <b>${q.ref}</b>`, 'ok');
     toTop();
   }
 
@@ -488,12 +486,12 @@ boot('quote.html', () => {
     // ส่งเข้าคิวกลางแล้ว (Supabase): ไม่ต้องส่งลิงก์ให้เจ้าหน้าที่ QR ใช้เปิดหน้าติดตามสถานะ
     if (q.pub) return `<div class="card">
       <h3>${ic('ok')} ส่งเข้าคิวแล้ว</h3>
-      <div class="sendbox"><div class="qr" id="sendQR"></div>
-        <div class="sendtext">
-          <p><b>เจ้าหน้าที่เห็นคำขอนี้แล้ว</b> ไม่จำเป็นต้องส่งลิงก์ซ้ำ</p>
-          <p>สแกน QR หรือเก็บลิงก์ไว้เพื่อติดตามสถานะ</p>
-          <p class="muted">หน้าติดตามสถานะอัปเดตเองเมื่อเจ้าหน้าที่ยืนยัน</p>
-        <div class="actions" style="margin-top:14px"><button class="btn soft small" id="copy">${ic('copy')} คัดลอกลิงก์ติดตาม</button></div></div></div>
+      <div class="sendtext">
+        <p><b>เจ้าหน้าที่เห็นคำขอนี้แล้ว</b> ไม่จำเป็นต้องส่งลิงก์ซ้ำ</p>
+        <p>เก็บลิงก์ไว้เพื่อติดตามสถานะ หรือสแกน QR บนใบประเมินด้านบน</p>
+        <p class="muted">หน้าติดตามสถานะอัปเดตเองเมื่อเจ้าหน้าที่ยืนยัน</p>
+        <div class="actions" style="margin-top:14px"><button class="btn soft small" id="copy">${ic('copy')} คัดลอกลิงก์ติดตาม</button></div>
+      </div>
       <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
       <div class="actions" style="margin:0">
         <button class="btn grad" id="printQuote">${ic('print')} พิมพ์ใบประเมิน</button>
