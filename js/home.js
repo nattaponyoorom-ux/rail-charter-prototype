@@ -28,12 +28,16 @@ function heroAuto() {
   clearInterval(window.__heroT);   // วาดหน้าใหม่ (ค่าเว็บเปลี่ยน) ต้องไม่ซ้อนตัวจับเวลา
   const tr = document.querySelector('#heroSlides .track'), sec = SITE.heroSec;
   if (!tr || tr.children.length < 2 || !(sec >= 1) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const box = tr.closest('.slider'); let last = 0, over = false;
+  const box = tr.closest('.slider'); let last = 0, over = false, paused = false;
+  const pb = document.createElement('button');   // ปุ่มหยุดเลื่อน (WCAG 2.2.2) สำหรับผู้ใช้มือถือหรือผู้ที่อ่านช้า
+  pb.type = 'button'; pb.className = 'hero-pause'; pb.textContent = 'หยุดเลื่อน'; pb.setAttribute('aria-pressed', 'false');
+  pb.onclick = () => { paused = !paused; pb.textContent = paused ? 'เลื่อนต่อ' : 'หยุดเลื่อน'; pb.setAttribute('aria-pressed', String(paused)); };
+  box.querySelector('.hero-pause')?.remove(); box.append(pb);
   const touch = () => { last = Date.now(); };
   ['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach(t => box.addEventListener(t, touch, { passive: true }));
   box.addEventListener('mouseenter', () => over = true); box.addEventListener('mouseleave', () => { over = false; touch(); });
   window.__heroT = setInterval(() => {
-    if (over || document.hidden || box.contains(document.activeElement) || Date.now() - last < 8000) return;
+    if (paused || over || document.hidden || box.contains(document.activeElement) || Date.now() - last < 8000) return;
     const w = tr.clientWidth, n = tr.children.length, i = Math.round(tr.scrollLeft / w);
     tr.scrollTo({ left: ((i + 1) % n) * w, behavior: i + 1 >= n ? 'auto' : 'smooth' });
   }, sec * 1000);
