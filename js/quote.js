@@ -295,7 +295,9 @@ boot('quote.html', () => {
     if (main.dataset.qv !== '2') return;
     main.dataset.qv = '1'; say(''); step(0); toTop();
   }
+  let hold = null, playing = false;   // ระหว่างตรวจคิว: เลื่อนการเปลี่ยนเป็นหน้า 2 ไว้ให้ปุ่มเล่นภาพเคลื่อนไหวจนจบก่อน
   function toResult() {
+    if (hold) { hold.want = true; return; }
     if (main.dataset.qv === '2') return;
     main.dataset.qv = '2';
     try { history.pushState({ qv: 2 }, ''); } catch {}   // ปุ่มย้อนกลับของเบราว์เซอร์/มือถือ กลับมาหน้ากรอกได้
@@ -335,6 +337,15 @@ boot('quote.html', () => {
 
   f.onsubmit = async e => {
     e.preventDefault();
+    if (hold || playing) return;   // กำลังตรวจ/เล่นภาพเคลื่อนไหวอยู่
+    const h = hold = { want: false };
+    try { await calc(e); } finally { hold = null; }
+    if (!h.want) return;   // ตรวจไม่ผ่านหรือไม่มีผลให้แสดง: ไม่เล่นภาพเคลื่อนไหว
+    playing = true;
+    try { await window.CalcBtn?.play($('#calc')); } finally { playing = false; }
+    toResult(); toTop();
+  };
+  async function calc(e) {
     clear();
     const v = Object.fromEntries(new FormData(f));
     const car = +v.car, trip = +v.trip, to = shownStations().find(s => s.name === v.dest);
@@ -397,7 +408,7 @@ boot('quote.html', () => {
     });
     $('#msg .note > div')?.insertAdjacentHTML('beforeend', `<br><button type="button" class="btn small soft" data-tosend>กรอกชื่อและส่งคำขอ</button>`);
     toTop();
-  };
+  }
 
   // กดวันว่างใกล้เคียง: เลื่อนวันไป (ไป-กลับ เลื่อนวันกลับตามให้จำนวนคืนเท่าเดิม)
   $('#msg').onclick = e => {

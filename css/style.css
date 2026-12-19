@@ -1458,6 +1458,15 @@ main[data-qv="2"] .qback { display: block; }
 .calcbar { margin-top: 24px; }
 #calc { width: 100%; min-height: 64px; font-size: 1.25rem; font-weight: 700; letter-spacing: .01em; border-radius: 16px; box-shadow: 0 10px 28px #4338CA55, 0 0 0 4px #4338CA1F; }
 #calc svg { width: 1.3em; height: 1.3em; }
+/* ปุ่มตรวจคิว: หดเป็นวงกลมหมุน แล้วเป็นแถบเขียวพร้อมเครื่องหมายถูก (calcbtn.js) */
+.calcbar { justify-content: center; }
+#calc { position: relative; overflow: hidden; }
+#calc .cb-txt { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; text-align: center; text-wrap: balance; will-change: transform, opacity; }
+#calc .cb-spin { position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; opacity: 0; pointer-events: none; will-change: transform, opacity;
+  background: conic-gradient(from 0deg, transparent 0 10%, #fff 85%, transparent 85%);
+  -webkit-mask: radial-gradient(circle closest-side, transparent 68%, #000 72%); mask: radial-gradient(circle closest-side, transparent 68%, #000 72%); }
+#calc .cb-done { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; opacity: 0; white-space: nowrap; pointer-events: none; will-change: transform, opacity; }
+#calc .cb-done svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 @media (hover: hover) { #calc:hover:not(:disabled) { box-shadow: 0 14px 34px #4338CA66, 0 0 0 5px #4338CA2B; } }
 @media (max-width: 560px) {
   .calcbar { margin-top: 16px; }
