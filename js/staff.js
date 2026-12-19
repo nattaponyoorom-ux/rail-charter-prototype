@@ -3,7 +3,7 @@
 // =====================================================================
 const STAFF = 'เจ้าหน้าที่';
 const ALL_ST = [0, 1, 2, 3, 4, -1, -2];
-let pick = -1, view = new Date(), selDay = iso(today()), pendingImport = null;
+let pick = -1, view = new Date(), selDay = iso(today());
 view.setDate(1);
 const DEFAULTS = JSON.parse(JSON.stringify({ cars: CARS.map(c => ({ cap: c.cap, rates: c.rates })), holidays: HOLIDAYS.extra, rateVersion: SITE.rateVersion }));
 const ymLabel = ym => toDate(ym + '-01').toLocaleDateString('th-TH', { month: 'short', year: '2-digit' });
@@ -39,10 +39,10 @@ addEventListener('popstate', e => {
   if (b && !b.hidden) show(t, true);
   else if (curTab !== 'overview') show('overview', true);
 });
-// รีเฟรชหน้าแล้วกลับมาที่แท็บเดิม (ไม่เด้งไปภาพรวม) · ไม่ทำเมื่อเปิดจากลิงก์นำเข้าคำขอ
+// รีเฟรชหน้าแล้วกลับมาที่แท็บเดิม (ไม่เด้งไปภาพรวม)
 function restoreTab() {
   let t = ''; try { t = sessionStorage.getItem('charterStaffTab') || ''; } catch {}
-  if (!t || t === 'overview' || location.hash.startsWith('#import=')) return;
+  if (!t || t === 'overview') return;
   const b = $(`.si[data-tab="${t}"]`);
   if (b && !b.hidden) show(t);
 }
@@ -1078,49 +1078,11 @@ $('#walkForm').onsubmit = async e => {
   finally { walkBusy = false; btn.disabled = false; }
 };
 
-// ---------- นำเข้าคำขอจากลิงก์/QR ของลูกค้า ----------
-function previewImport(link) {
-  const m = String(link).match(/#import=([A-Za-z0-9_-]+)/);
-  const q = m && unpackRequest(m[1]);
-  $('#cImport').hidden = !q;
-  if (!q) { $('#impRes').innerHTML = note('bad', 'alert', 'ลิงก์ไม่ถูกต้องหรือข้อมูลเสียหาย'); return; }
-  pendingImport = q;
-  const again = priceOf(q);
-  const exists = findRef(q.ref);
-  const { left, day } = freeSpan(q.car, q.date, lastDay(q), q.ref);
-  const when = lastDay(q) !== q.date ? `ช่วง ${thDate(q.date)} – ${thDate(lastDay(q))}` : `วันที่ ${thDate(q.date)}`;
-  $('#impRes').innerHTML =
-    (again === q.price ? note('ok', 'ok', `ราคาตรงกับตารางอัตรา (${baht(again)})`) : note('bad', 'alert', `ราคาในลิงก์ (${baht(q.price)}) ไม่ตรงกับตาราง (${again == null ? 'ไม่มีอัตรา' : baht(again)}) — ระบบจะใช้ราคาตามตาราง`)) +
-    (left > 0 ? note('ok', 'calendar', `คิว ${CARS[q.car].name} ${when} ว่าง ${left} / ${CARS[q.car].cap}`) : note('bad', 'calendar', `คิว ${CARS[q.car].name} วันที่ ${thDate(day)} เต็มแล้ว (${when})`)) +
-    (exists?.st != null && exists.pub ? note('', 'help', `เลขอ้างอิงนี้อยู่ในคิวแล้ว (${statusName(exists.st)}) การนำเข้าจะเติมข้อมูลผู้ติดต่อในเครื่องนี้เท่านั้น`) : '') +
-    `<div class="split"><div>${quoteHTML({ ...q, price: again ?? q.price })}</div>
-     <div class="card"><h3>นำเข้าคิว</h3><p class="muted">บันทึกคำขอนี้เป็น "รอเจ้าหน้าที่ยืนยัน" ${!canWrite() ? 'ในเครื่องนี้' : SB_ON ? 'และบันทึกขึ้นฐานข้อมูล (ชื่อและเบอร์โทรเห็นเฉพาะเจ้าหน้าที่)' : 'และอัปขึ้น GitHub (ไม่รวมชื่อและเบอร์โทร)'}</p>
-     <button class="btn grad" id="doImport" ${again == null ? 'disabled' : ''}>${ic('download')} นำเข้าคิว</button></div></div>`;
-  show('import');
-  const btn = $('#doImport');
-  if (btn) btn.onclick = async () => {
-    btn.disabled = true;
-    const list = load(), i = list.findIndex(x => x.ref === q.ref);
-    if (i >= 0) {
-      Object.assign(list[i], { name: q.name, org: q.org, phone: q.phone });
-      save(list); toast('เติมข้อมูลผู้ติดต่อแล้ว');
-    } else {
-      const rec = { ...q, at: new Date().toISOString(), price: again, st: 0, log: [{ t: q.made, st: 0, by: 'ผู้เช่า (ส่งผ่านเว็บ)' }, { t: nowText(), st: 0, by: STAFF + ' นำเข้าคิว' }] };
-      save([...list, rec]);
-      await publish(rec, `เพิ่มคำขอ ${rec.ref}`);
-    }
-    history.replaceState({ staffTab: curTab }, '', location.pathname);
-    $('#cImport').hidden = true; pendingImport = null;
-    render(); show('requests');
-  };
-}
-$('#impForm').onsubmit = e => { e.preventDefault(); previewImport($('#impForm').link.value); };
-
 // ---------- ตรวจใบประเมิน ----------
 function verify(ref) {
   const q = findRef(ref);
   if (!q || q.st == null) {
-    $('#vres').innerHTML = note('bad', 'alert', '<b>ไม่พบเลขอ้างอิงนี้ในคิว</b> ใบประเมินอาจไม่ถูกต้อง หรือยังไม่ได้นำเข้า ห้ามรับเรื่องจนกว่าจะตรวจสอบ');
+    $('#vres').innerHTML = note('bad', 'alert', '<b>ไม่พบเลขอ้างอิงนี้ในคิว</b> ใบประเมินอาจไม่ถูกต้อง หรือยังไม่ได้บันทึกเข้าระบบ ห้ามรับเรื่องจนกว่าจะตรวจสอบ');
     return;
   }
   const again = priceAdj(q) ? q.price : priceOf(q);
@@ -2368,7 +2330,6 @@ async function startApp() {
     sbClient.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && !loggingOut) { dropContacts(q => q.pub || q.dbc); location.reload(); } });
   }
   restoreTab();
-  if (location.hash.startsWith('#import=')) previewImport(location.hash);
   autoPush();
 }
 (async () => {

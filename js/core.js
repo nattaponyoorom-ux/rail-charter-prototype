@@ -216,7 +216,6 @@ function unpackRequest(s) {
     return { ...q, name: String(a[3] || '').slice(0, 80), org: String(a[4] || '').slice(0, 120), phone: String(a[5] || '').slice(0, 20) };
   } catch { return null; }
 }
-const importLink = q => new URL('staff.html#import=' + packRequest(q), location.href).href;
 const trackLink = ref => new URL('track.html?ref=' + ref, location.href).href;
 
 // ---------- โทรหาเจ้าหน้าที่ (กดแล้วโทรได้บนมือถือ) ----------

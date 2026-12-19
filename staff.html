@@ -6,7 +6,7 @@
 <title>หลังบ้าน · เช่ารถโดยสารจัดเฉพาะ</title>
 <meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261219v">
+<link rel="stylesheet" href="css/style.css?v=20261219w">
 <link rel="icon" href="img/school-logo.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
@@ -64,7 +64,6 @@
       <div class="sgb" id="sgTool">
         <button class="si" data-tab="verify"><i data-ic="shield"></i><span class="lbl">ตรวจใบประเมิน</span></button>
         <button class="si" data-tab="walk"><i data-ic="phone"></i><span class="lbl">รับคำขอแทนผู้เช่า</span></button>
-        <button class="si" data-tab="import"><i data-ic="download"></i><span class="lbl">นำเข้าคำขอ</span><span class="count" id="cImport" hidden>1</span></button>
         <button class="si" data-tab="github"><i data-ic="github"></i><span class="lbl">เชื่อมต่อ GitHub</span></button>
         <button class="si" data-tab="sb" hidden><i data-ic="cloud"></i><span class="lbl">ฐานข้อมูลกลาง</span></button>
       </div>
@@ -192,16 +191,6 @@
         </div>
         <p class="small muted" style="margin-top:0">ระบบตรวจจากคิว ปฏิทิน และผลประเมินให้อัตโนมัติทุกครั้งที่ข้อมูลเปลี่ยน · จุดสีม่วง = ยังไม่ได้อ่าน</p>
         <div id="alertList"></div>
-      </section>
-
-      <!-- นำเข้าคำขอ -->
-      <section class="tab" id="t-import" hidden>
-        <form class="card toolbar" id="impForm">
-          <label>วางลิงก์คำขอที่ลูกค้าส่งมา (หรือสแกน QR ด้วยมือถือแล้วเปิดลิงก์)
-            <input name="link" placeholder="https://.../staff.html#import=..." autocomplete="off"></label>
-          <button class="btn grad"><i data-ic="search"></i> ตรวจข้อมูล</button>
-        </form>
-        <div id="impRes"></div>
       </section>
 
       <!-- ตรวจใบประเมิน -->
@@ -705,13 +694,13 @@
   <div id="findRes" role="listbox" aria-label="ผลการค้นหา"></div>
   <p class="small muted" style="margin-bottom:0">↑ ↓ เลือก · Enter เปิด · Esc ปิด</p>
 </dialog>
-<script src="js/guard.js?v=20261219v"></script>
-<script src="js/stations.js?v=20261219v"></script>
-<script src="js/data.js?v=20261219v"></script>
-<script src="js/icons.js?v=20261219v"></script>
-<script src="js/core.js?v=20261219v"></script>
-<script src="js/picker.js?v=20261219v"></script>
-<script src="js/cloud.js?v=20261219v"></script>
-<script src="js/staff.js?v=20261219v"></script>
+<script src="js/guard.js?v=20261219w"></script>
+<script src="js/stations.js?v=20261219w"></script>
+<script src="js/data.js?v=20261219w"></script>
+<script src="js/icons.js?v=20261219w"></script>
+<script src="js/core.js?v=20261219w"></script>
+<script src="js/picker.js?v=20261219w"></script>
+<script src="js/cloud.js?v=20261219w"></script>
+<script src="js/staff.js?v=20261219w"></script>
 </body>
 </html>

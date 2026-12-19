@@ -418,14 +418,14 @@ boot('quote.html', () => {
       <div class="actions"><button class="btn line" id="printLetter">${ic('print')} พิมพ์หนังสือ</button></div></details>` : ''}`;
     if (!sent) { $('#sendCol').append(cf); cf.hidden = false; return; }
     drawQR($('#quoteBox .qr'), trackLink(q.ref));
-    drawQR($('#sendQR'), q.pub ? trackLink(q.ref) : importLink(q), 200);
+    if (q.pub) drawQR($('#sendQR'), trackLink(q.ref), 200);
     $('#printQuote').onclick = () => printEl($('#quoteBox .quote'), 'ใบประเมินราคาเบื้องต้น', q.ref);
     $('#printLetter').onclick = () => printEl($('#letterBox .letter'), 'ร่างหนังสือขอเช่า', q.ref);
     $('#result .addcal').onclick = () => saveIcs(q);
     const again = $('#retry');
     if (again) again.onclick = () => retry(q, again);
-    const link = q.pub ? trackLink(q.ref) : importLink(q);
-    $('#copy').onclick = async () => {
+    const link = trackLink(q.ref);
+    if ($('#copy')) $('#copy').onclick = async () => {
       try { await navigator.clipboard.writeText(link); toast('คัดลอกลิงก์แล้ว'); }
       catch { prompt('คัดลอกลิงก์นี้', link); }
     };
@@ -444,7 +444,7 @@ boot('quote.html', () => {
     btn.disabled = true;
     q.st = 0;
     q.log = [{ t: q.made, st: 0, by: 'ผู้เช่า (ส่งผ่านเว็บ)' }];
-    // Supabase: ส่งเข้าคิวกลางทันที · ไม่สำเร็จ (หรือใช้ GitHub) = ส่งลิงก์/QR ให้เจ้าหน้าที่แทน
+    // Supabase: ส่งเข้าคิวกลางทันที · ไม่สำเร็จ = แจ้งให้ส่งอีกครั้งหรือโทรแจ้งเลขอ้างอิง
     let err = '';
     const label = btn.innerHTML;
     if (SB_ON) {
@@ -458,13 +458,13 @@ boot('quote.html', () => {
     if (q.pub) say(`<b>ส่งคำขอเข้าคิวแล้ว</b> เลขอ้างอิง <b>${q.ref}</b> เจ้าหน้าที่เห็นคำขอทันที
       ติดตามสถานะได้ที่หน้าติดตามสถานะ (อัปเดตเองเมื่อเจ้าหน้าที่ยืนยัน) · ระบบจะสำรองรถเมื่อเจ้าหน้าที่ยืนยัน${replyNote()}`, 'ok');
     else if (err) sayNotSent(q, err);
-    else say(`<b>สร้างคำขอแล้ว</b> เลขอ้างอิง <b>${q.ref}</b> ขั้นต่อไป: ส่งลิงก์หรือแสดง QR ให้เจ้าหน้าที่ เพื่อบันทึกเข้าคิว`, 'ok');
+    else say(`<b>สร้างคำขอแล้ว</b> เลขอ้างอิง <b>${q.ref}</b> ขั้นต่อไป: กดส่งอีกครั้ง หรือโทรแจ้งเลขอ้างอิงให้เจ้าหน้าที่`, 'ok');
     toTop();
   };
 
   // กำหนดที่เจ้าหน้าที่จะตอบ (RULES.replyDays วันทำการนับจากวันนี้) · ปิดเป้าหมาย (0) = ไม่แสดง
   const replyNote = () => RULES.replyDays ? `<br>เจ้าหน้าที่จะตอบกลับ (ยืนยันหรือแจ้งว่ายืนยันไม่ได้) ภายใน <b>${RULES.replyDays} วันทำการ</b> คือภายใน <b>${thDate(iso(addWorkdays(today(), RULES.replyDays)))}</b>` : '';
-  const sayNotSent = (q, err) => say(`<b>ส่งเข้าระบบอัตโนมัติไม่สำเร็จ</b> ${esc(err)}<br>เลขอ้างอิง <b>${q.ref}</b> กรุณาส่งอีกครั้ง หรือส่งลิงก์/QR ให้เจ้าหน้าที่แทน`, 'bad');
+  const sayNotSent = (q, err) => say(`<b>ส่งเข้าระบบอัตโนมัติไม่สำเร็จ</b> ${esc(err)}<br>เลขอ้างอิง <b>${q.ref}</b> กรุณาส่งอีกครั้ง หรือโทรแจ้งเลขอ้างอิงให้เจ้าหน้าที่`, 'bad');
 
   // ส่งไม่สำเร็จ: ส่งคำขอเดิม (เลขอ้างอิงเดิม) อีกครั้งได้โดยไม่ต้องกรอกใหม่
   async function retry(q, btn) {
@@ -493,16 +493,11 @@ boot('quote.html', () => {
         <button class="btn line addcal" type="button">${ic('calendar')} เพิ่มลงปฏิทิน</button>
       </div>
     </div>`;
-    const text = `ขอเช่ารถโดยสารจัดเฉพาะ เลขอ้างอิง ${q.ref}\n${importLink(q)}`;
+    const tel = String(SITE.phone || '').replace(/[^0-9+]/g, '');
     return `<div class="card">
-      <h3>ส่งให้เจ้าหน้าที่</h3>
-      ${SB_ON ? `<div class="actions" style="margin:0 0 16px"><button class="btn grad" type="button" id="retry">${ic('refresh')} ลองส่งเข้าระบบอีกครั้ง</button></div>` : ''}
-      <div class="sendbox"><div class="qr" id="sendQR"></div>
-        <div><p class="small">ให้เจ้าหน้าที่สแกน QR นี้ หรือส่งลิงก์ทาง LINE / อีเมล เจ้าหน้าที่จะบันทึกเข้าคิวและยืนยัน</p>
-        <div class="actions" style="margin-top:8px">
-          <button class="btn soft small" id="copy">${ic('copy')} คัดลอกลิงก์</button>
-          <a class="btn soft small" href="https://line.me/R/msg/text/?${encodeURIComponent(text)}" target="_blank" rel="noopener">ส่งทาง LINE</a>
-        </div></div></div>
+      <h3>ยังไม่ได้ส่งให้เจ้าหน้าที่</h3>
+      <p class="small">คำขอนี้ยังอยู่ในเครื่องนี้เท่านั้น เจ้าหน้าที่ยังไม่เห็น กดส่งอีกครั้ง หรือโทรแจ้งเลขอ้างอิง <b>${q.ref}</b> ให้เจ้าหน้าที่${tel ? ` ที่ <a href="tel:${tel}">${esc(SITE.phone)}</a>` : ''}</p>
+      <div class="actions" style="margin:12px 0 0">${SB_ON ? `<button class="btn grad" type="button" id="retry">${ic('refresh')} ลองส่งเข้าระบบอีกครั้ง</button>` : ''}${tel ? `<a class="btn line" href="tel:${tel}">${ic('phone')} โทรแจ้งเจ้าหน้าที่</a>` : ''}</div>
       <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
       <div class="actions" style="margin:0">
         <button class="btn grad" id="printQuote">${ic('print')} พิมพ์ใบประเมิน</button>

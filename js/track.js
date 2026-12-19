@@ -27,7 +27,7 @@ boot('track.html', () => {
     const items = [];
     if (q.date < now) items.push(`เลยวันเดินทางตามคำขอแล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
     else if (q.st < 2) {
-      if (!q.pub && q.st === 0) items.push('ส่งลิงก์หรือ QR ของคำขอให้เจ้าหน้าที่ เพื่อบันทึกเข้าคิว');
+      if (!q.pub && q.st === 0) items.push('โทรแจ้งเลขอ้างอิงให้เจ้าหน้าที่ หรือกลับไปหน้าตรวจคิวเพื่อส่งอีกครั้ง');
       else if (q.st === 0) items.push(`รอเจ้าหน้าที่ยืนยันคิว ระบบจะสำรองรถให้เมื่อยืนยันแล้ว${replyLine(q)}`);
       items.push(due >= now
         ? `ยื่นหนังสือขอเช่าพร้อมเงินมัดจำ <b>${baht(deposit)}</b> ภายใน <b>${thDate(due)}</b> <span class="badge warn">${left(due)}</span>`
@@ -166,7 +166,7 @@ boot('track.html', () => {
     $('#msg').innerHTML = q.st < 0
       ? note('bad', 'alert', `คำขอนี้ถูก<b>${statusName(q.st)}</b> กรุณาติดต่อเจ้าหน้าที่หากมีข้อสงสัย`)
       : q.pub ? note('ok', 'ok', 'พบคำขอในคิวกลาง')
-      : note('', 'help', 'คำขอนี้ยังอยู่ในเครื่องนี้เท่านั้น เจ้าหน้าที่ยังไม่ได้บันทึกเข้าคิว กรุณาส่งลิงก์หรือ QR จากหน้าตรวจคิวให้เจ้าหน้าที่');
+      : note('', 'help', 'คำขอนี้ยังอยู่ในเครื่องนี้เท่านั้น เจ้าหน้าที่ยังไม่ได้รับคำขอ กรุณาโทรแจ้งเลขอ้างอิงให้เจ้าหน้าที่ หรือส่งอีกครั้งจากหน้าตรวจคิว');
     $('#quote').innerHTML = quoteHTML(q) + `<div class="actions">
       <button class="btn grad" id="print">${ic('print')} พิมพ์ใบประเมิน</button>
       ${q.st >= 0 ? `<button class="btn line" id="printLetter">${ic('file')} พิมพ์ร่างหนังสือขอเช่า</button>` : ''}
