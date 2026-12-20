@@ -6,7 +6,7 @@
 <title>หลังบ้าน · เช่ารถโดยสารจัดเฉพาะ</title>
 <meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261219zl">
+<link rel="stylesheet" href="css/style.css?v=20261219zm">
 <link rel="icon" href="img/school-logo.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
@@ -128,7 +128,7 @@
             <div class="evtypes" id="evTypes" role="group" aria-label="แสดงประเภทงานในปฏิทิน (กดเพื่อซ่อน/แสดง)"></div>
             <p class="small muted" style="margin:8px 0 0">คลิกวันที่เพื่อดูรถว่างและงานของวันนั้น · แถบทึบ = สำรองรถแล้ว · แถบเส้นประ = รอยืนยัน · แถบลาย = ปิดรถ · ตัวเลขสีแดง = วันหยุด</p>
             <p class="small" id="evWarn" hidden></p>
-            <div class="cal" id="cal"><p class="muted" style="grid-column:1/-1">กำลังโหลดปฏิทิน…</p></div>
+            <div class="cal" id="cal" role="status"><span class="sronly" style="grid-column:1/-1">กำลังโหลดปฏิทิน…</span><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i></div>
           </div>
         <div class="card" id="wDay"><h3 id="dayTitle"></h3><div class="occ" id="occ"></div>
               <div id="dayEvents"></div>
@@ -326,7 +326,7 @@
         <div class="stnbar" style="margin-top:16px"><input id="stnSearch" type="search" placeholder="ค้นหารหัสหรือชื่อ (ทุกสาย)" aria-label="ค้นหาสถานีในตาราง" autocomplete="off"><span class="small muted" id="stnCount" aria-live="polite"></span></div>
         <div class="tabs" id="lineTabs" role="group" aria-label="เลือกสาย" style="margin:0 0 10px"></div>
         <p id="destRes" role="status" aria-live="polite" style="margin:0 0 8px"></p>
-        <div class="card scroll" id="destList"><p class="muted">กำลังโหลดสถานี…</p></div>
+        <div class="card scroll" id="destList"><div role="status"><span class="sronly">กำลังโหลดสถานี…</span><i class="skel line"></i><i class="skel line s2"></i><i class="skel line s3"></i></div></div>
       </section>
 
       <!-- ที่เที่ยว -->
@@ -479,7 +479,7 @@
             </div>
           </div>
           <div id="staffRes" role="status" aria-live="polite"></div>
-          <div id="staffList" class="rt-box"><p class="muted">กำลังโหลด…</p></div>
+          <div id="staffList" class="rt-box"><div role="status"><span class="sronly">กำลังโหลด…</span><i class="skel line"></i><i class="skel line s2"></i><i class="skel line s3"></i></div></div>
         </div>
         <div class="card" style="margin-top:20px">
           <h3 style="margin-top:0">บัญชีที่ใช้อยู่</h3>
@@ -496,7 +496,7 @@
             <div class="actions"><button type="button" class="btn small line" id="loginReload"><i data-ic="refresh"></i> โหลดใหม่</button>
             <button type="button" class="btn small line" id="loginCsv" hidden><i data-ic="download"></i> ส่งออก CSV</button></div></div>
           <p class="small muted">บันทึกทุกครั้งที่เข้าหรือออกจากระบบ (200 รายการล่าสุด) · การพิมพ์รหัสผิดดูได้ที่ Supabase → Logs → Auth</p>
-          <div id="loginList" class="rt-box"><p class="muted">กำลังโหลด…</p></div>
+          <div id="loginList" class="rt-box"><div role="status"><span class="sronly">กำลังโหลด…</span><i class="skel line"></i><i class="skel line s2"></i><i class="skel line s3"></i></div></div>
         </div>
         <div class="card" style="margin-top:20px">
           <div class="toolbar"><h3 style="margin:0;flex:1">ตรวจการเชื่อมต่อฐานข้อมูล</h3>
@@ -706,13 +706,13 @@
   <div id="findRes" role="listbox" aria-label="ผลการค้นหา"></div>
   <p class="small muted" style="margin-bottom:0">↑ ↓ เลือก · Enter เปิด · Esc ปิด</p>
 </dialog>
-<script src="js/guard.js?v=20261219zl"></script>
-<script src="js/stations.js?v=20261219zl"></script>
-<script src="js/data.js?v=20261219zl"></script>
-<script src="js/icons.js?v=20261219zl"></script>
-<script src="js/core.js?v=20261219zl"></script>
-<script src="js/picker.js?v=20261219zl"></script>
-<script src="js/cloud.js?v=20261219zl"></script>
-<script src="js/staff.js?v=20261219zl"></script>
+<script src="js/guard.js?v=20261219zm"></script>
+<script src="js/stations.js?v=20261219zm"></script>
+<script src="js/data.js?v=20261219zm"></script>
+<script src="js/icons.js?v=20261219zm"></script>
+<script src="js/core.js?v=20261219zm"></script>
+<script src="js/picker.js?v=20261219zm"></script>
+<script src="js/cloud.js?v=20261219zm"></script>
+<script src="js/staff.js?v=20261219zm"></script>
 </body>
 </html>

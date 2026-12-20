@@ -493,9 +493,11 @@ boot('quote.html', () => {
     toTop();
   }
 
+  const burst = new Set();   // เล่นแอนิเมชันสำเร็จครั้งเดียวต่อคำขอ (วาดหน้าใหม่แล้วไม่เล่นซ้ำ)
   function sendBox(q) {
     // ส่งเข้าคิวกลางแล้ว (Supabase): ไม่ต้องส่งลิงก์ให้เจ้าหน้าที่ QR ใช้เปิดหน้าติดตามสถานะ
     if (q.pub) return `<div class="card">
+      <div class="okwrap">${okBurst(!burst.has(q.ref) && !!burst.add(q.ref))}</div>
       <h3>${ic('ok')} ส่งเข้าคิวแล้ว</h3>
       <div class="sendtext">
         <p><b>เจ้าหน้าที่เห็นคำขอนี้แล้ว</b> ไม่จำเป็นต้องส่งลิงก์ซ้ำ</p>

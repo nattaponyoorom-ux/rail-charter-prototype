@@ -29,6 +29,9 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const LOC = () => (window.I18N && I18N.loc) || 'th-TH';   // รูปแบบวันที่ตามภาษาที่เลือก (js/lang.js)
+// เครื่องหมายถูกวาดเองพร้อมเศษกระดาษสีกระจายออก (ใช้ตอนส่งคำขอสำเร็จ/ส่งผลประเมินแล้ว) · play=false แสดงสภาพสุดท้ายโดยไม่เล่น
+const okBurst = (play = true) => `<span class="okanim${play ? ' play' : ''}" aria-hidden="true"><svg viewBox="0 0 96 96"><circle class="ring" cx="48" cy="48" r="40"/><circle class="disc" cx="48" cy="48" r="27"/><path class="tk" d="M37 49l8 8 15-17"/></svg>${
+  ['#4338CA', '#047857', '#F59E0B', '#DB2777', '#2563EB', '#B91C1C'].flatMap((c, k) => [0, 1].map(j => `<i style="--a:${(k * 60 + j * 30 + 10)}deg;--c:${c};--d:${(j * 40)}ms"></i>`)).join('')}</span>`;
 const baht = n => Number(n).toLocaleString('th-TH') + ' บาท';
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const toDate = s => new Date(s + 'T00:00');

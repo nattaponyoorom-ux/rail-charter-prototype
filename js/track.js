@@ -199,7 +199,7 @@ boot('track.html', () => {
   // ---------- ประเมินความพึงพอใจ (เดินทางเสร็จสิ้นแล้ว · Supabase · ครั้งเดียวต่อคำขอ) ----------
   let rateFor = null;   // เลขอ้างอิงที่แสดงแบบประเมินอยู่ (อัปเดตสดไม่ล้างคำตอบที่กำลังกรอก)
   const rateHead = `<h3 style="margin-top:0">${ic('star')} ประเมินความพึงพอใจ</h3>`;
-  const thanks = () => `${rateHead}<p class="note ok">${ic('ok')}<span>ขอบคุณที่ประเมิน ความคิดเห็นของท่านช่วยให้บริการดีขึ้น</span></p>`;
+  const thanks = (play = false) => `${rateHead}<div class="okwrap">${okBurst(play)}</div><p class="note ok">${ic('ok')}<span>ขอบคุณที่ประเมิน ความคิดเห็นของท่านช่วยให้บริการดีขึ้น</span></p>`;
   const starRow = (name, label) => `<fieldset class="rstars"><legend>${esc(label)}</legend><div>${[1, 2, 3, 4, 5].map(n =>
     `<label title="${n} ${RATING_WORDS[n]}"><input type="radio" name="${name}" value="${n}" required aria-label="${esc(label)} ${n} ${RATING_WORDS[n]}"><span class="star" aria-hidden="true">★</span></label>`).join('')}
     <span class="rword" aria-hidden="true"></span></div></fieldset>`;
@@ -226,7 +226,7 @@ boot('track.html', () => {
       const fd = new FormData(form), scores = RATING_ASPECTS.map((_, k) => +fd.get('s' + k)), overall = +fd.get('overall');
       if (scores.some(n => !n) || !overall) return $('#rateMsg').innerHTML = `<p class="note bad">${ic('alert')}<span>กรุณาให้คะแนนให้ครบทุกข้อ</span></p>`;
       const btn = e.submitter; if (btn) btn.disabled = true;
-      try { await sbRate(q.ref, scores, overall, cleanText(String(fd.get('comment') || ''), 500) || ''); if (rateFor !== q.ref) return; box.innerHTML = thanks(); toast('ส่งผลประเมินแล้ว ขอบคุณสำหรับความคิดเห็น'); }
+      try { await sbRate(q.ref, scores, overall, cleanText(String(fd.get('comment') || ''), 500) || ''); if (rateFor !== q.ref) return; box.innerHTML = thanks(true); toast('ส่งผลประเมินแล้ว ขอบคุณสำหรับความคิดเห็น'); }
       catch (err) {
         if (rateFor !== q.ref) return;
         if (/ประเมินความพึงพอใจแล้ว/.test(err.message)) box.innerHTML = thanks();

@@ -1562,7 +1562,7 @@ $('#setForm').onsubmit = async e => {
 
 // ---------- ประวัติการแก้ไข (commit ของโฟลเดอร์ data) ----------
 $('#loadHist').onclick = async () => {
-  $('#hist').innerHTML = '<p class="muted">กำลังโหลด…</p>';
+  $('#hist').innerHTML = '<div role="status"><span class="sronly">กำลังโหลด…</span><i class="skel line"></i><i class="skel line s2"></i><i class="skel line s3"></i></div>';
   try {
     const r = await fetch(`${GH_API}/repos/${GITHUB.owner}/${GITHUB.repo}/commits?path=data&per_page=20&sha=${GITHUB.branch}`, { headers: ghHeaders(ghToken()), cache: 'no-store' });
     if (!r.ok) throw new Error('GitHub ' + r.status);
@@ -2110,7 +2110,7 @@ function histView() {
     : `<p class="muted">${HIST.length ? 'ไม่พบรายการที่ค้นหา' : 'ยังไม่มีประวัติ'}</p>`;
 }
 $('#sbLoadHist').onclick = async () => {
-  $('#sbHist').innerHTML = '<p class="muted">กำลังโหลด…</p>';
+  $('#sbHist').innerHTML = '<div role="status"><span class="sronly">กำลังโหลด…</span><i class="skel line"></i><i class="skel line s2"></i><i class="skel line s3"></i></div>';
   try {
     HIST = await sbHistory(500); histShow = 100;
     const types = [...new Set(HIST.map(c => histType(c.message)))], whos = [...new Set(HIST.map(c => c.by_email).filter(Boolean))];
