@@ -477,7 +477,13 @@ async function sbAuth() {
   const sb = await sbInit();
   const { data } = await sb.auth.getSession();
   sbUser = data?.session?.user || null;
-  sbStaff = sbUser ? (await sb.rpc('is_staff')).data === true : false;
+  let isS = false;
+  if (sbUser) {
+    const r = await sb.rpc('is_staff');
+    if (r.error && !/permission|JWT|401|403|PGRST30/i.test(String(r.error.message || r.error.code || ''))) throw r.error;   // เครือข่าย/ฐานข้อมูลมีปัญหา: บอกเหตุผลที่ประตู ไม่เงียบ
+    isS = r.data === true;
+  }
+  sbStaff = isS;
   sbProfile = null;
   if (sbStaff) {   // ชื่อและรหัสพนักงานของบัญชีนี้ (ยังไม่ได้รัน schema.sql ใหม่ = ไม่มีฟังก์ชัน → ใช้อีเมลแทน)
     try { sbProfile = ((await withTimeout(sb.rpc('staff_me'), 6000)).data || [])[0] || null; } catch {}

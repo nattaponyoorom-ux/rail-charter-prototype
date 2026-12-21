@@ -8,7 +8,7 @@
 window.LANGROWS = (window.LANGROWS || []).concat([
 // ---------- เมนู ส่วนหัว ส่วนท้าย ----------
 ['ข้ามไปเนื้อหา','Skip to content','跳到正文'],
-['ต้นแบบโครงงานเพื่อการศึกษา ไม่ใช่เว็บไซต์ของการรถไฟแห่งประเทศไทย ใช้จองจริงไม่ได้','An educational student prototype, not the website of the State Railway of Thailand. Real bookings cannot be made here.','这是教学用的学生项目原型，并非泰国国家铁路官方网站，不能用于真实预订。'],
+['ต้นแบบโครงงานเพื่อการศึกษา ไม่ใช่เว็บไซต์ของการรถไฟแห่งประเทศไทย ไม่สามารถใช้จองจริงได้','An educational student prototype, not the website of the State Railway of Thailand. Real bookings cannot be made here.','这是教学用的学生项目原型，并非泰国国家铁路官方网站，不能用于真实预订。'],
 ['หน้าแรก','Home','首页'],
 ['บริการ','Services','服务'],
 ['เช่ารถ','Rent a car','租车'],

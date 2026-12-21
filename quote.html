@@ -8,18 +8,23 @@
 <meta name="theme-color" content="#4338CA">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/school-logo.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ตรวจคิวและราคา · เช่ารถโดยสารจัดเฉพาะ">
 <meta property="og:description" content="ตรวจวันที่รถว่าง เทียบราคารถทุกแบบ และส่งคำขอเช่ารถโดยสารจัดเฉพาะ">
 <meta property="og:url" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/quote.html">
+<link rel="canonical" href="https://nattaponyoorom-ux.github.io/rail-charter-prototype/quote.html">
+<meta name="twitter:card" content="summary">
+<meta property="og:site_name" content="เช่ารถโดยสารจัดเฉพาะ">
+<meta property="og:locale" content="th_TH">
 <meta property="og:image" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/img/school-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261219zn">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<link rel="stylesheet" href="css/style.css?v=20261219zo">
 </head>
 <body>
 <noscript><p style="margin:0;padding:16px;background:#FEF3C7;color:#1F2937;font:500 1rem/1.6 Sarabun,sans-serif;text-align:center">หน้านี้ต้องเปิดใช้ JavaScript ในเบราว์เซอร์จึงจะแสดงผลได้ หากใช้ไม่ได้ โทร Call Center 1690</p></noscript>
-<main id="main">
+<main id="main" tabindex="-1">
   <div class="page-title">
     <h1>ตรวจคิวและราคา</h1>
     <p>จองได้ตั้งแต่วันที่ <b id="first">…</b> เป็นต้นไป (ยื่นล่วงหน้าไม่น้อยกว่า <span id="lead">…</span> วันทำการ)</p>
@@ -107,7 +112,7 @@
         <label>ชื่อผู้ติดต่อ <input name="name" autocomplete="name" maxlength="80" required></label>
         <label>หน่วยงาน / บริษัท <span class="hint">(ถ้ามี)</span><input name="org" autocomplete="organization" maxlength="120"></label>
         <label>เบอร์โทรศัพท์ <input name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="20"></label>
-        <label>ข้อความถึงเจ้าหน้าที่ <span class="hint">(ถ้ามี · ไม่เกิน 500 ตัวอักษร)</span><textarea name="msg" rows="3" maxlength="500" placeholder="เช่น เวลาออกเดินทางที่ต้องการ หรือสิ่งที่อยากสอบถามเพิ่มเติม"></textarea></label>
+        <label>ข้อความถึงเจ้าหน้าที่ <span class="hint">(ถ้ามี · ไม่เกิน 500 ตัวอักษร)</span><textarea name="msg" rows="3" maxlength="500" placeholder="เช่น เวลาออกเดินทางที่ต้องการ หรือสิ่งที่อยากสอบถามเพิ่มเติม"></textarea><span class="small muted" id="msgLeft" style="display:block;text-align:right"></span></label>
         <p class="small muted" style="margin:-4px 0 0">โปรดอย่าใส่เลขบัตรประชาชนหรือข้อมูลการเงิน</p>
       </div>
       <div class="checkbox">
@@ -130,20 +135,21 @@
   </section>
 
 </main>
-<script src="js/guard.js?v=20261219zn"></script>
-<script src="js/stations.js?v=20261219zn"></script>
-<script src="js/data.js?v=20261219zn"></script>
-<script src="js/lang-data.js?v=20261219zn"></script>
-<script src="js/lang.js?v=20261219zn"></script>
-<script src="js/icons.js?v=20261219zn"></script>
-<script src="js/core.js?v=20261219zn"></script>
-<script src="js/motion.js?v=20261219zn"></script>
-<script src="js/helper.js?v=20261219zn"></script>
-<script src="js/picker.js?v=20261219zn"></script>
-<script src="js/cloud.js?v=20261219zn"></script>
-<script src="js/stepprog.js?v=20261219zn"></script>
-<script src="js/calcbtn.js?v=20261219zn"></script>
-<script src="js/quote.js?v=20261219zn"></script>
-<script src="js/stepper.js?v=20261219zn"></script>
+<script src="js/guard.js?v=20261219zo"></script>
+<script src="js/stations.js?v=20261219zo"></script>
+<script src="js/data.js?v=20261219zo"></script>
+<script src="js/lang-data.js?v=20261219zo"></script>
+<script src="js/lang.js?v=20261219zo"></script>
+<script src="js/icons.js?v=20261219zo"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="js/core.js?v=20261219zo"></script>
+<script src="js/motion.js?v=20261219zo"></script>
+<script src="js/helper.js?v=20261219zo"></script>
+<script src="js/picker.js?v=20261219zo"></script>
+<script src="js/cloud.js?v=20261219zo"></script>
+<script src="js/stepprog.js?v=20261219zo"></script>
+<script src="js/calcbtn.js?v=20261219zo"></script>
+<script src="js/quote.js?v=20261219zo"></script>
+<script src="js/stepper.js?v=20261219zo"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 // หน้าตรวจคิวและราคา
-const MAX_AHEAD_DAYS = 400;   // ฐานข้อมูลรับคำขอล่วงหน้าไม่เกิน 400 วัน (submit_request)
+const MAX_AHEAD_DAYS = BOOK_AHEAD_DAYS;   // ฐานข้อมูลรับคำขอล่วงหน้าไม่เกิน 400 วัน (submit_request)
 boot('quote.html', () => {
   const f = $('#f');
   const first = firstBookable();
@@ -40,7 +40,7 @@ boot('quote.html', () => {
     let g = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map(d => `<div class="dow">${d}</div>`).join('') + '<div></div>'.repeat(calView.getDay());
     for (let d = 1; d <= days; d++) {
       const day = `${ym}-${String(d).padStart(2, '0')}`, dt = toDate(day), left = free(car, day);
-      const [cls, txt] = dt < first ? ['past', 'จองไม่ทัน'] : left > 0 ? (left < capOn(car, day) ? ['free few', `เหลือ ${left}`] : ['free', 'ว่าง']) : isClosed(car, day) ? ['full closed', 'ปิด'] : ['full', 'เต็ม'];
+      const [cls, txt] = dt < first ? ['past', 'จองไม่ทัน'] : dt > addDays(today(), MAX_AHEAD_DAYS) ? ['past', 'เกินกำหนด'] : left > 0 ? (left < capOn(car, day) ? ['free few', `เหลือ ${left}`] : ['free', 'ว่าง']) : isClosed(car, day) ? ['full closed', 'ปิด'] : ['full', 'เต็ม'];
       const isFree = cls.startsWith('free'), few = cls.includes('few');
       // วันเต็ม/ปิด: aria-disabled (โฟกัสและอ่านออกเสียงได้ แต่เลือกไม่ได้) · วันที่ผ่านแล้ว: disabled
       const dis = cls === 'past' ? 'disabled' : isFree ? '' : 'aria-disabled="true"';
@@ -90,13 +90,13 @@ boot('quote.html', () => {
       : !date ? ['muted', 'เลือกวันเพื่อดูคิว']
       : r.left <= 0 ? ['bad', r.closed ? 'ปิดให้เช่า' : 'เต็ม'] : r.left < r.units ? ['warn', `ว่าง ${r.left} ไม่พอ`] : ['ok', `ว่าง ${r.left}`];
     const best = rows.find(r => r.ok);
-    $('#cmpSub').textContent = `สถานี${ori} – ${stn} · ${trip ? 'ไป-กลับ' : 'เที่ยวเดียว'}${date ? ` · ${thDate(date)}` : ''}${trip && date && back !== date ? ` ถึง ${thDate(back)}` : ''}${people ? ` · ${people} คน` : ''}`;
+    $('#cmpSub').textContent = `${sName(ori)} – ${stn} · ${trip ? 'ไป-กลับ' : 'เที่ยวเดียว'}${date ? ` · ${thDate(date)}` : ''}${trip && date && back !== date ? ` ถึง ${thDate(back)}` : ''}${people ? ` · ${people} คน` : ''}`;
     const pic = C => C.imgs.length ? `<img class="cimg" src="${esc(imgUrl(C.imgs[0]))}" alt="" loading="lazy">` : `<span class="cimg">${ic('train', 28)}</span>`;
     const html = `<thead><tr><th scope="col">รถ</th><th scope="col">ต้องใช้</th><th scope="col">คิว</th><th scope="col" class="num">รวมประมาณ</th><th scope="col"><span class="sronly">เลือก</span></th></tr></thead><tbody>${rows.map(r => {
       const [cls, txt] = status(r), cur = +f.car.value === r.i, priced = r.price != null;
       const per = priced && (r.units > 1 || !r.seatsOk) ? `<span class="small muted">ต่อ 1 ${esc(r.C.unit)}${r.seatsOk ? ` ${baht(r.price)}` : ''}</span>` : '';
       return `<tr${cur ? ' class="cur"' : ''} style="--c:${esc(r.C.color)}">
-        <td><div class="ccar">${pic(r.C)}<div><b>${esc(r.C.name)}</b><span class="small muted">${r.C.seats ? `${r.C.seats} ที่นั่ง/${esc(r.C.unit)}` : 'ไม่ระบุจำนวนที่นั่ง'}</span>${r === best && rows.length > 1 ? '<span class="badge ok">ถูกที่สุดที่ใช้ได้</span>' : ''}</div></div></td>
+        <td><div class="ccar">${pic(r.C)}<div><b>${esc(r.C.name)}</b><span class="small muted">${r.C.seats ? `${r.C.seats} ที่นั่ง/${esc(r.C.unit)}` : 'ไม่ระบุจำนวนที่นั่ง'}</span>${r === best && rows.length > 1 && rows.every(x => x.price == null || x.seatsOk) ? '<span class="badge ok">ถูกที่สุดที่ใช้ได้</span>' : ''}</div></div></td>
         <td data-label="ต้องใช้">${r.seatsOk ? `${r.units} ${esc(r.C.unit)}` : 'สอบถาม'}</td>
         <td data-label="คิว"><span class="badge ${cls}">${esc(txt)}</span></td>
         <td class="num sum" data-label="รวมประมาณ"><b class="total">${priced ? baht(r.total) : 'สอบถามราคา'}</b>${per}${priced && r.seatsOk && people > 1 ? `<span class="small muted">คนละประมาณ ${baht(Math.ceil(r.total / people))}</span>` : ''}</td>
@@ -140,7 +140,7 @@ boot('quote.html', () => {
     const items = Array.from({ length: FLEX_DAYS }, (_, k) => {
       const d = iso(addDays(start, k)), s = freeSpan(car, d, iso(addDays(toDate(d), len)));
       return { d, price: priceFor(d), left: s.left, closed: s.closed };
-    });
+    }).filter(i => toDate(i.d) <= addDays(today(), MAX_AHEAD_DAYS));   // ไม่แสดงวันที่เกินกำหนดรับล่วงหน้า
     const ref = priceFor(sel), avail = items.filter(i => i.left > 0 && i.price != null);
     const html = items.map(i => {
       const isSel = i.d === sel, ok = i.left > 0;
@@ -244,7 +244,7 @@ boot('quote.html', () => {
   f.addEventListener('change', e => { if (e.target.name === 'trip') { syncBack(); pickBack = f.trip.value === '1' && !!f.date.value; availCal(); } });
   // เติมวัน รูปแบบ และจำนวนคน จากลิงก์ที่แชร์หรือการค้นหาครั้งก่อน · ค่าที่ไม่ถูกต้องหรือจองไม่ทันจะไม่เติม
   function fillTrip(p) {
-    const day = k => { const v = String(p.get(k) || ''); return /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(toDate(v)) && v >= iso(first) ? v : ''; };
+    const day = k => { const v = String(p.get(k) || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return ''; const d = toDate(v); return !isNaN(d) && iso(d) === v && v >= iso(first) && d <= addDays(today(), MAX_AHEAD_DAYS) ? v : ''; };   // ไม่รับวันที่ไม่มีจริง (02-30) หรือไกลเกินที่ฐานข้อมูลรับ
     if (p.get('trip') === '1') f.trip.value = '1';
     if (day('date')) { f.date.value = day('date'); calView = toDate(f.date.value); calView.setDate(1); }
     if (day('back') && day('back') >= f.date.value) f.back.value = day('back');
@@ -261,7 +261,7 @@ boot('quote.html', () => {
     $('#msg').innerHTML = html ? `<div class="note ${cls}">${ic(icon)}<div>${html}</div></div>` : '';
   };
   // ---------- ข้อความผิดพลาดติดกับช่องที่ผิด ----------
-  const holderOf = el => el.closest('.checkbox') || el.closest('.lab, label') || el.closest('#availCard') || (el.name === 'date' || el.name === 'back' ? $('#availCard') : null);
+  const holderOf = el => el.closest('.checkbox') || el.closest('.lab, label') || el.closest('.stpbox') || el.closest('#availCard') || (el.name === 'date' || el.name === 'back' ? $('#availCard') : null);
   function unmark(holder) {
     if (!holder) return;
     holder.querySelector('.ferr')?.remove();
@@ -307,8 +307,15 @@ boot('quote.html', () => {
 
   const cf = $('#cf');
   let pending = null;   // ใบประเมินที่รอกรอกชื่อแล้วส่ง
+  // ร่างข้อมูลผู้ติดต่อ: กันหายเมื่อรีเฟรช/เบราว์เซอร์ในแอปโหลดหน้าใหม่ (sessionStorage เท่านั้น ปิดแท็บแล้วหาย · ไม่เก็บการยินยอม)
+  const DRAFT = ['name', 'org', 'phone', 'msg'], msgLeft = $('#msgLeft');
+  const msgCount = () => { if (msgLeft && cf.msg) { const n = 500 - cf.msg.value.length; msgLeft.textContent = n <= 100 ? `เหลือ ${n} ตัวอักษร` : ''; } };
+  try { const d = JSON.parse(sessionStorage.getItem('charterDraft') || 'null'); if (d && typeof d === 'object') DRAFT.forEach(k => { if (typeof d[k] === 'string' && cf.elements[k] && !cf.elements[k].value) cf.elements[k].value = d[k].slice(0, 500); }); } catch {}
+  msgCount();
+  cf.addEventListener('input', () => { msgCount(); try { sessionStorage.setItem('charterDraft', JSON.stringify(Object.fromEntries(DRAFT.map(k => [k, cf.elements[k] ? cf.elements[k].value : ''])))); } catch {} });
   const parkContact = () => { cf.hidden = true; $('#cfHome').append(cf); };   // ย้ายแบบฟอร์มออกก่อนวาดผลใหม่ (ค่าที่กรอกไว้ไม่หาย)
-  const clear = () => { say(''); pending = null; parkContact(); $('#result').innerHTML = ''; step(0); };
+  let rev = 0;   // นับครั้งที่ผู้ใช้แก้ฟอร์ม: ถ้าแก้ระหว่างตรวจคิว/เล่นภาพเคลื่อนไหว ไม่วาดผลเก่าทับ
+  const clear = own => { if (own !== true) rev++; say(''); pending = null; parkContact(); $('#result').innerHTML = ''; step(0); };
 
   f.addEventListener('input', e => { unmark(holderOf(e.target)); clear(); });
   f.addEventListener('change', e => unmark(holderOf(e.target)));
@@ -338,15 +345,16 @@ boot('quote.html', () => {
   f.onsubmit = async e => {
     e.preventDefault();
     if (hold || playing) return;   // กำลังตรวจ/เล่นภาพเคลื่อนไหวอยู่
-    const h = hold = { want: false };
+    const h = hold = { want: false }, r0 = rev;
     try { await calc(e); } finally { hold = null; }
-    if (!h.want) return;   // ตรวจไม่ผ่านหรือไม่มีผลให้แสดง: ไม่เล่นภาพเคลื่อนไหว
+    if (!h.want || rev !== r0) return;   // ตรวจไม่ผ่านหรือไม่มีผลให้แสดง: ไม่เล่นภาพเคลื่อนไหว
     playing = true;
     try { await window.CalcBtn?.play($('#calc')); } finally { playing = false; }
+    if (rev !== r0) return;   // ผู้ใช้แก้ข้อมูลระหว่างรอ: อยู่หน้ากรอกต่อ
     toResult(); toTop();
   };
   async function calc(e) {
-    clear();
+    clear(true); const r0 = rev;
     const v = Object.fromEntries(new FormData(f));
     const car = +v.car, trip = +v.trip, to = shownStations().find(s => s.name === v.dest);
     $$('.ferr', f).forEach(m => unmark(holderOf(m)));
@@ -364,7 +372,7 @@ boot('quote.html', () => {
     if (ori === stn) return fail(oriPick.input, 'สถานีต้นทางและปลายทางต้องไม่ใช่สถานีเดียวกัน', () => oriPick.focus());
     // ฐานข้อมูลตรวจสถานีด้วยรายชื่อที่เจ้าหน้าที่อัปเดตไว้ ถ้ายังเป็นรุ่นเก่าจะปฏิเสธสถานีใหม่ จึงแจ้งก่อนส่ง
     const unknown = [[stn, destPick], [ori, oriPick]].find(([n]) => SB_ON && !isBkk(n) && !dbKnows(n));
-    if (unknown) return say(`สถานี${esc(unknown[0])} ยังไม่เปิดรับคำขอทางเว็บในขณะนี้ (รายชื่อสถานีกำลังอัปเดต) กรุณาเลือกสถานีอื่น ลองใหม่ภายหลัง หรือติดต่อเจ้าหน้าที่ โทร ${esc(SITE.phone)}`, 'bad'), unknown[1].focus();
+    if (unknown) return say(`${esc(sName(unknown[0]))} ยังไม่เปิดรับคำขอทางเว็บในขณะนี้ (รายชื่อสถานีกำลังอัปเดต) กรุณาเลือกสถานีอื่น ลองใหม่ภายหลัง หรือติดต่อเจ้าหน้าที่ โทร ${esc(SITE.phone)}`, 'bad'), unknown[1].focus();
     if (!startPrice(C)) return say(`<b>${esc(C.name)}</b> ยังไม่มีตารางอัตราในเว็บ กรุณาสอบถามราคาและวันว่างจากเจ้าหน้าที่ โทร ${esc(SITE.phone)}
       <br><span class="small">ดูวันที่รถว่างได้จากปฏิทินด้านล่าง</span>`, 'bad');
     // วันกลับ (ไป-กลับ): ว่าง = กลับวันเดียวกัน
@@ -376,12 +384,13 @@ boot('quote.html', () => {
     const price = priceOf(want);
     if (price == null) {
       const noOri = priceOf({ ...want, ori: '' }) != null;   // ปลายทางไปได้ แต่ต้นทางไม่ให้บริการ
-      return say(`${esc(C.name)} ไม่ให้บริการ${noOri ? `ที่สถานีต้นทาง${esc(ori)}` : `ไปสถานี${esc(stn)}`} กรุณาเลือกสถานีหรือกลุ่มรถอื่น หรือติดต่อเจ้าหน้าที่`, 'bad');
+      return say(`${esc(C.name)} ไม่ให้บริการ${noOri ? `ที่สถานีต้นทาง${esc(String(ori).replace(/^สถานี/, ''))}` : `ไป${esc(sName(stn))}`} กรุณาเลือกสถานีหรือกลุ่มรถอื่น หรือติดต่อเจ้าหน้าที่`, 'bad');
     }
 
     try { localStorage.setItem('charterLast', JSON.stringify({ car, ori, stn, date: v.date, trip: trip || '', back: trip ? back : '', people: v.people })); } catch {}
     say('กำลังตรวจสอบข้อมูลล่าสุด…');
     showSync(await syncAll());               // ดึงคิวล่าสุดก่อนตอบ
+    if (rev !== r0) return;                  // ผู้ใช้แก้ฟอร์มระหว่างรอ: ไม่วาดผลของข้อมูลเดิม
     availCal();                              // ปฏิทินวันว่างใช้คิวล่าสุดด้วย
     const span = len ? `ช่วง ${thDate(v.date)} – ${thDate(back)}` : `วันที่ ${thDate(v.date)}`;
     const { left, day, closed } = freeSpan(car, v.date, back);   // ไป-กลับคนละวัน: รถต้องว่างทุกวันจนถึงวันกลับ
@@ -398,7 +407,7 @@ boot('quote.html', () => {
     say(`${head}
       ${len ? `<br>รถจะรอที่ปลายทาง ${len} คืน ไม่คิดค่าบริการ ${RULES.waitHours} ชั่วโมงแรก เกินจากนั้นมีค่าเสียประโยชน์รอคอย` : ''}
       <br>${fareText(want)}
-      ${isBkk(ori) ? '' : `<br>ขึ้นรถที่สถานี${esc(ori)}: คิดระยะจากสถานีกรุงเทพตามระเบียบ ใช้หลักกิโลของสถานีที่ไกลกว่า เจ้าหน้าที่จะยืนยันขบวนที่พ่วงและเวลาขึ้นรถ`}
+      ${isBkk(ori) ? '' : `<br>ขึ้นรถที่${esc(sName(ori))}: คิดระยะจากสถานีกรุงเทพตามระเบียบ ใช้หลักกิโลของสถานีที่ไกลกว่า เจ้าหน้าที่จะยืนยันขบวนที่พ่วงและเวลาขึ้นรถ`}
       ${C.seats && +v.people > C.seats ? `<br><b>หมายเหตุ:</b> ผู้เดินทาง ${+v.people} คน มากกว่าที่นั่ง ${C.seats} ที่ต่อ${esc(C.unit)} อาจต้องเช่าเพิ่ม กรุณาสอบถามเจ้าหน้าที่` : ''}`, offline ? 'bad' : 'ok');
 
     showQuote({
@@ -440,6 +449,7 @@ boot('quote.html', () => {
     const again = $('#retry');
     if (again) again.onclick = () => retry(q, again);
     const link = trackLink(q.ref);
+    if ($('#copyRef')) $('#copyRef').onclick = async () => { try { await navigator.clipboard.writeText(q.ref); toast('คัดลอกเลขอ้างอิงแล้ว'); } catch { prompt('คัดลอกเลขอ้างอิงนี้', q.ref); } };
     if ($('#copy')) $('#copy').onclick = async () => {
       try { await navigator.clipboard.writeText(link); toast('คัดลอกลิงก์แล้ว'); }
       catch { prompt('คัดลอกลิงก์นี้', link); }
@@ -469,6 +479,7 @@ boot('quote.html', () => {
     btn.innerHTML = label; btn.disabled = false;
     save([...load().filter(x => x.ref !== q.ref), q]);
     rememberMine(q.ref);
+    try { sessionStorage.removeItem('charterDraft'); } catch {}
     showQuote(q);
     if (q.pub) say(`<b>ส่งคำขอเข้าคิวแล้ว</b> เลขอ้างอิง <b>${q.ref}</b> ระบบจะสำรองรถให้เมื่อเจ้าหน้าที่ยืนยัน${replyNote()}`, 'ok');
     else if (err) sayNotSent(q, err);
@@ -503,7 +514,7 @@ boot('quote.html', () => {
         <p><b>เจ้าหน้าที่เห็นคำขอนี้แล้ว</b> ไม่จำเป็นต้องส่งลิงก์ซ้ำ</p>
         <p>เก็บลิงก์ไว้เพื่อติดตามสถานะ หรือสแกน QR บนใบประเมินด้านบน</p>
         <p class="muted">หน้าติดตามสถานะอัปเดตเองเมื่อเจ้าหน้าที่ยืนยัน</p>
-        <div class="actions" style="margin-top:14px"><button class="btn soft small" id="copy">${ic('copy')} คัดลอกลิงก์ติดตาม</button></div>
+        <div class="actions" style="margin-top:14px"><button class="btn soft small" id="copy">${ic('copy')} คัดลอกลิงก์ติดตาม</button> <button class="btn soft small" id="copyRef" type="button">${ic('copy')} คัดลอกเลขอ้างอิง</button></div>
       </div>
       <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
       <div class="actions" style="margin:0">

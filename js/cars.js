@@ -16,7 +16,7 @@ const stnOff = C => { const off = new Set(C.noStn || []); return shownStations()
 function stnLists(C, i) {
   const off = stnOff(C).length, n = canGo(C).length.toLocaleString('th-TH');
   return off ? `<details class="stnbox" data-car="${i}"><summary><b>ไปได้ ${n} สถานี</b> · ไม่ไป ${off.toLocaleString('th-TH')} สถานี <span class="small muted">(เลือกดูสถานีที่ไม่ไป)</span></summary><div class="stnbody"></div></details>`
-    : `<p class="small stnall">${ic('ok', 16)} ไปได้ทุกสถานี (${n} สถานี) · ดูรหัส ชื่อ และระยะทางของแต่ละสถานีได้ที่ช่องเลือกสถานีในหน้า <a href="quote.html?car=${i}">ตรวจคิวและราคา</a></p>`;
+    : `<p class="small stnall">${ic('ok', 16)} <span>ไปได้ทุกสถานี (${n} สถานี) · ดูรหัส ชื่อ และระยะทางของแต่ละสถานีได้ที่ช่องเลือกสถานีในหน้า <a href="quote.html?car=${i}">ตรวจคิวและราคา</a></span></p>`;
 }
 function stnBody(C) {
   const list = stnOff(C);
@@ -63,7 +63,7 @@ $('#list').innerHTML = cars.map(([C, i]) => `
     <h3 style="margin-top:24px">อัตราค่าเช่า (บาท ต่อ${esc(C.unit)}) ต้นทางกรุงเทพ</h3>
     ${startPrice(C) ? `<div class="scroll"><table><thead>${RATE_HEAD}</thead><tbody>${rateRows(C)}</tbody></table></div>
       ${stnLists(C, i)}
-      <p class="small muted">ระยะทาง = หลักกิโลของสถานีปลายทางนับจากสถานีกรุงเทพ · ต้นทางนอกกรุงเทพใช้หลักกิโลของสถานีที่ไกลกว่า · ไป-กลับคนละวัน ขาไปใช้อัตราของวันไป ขากลับใช้อัตราของวันกลับ (ขาละครึ่งหนึ่งของราคาไป-กลับ) · ยกเว้นเงินประกันความเสียหาย${C.wait ? ` · รอที่ปลายทางเกิน 24 ชม. ${C.unit}ละ ${baht(C.wait)} ต่อ 24 ชม.` : ''}</p>`
+      <p class="small muted">ระยะทาง = หลักกิโลของสถานีปลายทางนับจากสถานีกรุงเทพ · ต้นทางนอกกรุงเทพใช้หลักกิโลของสถานีที่ไกลกว่า · ไป-กลับคนละวัน ขาไปใช้อัตราของวันไป ขากลับใช้อัตราของวันกลับ (ขาละครึ่งหนึ่งของราคาไป-กลับ) · ${/^ขบวน/.test(C.unit) ? 'เงินประกันความเสียหายของขบวนพิเศษ เจ้าหน้าที่แจ้งแยกต่างหาก' : 'ยกเว้นเงินประกันความเสียหาย'}${C.wait ? ` · รอที่ปลายทางเกิน 24 ชม. ${C.unit}ละ ${baht(C.wait)} ต่อ 24 ชม.` : ''}</p>`
       : `<div class="note info">${ic('phone')}<div>ยังไม่มีตารางอัตราของรถประเภทนี้ในเว็บ กรุณาสอบถามราคาและวันว่างจากเจ้าหน้าที่ โทร ${esc(SITE.phone)}</div></div>`}
   </section>`).join('') + `<p class="small muted" style="margin-top:24px">${esc(SITE.photoCredit || '')}</p>`;
 
@@ -79,6 +79,6 @@ $('#list').onclick = e => {
   slideTo(s, +b.dataset.go);
 };
 // ลิงก์ "รายละเอียด" จากหน้าแรก (ครั้งแรกเท่านั้น ไม่กระโดดซ้ำเมื่อข้อมูลอัปเดตสด)
-if (location.hash && !jumped) { jumped = true; setTimeout(() => document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView(), 50); }
+if (location.hash && !jumped) { jumped = true; setTimeout(() => { let id = location.hash.slice(1); try { id = decodeURIComponent(id); } catch {} document.getElementById(id)?.scrollIntoView(); }, 50); }
 });
 var jumped = false;

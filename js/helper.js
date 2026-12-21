@@ -39,6 +39,9 @@
     { id: 'track', label: 'ติดตามสถานะคำขอ', keys: ['สถานะ', 'ติดตาม', 'เลขอ้างอิง', 'ตรวจสอบคำขอ', 'ส่งไปแล้ว'],
       html: () => `ติดตามได้ที่หน้า <b>ติดตามสถานะ</b> กรอกเลขอ้างอิงที่ได้ตอนส่งคำขอ (ขึ้นต้นด้วย DEMO-) หรือสแกน QR จากใบประเมิน`,
       links: [L('track.html', 'ติดตามสถานะ')] },
+    { id: 'contact', label: 'เบอร์โทรและที่อยู่', keys: ['เบอร์', 'โทร', 'ติดต่อ', 'ที่อยู่', 'สำนักงาน', 'เวลาทำการ', 'กี่โมง'],
+      html: () => `ติดต่อเจ้าหน้าที่ได้ที่ <b>${phoneLink()}</b><br><span class="small muted">${esc(SITE.office)}</span>`,
+      links: [], staff: true },
     { id: 'discount', label: 'ส่วนลด', keys: ['ส่วนลด', 'ลดราคา', 'นักศึกษา', 'ราชการ', 'ผ่อน', 'ยกเว้น'],
       html: () => `ในเว็บ <b>ไม่มีส่วนลด</b> ทุกคนจองได้ในราคาเดียวกัน หากต้องการส่วนลด ขอยกเว้นค่าเช่า หรือขอผ่อนผันเงินมัดจำ กรุณาติดต่อการรถไฟฯ โดยตรง`,
       links: [], staff: true },
@@ -246,9 +249,10 @@
   }
   // ดึงข้อความใหม่ · อยู่ในโหมดเจ้าหน้าที่และแผงเปิด = แสดงทันที · ไม่เช่นนั้นนับเป็นข้อความยังไม่อ่านบนปุ่ม
   async function pull() {
-    const st = store(); if (!st.id || !chatCapable() || chatBroken || polling) return; polling = 1;
+    const st = store(); if (!st.id || !chatCapable() || chatBroken || polling || sending) return; polling = 1;
     try {
       const rows = await withTimeout(sbChatFetch(st.id, cursor), 10000);
+      if (sending) return;   // กำลังส่งข้อความของเราเอง: รอบหน้าค่อยดึง ไม่ให้แสดงข้อความซ้ำ
       markRead(rows);
       const fresh = rows.filter(r => r.id != null && !seen.has(r.id) && !pending.some(x => x.id === r.id));
       fresh.forEach(r => { cursor = Math.max(cursor, r.id); });

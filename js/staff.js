@@ -357,7 +357,7 @@ function openEv(kind = 'meet', src = null, day = selDay) {
   const f = $('#evForm'), close = kind === 'close';
   EF('kind').innerHTML = EDITABLE.map(k => `<option value="${k}" ${k === kind ? 'selected' : ''}>${EV_TYPES[k].name}</option>`).join('');
   EF('kind').disabled = !!src;   // แก้ของเดิมเปลี่ยนประเภทไม่ได้ (ปิดรถกับงานเก็บคนละที่)
-  EF('car').innerHTML = '<option value=""></option>' + CARS.map((c, i) => `<option value="${i}">${esc(c.group)} ${esc(c.name)}${c.hidden ? ' (ซ่อน)' : ''}</option>`).join('');
+  EF('car').innerHTML = '<option value=""></option>' + CARS.map((c, i) => `<option value="${i}">${esc([c.group, c.name].filter(Boolean).join(' '))}${c.hidden ? ' (ซ่อน)' : ''}</option>`).join('');
   EF('car').value = src ? (src.car ?? '') : (pick >= 0 ? String(pick) : '');
   EF('title').value = src ? (close ? src.note : src.title) : '';
   EF('starts').value = src ? (src.from || src.starts) : day;
@@ -566,6 +566,8 @@ $('#msgSms').onclick = e => { e.currentTarget.href = `sms:${noticePhone}?&body=$
 $('#msgClose').onclick = () => $('#msgDlg').close();
 
 // อายุคำขอ (วัน) นับจากวันที่ส่ง · ไม่ทราบเวลาส่ง = null
+// ค้นด้วยเบอร์โทรที่พิมพ์แบบคนใช้จริง (081-234-5678 / 081 234 5678 / +66812345678)
+const phoneHit = (q, text) => { const dg = String(text).replace(/[\s\-.()+]/g, '').replace(/^66(?=\d{8,9}$)/, '0'); return /^\d{4,}$/.test(dg) && String(q.phone || '').includes(dg); };
 const ageDays = q => { const t = q.at ? new Date(q.at) : null; return t && !isNaN(t) ? Math.max(0, Math.round((today() - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5)) : null; };
 function reqCard(q) {
   const C = CARS[q.car], last = lastDay(q), now = iso(today()), dl = submitDeadline(q.date), who = lastAction(q);
@@ -625,7 +627,7 @@ function requests() {
   const nowS = iso(today()), isRound = q => !!q.trip && q.trip !== '0';
   const extraOK = q => (reqCar === '' || String(q.car) === reqCar) && (reqTrip === '' || isRound(q) === (reqTrip === '1')) && (reqUrg === '' || U.get(q.ref).lv >= +reqUrg)
     && (reqWin === '' || (reqWin === 'w7' ? q.date >= nowS && q.date <= iso(addDays(today(), 7)) : reqWin === 'w30' ? q.date >= nowS && q.date <= iso(addDays(today(), 30)) : lastDay(q) < nowS));
-  const base0 = text ? all.filter(q => [q.ref, q.name, q.org, q.phone, oriName(q), destName(q), ...[...notesOf(q.ref), ...followsOf(q.ref)].map(e => e.note)].join(' ').toLowerCase().includes(text))
+  const base0 = text ? all.filter(q => [q.ref, q.name, q.org, q.phone, oriName(q), destName(q), ...[...notesOf(q.ref), ...followsOf(q.ref)].map(e => e.note)].join(' ').toLowerCase().includes(text) || phoneHit(q, text))
     : all.filter(REQ_TABS.find(t => t[0] === reqTab)[2]);
   const base = reqExtra() ? base0.filter(extraOK) : base0;
   const lineN = LINES.map((_, i) => base.filter(q => reqLineOf(q) === String(i)).length);
@@ -782,7 +784,7 @@ function handoverHTML(q) {
     <dl class="meta">
       <dt>เลขอ้างอิง</dt><dd><b class="ref">${q.ref}</b></dd>
       <dt>ผู้เช่า</dt><dd>${q.name ? `${esc(q.name)}${q.org ? ' · ' + esc(q.org) : ''}${q.phone ? ' · ' + esc(q.phone) : ''}` : '................................................'}</dd>
-      <dt>รถ</dt><dd>${esc(C.group)} ${esc(C.name)} · หมายเลขตู้ ..............................</dd>
+      <dt>รถ</dt><dd>${esc([C.group, C.name].filter(Boolean).join(' '))} · หมายเลขตู้ ..............................</dd>
       <dt>เส้นทาง</dt><dd>สถานี${esc(routeName(q))}</dd>
       <dt>วันเดินทาง</dt><dd>${last !== q.date ? `${thDate(q.date)} – ${thDate(last)}` : thDate(q.date)}${q.people ? ` · ${q.people} คน` : ''}</dd>
     </dl>
@@ -1087,7 +1089,9 @@ $('#walkForm').onsubmit = async e => {
 };
 
 // ---------- ตรวจใบประเมิน ----------
+let lastVer = '';   // เลขที่ตรวจล่าสุด (อัปเดตสดวาดซ้ำเฉพาะที่กดตรวจแล้ว ไม่ตรวจข้อความที่กำลังพิมพ์)
 function verify(ref) {
+  lastVer = String(ref || '');
   const q = findRef(ref);
   if (!q || q.st == null) {
     $('#vres').innerHTML = note('bad', 'alert', '<b>ไม่พบเลขอ้างอิงนี้ในคิว</b> ใบประเมินอาจไม่ถูกต้อง หรือยังไม่ได้บันทึกเข้าระบบ ห้ามรับเรื่องจนกว่าจะตรวจสอบ');
@@ -1134,7 +1138,7 @@ function rateForm(src) {
   $('#rateCars').innerHTML = CARS.map((C, i) => `<div class="card" style="margin-top:20px">
     <div class="toolbar"><div style="flex:1 1 260px"><span class="chip" style="--c:${C.color}">${C.group}</span> <b>${C.name}</b><br><span class="small muted">${C.code}</span></div>
       <label style="flex:0 1 220px">จำนวนที่ให้เช่าได้ต่อวัน (${C.unit}) <input type="number" min="0" max="99" name="cap${i}" value="${src.cars[i].cap}"></label></div>
-    <div class="scroll" style="margin-top:12px"><table><thead>${head}</thead><tbody>
+    <div class="scroll shadow" style="margin-top:12px"><table><thead>${head}</thead><tbody>
     ${['near', 'far'].map(z => `<tr><td style="white-space:nowrap">${BAND_NAME[z]}</td>${src.cars[i].rates[z].map((n, k) => `<td><input type="number" min="0" step="1" name="r${i}${z}${k}" value="${n}" aria-label="${C.name} ${BAND_NAME[z]} ช่อง ${k + 1}"></td>`).join('')}</tr>`).join('')}
     </tbody></table></div></div>`).join('');
 }
@@ -1143,8 +1147,11 @@ $('#rateReset').onclick = async () => { showSync(await syncAll()); rateForm(curr
 $('#rateForm').onsubmit = async e => {
   e.preventDefault();
   const f = e.target, num = n => f.elements.namedItem(n) ? Math.max(0, Math.round(+f.elements.namedItem(n).value || 0)) : null;
-  const holidaysExtra = f.holidays.value.split(/\s+/).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d));
-  const bad = f.holidays.value.split(/\s+/).filter(d => d && !/^\d{4}-\d{2}-\d{2}$/.test(d));
+  const okDay = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && iso(toDate(d)) === d;   // ไม่รับวันที่ไม่มีจริง (02-30)
+  const holidaysExtra = f.holidays.value.split(/\s+/).filter(okDay);
+  const bad = f.holidays.value.split(/\s+/).filter(d => d && !okDay(d));
+  const blank = [...f.elements].filter(el => el.type === 'number' && el.value.trim() === '' && !el.disabled);
+  if (blank.length) { blank[0].focus(); return toast(`มีช่องตัวเลขที่ยังว่าง ${blank.length} ช่อง กรอกให้ครบก่อนเผยแพร่ (ใส่ 0 ถ้าตั้งใจไม่เปิด)`, true); }
   if (bad.length) return toast('รูปแบบวันหยุดไม่ถูกต้อง: ' + bad.slice(0, 3).join(', ') + ' (ต้องเป็น 2027-02-21)', true);
   const rateVersion = cleanText(f.rateVersion.value, 120) || DEFAULTS.rateVersion;
   if (!canWrite()) return toast(needLogin(), true);
@@ -1653,7 +1660,7 @@ $('#seed').onclick = () => {
   view = new Date(base); view.setDate(1);
   render(); toast(`สร้างข้อมูลตัวอย่างในเครื่องนี้แล้ว (ไม่อัปขึ้น${CLOUD})`);
 };
-$('#wipe').onclick = async () => { if (await ask({ title: 'ล้างคำขอในเครื่องนี้ทั้งหมดหรือไม่?', ok: 'ล้างในเครื่องนี้', body: `ข้อมูลใน${CLOUD}ไม่ถูกลบ` })) { save([]); refresh(); } };
+$('#wipe').onclick = async () => { const pend = load().filter(q => q.st != null && !q.pub && !isSample(q)).length; if (await ask({ title: 'ล้างคำขอในเครื่องนี้ทั้งหมดหรือไม่?', ok: 'ล้างในเครื่องนี้', body: pend ? `มี ${pend} คำขอที่ยังไม่ได้ส่งขึ้น${CLOUD} จะหายถาวรถ้าล้าง (ข้อมูลที่อยู่ใน${CLOUD}แล้วไม่ถูกลบ)` : `ข้อมูลใน${CLOUD}ไม่ถูกลบ` })) { save([]); refresh(); } };
 
 // ---------- ศูนย์แจ้งเตือน (คำนวณจากคิว ปฏิทิน และผลประเมิน) ----------
 const ALERT_CATS = [['', 'ทั้งหมด'], ['urgent', 'ด่วน'], ['request', 'คำขอ'], ['calendar', 'ปฏิทิน 7 วัน'], ['rating', 'ความพึงพอใจ'], ['system', 'ระบบ']];
@@ -1816,14 +1823,14 @@ function findRender() {
   const t = $('#findIn').value.trim().toLowerCase();
   const tabs = $$('.si[data-tab]').filter(b => !b.hidden).map(b => [b.dataset.tab, $('.lbl', b).textContent])
     .filter(([, l]) => !t || l.toLowerCase().includes(t)).map(([tab, l]) => ({ tab, html: `${ic('grid', 16)} ไปที่เมนู <b>${esc(l)}</b>` }));
-  const reqs = t ? load().filter(q => q.st != null && [q.ref, q.name, q.org, q.phone, q.ori, q.stn].join(' ').toLowerCase().includes(t)).slice(0, 8)
+  const reqs = t ? load().filter(q => q.st != null && [q.ref, q.name, q.org, q.phone, q.ori, q.stn].join(' ').toLowerCase().includes(t) || phoneHit(q, t)).slice(0, 8)
     .map(q => ({ ref: q.ref, html: `${ic('file', 16)} <b>${q.ref}</b> ${badge(q.st)} <span class="small muted">${esc(q.org || q.name || '')} · ${esc(CARS[q.car].name)}${q.stn ? ' · ' + esc(routeName(q)) : ''} · ${thDate(q.date)}</span>` })) : [];
   found = [...reqs, ...tabs].slice(0, 12); foundSel = 0;
   $('#findRes').innerHTML = found.length ? found.map((f, i) => `<button type="button" class="found" role="option" aria-selected="${i === foundSel}" data-found="${i}">${f.html}</button>`).join('')
     : '<p class="muted">ไม่พบ</p>';
 }
 function findGo(f) { if (!f) return; $('#findDlg').close(); f.ref ? openRef(f.ref) : show(f.tab); }
-function openFind() { $('#findIn').value = ''; findRender(); $('#findDlg').showModal(); $('#findIn').focus(); }
+function openFind() { if ($('.app').hidden) return; $('#findIn').value = ''; findRender(); $('#findDlg').showModal(); $('#findIn').focus(); }
 $('#findBtn').onclick = openFind;
 $('#findIn').oninput = findRender;
 $('#findIn').onkeydown = e => {
@@ -2201,7 +2208,7 @@ function chatList() {
 }
 function chatPane() {
   const P = $('#chPane'), c = (CHATS || []).find(x => x.id === chatSel);
-  if (!c) { P.innerHTML = '<p class="muted" style="padding:20px">เลือกการสนทนาจากรายการทางซ้าย</p>'; return; }
+  if (!c) { P.innerHTML = '<p class="muted" style="padding:20px">เลือกการสนทนาจากรายการ</p>'; return; }
   const keep = $('#chText')?.value || '', hadFocus = document.activeElement === $('#chText'), ss = $('#chText')?.selectionStart, se = $('#chText')?.selectionEnd;
   P.innerHTML = `<div class="chat-head"><div style="min-width:0"><b>${esc(c.name || 'ผู้เช่า (ไม่ระบุชื่อ)')}</b><div class="small muted">${esc(c.topic || 'ไม่ระบุหัวข้อ')}${c.ref ? ` · <button type="button" class="linkish" data-chatref="${esc(c.ref)}"><b>${esc(c.ref)}</b></button>` : ''}</div></div>
       <div class="chat-acts"><button type="button" class="btn small line" data-chatclose="${c.closed ? 0 : 1}">${c.closed ? 'เปิดสนทนาใหม่' : 'ปิดสนทนา'}</button>
@@ -2302,7 +2309,7 @@ function liveRender() {
   clearTimeout(liveT);
   liveT = setTimeout(() => {
     render();
-    if (!$('#t-verify').hidden && $('#vf').ref.value.trim()) verify($('#vf').ref.value);
+    if (!$('#t-verify').hidden && lastVer.trim()) verify(lastVer);
     icons();
   }, 200);
 }
@@ -2361,3 +2368,14 @@ async function startApp() {
   }
   await startApp();
 })();
+
+// เตือนก่อนออก/รีเฟรชเมื่อมีฟอร์มที่แก้ค้างยังไม่เผยแพร่ (ฟอร์มรถ อัตรา ตั้งค่า)
+{
+  const FORMS = '#carForm, #rateForm, #setForm, #ghForm';
+  let dirty = false;
+  document.addEventListener('input', e => { if (e.target.closest && e.target.closest(FORMS)) dirty = true; });
+  document.addEventListener('submit', e => { if (e.target.closest && e.target.closest(FORMS)) dirty = false; });
+  addEventListener('beforeunload', e => {
+    if (dirty && [...document.querySelectorAll(FORMS)].some(f => !f.hidden && f.offsetParent)) { e.preventDefault(); e.returnValue = ''; }
+  });
+}

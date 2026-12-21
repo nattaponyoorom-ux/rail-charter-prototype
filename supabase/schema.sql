@@ -796,10 +796,10 @@ create policy "staff uploads car images" on storage.objects for insert to authen
 --  select id, email from auth.users where email = 'staff@example.com'
 --  on conflict (user_id) do nothing;
 --
---  แบบ ข. ใช้รหัสพนักงาน  (สร้างบัญชีที่ Add user ด้วยอีเมล  admin@staff.railcharter.local  แล้วรัน):
+--  แบบ ข. ใช้รหัสพนักงาน  (สร้างบัญชีที่ Add user ด้วยอีเมล  srt001@staff.railcharter.local  แล้วรัน):
 --
 --  insert into public.staff (user_id, email, login, name)
---  select id, email, 'admin', 'ผู้ดูแลระบบ' from auth.users where email = 'admin@staff.railcharter.local'
+--  select id, email, 'SRT001', 'ผู้ดูแลระบบ' from auth.users where email = 'srt001@staff.railcharter.local'
 --  on conflict (user_id) do nothing;
---  → เข้าสู่ระบบที่หน้าหลังบ้านด้วยรหัสพนักงาน  admin  และรหัสผ่านที่ตั้งไว้
+--  → เข้าสู่ระบบที่หน้าหลังบ้านด้วยรหัสพนักงาน  SRT001  และรหัสผ่านที่ตั้งไว้ (ตั้งให้ยาวและไม่ซ้ำกับที่อื่น)
 -- =====================================================================

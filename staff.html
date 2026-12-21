@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>หลังบ้าน · เช่ารถโดยสารจัดเฉพาะ</title>
 <meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261219zn">
+<link rel="stylesheet" href="css/style.css?v=20261219zo">
 <link rel="icon" href="img/school-logo.png">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
 <div class="demo">ต้นแบบโครงงานเพื่อการศึกษา ไม่ใช่ระบบของการรถไฟแห่งประเทศไทย</div>
@@ -44,6 +44,7 @@
 </div>
 
 <div class="app" hidden>
+  <a class="skip" href="#main">ข้ามไปเนื้อหา</a>
   <!-- แถบด้านข้าง -->
   <aside class="side" id="side" aria-label="เมนูหลังบ้าน">
     <div class="top">
@@ -99,7 +100,7 @@
         <button class="iconbtn" id="zoom" aria-label="ขยายตัวอักษร">ก+</button>
       </div>
     </header>
-    <main id="main">
+    <main id="main" tabindex="-1">
 
       <!-- ภาพรวม -->
       <section class="tab" id="t-overview">
@@ -407,7 +408,7 @@
         <div id="chNote"></div>
         <div class="card chat-grid">
           <div class="chat-list" id="chList" role="list" aria-label="รายการสนทนา"></div>
-          <div class="chat-pane" id="chPane"><p class="muted" style="padding:20px">เลือกการสนทนาจากรายการทางซ้าย</p></div>
+          <div class="chat-pane" id="chPane"><p class="muted" style="padding:20px">เลือกการสนทนาจากรายการ</p></div>
         </div>
       </section>
 
@@ -706,13 +707,14 @@
   <div id="findRes" role="listbox" aria-label="ผลการค้นหา"></div>
   <p class="small muted" style="margin-bottom:0">↑ ↓ เลือก · Enter เปิด · Esc ปิด</p>
 </dialog>
-<script src="js/guard.js?v=20261219zn"></script>
-<script src="js/stations.js?v=20261219zn"></script>
-<script src="js/data.js?v=20261219zn"></script>
-<script src="js/icons.js?v=20261219zn"></script>
-<script src="js/core.js?v=20261219zn"></script>
-<script src="js/picker.js?v=20261219zn"></script>
-<script src="js/cloud.js?v=20261219zn"></script>
-<script src="js/staff.js?v=20261219zn"></script>
+<script src="js/guard.js?v=20261219zo"></script>
+<script src="js/stations.js?v=20261219zo"></script>
+<script src="js/data.js?v=20261219zo"></script>
+<script src="js/icons.js?v=20261219zo"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="js/core.js?v=20261219zo"></script>
+<script src="js/picker.js?v=20261219zo"></script>
+<script src="js/cloud.js?v=20261219zo"></script>
+<script src="js/staff.js?v=20261219zo"></script>
 </body>
 </html>

@@ -168,6 +168,7 @@ boot('track.html', () => {
     }
     $('#msg').innerHTML = q.st < 0
       ? note('bad', 'alert', `คำขอนี้ถูก<b>${statusName(q.st)}</b> กรุณาติดต่อเจ้าหน้าที่หากมีข้อสงสัย`)
+      : q.pub && lastSync.source === 'sberr' ? note('', 'alert', `ติดต่อฐานข้อมูลไม่ได้ ข้อมูลด้านล่างเป็นสถานะที่บันทึกไว้ในเครื่องนี้ อาจไม่ล่าสุด<br><button type="button" class="btn small soft" data-again>${ic('refresh')} ลองอีกครั้ง</button>`)
       : q.pub ? note('ok', 'ok', 'พบคำขอในคิวกลาง')
       : note('', 'help', 'คำขอนี้ยังอยู่ในเครื่องนี้เท่านั้น เจ้าหน้าที่ยังไม่ได้รับคำขอ กรุณาโทรแจ้งเลขอ้างอิงให้เจ้าหน้าที่ หรือส่งอีกครั้งจากหน้าตรวจคิว');
     $('#quote').innerHTML = quoteHTML(q) + `<div class="actions">
@@ -203,6 +204,8 @@ boot('track.html', () => {
   const starRow = (name, label) => `<fieldset class="rstars"><legend>${esc(label)}</legend><div>${[1, 2, 3, 4, 5].map(n =>
     `<label title="${n} ${RATING_WORDS[n]}"><input type="radio" name="${name}" value="${n}" required aria-label="${esc(label)} ${n} ${RATING_WORDS[n]}"><span class="star" aria-hidden="true">★</span></label>`).join('')}
     <span class="rword" aria-hidden="true"></span></div></fieldset>`;
+  // ข้อความผิดพลาดที่ผู้เช่าเห็น: ใช้เฉพาะข้อความไทยที่เขียนให้คนอ่าน ศัพท์ฐานข้อมูล/ข้อความเจ้าหน้าที่ใช้ข้อความกลางแทน
+  const friendly = m => { m = String(m || ''); return /[ก-๙]/.test(m) && !/schema\.sql|SUPABASE|ไม่มีสิทธิ์เจ้าหน้าที่/i.test(m) ? m : 'ระบบขัดข้องชั่วคราว กรุณาลองใหม่ภายหลัง หรือโทร ' + SITE.phone; };
   async function rateBox(q) {
     const box = $('#rate');
     if (!q || !SB_ON || q.st !== 4 || !q.pub) { box.hidden = true; rateFor = null; return; }
@@ -210,8 +213,8 @@ boot('track.html', () => {
     rateFor = q.ref; box.hidden = false;
     box.innerHTML = `${rateHead}<p class="small muted">กำลังตรวจ…</p>`;
     let done;
-    try { done = await sbHasRating(q.ref); }
-    catch (e) { if (rateFor === q.ref) { box.innerHTML = `${rateHead}<p class="small muted">ยังเปิดแบบประเมินไม่ได้ (${esc(e.message)}) ระบบจะลองใหม่เมื่อเปิดหรืออัปเดตหน้านี้อีกครั้ง</p>`; rateFor = null; } return; }
+    try { done = await withTimeout(sbHasRating(q.ref), 12000); }
+    catch (e) { if (rateFor === q.ref) { box.innerHTML = `${rateHead}<p class="small muted">ยังเปิดแบบประเมินไม่ได้ (${esc(friendly(e.message))}) ระบบจะลองใหม่เมื่อเปิดหรืออัปเดตหน้านี้อีกครั้ง</p>`; rateFor = null; } return; }
     if (rateFor !== q.ref) return;
     if (done) { box.innerHTML = thanks(); return; }
     box.innerHTML = `${rateHead}<p class="small muted" style="margin-top:0">การเดินทางเสร็จสิ้นแล้ว โปรดให้คะแนน 1–5 ดาว (ประเมินได้ครั้งเดียว ใช้เวลาไม่ถึง 1 นาที)</p>
@@ -226,11 +229,11 @@ boot('track.html', () => {
       const fd = new FormData(form), scores = RATING_ASPECTS.map((_, k) => +fd.get('s' + k)), overall = +fd.get('overall');
       if (scores.some(n => !n) || !overall) return $('#rateMsg').innerHTML = `<p class="note bad">${ic('alert')}<span>กรุณาให้คะแนนให้ครบทุกข้อ</span></p>`;
       const btn = e.submitter; if (btn) btn.disabled = true;
-      try { await sbRate(q.ref, scores, overall, cleanText(String(fd.get('comment') || ''), 500) || ''); if (rateFor !== q.ref) return; box.innerHTML = thanks(true); toast('ส่งผลประเมินแล้ว ขอบคุณสำหรับความคิดเห็น'); }
+      try { await withTimeout(sbRate(q.ref, scores, overall, cleanText(String(fd.get('comment') || ''), 500) || ''), 15000); if (rateFor !== q.ref) return; box.innerHTML = thanks(true); toast('ส่งผลประเมินแล้ว ขอบคุณสำหรับความคิดเห็น'); }
       catch (err) {
         if (rateFor !== q.ref) return;
         if (/ประเมินความพึงพอใจแล้ว/.test(err.message)) box.innerHTML = thanks();
-        else { $('#rateMsg').innerHTML = `<p class="note bad">${ic('alert')}<span>ส่งไม่สำเร็จ: ${esc(err.message)}</span></p>`; if (btn) btn.disabled = false; }
+        else { $('#rateMsg').innerHTML = `<p class="note bad">${ic('alert')}<span>ส่งไม่สำเร็จ: ${esc(friendly(err.message))}</span></p>`; if (btn) btn.disabled = false; }
       }
     };
     if (location.hash === '#rate') box.scrollIntoView({ behavior: 'smooth', block: 'start' });

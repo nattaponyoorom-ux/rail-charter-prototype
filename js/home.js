@@ -1,6 +1,6 @@
 // หน้าแรก
 boot('index.html', () => {
-  $('#heroSlides').innerHTML = slider(heroList(), 'ภายในรถโดยสารจัดเฉพาะ', { zoom: false, cls: 'hero-slider' });
+  $('#heroSlides').innerHTML = slider(heroList(), 'ภายในรถโดยสารจัดเฉพาะ', { zoom: false, cls: 'hero-slider', eager: true });
   heroAuto();
   $('#heroStats').innerHTML = [
     [shownCars().length, 'ประเภทรถให้เช่า'],

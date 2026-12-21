@@ -66,7 +66,9 @@ const dbKnows = stn => DESTS.some(d => !d.hidden && d.stations.includes(stn));
 const destName = q => q.stn || OLD_GROUPS[q.dest]?.join(', ') || '';
 // สถานีต้นทาง: ว่าง (คำขอเก่า) = กรุงเทพ · สถานีในกรุงเทพไม่มีผลต่อราคา
 const oriName = q => q.ori || ORIGIN_BKK[0];
-const isBkk = s => !s || ORIGIN_BKK.includes(s);
+const isBkk = s => !s || ORIGIN_BKK.includes(s) || s === 'สถานีกลางกรุงเทพอภิวัฒน์';
+const sName = n => /^สถานี/.test(n) ? String(n) : 'สถานี' + n;   // กันคำว่า "สถานีสถานี…" เมื่อชื่อในสมุดรหัสมีคำนำหน้าอยู่แล้ว
+const BOOK_AHEAD_DAYS = 400;   // ฐานข้อมูลรับคำขอล่วงหน้าไม่เกินนี้
 const routeName = q => `${oriName(q)} – ${destName(q)}`;
 // ระยะคิดค่าเช่า: สถานีปลายทาง และต้นทางนอกกรุงเทพ ใช้จุดที่ไกลกว่า (ข้อ 43 ก.(4) คิดจากสถานีกรุงเทพ)
 //   → { band, km } (km = null เมื่อไม่รู้หลักกิโลแน่ชัด) หรือ null เมื่อไม่พบสถานี
@@ -93,17 +95,18 @@ function toast(msg, bad) {
 // ---------- ที่เก็บข้อมูลในเครื่อง ----------
 const KEY = 'charterDemo.v3';
 let memory = [];
-function load() { try { return JSON.parse(localStorage.getItem(KEY)) || memory; } catch { return memory; } }
+function load() { try { const a = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(a) ? a.filter(q => q && typeof q === 'object') : memory; } catch { return memory; } }   // ค่าในเครื่องเสีย → ใช้ค่าเริ่มต้น ไม่ให้หน้าพังถาวร
 function save(list) { memory = list; try { localStorage.setItem(KEY, JSON.stringify(list)); } catch {} }
 // สิ่งที่คนพิมพ์จริง: เลขไทย ตัวเลขเต็มความกว้าง เว้นวรรค ขีดสั้น/ขีดยาว วงเล็บ → แปลงให้ก่อนตรวจ
 const asciiText = v => String(v ?? '').normalize('NFKC').replace(/[๐-๙]/g, c => c.charCodeAt(0) - 0x0E50);
 // เบอร์โทร → ตัวเลขล้วน 9–10 หลัก (+66 = 0) · ไม่ใช่เบอร์ = ''
 const normPhone = v => {
   const s = asciiText(v).replace(/[\s\-.()‐-―]/g, '').replace(/^(\+|00)660?(?=\d{8,9}$)/, '0').replace(/^66(?=\d{9}$)/, '0');
-  return /^\d{9,10}$/.test(s) ? s : '';
+  return /^0(?:[2-57]\d{7}|[6-9]\d{8})$/.test(s) ? s : '';   // บ้าน 9 หลัก (02-05, 07) · มือถือ 10 หลัก (06-09) ต้องขึ้นต้นด้วย 0
 };
 // เลขอ้างอิง → DEMO-XXXXXX (ไม่พิมพ์ DEMO ก็ได้ ตัวเล็กก็ได้) · รูปแบบอื่นคืนตามที่พิมพ์
 const normRef = v => {
+  const u = String(v).match(/[?&#]ref=([A-Za-z0-9_-]+)/i); if (u) v = u[1];   // วางลิงก์ติดตามทั้งเส้นลงช่องได้
   const raw = asciiText(v).trim().toUpperCase(), s = raw.replace(/[^A-Z0-9]/g, '');
   const m = s.match(/^DEMO([A-Z0-9]{4,8})$/) || s.match(/^([A-Z0-9]{6})$/);   // ไม่มี DEMO นำหน้า = ต้องครบ 6 ตัว ไม่เดาจากข้อความอื่น
   return m ? 'DEMO-' + m[1] : raw;
@@ -190,7 +193,7 @@ function nearbyFree(car, date, len = 0, except) {
   const first = firstBookable(), out = [];
   for (let k = 1; k <= 60 && out.length < 3; k++)
     for (const d of [addDays(toDate(date), k), addDays(toDate(date), -k)])
-      if (d >= first && freeSpan(car, iso(d), iso(addDays(d, len)), except).left > 0 && out.length < 3) out.push(iso(d));
+      if (d >= first && d <= addDays(today(), BOOK_AHEAD_DAYS) && freeSpan(car, iso(d), iso(addDays(d, len)), except).left > 0 && out.length < 3) out.push(iso(d));
   return out.sort();
 }
 const REF_ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';   // ไม่มี 0 O 1 I L: อ่านทางโทรศัพท์หรือจดตามแล้วไม่สับสน
@@ -239,7 +242,7 @@ function rememberMine(ref) {
 function forgetMine() {
   const refs = new Set(mineRefs());
   save(load().map(q => { if (!refs.has(q.ref)) return q; const { name, org, phone, msg, dbc, ...rest } = q; return rest; }));
-  try { localStorage.removeItem(MINE); localStorage.removeItem('charterLast'); } catch {}
+  try { localStorage.removeItem(MINE); localStorage.removeItem('charterLast'); localStorage.removeItem('railChat'); sessionStorage.removeItem('charterDraft'); } catch {}
 }
 
 // ---------- ปฏิทินมือถือ (.ics) ----------
@@ -330,8 +333,8 @@ function quoteHTML(q) {
       <dt>ยื่นหนังสือภายใน</dt><dd>${thDate(submitDeadline(q.date))}</dd>
     </dl>
     <table class="lines">
-      <tr><td>รถ</td><td>${C.group} ${C.name}</td></tr>
-      <tr><td>เส้นทาง</td><td>สถานี${esc(routeName(q))}<br><span class="small muted">${fareText(q)}${isBkk(q.ori) ? '' : ' · ต้นทางนอกกรุงเทพ คิดระยะจากสถานีกรุงเทพ (ข้อ 43 ก.(4)) เจ้าหน้าที่ยืนยันขบวนและเวลาขึ้นรถ'}</span></td></tr>
+      <tr><td>รถ</td><td>${[C.group, C.name].filter(Boolean).join(' ')}</td></tr>
+      <tr><td>เส้นทาง</td><td>${esc(sName(routeName(q)))}<br><span class="small muted">${fareText(q)}${isBkk(q.ori) ? '' : ' · ต้นทางนอกกรุงเทพ คิดระยะจากสถานีกรุงเทพ (ข้อ 43 ก.(4)) เจ้าหน้าที่ยืนยันขบวนและเวลาขึ้นรถ'}</span></td></tr>
       ${q.trip
         ? `<tr><td>วันเดินทาง</td><td>ไป-กลับ<br>ไป ${thDate(q.date)} <span class="small muted">(${rateName(q.date)})</span><br>กลับ ${thDate(lastDay(q))} <span class="small muted">(${rateName(lastDay(q))})</span></td></tr>`
         : `<tr><td>วันเดินทาง</td><td>${thDate(q.date)} · เที่ยวเดียว · ${rateName(q.date)}</td></tr>`}
@@ -357,8 +360,8 @@ function letterHTML(q) {
     <p class="r">เขียนที่ ${q.org ? esc(q.org) : blank}<br>วันที่ ${blank}</p>
     <p><b>เรื่อง</b> ขอเช่าเหมาคันรถโดยสาร<br><b>เรียน</b> ผู้อำนวยการฝ่ายบริการโดยสาร การรถไฟแห่งประเทศไทย<br>
     <b>สิ่งที่ส่งมาด้วย</b> ใบประเมินราคาเบื้องต้น เลขอ้างอิง ${q.ref}</p>
-    <p class="indent">ด้วย ${who} มีความประสงค์ขอเช่า${C.name} (${C.group}) จำนวน 1 ${C.unit}
-    เดินทาง${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'} จากสถานี${esc(oriName(q))} ถึง ${esc(destName(q))}
+    <p class="indent">ด้วย ${who} มีความประสงค์ขอเช่า${C.name}${C.group && C.group !== C.name ? ` (${C.group})` : ''} จำนวน 1 ${C.unit}
+    เดินทาง${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'} จาก${esc(sName(oriName(q)))} ถึง ${q.stn ? esc(sName(destName(q))) : esc(destName(q))}
     ${q.trip ? `ไปวันที่ ${thDate(q.date)} กลับวันที่ ${thDate(lastDay(q))}` : `ในวันที่ ${thDate(q.date)}`}${q.people ? ` ผู้เดินทางประมาณ ${q.people} คน` : ''}
     ค่าเช่าตามใบประเมิน ${baht(q.price)} พร้อมนี้ได้วางเงินมัดจำร้อยละ ${RULES.depositPct} จำนวน ${baht(Math.round(q.price * RULES.depositPct / 100))}</p>
     <p class="indent">จึงเรียนมาเพื่อโปรดพิจารณา</p>
@@ -373,7 +376,7 @@ function tripSummary(q) {
   const C = CARS[q.car], last = lastDay(q), dep = Math.round(q.price * RULES.depositPct / 100);
   return [`ขอเช่ารถโดยสารจัดเฉพาะ · เลขอ้างอิง ${q.ref}`,
     `รถ: ${C.name}`,
-    `เส้นทาง: สถานี${routeName(q)} (${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'})`,
+    `เส้นทาง: ${sName(routeName(q))} (${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'})`,
     `วันเดินทาง: ${thDate(q.date)}${last !== q.date ? ` – กลับ ${thDate(last)}` : ''}`,
     q.people ? `ผู้เดินทาง: ${q.people} คน` : '',
     `ค่าเช่า: ${baht(q.price)} · มัดจำ ${RULES.depositPct}% = ${baht(dep)}${q.people > 1 && (!C.seats || q.people <= C.seats) ? ` · เฉลี่ยคนละประมาณ ${baht(Math.ceil(q.price / q.people))}` : ''}`,
@@ -394,8 +397,8 @@ function amendHTML(q, kind, to = {}) {   // to = { date, back } วันให�
     <p class="r">เขียนที่ ${q.org ? esc(q.org) : blank}<br>วันที่ ${blank}</p>
     <p><b>เรื่อง</b> ${change ? 'ขอเปลี่ยนแปลงการเดินทาง' : 'ขอยกเลิกการเช่ารถโดยสาร'}<br><b>เรียน</b> ผู้อำนวยการฝ่ายบริการโดยสาร การรถไฟแห่งประเทศไทย<br>
     <b>อ้างถึง</b> คำขอเช่าตามใบประเมินราคาเบื้องต้น เลขอ้างอิง ${q.ref}</p>
-    <p class="indent">ตามที่ ${who} ได้ยื่นคำขอเช่า${C.name} (${C.group}) จำนวน 1 ${C.unit}
-    เดินทาง${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'} จากสถานี${esc(oriName(q))} ถึง ${esc(destName(q))}
+    <p class="indent">ตามที่ ${who} ได้ยื่นคำขอเช่า${C.name}${C.group && C.group !== C.name ? ` (${C.group})` : ''} จำนวน 1 ${C.unit}
+    เดินทาง${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'} จาก${esc(sName(oriName(q)))} ถึง ${q.stn ? esc(sName(destName(q))) : esc(destName(q))}
     ${q.trip ? `ไปวันที่ ${thDate(q.date)} กลับวันที่ ${thDate(lastDay(q))}` : `ในวันที่ ${thDate(q.date)}`} ค่าเช่า ${baht(q.price)} นั้น</p>
     ${change ? `<p class="indent">เนื่องจาก ${blank}${blank} จึงขอเปลี่ยนแปลงการเดินทางเป็น</p>
     <p class="indent">วันเดินทาง ${to.date ? `<b>${thDate(to.date)}</b>` : blank}${q.trip ? ` วันเดินทางกลับ ${to.date && to.back ? `<b>${thDate(to.back)}</b>` : blank}` : ''}</p>
@@ -525,7 +528,8 @@ function layout(active) {
     const b = $('.link', m);
     b.onclick = e => { e.stopPropagation(); const o = !m.classList.contains('open'); $$('.has-mega').forEach(x => { x.classList.remove('open'); $('.link', x).setAttribute('aria-expanded', 'false'); }); m.classList.toggle('open', o); b.setAttribute('aria-expanded', o); };
   });
-  document.addEventListener('click', e => { if (!e.target.closest('.has-mega')) $$('.has-mega').forEach(x => x.classList.remove('open')); });
+  const closeMega = ret => $$('.has-mega').forEach(x => { if (!x.classList.contains('open')) return; if (ret && x.contains(document.activeElement)) $('.link', x).focus(); x.classList.remove('open'); $('.link', x).setAttribute('aria-expanded', 'false'); });
+  document.addEventListener('click', e => { if (!e.target.closest('.has-mega')) closeMega(false); });
   const drawer = $('#drawer'), burger = $('.burger');
   const setDrawer = o => {
     const was = drawer.classList.contains('open');
@@ -535,7 +539,7 @@ function layout(active) {
   };
   burger.onclick = () => setDrawer(true);
   $('#closeDrawer').onclick = $('.scrim').onclick = () => setDrawer(false);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { setDrawer(false); $$('.has-mega').forEach(x => x.classList.remove('open')); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { setDrawer(false); closeMega(true); } });
   zoomControl();
   easyControl();
   fitNav();
@@ -567,9 +571,10 @@ function easyControl() {
   apply();
 }
 function zoomControl() {
-  const sizes = [18, 22, 26];
+  const sizes = ['112.5%', '137.5%', '162.5%'];
   let z = 0; try { z = +localStorage.getItem('charterZoom') || 0; } catch {}
-  const apply = () => { document.documentElement.style.fontSize = sizes[z] + 'px'; $('#zoom').textContent = ['ก+', 'ก++', 'ก−'][z]; fitNav(); };
+  z = Math.min(2, Math.max(0, Math.round(z) || 0));
+  const apply = () => { document.documentElement.style.fontSize = sizes[z]; $('#zoom').textContent = ['ก+', 'ก++', 'ก−'][z]; const zl = ['ขยายตัวอักษร', 'ขยายตัวอักษรอีกขั้น', 'ย่อตัวอักษรกลับขนาดปกติ'][z]; $('#zoom').setAttribute('aria-label', zl); $('#zoom').title = zl; fitNav(); };
   $('#zoom').onclick = () => { z = (z + 1) % 3; try { localStorage.setItem('charterZoom', z); } catch {} apply(); };
   apply();
 }
@@ -645,7 +650,7 @@ function slider(imgs, name, opt = {}) {
   if (!imgs.length) return `<div class="noimg ${opt.cls || ''}">${ic('train', 40)}<span class="small">ยังไม่มีภาพ</span></div>`;
   const n = imgs.length, srcs = imgs.map(f => esc(imgUrl(f)));
   return `<div class="slider ${opt.cls || ''}" data-name="${esc(name)}" tabindex="0" role="region" aria-roledescription="สไลด์ภาพ" aria-label="ภาพ${esc(name)} ${n} ภาพ ใช้ปุ่มลูกศรซ้ายขวาเพื่อเลื่อน">
-    <div class="track">${srcs.map((s, k) => `<img src="${s}" alt="${esc(name)} ภาพที่ ${k + 1} จาก ${n}" loading="lazy" data-k="${k}" draggable="false">`).join('')}</div>
+    <div class="track">${srcs.map((s, k) => `<img src="${s}" alt="${esc(name)} ภาพที่ ${k + 1} จาก ${n}" ${opt.eager && k === 0 ? 'loading="eager" fetchpriority="high" decoding="async"' : 'loading="lazy"'} data-k="${k}" draggable="false">`).join('')}</div>
     ${n > 1 ? `<button type="button" class="sbtn prev" aria-label="ภาพก่อนหน้า">${ic('left')}</button>
       <button type="button" class="sbtn next" aria-label="ภาพถัดไป">${ic('right')}</button>
       <div class="dots">${srcs.map((s, k) => `<button type="button" data-go="${k}" aria-label="ไปภาพที่ ${k + 1}" aria-current="${!k}"></button>`).join('')}</div>` : ''}
