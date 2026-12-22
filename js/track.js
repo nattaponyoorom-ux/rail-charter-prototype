@@ -29,18 +29,21 @@ boot('track.html', () => {
     else if (q.date < now && q.st >= 3) items.push('อยู่ระหว่างการเดินทางตามคำขอ หากมีเหตุขัดข้องโทรแจ้งเจ้าหน้าที่ ' + officeTel());
     else if (q.date < now) items.push(`เลยวันเดินทางตามคำขอแล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
     else if (q.st < 2) {
-      if (!q.pub && q.st === 0) items.push('โทรแจ้งเลขอ้างอิงให้เจ้าหน้าที่ หรือกลับไปหน้าตรวจคิวเพื่อส่งอีกครั้ง');
+      if (!q.pub && q.st === 0) items.push(`${canResend(q) ? 'กดปุ่ม “ส่งคำขออีกครั้ง” ด้านบน หรือ' : ''}โทรแจ้งเลขอ้างอิงให้เจ้าหน้าที่ ${officeTel()}`);
       else if (q.st === 0) items.push(`รอเจ้าหน้าที่ยืนยันคิว ระบบจะสำรองรถให้เมื่อยืนยันแล้ว${replyLine(q)}`);
-      items.push(due >= now
+      if (q.st === 0) {   // ยังไม่ยืนยัน: บอกกำหนดไว้ล่วงหน้า แต่ไม่สั่งให้ยื่นตอนนี้
+        if (q.pub && due < now) items.push(`เลยกำหนดยื่นหนังสือ (${thDate(due)}) แล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
+        else if (q.pub) { items.push(`หลังเจ้าหน้าที่ยืนยันคิวแล้ว จึงยื่นหนังสือขอเช่าพร้อมเงินมัดจำ <b>${baht(deposit)}</b> ภายใน <b>${thDate(due)}</b> ที่ ${esc(SITE.office)}`); if (tightDate(q)) items.push(tightText(q)); }
+      } else items.push(due >= now
         ? `ยื่นหนังสือขอเช่าพร้อมเงินมัดจำ <b>${baht(deposit)}</b> ภายใน <b>${thDate(due)}</b> <span class="badge warn">${left(due)}</span>`
         : `เลยกำหนดยื่นหนังสือ (${thDate(due)}) แล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
-      if (due >= now) items.push(`ยื่นที่ ${esc(SITE.office)} · พิมพ์ร่างหนังสือได้จากปุ่มใต้ใบประเมิน`);
+      if (q.st === 1 && due >= now) items.push(`ยื่นที่ ${esc(SITE.office)} · พิมพ์ร่างหนังสือได้จากปุ่มใต้ใบประเมิน`);
     } else if (q.st === 2) {
       items.push('รอผลการอนุมัติจากการรถไฟฯ');
-      items.push(`เมื่อได้รับอนุมัติ ชำระค่าเช่าส่วนที่เหลือ <b>${baht(q.price - deposit)}</b> ภายใน <b>${RULES.payDays} วันทำการ</b> มิฉะนั้นจะยกเลิกการเช่าและริบเงินมัดจำ`);
+      items.push(T.balance <= 0 ? (T.balance < 0 ? `ชำระไว้เกิน <b>${baht(-T.balance)}</b> เจ้าหน้าที่จะติดต่อเรื่องคืนเงิน` : 'ไม่มียอดค้างชำระ') : `เมื่อได้รับอนุมัติ ชำระค่าเช่าส่วนที่เหลือ <b>${baht(T.balance)}</b> ภายในเวลา <b>${RULES.payDays} วันทำการ</b> มิฉะนั้นจะยกเลิกการเช่าและริบเงินมัดจำ`);
     } else {
       items.push(q.date === now ? 'วันนี้เป็นวันเดินทาง ขอให้เดินทางปลอดภัย' : `ชำระครบแล้ว เตรียมเดินทางวันที่ <b>${thDate(q.date)}</b> <span class="badge ok">${left(q.date)}</span>`);
-      if (lastDay(q) !== q.date) items.push(`รถรอรับกลับที่ปลายทางไม่คิดค่าบริการสำหรับช่วงไม่เกิน ${RULES.waitHours} ชั่วโมง เกินจากนั้นมีค่าเสียประโยชน์รอคอย`);
+      if (lastDay(q) !== q.date && !CARS[q.car].daily) items.push(`รถรอรับกลับที่ปลายทางไม่คิดค่าบริการสำหรับช่วงไม่เกิน ${RULES.waitHours} ชั่วโมง เกินจากนั้นมีค่าเสียประโยชน์รอคอย`);
     }
     if (q.st >= 1 && q.date >= now) items.push(cancelBy >= now
       ? `หากต้องการยกเลิก แจ้งภายใน ${thDate(cancelBy)} ค่าธรรมเนียมประมาณ <b>${baht(fee)}</b> (${RULES.cancelPct}% ของค่าเช่า ไม่ต่ำกว่า ${baht(RULES.cancelMin)}) พ้นกำหนดจะไม่คืนค่าเช่า`
@@ -149,6 +152,23 @@ boot('track.html', () => {
     forgetMine(); shown = null; $('#result').hidden = true; $('#guide').hidden = false; $('#msg').innerHTML = ''; rateBox(null); nextSteps(null); drawMine(); toast('ล้างรายการจากเครื่องนี้แล้ว');
   };
 
+  // คำขอที่ส่งไม่สำเร็จ: ส่งซ้ำจากหน้านี้ได้ด้วยเลขอ้างอิงเดิม (ฐานข้อมูลรับซ้ำไม่ได้ จึงไม่เกิด 2 รายการ)
+  const canResend = q => SB_ON && !q.pub && q.st === 0 && !!q.name && !!q.phone && q.date > iso(today());
+  $('#msg').addEventListener('click', async e => {
+    const b = e.target.closest('[data-resend]'), q = b && findRef(shown); if (!q) return;
+    b.disabled = true; b.textContent = 'กำลังส่ง…';
+    try {
+      await sbSubmit(q);
+      const l = load(), x = l.find(r => r.ref === q.ref); if (x) { x.pub = true; save(l); }
+      if (shown === q.ref) show(q.ref); else drawMine();
+      toast('ส่งคำขอให้เจ้าหน้าที่แล้ว');
+    } catch (err) {
+      if (shown !== q.ref || !$('#resendRes')) return toast(`ส่งคำขอ ${q.ref} ไม่สำเร็จ กรุณาลองอีกครั้ง`, true);
+      b.disabled = false; b.innerHTML = `${ic('send')} ส่งคำขออีกครั้ง`;
+      $('#resendRes').innerHTML = `<br>${esc(sbErr(err))} หากส่งไม่ได้ กรุณาโทร ${officeTel()} หรือ<a href="${esc(repeatLink(q))}">สร้างคำขอใหม่</a>`;
+    }
+  });
+
   function show(ref) {
     const q = findRef(ref);
     seenRef = q ? q.ref : null; seenSt = q ? q.st : undefined;
@@ -167,16 +187,19 @@ boot('track.html', () => {
       return;
     }
     $('#msg').innerHTML = q.st < 0
-      ? note('bad', 'alert', `คำขอนี้ถูก<b>${statusName(q.st)}</b> กรุณาติดต่อเจ้าหน้าที่หากมีข้อสงสัย`)
+      ? note('bad', 'alert', `คำขอนี้ถูก <b>${statusName(q.st)}</b> กรุณาติดต่อเจ้าหน้าที่หากมีข้อสงสัย`)
       : q.pub && lastSync.source === 'sberr' ? note('', 'alert', `ติดต่อฐานข้อมูลไม่ได้ ข้อมูลด้านล่างเป็นสถานะที่บันทึกไว้ในเครื่องนี้ อาจไม่ล่าสุด<br><button type="button" class="btn small soft" data-again>${ic('refresh')} ลองอีกครั้ง</button>`)
-      : q.pub ? note('ok', 'ok', 'พบคำขอในคิวกลาง')
-      : note('', 'help', 'คำขอนี้ยังอยู่ในเครื่องนี้เท่านั้น เจ้าหน้าที่ยังไม่ได้รับคำขอ กรุณาโทรแจ้งเลขอ้างอิงให้เจ้าหน้าที่ หรือส่งอีกครั้งจากหน้าตรวจคิว');
+      : q.pub ? note('ok', 'ok', `พบคำขอ <b>${q.ref}</b> · สถานะ: <b>${statusName(q.st)}</b>`)
+      : note('', 'help', `คำขอนี้ยังอยู่ในเครื่องนี้เท่านั้น เจ้าหน้าที่ยังไม่ได้รับคำขอ ${canResend(q) ? `<br><button type="button" class="btn grad" data-resend style="margin-top:10px">${ic('send')} ส่งคำขออีกครั้ง</button><span id="resendRes" role="alert"></span>` : `กรุณาโทรแจ้งเลขอ้างอิงให้เจ้าหน้าที่ ${officeTel()}`}`);
+    const letterFirst = q.st >= 0 && q.st < 2;
     $('#quote').innerHTML = quoteHTML(q) + `<div class="actions">
-      <button class="btn grad" id="print">${ic('print')} พิมพ์ใบประเมิน</button>
-      ${q.st >= 0 ? `<button class="btn line" id="printLetter">${ic('file')} พิมพ์ร่างหนังสือขอเช่า</button>` : ''}
+      ${q.st >= 0 ? `<button class="btn ${letterFirst ? 'grad' : 'line'}" id="printLetter">${ic('file')} พิมพ์ร่างหนังสือขอเช่า</button>` : ''}
+      <button class="btn ${letterFirst ? 'line' : 'grad'}" id="print">${ic('print')} พิมพ์ใบประเมิน</button>
+      ${q.st >= 0 && q.st < 4 ? `<a class="btn line" id="shareLine" href="https://line.me/R/msg/text/" target="_blank" rel="noopener">${ic('send')} ส่งสรุปทาง LINE</a>` : ''}</div>
+      <details class="req-more"><summary>เพิ่มเติม</summary><div class="actions" style="margin-top:8px">
       ${q.st >= 0 && q.st < 4 && lastDay(q) >= iso(today()) ? `<button class="btn line" id="addCal">${ic('calendar')} เพิ่มลงปฏิทิน</button>` : ''}
-      ${q.st >= 0 && q.st < 4 ? `<button class="btn line" id="shareCopy">${ic('copy')} คัดลอกสรุปทริป</button><a class="btn line" id="shareLine" href="https://line.me/R/msg/text/" target="_blank" rel="noopener">${ic('send')} ส่งสรุปทาง LINE</a>` : ''}
-      <a class="btn line" id="again" href="${esc(repeatLink(q))}">${ic('refresh')} เช่าเส้นทางนี้อีกครั้ง</a></div>
+      ${q.st >= 0 && q.st < 4 ? `<button class="btn line" id="shareCopy">${ic('copy')} คัดลอกสรุปทริป</button>` : ''}
+      <a class="btn line" id="again" href="${esc(repeatLink(q))}">${ic('refresh')} เช่าเส้นทางนี้อีกครั้ง</a></div></details>
       <div id="letterBox" hidden>${letterHTML(q)}</div>`;
     drawQR($('#quote .qr'), trackLink(q.ref));
     $('#print').onclick = () => printEl($('#quote .quote'), 'ใบประเมินราคาเบื้องต้น', q.ref);
@@ -352,7 +375,7 @@ boot('track.html', () => {
   addEventListener('pagehide', stopCam);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !scanBox.hidden) stopCam(); });
   const ref = new URLSearchParams(location.search).get('ref');
-  if (ref) { shown = f.ref.value = normRef(ref); show(shown); }
+  if (ref) { shown = f.ref.value = normRef(ref); show(shown); if (!$('#mine').hidden) $('#msg').scrollIntoView({ block: 'start' }); }
   else drawMine();
 
   // ข้อมูลเปลี่ยนแบบเรียลไทม์ (Supabase): ถ้าเป็นคำขอที่เปิดอยู่ แสดงสถานะใหม่ทันที

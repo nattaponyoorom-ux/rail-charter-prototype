@@ -7,7 +7,8 @@ const RATE_HEAD = '<tr><th>ระยะทาง</th><th class="num">จ–ศ �
 // ตารางอัตรา: ค่าเช่าคิดตามระยะทาง 2 ช่วง จึงแสดงช่วงละ 1 แถว · สถานีที่รถนี้ไปได้แยกตามสายอยู่ใต้ตาราง (มือถือไม่ต้องเลื่อนข้าง)
 const canGo = C => { const off = new Set(C.noStn || []); return shownStations().filter(s => !off.has(s.name)); };
 function rateRows(C) {
-  return ['near', 'far'].map(z => { const n = canGo(C).filter(s => bandOf(s) === z).length;
+  if (C.daily) return ['near', 'far'].map(z => `<tr><td><b>ระยะไป-กลับรวม ${BAND_NAME[z]}</b></td><td class="num">${C.rates[z][0] > 0 ? C.rates[z][0].toLocaleString('th-TH') : 'สอบถาม'}</td></tr>`).join('');
+  return ['near', 'far'].map(z => { const n = canGo(C).filter(s => fareBand(C, s) === z).length;
     return n ? `<tr><td style="white-space:nowrap"><b>${BAND_NAME[z]}</b> <span class="small muted">(${n} สถานี)</span></td>${C.rates[z].map(n => `<td class="num">${n > 0 ? n.toLocaleString('th-TH') : 'สอบถาม'}</td>`).join('')}</tr>` : '';
   }).join('');
 }
@@ -27,16 +28,19 @@ function stnBody(C) {
 
 // ทางลัดไปแต่ละรถ + ตารางเปรียบเทียบ
 $('#jump').innerHTML = cars.map(([C, i]) => `<a class="chip" style="--c:${C.color}" href="#car${i}">${esc(C.name)}</a>`).join('');
-$('#compare').innerHTML = `<table><thead><tr><th>รถ</th><th class="use">เหมาะกับ</th><th class="num">ให้เช่าได้/วัน</th><th class="num">ที่นั่ง</th><th class="num">ราคาเริ่มต้น</th><th>สิ่งอำนวยความสะดวกเด่น</th></tr></thead><tbody>
+const seats = cars.some(([C]) => C.seats);   // ยังไม่มีรถคันไหนใส่จำนวนที่นั่ง = ไม่แสดงคอลัมน์
+$('#compare').innerHTML = `<table><thead><tr><th>รถ</th><th class="num">ราคาเริ่มต้น</th><th class="use">เหมาะกับ</th><th class="num">ให้เช่าได้/วัน</th>${seats ? '<th class="num">ที่นั่ง</th>' : ''}<th class="amencol">สิ่งอำนวยความสะดวกเด่น</th></tr></thead><tbody>
   ${cars.map(([C, i]) => { const p = startPrice(C); return `<tr>
     <td><a href="#car${i}"><b>${esc(C.name)}</b></a></td>
+    <td class="num">${p ? baht(p) : 'สอบถาม'}</td>
     <td class="small use">${esc(C.use)}</td>
     <td class="num">${C.cap} ${esc(C.unit)}</td>
-    <td class="num">${C.seats ? C.seats : '–'}</td>
-    <td class="num">${p ? baht(p) : 'สอบถาม'}</td>
-    <td><span class="amenicons">${C.features.slice(0, 6).map(f => `<span title="${esc(f)}" aria-label="${esc(f)}">${ic(amenIcon(f), 18)}</span>`).join('')}</span></td></tr>`; }).join('')}
+    ${seats ? `<td class="num">${C.seats ? C.seats : 'สอบถาม'}</td>` : ''}
+    <td class="amencol"><span class="amenicons">${C.features.slice(0, 6).map(f => `<span title="${esc(f)}" aria-label="${esc(f)}">${ic(amenIcon(f), 18)}</span>`).join('')}</span></td></tr>`; }).join('')}
   </tbody></table>`;
 
+$('#compare').closest('.card').hidden = !cars.length;
+if (!cars.length) { $('#list').innerHTML = `<p class="card">ขณะนี้ยังไม่มีรถเปิดให้เช่า สอบถามได้ที่ ${officeTel()}</p>`; return; }
 $('#list').innerHTML = cars.map(([C, i]) => `
   <section class="card section carsec" id="car${i}">
     <div class="split">
@@ -51,7 +55,7 @@ $('#list').innerHTML = cars.map(([C, i]) => `
         </div>
         <h3>สิ่งอำนวยความสะดวก</h3>
         ${amenList(C.features, 'amen big') || '<p class="muted">สอบถามรายละเอียดจากเจ้าหน้าที่</p>'}
-        ${C.about ? `<details class="about"><summary><b>ความเป็นมา</b></summary><p>${esc(C.about)}</p>
+        ${C.about ? `<details class="about"><summary><b>ข้อมูลและแหล่งอ้างอิง</b></summary><p>${esc(C.about)}</p>
           ${C.src ? `<p class="small muted">ที่มา: <a href="${esc(C.src[1])}" target="_blank" rel="noopener">${esc(C.src[0])}</a></p>` : ''}</details>` : ''}
         <div class="actions"><a class="btn grad" href="quote.html?car=${i}">ดูวันว่างของรถนี้ ${ic('arrow')}</a></div>
       </div>
@@ -61,9 +65,9 @@ $('#list').innerHTML = cars.map(([C, i]) => `
       </div>
     </div>
     <h3 style="margin-top:24px">อัตราค่าเช่า (บาท ต่อ${esc(C.unit)}) ต้นทางกรุงเทพ</h3>
-    ${startPrice(C) ? `<div class="scroll"><table><thead>${RATE_HEAD}</thead><tbody>${rateRows(C)}</tbody></table></div>
+    ${startPrice(C) ? `<div class="scroll"><table><thead>${C.daily ? '<tr><th>ระยะทาง</th><th class="num">บาทต่อวัน</th></tr>' : RATE_HEAD}</thead><tbody>${rateRows(C)}</tbody></table></div>
       ${stnLists(C, i)}
-      <p class="small muted">ระยะทาง = หลักกิโลของสถานีปลายทางนับจากสถานีกรุงเทพ · ต้นทางนอกกรุงเทพใช้หลักกิโลของสถานีที่ไกลกว่า · ไป-กลับคนละวัน ขาไปใช้อัตราของวันไป ขากลับใช้อัตราของวันกลับ (ขาละครึ่งหนึ่งของราคาไป-กลับ) · ${/^ขบวน/.test(C.unit) ? 'เงินประกันความเสียหายของขบวนพิเศษ เจ้าหน้าที่แจ้งแยกต่างหาก' : 'ยกเว้นเงินประกันความเสียหาย'}${C.wait ? ` · รอที่ปลายทางเกิน 24 ชม. ${C.unit}ละ ${baht(C.wait)} ต่อ 24 ชม.` : ''}</p>`
+      ${C.daily ? '<p class="small muted">เหมาทั้งขบวนเป็นรายวัน ราคาเท่ากันทุกวันในสัปดาห์ · นับระยะไปและกลับรวมกันจากสถานีกรุงเทพ · ตามประกาศของการรถไฟฯ</p>' : `<p class="small muted">ระยะทาง = หลักกิโลของสถานีปลายทางนับจากสถานีกรุงเทพ · ต้นทางนอกกรุงเทพใช้หลักกิโลของสถานีที่ไกลกว่า · ไป-กลับคนละวัน ขาไปใช้อัตราของวันไป ขากลับใช้อัตราของวันกลับ (ขาละครึ่งหนึ่งของราคาไป-กลับ) · เงินประกันความเสียหาย เจ้าหน้าที่จะแจ้งให้ทราบ${C.wait ? ` · รอที่ปลายทางเกิน 24 ชม. ${C.unit}ละ ${baht(C.wait)} ต่อ 24 ชม.` : ''}</p>`}`
       : `<div class="note info">${ic('phone')}<div>ยังไม่มีตารางอัตราของรถประเภทนี้ในเว็บ กรุณาสอบถามราคาและวันว่างจากเจ้าหน้าที่ โทร ${esc(SITE.phone)}</div></div>`}
   </section>`).join('') + `<p class="small muted" style="margin-top:24px">${esc(SITE.photoCredit || '')}</p>`;
 

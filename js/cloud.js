@@ -152,7 +152,7 @@ const nowNames = a => [...new Set(a.map(n => stationOf(n)?.name ?? n))];
 const OLD_OTOP_NOSTN = ['ตรัง', 'หาดใหญ่', 'พัทลุง', 'ปาดังเบซาร์', 'สุไหงโก-ลก'];
 const sameNames = (a, b) => a.length === b.length && a.every(n => b.includes(n));
 // รวมค่าจาก config เข้ากับรถเดิม (ช่องที่ไม่มีหรือผิดรูปแบบ ใช้ค่าเดิม)
-function mergeCar(base, c) {
+function mergeCar(base, c, dflt = base) {
   const out = { ...base };
   for (const [k, n] of [['group', 40], ['name', 80], ['code', 200], ['unit', 30], ['use', 200]]) {
     const t = cleanText(c[k], n);
@@ -179,6 +179,17 @@ function mergeCar(base, c) {
   if (isInt(c.wait, 0, 1e6)) out.wait = c.wait;
   if (typeof c.about === 'string') out.about = cleanText(c.about, 600);
   if (c.src === null) out.src = null; else if (okSrc(c.src)) out.src = [cleanText(c.src[0], 120), c.src[1]];
+  // ค่าเริ่มต้นรุ่นก่อนที่ตรวจแล้วไม่ถูก (was ใน data.js) และเจ้าหน้าที่ไม่ได้แก้เอง → ใช้ค่าที่ตรวจแล้ว
+  const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  const flat = v => v && v.near ? [...v.near, ...v.far] : v;
+  // อัตราที่เจ้าหน้าที่แก้เองเป็นรายคัน: ห้ามเปลี่ยนหน่วยหรือที่นั่งเป็นชุด
+  const own = dflt.was?.rates && ![dflt.was.rates, dflt.rates].some(x => same(flat(out.rates), flat(x)));
+  for (const [k, old] of Object.entries(c.chk ? {} : dflt.was || {})) {
+    if (own && (k === 'unit' || k === 'seats')) continue;
+    const now = k === 'seats' ? out[k] || 0 : k === 'about' ? out[k] || '' : flat(out[k]);
+    if (k === 'unit' && Array.isArray(old) ? old.includes(now) : same(now, flat(old))) out[k] = dflt[k];
+    if (k === 'about' && !now && !out.src) out.src = dflt.src;
+  }
   return out;
 }
 // สำเนากลุ่มสถานี (ใช้ตรวจคำขอในฐานข้อมูล และอ่านค่าเว็บรุ่นเดิม) · กลุ่มว่างเก็บเป็นกลุ่มซ่อนเพื่อไม่ให้ลำดับเลื่อน
@@ -268,7 +279,7 @@ function applyConfig(cfg) {
   STATIONS.splice(0, STATIONS.length, ...mergeStations(edits, hidden));
   (Array.isArray(cfg.cars) ? cfg.cars : []).slice(0, MAX_CARS).forEach((c, i) => {
     if (!c || typeof c !== 'object') return;
-    if (CARS[i]) CARS[i] = mergeCar(CARS[i], c);
+    if (CARS[i]) CARS[i] = mergeCar(CARS[i], c, CAR_BASE[i]);
     else if (i === CARS.length && cleanText(c.name, 80)) CARS.push(mergeCar(blankCar(), c));   // รถที่เพิ่มจากหลังบ้าน
   });
   if (isInt(cfg.heroSec, 0, 60)) SITE.heroSec = cfg.heroSec;
@@ -289,7 +300,7 @@ function applyConfig(cfg) {
 const carConfig = (c, groups) => ({ group: c.group, name: c.name, code: c.code, unit: c.unit, cap: c.cap, color: c.color, use: c.use,
   imgs: c.imgs, features: c.features, rates: c.rates, noStn: c.noStn || [], hidden: !!c.hidden,
   noDest: groups.flatMap((g, i) => g.stations.length && g.stations.every(n => c.noStn?.includes(n)) ? [i] : []),   // สำหรับหน้าเว็บรุ่นเดิม
-  seats: c.seats || 0, wait: c.wait || 0, about: c.about || '', src: c.src || null });
+  seats: c.seats || 0, wait: c.wait || 0, about: c.about || '', src: c.src || null, chk: 1 });   // chk = บันทึกหลังตรวจข้อมูลรถแล้ว ค่าที่เจ้าหน้าที่ตั้งใช้ตามนั้น (ดู was ใน mergeCar)
 function buildConfig(over = {}) {
   const cfg = {
     updated: new Date().toISOString(), rateVersion: SITE.rateVersion,
@@ -364,7 +375,7 @@ async function publishConfig(cfg, message) {
 
 // สิทธิ์แก้ข้อมูลกลาง: Supabase = เข้าสู่ระบบเป็นเจ้าหน้าที่ · GitHub = มี token
 const canWrite = () => SB_ON ? sbStaff : !!ghToken();
-const needLogin = () => SB_ON ? 'ต้องเข้าสู่ระบบเจ้าหน้าที่ก่อน (เมนู ฐานข้อมูลกลาง)' : 'ต้องเชื่อม GitHub ก่อน (เมนู เชื่อมต่อ GitHub)';
+const needLogin = () => SB_ON ? 'ต้องเข้าสู่ระบบเจ้าหน้าที่ก่อน (เมนู เจ้าหน้าที่และระบบ)' : 'ต้องเชื่อม GitHub ก่อน (เมนู เชื่อมต่อ GitHub)';
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('ฐานข้อมูลไม่ตอบสนอง')), ms))]);
 
 // =====================================================================
@@ -649,6 +660,37 @@ async function sbPublish(q, message) {
   sbLog(message);
   q.pub = true;
 }
+// ---------- ตัวนับรวมรายวัน (site_stats) สำหรับหน้าสถิติหลังบ้าน ----------
+//   นับแค่จำนวนครั้ง ไม่ส่งข้อมูลว่าใครหรือเลือกอะไร: visit = เข้าเว็บ (ครั้งเดียวต่อการเปิดเบราว์เซอร์) · check = ตรวจคิวและราคา · full:<รถ> = ตรวจแล้วไม่ว่าง
+//   ฐานข้อมูลที่ยังไม่ได้รัน schema.sql รุ่นนี้: ไม่แจ้งผู้ใช้ และไม่ลองซ้ำจนถึงวันถัดไป
+function sbBump(k) {
+  const d = iso(today());
+  try { if (!SB_ON || sbStaff || localStorage.getItem('charterNoStat') === d) return; } catch { return; }
+  // มี session = เจ้าหน้าที่ที่เปิดหน้าลูกค้า ไม่นับ
+  sbInit().then(async sb => (await sb.auth.getSession()).data?.session ? null : sb.rpc('bump_stat', { p_k: k }))
+    .then(r => { if (r && r.error && /could not find|schema cache|does not exist/i.test(r.error.message || '')) localStorage.setItem('charterNoStat', d); }).catch(() => {});
+}
+// นับครั้งเดียวต่อการเปิดเบราว์เซอร์ (ทั้งเข้าเว็บและตรวจราคา) สัดส่วนของแต่ละขั้นจึงเทียบกันได้
+function bumpOnce(k) {
+  if (lastSync.source === 'sberr') return;
+  try { const n = 'charterBump_' + k; if (sessionStorage.getItem(n)) return; sessionStorage.setItem(n, '1'); } catch { return; }
+  sbBump(k);
+}
+const countVisit = () => bumpOnce('visit');
+async function sbSiteStats() { const sb = await sbInit(); 
+  const out = [];   // ฐานข้อมูลส่งให้ครั้งละไม่เกิน 1,000 แถว: อ่านทีละหน้า ใหม่สุดก่อน สูงสุด 1 ปี
+  for (let i = 0; i < 10; i++) {
+    const part = sbData(await sb.from('site_stats').select('day,k,n').gte('day', iso(addDays(today(), -366))).order('day', { ascending: false }).order('k').range(i * 1000, i * 1000 + 999)) || [];
+    out.push(...part); if (part.length < 1000) break;
+  }
+  return out.reverse();
+}
+async function sbSetPrice(q, price, log, message) {
+  const sb = await sbInit();
+  const rows = sbData(await sb.from('bookings').update({ price, log }).eq('ref', q.ref).eq('st', q.st).eq('price', q.price).select('ref'));
+  if (!rows || !rows.length) throw new Error('เจ้าหน้าที่คนอื่นเพิ่งเปลี่ยนคำขอนี้ กรุณาตรวจข้อมูลล่าสุดแล้วลองใหม่');
+  sbLog(message);
+}
 function sbLog(message) { sbInit().then(sb => sb.rpc('log_change', { p_message: message })).then(() => {}, () => {}); }
 async function sbHistory(limit = 500) {
   const sb = await sbInit();
@@ -762,6 +804,11 @@ async function sbDiagnose() {
     const r = await sb.from('login_log').select('email', { count: 'exact', head: true });
     if (r.error && !sbStaff && /permission denied/i.test(r.error.message)) return 'มีตาราง (ต้องเข้าสู่ระบบจึงจะเห็น)';
     sbData(r); return sbStaff ? `${r.count ?? 0} รายการ` : 'มีตาราง';
+  }, fix);
+  await step('ตัวนับผู้เข้าเว็บ (site_stats)', async () => {
+    const r = await sb.from('site_stats').select('day', { count: 'exact', head: true });
+    if (r.error && !sbStaff && /permission denied/i.test(r.error.message)) return 'มีตาราง (ต้องเข้าสู่ระบบจึงจะเห็น)';
+    sbData(r); return 'พร้อมใช้';
   }, fix);
   await step('ตารางปฏิทินงาน (staff_events)', async () => {
     const r = await sb.from('staff_events').select('id', { count: 'exact', head: true });

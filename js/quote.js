@@ -16,7 +16,7 @@ boot('quote.html', () => {
   const oriPick = stationPicker($('#oriPick'), { name: 'ori', id: 'oriIn', placeholder: 'ค้นหารหัสหรือชื่อสถานี' });
   const destPick = stationPicker($('#destPick'), { name: 'dest', id: 'destIn', placeholder: 'ค้นหารหัสหรือชื่อสถานี' });
   // บอกระยะและช่วงอัตราของสถานีที่เลือก
-  const kmHint = () => { $('#kmHint').textContent = f.dest.value ? fareText({ stn: f.dest.value, ori: f.ori.value }) : ''; };
+  const kmHint = () => { $('#kmHint').textContent = f.dest.value ? fareText({ car: +f.car.value, stn: f.dest.value, ori: f.ori.value }) : ''; };
   oriPick.set(ORIGIN_BKK[0]);                                   // ค่าเริ่มต้น กรุงเทพ
   if (params.get('ori')) oriPick.set(params.get('ori'));
   // ลิงก์จากหน้าที่เที่ยว: ?stn=สถานี · ลิงก์เก่า ?dest=กลุ่ม (&stn=สถานี) = เลือกสถานีแรกของกลุ่มเดิม
@@ -33,7 +33,7 @@ boot('quote.html', () => {
     const car = +f.car.value, C = CARS[car]; if (!C) return;
     const rt = f.trip.value === '1', dep = f.date.value, ret = rt && dep && f.back.value >= dep ? f.back.value : '';
     $('#calCar').textContent = `${C.name} · ให้เช่าได้ ${C.cap} ${C.unit} ต่อวัน${lastSync.source === 'sberr' ? ' · เชื่อมต่อฐานข้อมูลไม่ได้ สถานะว่าง/เต็มอาจไม่ล่าสุด' : ''}`;
-    $('#leadNote').innerHTML = `วันสีเทา "จองไม่ทัน" = ต้องยื่นหนังสือล่วงหน้าอย่างน้อย ${RULES.leadWorkdays} วันทำการ เริ่มจองได้ตั้งแต่ <b>${thDate(iso(first))}</b>`
+    $('#leadNote').innerHTML = `วันสีเทา (จองไม่ทัน) · เริ่มจองได้ตั้งแต่ <b>${thDate(iso(first))}</b> · คิวนับเฉพาะคำขอที่เจ้าหน้าที่ยืนยันแล้ว`
       + (calView < new Date(first.getFullYear(), first.getMonth(), 1) ? ` <button type="button" class="btn small soft" id="goFirst">ไปเดือนที่เริ่มจองได้</button>` : '');
     $('#calMonth').innerHTML = `<span class="mo">${calView.toLocaleDateString(LOC(), { month: 'long' })}</span> <span class="yr">${calView.toLocaleDateString(LOC(), { year: 'numeric' })}</span>`;
     const ym = iso(calView).slice(0, 7), days = new Date(calView.getFullYear(), calView.getMonth() + 1, 0).getDate();
@@ -183,7 +183,7 @@ boot('quote.html', () => {
   };
   $('#cmpTable').onclick = e => {
     const b = e.target.closest('[data-car]'); if (!b) return;
-    f.car.value = b.dataset.car; if (main.dataset.qv === '2') toForm(); clear(); availCal();
+    f.car.value = b.dataset.car; if (main.dataset.qv === '2') toForm(); clear(); availCal(); kmHint();
     toast('เลือก ' + CARS[+b.dataset.car].name + ' แล้ว');
     $('#calc').scrollIntoView({ block: 'center' }); $('#calc').focus({ preventScroll: true });
   };
@@ -291,9 +291,11 @@ boot('quote.html', () => {
   const main = $('#main'), topBar = () => $('.sp') || $('#progress');
   const toTop = () => topBar().scrollIntoView({ block: 'start', behavior: 'auto' });
   main.dataset.qv = '1';
+  let was = null;   // ผลที่เพิ่งออกมา (ปุ่มไปข้างหน้าของเบราว์เซอร์เปิดกลับได้ ถ้ายังไม่ได้แก้ฟอร์ม)
   function toForm() {   // กลับไปแก้การเดินทาง: ค่าที่กรอกไว้ยังอยู่ครบ
     if (main.dataset.qv !== '2') return;
-    main.dataset.qv = '1'; say(''); step(0); toTop();
+    was = { msg: $('#msg').innerHTML, sent: main.dataset.sent };
+    main.dataset.qv = '1'; delete main.dataset.sent; say(''); step(0); toTop();
   }
   let hold = null, playing = false;   // ระหว่างตรวจคิว: เลื่อนการเปลี่ยนเป็นหน้า 2 ไว้ให้ปุ่มเล่นภาพเคลื่อนไหวจนจบก่อน
   function toResult() {
@@ -303,7 +305,11 @@ boot('quote.html', () => {
     try { history.pushState({ qv: 2 }, ''); } catch {}   // ปุ่มย้อนกลับของเบราว์เซอร์/มือถือ กลับมาหน้ากรอกได้
   }
   $('#qBack').onclick = () => { if (history.state && history.state.qv === 2) history.back(); else toForm(); };
-  addEventListener('popstate', toForm);
+  addEventListener('popstate', e => {
+    if (!(e.state && e.state.qv === 2 && was && $('#result').children.length)) return toForm();
+    main.dataset.qv = '2'; if (was.sent) main.dataset.sent = was.sent;
+    $('#msg').innerHTML = was.msg; step(was.sent ? 2 : 1); toTop();
+  });
 
   const cf = $('#cf');
   let pending = null;   // ใบประเมินที่รอกรอกชื่อแล้วส่ง
@@ -315,7 +321,7 @@ boot('quote.html', () => {
   cf.addEventListener('input', () => { msgCount(); try { sessionStorage.setItem('charterDraft', JSON.stringify(Object.fromEntries(DRAFT.map(k => [k, cf.elements[k] ? cf.elements[k].value : ''])))); } catch {} });
   const parkContact = () => { cf.hidden = true; $('#cfHome').append(cf); };   // ย้ายแบบฟอร์มออกก่อนวาดผลใหม่ (ค่าที่กรอกไว้ไม่หาย)
   let rev = 0;   // นับครั้งที่ผู้ใช้แก้ฟอร์ม: ถ้าแก้ระหว่างตรวจคิว/เล่นภาพเคลื่อนไหว ไม่วาดผลเก่าทับ
-  const clear = own => { if (own !== true) rev++; say(''); pending = null; parkContact(); $('#result').innerHTML = ''; step(0); };
+  const clear = own => { if (own !== true) rev++; say(''); pending = null; parkContact(); $('#result').innerHTML = ''; delete main.dataset.sent; step(0); };
 
   f.addEventListener('input', e => { unmark(holderOf(e.target)); clear(); });
   f.addEventListener('change', e => unmark(holderOf(e.target)));
@@ -374,7 +380,7 @@ boot('quote.html', () => {
     const unknown = [[stn, destPick], [ori, oriPick]].find(([n]) => SB_ON && !isBkk(n) && !dbKnows(n));
     if (unknown) return say(`${esc(sName(unknown[0]))} ยังไม่เปิดรับคำขอทางเว็บในขณะนี้ (รายชื่อสถานีกำลังอัปเดต) กรุณาเลือกสถานีอื่น ลองใหม่ภายหลัง หรือติดต่อเจ้าหน้าที่ โทร ${esc(SITE.phone)}`, 'bad'), unknown[1].focus();
     if (!startPrice(C)) return say(`<b>${esc(C.name)}</b> ยังไม่มีตารางอัตราในเว็บ กรุณาสอบถามราคาและวันว่างจากเจ้าหน้าที่ โทร ${esc(SITE.phone)}
-      <br><span class="small">ดูวันที่รถว่างได้จากปฏิทินด้านล่าง</span>`, 'bad');
+      <br><span class="small">ดูวันที่รถว่างได้จากปฏิทินด้านบน</span>`, 'bad');
     // วันกลับ (ไป-กลับ): ว่าง = กลับวันเดียวกัน
     const back = trip ? (v.back || v.date) : v.date;
     if (back < v.date) return fail(f.back, 'วันเดินทางกลับต้องไม่ก่อนวันเดินทางไป');
@@ -393,8 +399,10 @@ boot('quote.html', () => {
     if (rev !== r0) return;                  // ผู้ใช้แก้ฟอร์มระหว่างรอ: ไม่วาดผลของข้อมูลเดิม
     availCal();                              // ปฏิทินวันว่างใช้คิวล่าสุดด้วย
     const span = len ? `ช่วง ${thDate(v.date)} – ${thDate(back)}` : `วันที่ ${thDate(v.date)}`;
+    bumpOnce('check');
     const { left, day, closed } = freeSpan(car, v.date, back);   // ไป-กลับคนละวัน: รถต้องว่างทุกวันจนถึงวันกลับ
     if (left <= 0) {
+      sbBump('full:' + car);
       const alt = nearbyFree(car, v.date, len), why = closuresOn(car, day).map(c => c.note).filter(Boolean)[0];
       return say(`<b>${closed ? 'ปิดให้เช่า' : 'เต็ม'}</b> ${CARS[car].name} ${len ? `วันที่ ${thDate(day)} (อยู่ใน${span})` : span} ${closed ? `ไม่เปิดให้เช่า${why ? ` (${esc(why)})` : ''}` : 'ไม่ว่างแล้ว'} ไม่ต้องเดินทางมาติดต่อ<br>
         ${alt.length ? `วัน${len ? 'ออกเดินทาง' : 'ที่'}ว่างใกล้เคียง: ` + alt.map(d => `<button type="button" class="btn small soft" data-date="${d}">${thDate(d)}</button>`).join(' ') : 'กรุณาเลือกกลุ่มรถอื่น'}`, 'bad');
@@ -404,18 +412,21 @@ boot('quote.html', () => {
       ? `<b>ยังตรวจสอบข้อมูลล่าสุดไม่ได้</b> ${esc(lastSync.err)}<br>จึงยังยืนยันไม่ได้ว่า${span} มีรถว่าง · ดูราคาได้ตามปกติ และกรุณาตรวจสอบอีกครั้งเมื่ออินเทอร์เน็ตกลับมา`
       : `<b>ว่าง</b> เหลือ ${left} จาก ${capOn(car, day)} ${esc(C.unit)} ${span}${closedUnits(car, day) ? ' <span class="small muted">(บางคันปิดซ่อมบำรุง)</span>' : ''}
       <span class="small muted">(ตรวจเมื่อ ${nowText()})</span>`;
+    const dep = Math.round(price * RULES.depositPct / 100);
     say(`${head}
-      ${len ? `<br>รถจะรอที่ปลายทาง ${len} คืน ไม่คิดค่าบริการ ${RULES.waitHours} ชั่วโมงแรก เกินจากนั้นมีค่าเสียประโยชน์รอคอย` : ''}
-      <br>${fareText(want)}
+      <span class="bigprice">ค่าเช่า <b>${baht(price)}</b> <span class="small">ต่อ${esc(C.unit)} · มัดจำ <span>${baht(dep)}</span></span></span>
+      ${tightDate(want) ? `<span class="tight">${tightText(want)}</span>` : ''}
+      ${len && !C.daily ? `<br>รถจะรอที่ปลายทาง ${len} คืน ไม่คิดค่าบริการ ${RULES.waitHours} ชั่วโมงแรก เกินจากนั้นมีค่าเสียประโยชน์รอคอย` : ''}
+      <span class="fareline">${fareText(want)}</span>
       ${isBkk(ori) ? '' : `<br>ขึ้นรถที่${esc(sName(ori))}: คิดระยะจากสถานีกรุงเทพตามระเบียบ ใช้หลักกิโลของสถานีที่ไกลกว่า เจ้าหน้าที่จะยืนยันขบวนที่พ่วงและเวลาขึ้นรถ`}
-      ${C.seats && +v.people > C.seats ? `<br><b>หมายเหตุ:</b> ผู้เดินทาง ${+v.people} คน มากกว่าที่นั่ง ${C.seats} ที่ต่อ${esc(C.unit)} อาจต้องเช่าเพิ่ม กรุณาสอบถามเจ้าหน้าที่` : ''}`, offline ? 'bad' : 'ok');
+      ${C.seats && +v.people > C.seats ? `<br><b>หมายเหตุ:</b> ผู้เดินทาง ${+v.people} คน มากกว่าที่นั่ง ${C.seats} ที่ต่อ${esc(C.unit)} ต้องใช้ประมาณ ${Math.ceil(+v.people / C.seats)} ${esc(C.unit)} รวมประมาณ ${baht(Math.ceil(+v.people / C.seats) * price)} คำขอนี้จอง 1 ${esc(C.unit)} กรุณาแจ้งจำนวนที่ต้องการกับเจ้าหน้าที่` : ''}`, offline ? 'bad' : 'ok');
 
     showQuote({
       ref: newRef(), made: nowText(), at: new Date().toISOString(), st: null,
       name: '', org: '', phone: '', people: +v.people || 0,
       car, dest, stn, ori, trip, date: v.date, ...(len ? { back } : {}), price, rateVersion: SITE.rateVersion,
     });
-    $('#msg .note > div')?.insertAdjacentHTML('beforeend', `<br><button type="button" class="btn small soft" data-tosend>กรอกชื่อและส่งคำขอ</button>`);
+    $('#msg .note > div')?.insertAdjacentHTML('beforeend', `<button type="button" class="btn grad tosend" data-tosend>${ic('send')} กรอกชื่อและส่งคำขอ</button>`);
     toTop();
   }
 
@@ -434,6 +445,8 @@ boot('quote.html', () => {
     parkContact();
     toResult();
     step(sent ? 2 : 1);
+    if (sent) main.dataset.sent = '1'; else delete main.dataset.sent;
+    $('#qBack').innerHTML = `${ic('left')} ${sent ? 'ขอเช่าอีกเที่ยว' : 'แก้ไขการเดินทาง'}`;
     $('#result').innerHTML = `<div class="split" style="margin-top:20px">
       <div id="quoteBox">${quoteHTML(q)}</div>
       <div id="sendCol">${sent ? sendBox(q) : ''}</div>
@@ -449,7 +462,7 @@ boot('quote.html', () => {
     const again = $('#retry');
     if (again) again.onclick = () => retry(q, again);
     const link = trackLink(q.ref);
-    if ($('#copyRef')) $('#copyRef').onclick = async () => { try { await navigator.clipboard.writeText(q.ref); toast('คัดลอกเลขอ้างอิงแล้ว'); } catch { prompt('คัดลอกเลขอ้างอิงนี้', q.ref); } };
+    if ($('#lineSum')) $('#lineSum').onclick = e => { e.currentTarget.href = 'https://line.me/R/msg/text/?' + encodeURIComponent(tripSummary(q)); };
     if ($('#copy')) $('#copy').onclick = async () => {
       try { await navigator.clipboard.writeText(link); toast('คัดลอกลิงก์แล้ว'); }
       catch { prompt('คัดลอกลิงก์นี้', link); }
@@ -481,7 +494,7 @@ boot('quote.html', () => {
     rememberMine(q.ref);
     try { sessionStorage.removeItem('charterDraft'); } catch {}
     showQuote(q);
-    if (q.pub) say(`<b>ส่งคำขอเข้าคิวแล้ว</b> เลขอ้างอิง <b>${q.ref}</b> ระบบจะสำรองรถให้เมื่อเจ้าหน้าที่ยืนยัน${replyNote()}`, 'ok');
+    if (q.pub) say(`<b>ส่งคำขอเข้าคิวแล้ว</b> เลขอ้างอิง <b>${q.ref}</b> ระบบจะสำรองรถให้เมื่อเจ้าหน้าที่ยืนยัน${tightDate(q) ? '<br>' + tightText(q) : replyNote()}`, 'ok');
     else if (err) sayNotSent(q, err);
     else say(`<b>สร้างคำขอแล้ว</b> เลขอ้างอิง <b>${q.ref}</b> ขั้นต่อไป: กดส่งอีกครั้ง หรือโทรแจ้งเลขอ้างอิงให้เจ้าหน้าที่`, 'ok');
     toTop();
@@ -511,10 +524,11 @@ boot('quote.html', () => {
       <div class="okwrap">${okBurst(!burst.has(q.ref) && !!burst.add(q.ref))}</div>
       <h3>${ic('ok')} ส่งเข้าคิวแล้ว</h3>
       <div class="sendtext">
+        <p class="bigref">เลขอ้างอิง <b>${q.ref}</b></p>
         <p><b>เจ้าหน้าที่เห็นคำขอนี้แล้ว</b> ไม่จำเป็นต้องส่งลิงก์ซ้ำ</p>
-        <p>เก็บลิงก์ไว้เพื่อติดตามสถานะ หรือสแกน QR บนใบประเมินด้านบน</p>
+        <p>เก็บลิงก์ไว้เพื่อติดตามสถานะ หรือสแกน QR บนใบประเมิน</p>
         <p class="muted">หน้าติดตามสถานะอัปเดตเองเมื่อเจ้าหน้าที่ยืนยัน</p>
-        <div class="actions" style="margin-top:14px"><button class="btn soft small" id="copy">${ic('copy')} คัดลอกลิงก์ติดตาม</button> <button class="btn soft small" id="copyRef" type="button">${ic('copy')} คัดลอกเลขอ้างอิง</button></div>
+        <div class="actions" style="margin-top:14px"><button class="btn soft small" id="copy">${ic('copy')} คัดลอกลิงก์ติดตาม</button> <a class="btn soft small" id="lineSum" href="https://line.me/R/msg/text/" target="_blank" rel="noopener">${ic('send')} ส่งสรุปเข้า LINE</a></div>
       </div>
       <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
       <div class="actions" style="margin:0">

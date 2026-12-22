@@ -777,6 +777,30 @@ begin
   end loop;
 end $$;
 
+-- ---------- ตัวนับรวมรายวัน (หน้าสถิติหลังบ้าน) ----------
+--   เก็บเฉพาะจำนวนครั้งต่อวัน ไม่มีข้อมูลบุคคล: visit = เข้าเว็บ, check = ตรวจคิวและราคา, full:<ลำดับรถ> = ตรวจแล้วไม่ว่าง
+create table if not exists public.site_stats (
+  day date not null,
+  k   text not null check (k ~ '^(visit|check|full:[0-9]{1,2})$'),
+  n   int  not null default 0 check (n >= 0),
+  primary key (day, k)
+);
+alter table public.site_stats enable row level security;
+revoke all on public.site_stats from public, anon, authenticated;
+grant select on public.site_stats to authenticated;
+drop policy if exists "staff reads site stats" on public.site_stats;
+create policy "staff reads site stats" on public.site_stats for select to authenticated using ((select public.is_staff()));
+
+create or replace function public.bump_stat(p_k text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if p_k is null or p_k !~ '^(visit|check|full:[0-9]{1,2})$' then raise exception 'BAD_INPUT' using errcode = '22023'; end if;
+  insert into public.site_stats as s (day, k, n) values ((now() at time zone 'Asia/Bangkok')::date, p_k, 1)
+  on conflict (day, k) do update set n = s.n + 1 where s.n < 1000000;
+end $$;
+revoke all on function public.bump_stat(text) from public;
+grant execute on function public.bump_stat(text) to anon, authenticated;
+
 -- ---------- ที่เก็บภาพรถ (ทุกคนดูได้ เฉพาะเจ้าหน้าที่อัปโหลด) ----------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('car-images', 'car-images', true, 5242880, array['image/jpeg', 'image/png', 'image/webp'])

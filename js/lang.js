@@ -16,6 +16,14 @@
     if (OK.includes(s)) cur = s;
   } catch {}
   const idx = OK.indexOf(cur);
+  // ธงวาดเป็น SVG (อีโมจิธงไม่แสดงบน Windows)
+  const NAMES = ['ไทย', 'English', '中文'], svg = b => `<svg class="flag" viewBox="0 0 30 20" width="27" height="18" aria-hidden="true">${b}</svg>`;
+  const star = (x, y, r) => `<path fill="#FFDE00" d="M${Array.from({ length: 10 }, (_, k) => { const a = Math.PI * (k / 5 - .5), q = k % 2 ? r * .382 : r; return (x + q * Math.cos(a)).toFixed(2) + ' ' + (y + q * Math.sin(a)).toFixed(2); }).join('L')}z"/>`;
+  const FLAGS = {
+    th: svg('<path fill="#A51931" d="M0 0h30v20H0z"/><path fill="#F4F5F8" d="M0 3.33h30v13.34H0z"/><path fill="#2D2A4A" d="M0 6.67h30v6.66H0z"/>'),
+    en: svg('<path fill="#012169" d="M0 0h30v20H0z"/><path stroke="#fff" stroke-width="4" d="M0 0l30 20M30 0L0 20"/><path stroke="#C8102E" stroke-width="1.6" d="M0 0l30 20M30 0L0 20"/><path stroke="#fff" stroke-width="6.6" d="M15 0v20M0 10h30"/><path stroke="#C8102E" stroke-width="4" d="M15 0v20M0 10h30"/>'),
+    zh: svg('<path fill="#EE1C25" d="M0 0h30v20H0z"/>' + star(5, 5, 3) + star(10, 2, 1) + star(12, 4, 1) + star(12, 7, 1) + star(10, 9, 1)),
+  };
   const THAI = /[ก-๙]/;
   const norm = s => s.replace(/[ \s]+/g, ' ').trim();
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -48,6 +56,7 @@
     }
     const st = STN.get(s); if (st) return st;
     if (s.includes(' · ')) { const r = s.split(' · ').map(tr).join(' · '); if (r !== s) return r; }
+    else if (window.LANGMISS && THAI.test(s)) window.LANGMISS.add(s);   // เครื่องมือหาคำที่ยังไม่แปล (เปิดเฉพาะตอนทดสอบ)
     return s;
   }
 
@@ -64,11 +73,12 @@
   }
   const filter = { acceptNode: n => n.nodeType === 3 ? 1 : (SKIP.test(n.tagName) || n.getAttribute('translate') === 'no') ? 2 : 1 };   // 1 = ใช้ 2 = ข้ามทั้งกิ่ง
   function walk(root) {
-    if (root.nodeType === 3) { if (!(root.parentElement && root.parentElement.closest('[translate=no]'))) doText(root); return; }
+    if (root.nodeType === 3) { const p = root.parentElement; if (!p || !(SKIP.test(p.tagName) || p.closest('[translate=no]'))) doText(root); return; }
     if (root.nodeType !== 1 || SKIP.test(root.tagName) || root.closest('[translate=no]')) return;
     doAttrs(root);
     const w = document.createTreeWalker(root, 5, filter); let n;
     while ((n = w.nextNode())) n.nodeType === 3 ? doText(n) : doAttrs(n);
+    root.querySelectorAll('textarea[placeholder]').forEach(doAttrs);   // ช่องพิมพ์หลายบรรทัด: แปลเฉพาะข้อความตัวอย่าง ไม่แตะสิ่งที่ผู้ใช้พิมพ์
   }
   function title() { if (THAI.test(document.title)) document.title = tr(norm(document.title)); }
 
@@ -80,15 +90,25 @@
       try { localStorage.setItem('charterLang', l); } catch {}
       const u = new URL(location.href); u.searchParams.delete('lang'); location.href = u.toString();
     },
-    // ตัวเลือกภาษา วางในแถบเมนู (ชื่อภาษาเขียนด้วยภาษาของตัวเองเสมอ จึงไม่ถูกแปล)
+    // ตัวเลือกภาษา: ธง + ชื่อภาษาที่เขียนด้วยภาษาของตัวเองเสมอ (จึงไม่ถูกแปล)
+    //   แถบเมนู = ปุ่มธงภาษาปัจจุบัน กดแล้วเลือกได้ 3 ภาษา · ลิ้นชักมือถือ (in-drawer) = เรียง 3 ปุ่มให้กดเลย
     switcher(cls = '') {
-      return `<select class="langsel ${cls}" translate="no" aria-label="Language" data-lang-switch>${OK.map((l, i) =>
-        `<option value="${l}"${l === cur ? ' selected' : ''}>${['ไทย', 'English', '中文'][i]}</option>`).join('')}</select>`;
+      const opts = OK.map((l, i) => `<button type="button" class="langopt" data-lang-set="${l}" lang="${l}" aria-pressed="${l === cur}">${FLAGS[l]}<span>${NAMES[i]}</span></button>`).join('');
+      if (cls === 'in-drawer') return `<div class="langrow" translate="no" role="group" aria-label="Language">${opts}</div>`;
+      return `<div class="langpick" translate="no"><button type="button" class="langbtn" aria-expanded="false" aria-label="Language: ${NAMES[idx]}">${FLAGS[cur]}<span>${NAMES[idx]}</span></button><div class="langlist" role="group" aria-label="Language" hidden>${opts}</div></div>`;
     },
   };
   window.I18N = api;
   document.documentElement.lang = cur === 'zh' ? 'zh-CN' : cur;
-  document.addEventListener('change', e => { const s = e.target.closest && e.target.closest('[data-lang-switch]'); if (s) api.set(s.value); });
+  // เปิด/ปิดรายการภาษา: กดปุ่ม กดที่อื่น หรือ Esc
+  const pop = on => { const b = document.querySelector('.langbtn'); if (!b) return; b.setAttribute('aria-expanded', String(on)); b.nextElementSibling.hidden = !on; };
+  document.addEventListener('click', e => {
+    const o = e.target.closest('[data-lang-set]'), b = e.target.closest('.langbtn');
+    if (o) { pop(false); return api.set(o.dataset.langSet); }
+    pop(!!b && b.getAttribute('aria-expanded') !== 'true');
+  }, true);   // ช่วง capture: เมนูอื่นหยุดเหตุการณ์คลิกไว้ก็ยังปิดรายการนี้
+  document.addEventListener('focusin', e => { if (document.querySelector('.langbtn[aria-expanded=true]') && !e.target.closest('.langpick')) pop(false); });
+  document.addEventListener('keydown', e => { const b = document.querySelector('.langbtn[aria-expanded=true]'); if (e.key === 'Escape' && b) { pop(false); b.focus(); } });
   if (idx === 0) return;
 
   // ข้อความที่ขึ้นทาง alert/prompt/confirm
