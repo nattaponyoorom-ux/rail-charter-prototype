@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261222d">
+<link rel="stylesheet" href="css/style.css?v=20261222e">
 <link rel="icon" href="img/school-logo.png">
 </head>
 <body>
@@ -26,7 +26,7 @@
         <input id="gateId" name="login" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="120" required></div>
         <div class="gi" style="--d:400"><label for="gatePw" style="margin-top:16px">รหัสผ่าน</label>
         <div class="pw"><input id="gatePw" name="password" type="password" autocomplete="current-password" enterkeyhint="go" maxlength="72" required>
-          <button type="button" class="pwtoggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><i data-ic="eye"></i></button></div></div>
+          <button type="button" class="pwtoggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false"></button></div></div>
         <div id="gateRes" role="alert"></div>
         <div class="actions gi" style="--d:500"><button class="btn grad"><i data-ic="shield"></i> เข้าสู่ระบบ</button><a class="btn line" href="index.html">กลับหน้าเว็บลูกค้า</a></div>
         <p class="small muted gi" style="margin:20px 0 0;--d:600">ลืมรหัสผ่าน ให้ติดต่อผู้ดูแลระบบเพื่อตั้งรหัสผ่านใหม่</p>
@@ -490,69 +490,82 @@
 
       <!-- ฐานข้อมูลกลาง (Supabase): จัดการเจ้าหน้าที่ (เพิ่ม/แก้/รหัสผ่าน/ลบ) ประวัติเข้าระบบ ตรวจการเชื่อมต่อ -->
       <section class="tab" id="t-sb" hidden>
-        <div class="card" id="staffCard">
+        <div class="svnav" id="svNav" role="group" aria-label="ส่วนของหน้านี้">
+          <button type="button" data-sv="team" data-adm>เจ้าหน้าที่ <span id="staffCount" hidden></span></button>
+          <button type="button" data-sv="me">บัญชีของฉัน</button>
+          <button type="button" data-sv="work">ประวัติการทำงาน</button>
+          <button type="button" data-sv="login" data-adm>ประวัติเข้าสู่ระบบ</button>
+          <button type="button" data-sv="check" data-adm>ตรวจระบบ</button>
+        </div>
+
+        <div class="card svbox" id="staffCard" data-box="team" hidden>
           <div class="cardhead">
-            <div class="grow">
-              <h2>เจ้าหน้าที่ <span class="badge muted" id="staffCount" hidden></span></h2>
-              <p class="small muted">เข้าสู่ระบบด้วยรหัสพนักงานหรือชื่อผู้ใช้ ไม่ต้องใช้อีเมล · เฉพาะผู้ดูแลระบบที่เปิดหน้านี้ดูรหัสพนักงานของทุกคน เพิ่มหรือลบบัญชี และตั้งรหัสผ่านใหม่ให้คนที่ลืมได้ (รหัสผ่านเดิมถูกเข้ารหัส ไม่มีใครเปิดดูได้)</p>
-            </div>
+            <div class="grow"><h2>เจ้าหน้าที่</h2><p class="muted">คนที่เข้าหลังบ้านได้ · ถ้ามีคนลืมรหัสผ่าน กด "ตั้งรหัสใหม่" ที่ชื่อคนนั้น</p></div>
             <div class="actions">
               <button type="button" class="btn grad" id="staffAdd"><i data-ic="plus"></i> เพิ่มเจ้าหน้าที่</button>
-              <button type="button" class="btn line" id="staffReload"><i data-ic="refresh"></i> โหลดใหม่</button>
+              <button type="button" class="iconbtn" id="staffReload" aria-label="โหลดรายชื่อใหม่" title="โหลดใหม่"><i data-ic="refresh"></i></button>
             </div>
           </div>
           <div id="staffRes" role="status" aria-live="polite"></div>
-          <div id="staffList" class="rt-box"><div role="status"><span class="sronly">กำลังโหลด…</span><i class="skel line"></i><i class="skel line s2"></i><i class="skel line s3"></i></div></div>
+          <div id="staffList"><div role="status"><span class="sronly">กำลังโหลด…</span><i class="skel line"></i><i class="skel line s2"></i><i class="skel line s3"></i></div></div>
         </div>
-        <div class="card" style="margin-top:20px">
-          <h3 style="margin-top:0">บัญชีที่ใช้อยู่</h3>
-          <p style="margin-bottom:4px"><b id="sbWho"></b> <span class="badge ok" id="sbRole">เจ้าหน้าที่</span></p>
-          <p class="small muted" style="margin-top:0">รหัสพนักงาน/ชื่อผู้ใช้ <b id="sbLogin"></b></p>
-          <p class="small muted" id="sbRoleNote" hidden>หากลืมรหัสผ่าน หรือต้องการแก้ชื่อและรหัสพนักงาน ให้ติดต่อผู้ดูแลระบบ</p>
+
+        <div class="card svbox" data-box="me" hidden>
+          <div class="person">
+            <span class="ava" id="sbAva" aria-hidden="true"></span>
+            <div class="who2"><b id="sbWho"></b> <span class="badge info" id="sbRole">เจ้าหน้าที่</span><div class="small muted">รหัสพนักงาน <b id="sbLogin"></b></div></div>
+          </div>
           <div class="actions">
-            <button type="button" class="btn line" id="sbMyPw"><i data-ic="key"></i> ตั้งรหัสผ่านของฉัน</button>
+            <button type="button" class="btn grad" id="sbMyPw"><i data-ic="key"></i> เปลี่ยนรหัสผ่านของฉัน</button>
             <button type="button" class="btn line" id="sbLogout"><i data-ic="logout"></i> ออกจากระบบ</button>
           </div>
-          <p class="note" style="margin-bottom:0"><i data-ic="alert"></i><span class="small">ใช้เครื่องสาธารณะให้กด "ออกจากระบบ" ทุกครั้ง · ปิดแท็บแล้วต้องเข้าสู่ระบบใหม่</span></p>
+          <p class="small muted" id="sbRoleNote" hidden>หากลืมรหัสผ่าน หรือต้องการแก้ชื่อและรหัสพนักงาน ให้ติดต่อผู้ดูแลระบบ</p>
+          <p class="small muted" style="margin-bottom:0">ใช้เครื่องสาธารณะ ให้กดออกจากระบบทุกครั้ง</p>
         </div>
-        <div id="sbTools" hidden>
-          <div class="card" style="margin-top:20px">
-            <div class="toolbar"><h3 style="margin:0;flex:1">ใครทำอะไรเมื่อไร</h3>
-              <button type="button" class="btn small line" id="sbLoadHist"><i data-ic="refresh"></i> โหลดใหม่</button>
-              <button type="button" class="btn small line" id="histCsv" hidden><i data-ic="download"></i> ดาวน์โหลด (CSV)</button></div>
-            <p class="small muted">ทุกครั้งที่ยืนยันคิว แก้รถ อัตรา สถานี ประกาศ หรือปฏิทินงาน ระบบบันทึกให้อัตโนมัติ (500 รายการล่าสุด)</p>
-            <div class="toolbar" id="histTools" hidden style="margin-bottom:12px">
-              <label>ค้นหา <input id="histQ" placeholder="เลขอ้างอิง ข้อความ หรือชื่อผู้ทำรายการ"></label>
-              <label style="flex:0 1 220px">ประเภท <select id="histType"><option value="">ทุกประเภท</option></select></label>
-              <label style="flex:0 1 260px">ผู้ทำรายการ <select id="histWho"><option value="">ทุกคน</option></select></label>
+
+        <div class="card svbox" id="sbTools" data-box="work" hidden>
+          <div class="cardhead"><div class="grow"><h2>ประวัติการทำงาน</h2><p class="muted">ใครแก้อะไร เมื่อไร (500 รายการล่าสุด)</p></div>
+            <button type="button" class="iconbtn" id="sbLoadHist" aria-label="โหลดประวัติใหม่" title="โหลดใหม่"><i data-ic="refresh"></i></button></div>
+          <div id="histTools" hidden>
+            <div class="toolbar">
+              <label style="flex:1 1 220px">ค้นหา <input id="histQ" placeholder="เลขอ้างอิง ข้อความ หรือชื่อคน"></label>
               <label style="flex:0 1 150px">แสดงครั้งละ <select id="histN" data-pg><option value="10">10 รายการ</option><option value="50">50 รายการ</option><option value="100">100 รายการ</option></select></label>
             </div>
-            <div id="sbHist" class="rt-box"></div>
+            <details class="svmore"><summary>ตัวกรองและดาวน์โหลด</summary>
+              <div class="toolbar">
+                <label style="flex:1 1 200px">ประเภท <select id="histType"><option value="">ทุกประเภท</option></select></label>
+                <label style="flex:1 1 200px">ผู้ทำรายการ <select id="histWho"><option value="">ทุกคน</option></select></label>
+                <button type="button" class="btn line" id="histCsv" hidden><i data-ic="download"></i> ดาวน์โหลด (CSV)</button>
+              </div>
+            </details>
           </div>
+          <div id="sbHist" class="rt-box"></div>
         </div>
-        <details class="admbox" id="admBox"><summary>สำหรับผู้ดูแลระบบ <span class="small muted">ประวัติเข้าสู่ระบบ ตรวจการเชื่อมต่อ</span></summary>
-        <div class="card" style="margin-top:20px">
-          <div class="cardhead"><h3 class="grow" style="margin:0">ใครเข้าสู่ระบบบ้าง</h3>
-            <div class="actions"><button type="button" class="btn small line" id="loginReload"><i data-ic="refresh"></i> โหลดใหม่</button>
-            <button type="button" class="btn small line" id="loginCsv" hidden><i data-ic="download"></i> ดาวน์โหลด (CSV)</button></div></div>
-          <div class="toolbar" style="margin-bottom:12px"><p class="small muted" style="margin:0;flex:1">บันทึกทุกครั้งที่เข้าหรือออกจากระบบ (200 รายการล่าสุด)</p>
-            <label style="flex:0 1 150px">แสดงครั้งละ <select id="loginN" data-pg><option value="10">10 รายการ</option><option value="50">50 รายการ</option><option value="100">100 รายการ</option></select></label></div>
+
+        <div class="card svbox" data-box="login" hidden>
+          <div class="cardhead"><div class="grow"><h2>ประวัติเข้าสู่ระบบ</h2><p class="muted">ใครเข้าหรือออกจากระบบ เมื่อไร (200 รายการล่าสุด)</p></div>
+            <button type="button" class="iconbtn" id="loginReload" aria-label="โหลดประวัติใหม่" title="โหลดใหม่"><i data-ic="refresh"></i></button></div>
+          <div class="toolbar" style="margin-bottom:12px">
+            <label style="flex:0 1 150px">แสดงครั้งละ <select id="loginN" data-pg><option value="10">10 รายการ</option><option value="50">50 รายการ</option><option value="100">100 รายการ</option></select></label>
+            <button type="button" class="btn line" id="loginCsv" hidden><i data-ic="download"></i> ดาวน์โหลด (CSV)</button>
+          </div>
           <div id="loginList" class="rt-box"><div role="status"><span class="sronly">กำลังโหลด…</span><i class="skel line"></i><i class="skel line s2"></i><i class="skel line s3"></i></div></div>
         </div>
-        <div class="card" style="margin-top:20px">
-          <div class="toolbar"><h3 style="margin:0;flex:1">ตรวจการเชื่อมต่อฐานข้อมูล</h3>
-            <button type="button" class="btn small grad" id="diagRun"><i data-ic="pulse"></i> เริ่มตรวจ</button>
-            <button type="button" class="btn small line" id="diagCopy" hidden><i data-ic="copy"></i> คัดลอกผลตรวจ</button></div>
-          <p class="small muted">ตรวจว่าเว็บต่อฐานข้อมูลได้ ตารางและฟังก์ชันครบ (รวมของที่เพิ่มใหม่) สิทธิ์ถูกต้อง และอัปเดตสดทำงาน · ไม่แก้ข้อมูลใด ๆ · ถ้ามีข้อที่ไม่ผ่าน ส่งผลตรวจให้ผู้ดูแลได้</p>
-          <div id="diagRes"></div>
-        </div>
+
+        <div class="svbox" data-box="check" hidden>
+          <div class="card">
+            <div class="cardhead"><div class="grow"><h2>ตรวจระบบ</h2><p class="muted">กดเมื่อเว็บทำงานผิดปกติ ระบบจะบอกว่าส่วนไหนมีปัญหา การตรวจไม่แก้ข้อมูลใด ๆ</p></div>
+              <div class="actions"><button type="button" class="btn grad" id="diagRun"><i data-ic="pulse"></i> เริ่มตรวจ</button>
+              <button type="button" class="btn line" id="diagCopy" hidden><i data-ic="copy"></i> คัดลอกผลตรวจ</button></div></div>
+            <div id="diagRes"></div>
+          </div>
           <div class="card" style="margin-top:20px" id="migCard" hidden>
             <h3>ย้ายข้อมูลเดิมเข้าฐานข้อมูล (ทำครั้งแรกครั้งเดียว)</h3>
             <p class="small">คัดลอกค่าเว็บ (รถ อัตรา สถานี ที่เที่ยว ประกาศ เงื่อนไข) จาก GitHub หรือค่าเริ่มต้นของเว็บ และคิวจาก GitHub รวมคำขอในเครื่องนี้ ขึ้นฐานข้อมูล · กดแล้วเริ่มทันที กดซ้ำได้ ข้อมูลที่มีในฐานข้อมูลแล้วจะไม่ถูกทับ</p>
             <button type="button" class="btn line" id="sbMigrate"><i data-ic="download"></i> ย้ายข้อมูล</button>
             <div id="migRes"></div>
           </div>
-        </details>
+        </div>
       </section>
     </main>
   </div>
@@ -603,15 +616,16 @@
     <input id="sfLogin" name="login" maxlength="120" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
     <p class="small muted fieldhint" id="sfLoginHint">3–30 ตัว ใช้ตัวอักษรไทย/อังกฤษ ตัวเลข จุด ขีดล่าง ขีดกลาง (ห้ามเว้นวรรค) เช่น <b>SRT001</b> หรือ <b>สมชาย</b></p>
     <label for="sfRole" style="margin-top:14px">ระดับ</label>
-    <select id="sfRole" name="role"><option value="staff">เจ้าหน้าที่ — จัดการคำขอ รถ ราคา และข้อความบนเว็บ</option><option value="admin">ผู้ดูแลระบบ — ทำได้ทุกอย่าง รวมถึงจัดการบัญชีเจ้าหน้าที่</option></select>
+    <select id="sfRole" name="role"><option value="staff">เจ้าหน้าที่</option><option value="admin">ผู้ดูแลระบบ</option></select>
+    <p class="small muted fieldhint">ผู้ดูแลระบบเพิ่ม ลบ และตั้งรหัสผ่านให้คนอื่นได้ เจ้าหน้าที่ทำงานอื่นได้ครบเหมือนกัน</p>
     <p class="small muted fieldhint" id="sfRoleOld" hidden>ยังตั้งระดับไม่ได้ ให้รัน <b>supabase/schema.sql</b> รุ่นล่าสุดใน Supabase ก่อน</p>
     <div id="sfPwBox">
       <label for="sfPw" style="margin-top:14px">รหัสผ่าน <span class="hint">อย่างน้อย 8 ตัวอักษร</span></label>
-      <div class="pw"><input id="sfPw" name="password" type="password" maxlength="72" autocomplete="new-password">
-        <button type="button" class="pwtoggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><i data-ic="eye"></i></button></div>
+      <div class="pw"><input id="sfPw" data-meter data-code="#sfLogin" name="password" type="password" maxlength="72" autocomplete="new-password">
+        <button type="button" class="pwtoggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false"></button></div>
       <label for="sfPw2" style="margin-top:14px">พิมพ์รหัสผ่านอีกครั้ง</label>
       <div class="pw"><input id="sfPw2" name="password2" type="password" maxlength="72" autocomplete="new-password">
-        <button type="button" class="pwtoggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><i data-ic="eye"></i></button></div>
+        <button type="button" class="pwtoggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false"></button></div>
       <div class="actions tight">
         <button type="button" class="btn small soft" data-gen="sfPw,sfPw2"><i data-ic="refresh"></i> สุ่มรหัสผ่านให้</button>
         <button type="button" class="btn small line" data-copypw="sfPw"><i data-ic="copy"></i> คัดลอกรหัสผ่าน</button>
@@ -621,6 +635,7 @@
     <div class="actions">
       <button class="btn grad" id="sfSave" type="submit"><i data-ic="ok"></i> <span id="sfSaveText">เพิ่มเจ้าหน้าที่</span></button>
       <button type="button" class="btn line" id="sfCancel">ยกเลิก</button>
+      <button type="button" class="btn danger" id="sfRemove" hidden><i data-ic="trash"></i> ลบเจ้าหน้าที่คนนี้</button>
     </div>
   </form>
 </dialog>
@@ -633,14 +648,14 @@
     <div id="pwCurBox" hidden>
       <label for="pwCur">รหัสผ่านปัจจุบัน</label>
       <div class="pw"><input id="pwCur" name="current" type="password" maxlength="72" autocomplete="current-password">
-        <button type="button" class="pwtoggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><i data-ic="eye"></i></button></div>
+        <button type="button" class="pwtoggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false"></button></div>
     </div>
     <label for="pwNew" style="margin-top:14px">รหัสผ่านใหม่ <span class="hint">อย่างน้อย 8 ตัวอักษร</span></label>
-    <div class="pw"><input id="pwNew" name="password" type="password" maxlength="72" autocomplete="new-password">
-      <button type="button" class="pwtoggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><i data-ic="eye"></i></button></div>
+    <div class="pw"><input id="pwNew" data-meter name="password" type="password" maxlength="72" autocomplete="new-password">
+      <button type="button" class="pwtoggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false"></button></div>
     <label for="pwNew2" style="margin-top:14px">พิมพ์อีกครั้ง</label>
     <div class="pw"><input id="pwNew2" name="password2" type="password" maxlength="72" autocomplete="new-password">
-      <button type="button" class="pwtoggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><i data-ic="eye"></i></button></div>
+      <button type="button" class="pwtoggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false"></button></div>
     <div class="actions tight">
       <button type="button" class="btn small soft" data-gen="pwNew,pwNew2"><i data-ic="refresh"></i> สุ่มรหัสผ่านให้</button>
       <button type="button" class="btn small line" data-copypw="pwNew"><i data-ic="copy"></i> คัดลอกรหัสผ่าน</button>
@@ -714,7 +729,7 @@
     <div id="delPwBox">
       <label for="delPw">ใส่รหัสผ่านของคุณเพื่อยืนยัน</label>
       <div class="pw"><input id="delPw" name="password" type="password" maxlength="72" autocomplete="current-password">
-        <button type="button" class="pwtoggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><i data-ic="eye"></i></button></div>
+        <button type="button" class="pwtoggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false"></button></div>
     </div>
     <div id="delRes" role="alert"></div>
     <div class="actions"><button class="btn danger solid" id="delOk" type="submit"><i data-ic="trash"></i> ลบข้อมูลการจอง</button><button type="button" class="btn line" id="delNo">ไม่ใช่ กลับไปก่อน</button></div>
@@ -737,15 +752,16 @@
   <div id="findRes" role="listbox" aria-label="ผลการค้นหา"></div>
   <p class="small muted" style="margin-bottom:0">↑ ↓ เลือก · Enter เปิด · Esc ปิด</p>
 </dialog>
-<script src="js/guard.js?v=20261222d"></script>
-<script src="js/stations.js?v=20261222d"></script>
-<script src="js/data.js?v=20261222d"></script>
-<script src="js/icons.js?v=20261222d"></script>
+<script src="js/guard.js?v=20261222e"></script>
+<script src="js/stations.js?v=20261222e"></script>
+<script src="js/data.js?v=20261222e"></script>
+<script src="js/icons.js?v=20261222e"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="js/core.js?v=20261222d"></script>
-<script src="js/picker.js?v=20261222d"></script>
-<script src="js/cloud.js?v=20261222d"></script>
-<script src="js/stats.js?v=20261222d"></script>
-<script src="js/staff.js?v=20261222d"></script>
+<script src="js/core.js?v=20261222e"></script>
+<script src="js/picker.js?v=20261222e"></script>
+<script src="js/cloud.js?v=20261222e"></script>
+<script src="js/stats.js?v=20261222e"></script>
+<script src="js/pwmeter.js?v=20261222e"></script>
+<script src="js/staff.js?v=20261222e"></script>
 </body>
 </html>

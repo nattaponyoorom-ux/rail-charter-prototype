@@ -1950,15 +1950,25 @@ $('#ghForm').onsubmit = async e => {
 $('#ghLogout').onclick = () => { setGhToken(''); $('#ghRes').innerHTML = note('', 'help', 'ลบ token ออกจากเครื่องนี้แล้ว'); cloudCard(); };
 
 // ---------- ฐานข้อมูลกลาง (Supabase): เข้าสู่ระบบ เจ้าหน้าที่ ย้ายข้อมูล ประวัติ ----------
+// หน้าเจ้าหน้าที่และระบบ: แสดงทีละส่วน (data-sv = ปุ่ม · data-box = เนื้อหา) · ส่วนของผู้ดูแลระบบ (data-adm) ซ่อนจากเจ้าหน้าที่
+let svCur = '';
+function svShow(v) {
+  const ok = b => b && !b.hidden, btn = $(`#svNav [data-sv="${v}"]`);
+  svCur = ok(btn) ? v : ok($('#svNav [data-sv="team"]')) ? 'team' : 'me';
+  $$('#svNav [data-sv]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sv === svCur)));
+  $$('#t-sb [data-box]').forEach(b => b.hidden = b.dataset.box !== svCur);
+}
+$('#svNav').onclick = e => { const b = e.target.closest('[data-sv]'); if (b) svShow(b.dataset.sv); };
+const initial = n => (String(n || '').match(/[ก-ฮA-Za-z0-9]/) || ['?'])[0].toUpperCase();   // ตัวแรกที่ไม่ใช่สระนำหน้า
 function sbPanel() {
   if (!SB_ON) return;
   const who = staffWho(), login = staffLogin();
   $('#sbWho').textContent = who; $('#sbLogin').textContent = login;
   $('#who').textContent = who; $('#who').title = who === login ? login : `${who} (${login})`;
   $('#who').hidden = $('#logoutBtn').hidden = !sbUser;
-  $('#sbTools').hidden = !sbStaff;
   const adm = isAdmin();   // ส่วนของผู้ดูแลระบบ (ฐานข้อมูลตรวจสิทธิ์อีกชั้น)
-  $('#staffCard').hidden = $('#admBox').hidden = !adm; $('#sbRoleNote').hidden = adm;
+  $$('#svNav [data-adm]').forEach(b => b.hidden = !adm); $('#sbRoleNote').hidden = adm; $('#sbAva').textContent = initial(who);
+  svShow(svCur);
   $('#sbRole').textContent = adm ? 'ผู้ดูแลระบบ' : 'เจ้าหน้าที่';
 }
 // หลังบ้านต้องเข้าสู่ระบบก่อน (โหมด Supabase)
@@ -2028,15 +2038,16 @@ function genPassword(n = 12) {   // ไม่มีตัวที่อ่า�
 function pwShow(input, show) {
   input.type = show ? 'text' : 'password';
   const t = input.parentElement.querySelector('.pwtoggle');
-  if (t) { t.setAttribute('aria-pressed', String(show)); t.setAttribute('aria-label', show ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'); t.innerHTML = ic(show ? 'eyeoff' : 'eye'); }
+  if (t) { t.setAttribute('aria-pressed', String(show)); t.setAttribute('aria-label', show ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'); PwMeter.eye(t, show); }
 }
-const pwReset = root => root.querySelectorAll('.pw input').forEach(i => pwShow(i, false));
+const pwChanged = i => i.dispatchEvent(new Event('input', { bubbles: true }));   // เปลี่ยนค่าด้วยโค้ด: ให้มาตรวัดความแข็งแรงตามทัน
+const pwReset = root => root.querySelectorAll('.pw input').forEach(i => { pwShow(i, false); pwChanged(i); });
 document.addEventListener('click', async e => {
   const tg = e.target.closest('.pwtoggle'), gen = e.target.closest('[data-gen]'), cp = e.target.closest('[data-copypw]');
   if (tg) { const i = tg.parentElement.querySelector('input'); pwShow(i, i.type === 'password'); i.focus(); }
   if (gen) {
     const p = genPassword();
-    gen.dataset.gen.split(',').forEach(id => { const i = document.getElementById(id); i.value = p; pwShow(i, true); });
+    gen.dataset.gen.split(',').forEach(id => { const i = document.getElementById(id); i.value = p; pwShow(i, true); pwChanged(i); });
     toast('สุ่มรหัสผ่านให้แล้ว กด "คัดลอกรหัสผ่าน" เพื่อแจ้งเจ้าหน้าที่');
   }
   if (cp) {
@@ -2051,24 +2062,22 @@ const dateTime = at => at ? new Date(at).toLocaleString('th-TH', { dateStyle: 'm
 let STAFF_LIST = [], LOGINS = [];
 const staffName = a => a.name || a.login;
 const staffRow = a => {
-  const id = esc(a.user_id), legacy = a.login.includes('@');
-  const sub = [a.name ? `รหัสพนักงาน/ชื่อผู้ใช้ <span class="idtag">${esc(a.login)}</span>` : '', legacy ? 'บัญชีเดิมที่ใช้อีเมล' : ''].filter(Boolean).join(' · ');
-  return `<tr role="row" data-id="${id}">
-    <td role="cell" data-label="เจ้าหน้าที่"><b>${esc(staffName(a))}</b>${a.role === 'admin' ? ' <span class="badge info">ผู้ดูแลระบบ</span>' : ''}${a.is_me ? ' <span class="badge ok">คุณ</span>' : ''}${sub ? `<div class="small muted">${sub}</div>` : ''}</td>
-    <td role="cell" class="dt" data-label="เข้าสู่ระบบล่าสุด">${dateTime(a.last_sign_in_at)}</td>
-    <td role="cell" class="dt" data-label="เพิ่มเมื่อ">${dateTime(a.added_at)}</td>
-    <td role="cell" class="act"><div class="rowbtns">
-      <button type="button" class="btn small soft" data-edit="${id}">${ic('edit', 16)} แก้ไข</button>
-      <button type="button" class="btn small line" data-pw="${id}">${ic('key', 16)} ตั้งรหัสผ่านใหม่</button>
-      ${a.is_me ? '' : `<button type="button" class="btn small danger" data-rm="${id}">${ic('trash', 16)} ลบ</button>`}
-    </div></td></tr>`;
+  const id = esc(a.user_id), name = esc(staffName(a));
+  return `<li class="person" data-id="${id}">
+    <span class="ava" aria-hidden="true">${esc(initial(staffName(a)))}</span>
+    <div class="who2"><b>${name}</b>${a.role ? ` <span class="badge ${a.role === 'admin' ? 'info' : 'muted'}">${a.role === 'admin' ? 'ผู้ดูแลระบบ' : 'เจ้าหน้าที่'}</span>` : ''}${a.is_me ? ' <span class="badge ok">คุณ</span>' : ''}
+      <div class="small muted">รหัสพนักงาน <span class="idtag">${esc(a.login)}</span> · ${a.last_sign_in_at ? `เข้าล่าสุด ${dateTime(a.last_sign_in_at)}` : 'ยังไม่เคยเข้าสู่ระบบ'}</div></div>
+    <div class="pbtns">
+      <button type="button" class="btn small line" data-pw="${id}" aria-label="ตั้งรหัสผ่านใหม่ให้ ${name}">${ic('key', 16)} ตั้งรหัสใหม่</button>
+      <button type="button" class="btn small soft" data-edit="${id}" aria-label="แก้ไข ${name}">${ic('edit', 16)} แก้ไข</button>
+    </div></li>`;
 };
 async function staffView() {
   if (!SB_ON || !isAdmin()) return;
   try {
     STAFF_LIST = await withTimeout(sbStaffList(), 12000);
-    $('#staffCount').textContent = `${STAFF_LIST.length} คน`; $('#staffCount').hidden = false;
-    $('#staffList').innerHTML = `<table class="rt" role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader">เจ้าหน้าที่</th><th role="columnheader">เข้าสู่ระบบล่าสุด</th><th role="columnheader">เพิ่มเมื่อ</th><th role="columnheader"><span class="sr">จัดการ</span></th></tr></thead><tbody role="rowgroup">${STAFF_LIST.map(staffRow).join('')}</tbody></table>`;
+    $('#staffCount').textContent = STAFF_LIST.length; $('#staffCount').hidden = false;
+    $('#staffList').innerHTML = `<ul class="people">${STAFF_LIST.map(staffRow).join('')}</ul>`;
   } catch (e) {
     STAFF_LIST = []; $('#staffCount').hidden = true;
     const old = /schema\.sql/.test(e.message);
@@ -2117,6 +2126,7 @@ function openStaffDlg(a = null) {
   $('#staffDlgTitle').textContent = a ? 'แก้ไขเจ้าหน้าที่' : 'เพิ่มเจ้าหน้าที่';
   $('#sfSaveText').textContent = a ? 'บันทึกการแก้ไข' : 'เพิ่มเจ้าหน้าที่';
   $('#sfPwBox').hidden = !!a; $('#sfRole').value = a?.role || (a ? 'admin' : 'staff');
+  $('#sfRemove').hidden = !a || a.is_me;
   $('#sfRole').disabled = !sbProfile?.role; $('#sfRoleOld').hidden = !!sbProfile?.role;   // ฐานข้อมูลยังไม่มีระดับ
   $('#sfName').value = a?.name || ''; $('#sfLogin').value = a?.login || '';
   $('#sfLoginHint').innerHTML = !a ? LOGIN_HINT
@@ -2167,6 +2177,7 @@ $('#staffForm').onsubmit = async e => {
 let pwTarget = null;
 function openPwDlg(a) {
   pwTarget = a;
+  $('#pwNew').dataset.avoid = a.login.split('@')[0];
   $('#pwForm').reset(); pwReset($('#pwDlg')); $('#pwRes').innerHTML = '';
   $('#pwTitle').textContent = a.is_me ? 'ตั้งรหัสผ่านของฉัน' : 'ตั้งรหัสผ่านใหม่';
   $('#pwWho').innerHTML = `สำหรับ <b>${esc(staffName(a))}</b>${a.name ? ` (${esc(a.login)})` : ''}`;
@@ -2175,21 +2186,20 @@ function openPwDlg(a) {
   (a.is_me ? $('#pwCur') : $('#pwNew')).focus();
 }
 $('#staffList').onclick = async e => {
-  const ed = e.target.closest('[data-edit]'), pw = e.target.closest('[data-pw]'), rm = e.target.closest('[data-rm]');
+  const ed = e.target.closest('[data-edit]'), pw = e.target.closest('[data-pw]');
   const find = id => STAFF_LIST.find(a => a.user_id === id);
   if (ed && find(ed.dataset.edit)) openStaffDlg(find(ed.dataset.edit));
   if (pw && find(pw.dataset.pw)) openPwDlg(find(pw.dataset.pw));
-  if (rm) {
-    const a = find(rm.dataset.rm);
-    if (!a) return;
+};
+$('#sfRemove').onclick = async () => {
+    const a = staffEdit; if (!a) return;
+    $('#staffDlg').close();
     const yes = await ask({ title: 'ลบเจ้าหน้าที่คนนี้หรือไม่?', ok: 'ลบเจ้าหน้าที่',
       body: `<p><b>${esc(staffName(a))}</b>${a.name ? ` (${esc(a.login)})` : ''}<br>บัญชีนี้จะเข้าหลังบ้านไม่ได้อีก · ประวัติที่เคยทำไว้ยังอยู่</p>` });
     if (!yes) return;
-    rm.disabled = true;
     try { await sbRemoveStaff(a.user_id); $('#staffRes').innerHTML = ''; toast(`ลบ ${staffName(a)} แล้ว`); }
     catch (err) { toast('ลบไม่สำเร็จ: ' + err.message, true); }
     await accountViews();
-  }
 };
 $('#sbMyPw').onclick = async () => {
   if (sbUser) openPwDlg({ user_id: sbUser.id, login: staffLogin(), name: sbProfile?.name || '', is_me: true });
@@ -2223,8 +2233,8 @@ function histRows() {
 function histView() {
   const rows = histRows();
   $('#sbHist').innerHTML = rows.length ? `${pageInfo(rows.length, histShow)}
-    <table class="rt" role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader">เวลา</th><th role="columnheader">ประเภท</th><th role="columnheader">รายการ</th><th role="columnheader">ผู้ทำรายการ</th></tr></thead><tbody role="rowgroup">${rows.slice(0, histShow).map(c =>
-      `<tr role="row"><td role="cell" data-label="เวลา">${esc(histTime(c.at))}</td><td role="cell" data-label="ประเภท"><span class="small">${esc(histType(c.message))}</span></td><td role="cell" class="long" data-label="รายการ">${esc(c.message)}</td><td role="cell" data-label="ผู้ทำรายการ">${esc(c.by_email || '-')}</td></tr>`).join('')}</tbody></table>
+    <table class="rt" role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader">เวลา</th><th role="columnheader">รายการ</th><th role="columnheader">ผู้ทำรายการ</th></tr></thead><tbody role="rowgroup">${rows.slice(0, histShow).map(c =>
+      `<tr role="row"><td role="cell" data-label="เวลา">${esc(histTime(c.at))}</td><td role="cell" class="long" data-label="รายการ">${esc(c.message)}<div class="small muted">${esc(histType(c.message))}</div></td><td role="cell" data-label="ผู้ทำรายการ">${esc(c.by_email || '-')}</td></tr>`).join('')}</tbody></table>
     ${pageMore(rows.length, histShow, 'histMore')}`
     : `<p class="muted">${HIST.length ? 'ไม่พบรายการที่ค้นหา' : 'ยังไม่มีประวัติ'}</p>`;
 }

@@ -1807,3 +1807,44 @@ main { overflow-x: clip; overflow-clip-margin: 24px; }
 [data-hv][aria-pressed="true"] { background: var(--soft); border-color: var(--brand); color: var(--brand); }
 .faqrow { padding: 16px 0; border-bottom: 1px solid var(--line); }
 .faqprev .card { margin-bottom: 10px; }
+
+/* ---------- มาตรวัดความแข็งแรงของรหัสผ่าน (js/pwmeter.js) ---------- */
+.pwm { --c: var(--line); margin-top: 14px; }
+.pwm[data-score="1"] { --c: var(--bad); --t: var(--bad); }
+.pwm[data-score="2"] { --c: #D97706; --t: var(--warn); }
+.pwm[data-score="3"] { --c: #D9A441; --t: var(--warn); }
+.pwm[data-score="4"] { --c: var(--ok); --t: var(--ok); }
+.pwm-bars { display: flex; gap: 6px; }
+.pwm-bars i { position: relative; flex: 1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.pwm-bars b { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 3px; background: var(--c); }
+.pwm-foot { display: flex; justify-content: space-between; gap: 12px; min-height: 1.6em; margin: 6px 0 0; font-size: .92rem; }
+.pwm-word { font-weight: 600; color: var(--t, var(--muted)); white-space: nowrap; }
+.pwm-tip { margin-left: auto; text-align: right; color: var(--muted); }
+.pwm-eye { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+@media (forced-colors: active) { .pwm-bars i { border: 1px solid CanvasText; } .pwm-bars b { background: Highlight; } }
+
+/* ---------- หลังบ้าน: เจ้าหน้าที่และระบบ (แสดงทีละส่วน) ---------- */
+.svnav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.svnav button { min-height: 44px; padding: 8px 18px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-weight: 500; cursor: pointer; }
+.svnav button:hover { border-color: var(--brand); color: var(--brand); }
+.svnav button[aria-pressed="true"] { border-color: var(--brand); background: var(--brand); color: #fff; }
+.people { margin: 0; padding: 0; list-style: none; }
+.person { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.people .person { padding: 16px 0; border-top: 1px solid var(--line); }
+.people .person:last-child { padding-bottom: 0; }
+.ava { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--soft); color: var(--brand); font-size: 1.2rem; font-weight: 600; }
+.who2 { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+.who2 .small { margin-top: 2px; }
+.pbtns { display: flex; flex-wrap: wrap; gap: 8px; }
+#t-sb [data-box="me"] > p { margin: 14px 0 0; }
+.svmore { margin: 12px 0; }
+.svmore > summary { min-height: 44px; display: inline-flex; align-items: center; color: var(--brand); font-weight: 500; cursor: pointer; }
+#staffForm #sfRemove:not([hidden]) { margin-left: auto; }
+@media (max-width: 640px) {
+  .svnav button { flex: 1 1 auto; padding: 8px 12px; }
+  #t-sb .cardhead { flex-wrap: nowrap; align-items: flex-start; } #t-sb .cardhead > .grow { flex: 1 1 0; }
+  #t-sb .cardhead:has(> .actions) { flex-wrap: wrap; } #t-sb .cardhead:has(> .actions) > .grow { flex-basis: 100%; }
+  .app #t-sb .cardhead > .actions { flex-direction: row; } .app #t-sb .cardhead > .actions > .btn { width: auto; flex: 1 1 auto; }
+  .pbtns { width: 100%; } .pbtns .btn { flex: 1 1 0; }
+  #staffForm #sfRemove:not([hidden]) { margin-left: 0; }
+}
