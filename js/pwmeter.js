@@ -31,6 +31,7 @@
   function rate(p, code = '') {
     const n = [...p].length, id = code.trim().toLowerCase();
     if (n < 8) return [0, n ? `เพิ่มอีก ${8 - n} ตัวอักษร` : 'อย่างน้อย 8 ตัวอักษร'];
+    if (new TextEncoder().encode(p).length > 72) return [1, 'ยาวเกินไป ลดให้สั้นลง'];   // ฐานข้อมูลรับไม่เกิน 72 ไบต์ (อักษรไทยตัวละ 3)
     if (/^\d+$/.test(p) || /^(.)\1+$/.test(p)) return [1, 'อย่าใช้ตัวเลขล้วนหรือตัวซ้ำ'];
     if (id.length >= 3 && p.toLowerCase().includes(id)) return [1, 'อย่าใช้รหัสพนักงานเป็นรหัสผ่าน'];
     const mix = /[a-z]/.test(p) && /[A-Z]/.test(p), num = /\d/.test(p), long = n >= 12 || (n >= 10 && /[^\p{L}\p{N}\p{M}]/u.test(p));

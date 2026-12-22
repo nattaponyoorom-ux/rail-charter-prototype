@@ -833,7 +833,7 @@ window.LANGROWS = (window.LANGROWS || []).concat([
 ['ค้นหาด้วยเลขอ้างอิงหรือ QR','Search by reference number or QR','用参考编号或二维码查询'],
 ['ทราบรถว่างก่อนวางแผนเดินทาง','Know which cars are free before you plan','规划行程前先了解空档'],
 ['ทราบว่ารถว่างหรือเต็ม พร้อมราคาตามอัตราจริง','See if a car is free or full, with the real published rate','查看是否有空档，并显示实际公布的价格'],
-['เริ่มต้นใช้งาน','Get started','开始使用'],
+['เลือกวันและปลายทาง','Choose date and destination','选择日期和目的地'],
 ['คำตอบสำหรับข้อสงสัยที่พบบ่อย','Answers to common questions','常见问题解答'],
 ['ขอเช่ารถ','Request a car','申请租车'],
 ['เส้นขอบเข้ม ลิงก์ขีดเส้นใต้ ปุ่มและช่องกรอกใหญ่ขึ้น ไม่มีภาพเคลื่อนไหว','Darker borders, underlined links, larger buttons and input fields, no animation','边框加深、链接加下划线、按钮和输入框加大、无动画'],

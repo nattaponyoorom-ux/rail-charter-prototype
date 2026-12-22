@@ -513,7 +513,7 @@ function layout(active) {
           <div><h4>วางแผนเดินทาง</h4>${MENU.plan.slice(0, 1).map(mi).join('')}</div>
           <div class="feat"><span class="tag">แนะนำ</span><b style="font-size:1.3rem">ทราบรถว่างก่อนวางแผนเดินทาง</b>
             <span class="muted small">ทราบว่ารถว่างหรือเต็ม พร้อมราคาตามอัตราจริง</span>
-            <a class="btn" href="quote.html" style="align-self:start">เริ่มต้นใช้งาน ${ic('arrow')}</a></div>
+            <a class="btn" href="quote.html" style="align-self:start">ตรวจคิวและราคา ${ic('arrow')}</a></div>
         </div></div>
       <a href="places.html"${cur('places.html')}>สถานที่ท่องเที่ยว</a>
       <a href="track.html"${cur('track.html')}>ติดตามสถานะ</a>
