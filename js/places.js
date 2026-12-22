@@ -8,5 +8,5 @@ boot('places.html', () => {
   if (!box || !sec) return;
   box.innerHTML = credits; sec.hidden = !credits;
   // ลิงก์จากหน้าแรก (places.html#photo-credits): การ์ดเพิ่งขึ้น ต้องเลื่อนหลังวาดเสร็จ
-  if (credits && location.hash === '#photo-credits' && !placesJumped) { placesJumped = true; setTimeout(() => sec.scrollIntoView(), 50); }
+  if (credits && location.hash === '#photo-credits' && !placesJumped) { placesJumped = true; sec.open = true; setTimeout(() => sec.scrollIntoView(), 50); }
 });

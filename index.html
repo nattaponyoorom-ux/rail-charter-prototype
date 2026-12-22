@@ -2,6 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>   <!-- เปลี่ยนหน้าแบบนุ่มนวล: ต้องอยู่ใน head เพื่อให้มีผลก่อนหน้าแรกแสดง -->
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>หน้าแรก · เช่ารถโดยสารจัดเฉพาะ</title>
 <meta name="description" content="เช่ารถโดยสารจัดเฉพาะทั้งคัน ตรวจสอบรถว่างและประมาณราคาได้ออนไลน์ (โครงงานนักเรียน ตัวอย่างเพื่อการศึกษา)">
@@ -20,24 +21,23 @@
 <meta property="og:image" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/img/school-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261222b">
+<link rel="stylesheet" href="css/style.css?v=20261222c">
 </head>
-<body>
+<body class="home">
 <noscript><p style="margin:0;padding:16px;background:#FEF3C7;color:#1F2937;font:500 1rem/1.6 Sarabun,sans-serif;text-align:center">หน้านี้ต้องเปิดใช้ JavaScript ในเบราว์เซอร์จึงจะแสดงผลได้ หากใช้ไม่ได้ โทร Call Center 1690</p></noscript>
 <main id="main" tabindex="-1">
 
   <section class="hero">
-    <div>
-      <h1>เช่ารถไฟทั้งคัน<br><span class="grad-text">สำหรับหมู่คณะของคุณ</span></h1>
+    <img class="herobg" id="heroBg" src="img/cars/royal-blossom/1.jpg" width="1280" height="853" alt="" fetchpriority="high" decoding="async">
+    <div class="hero-in">
+      <h1>เช่ารถไฟทั้งคัน<br><span>สำหรับหมู่คณะของคุณ</span></h1>
       <p class="lead">ประชุม สัมมนา จัดเลี้ยง หรือท่องเที่ยว ตรวจสอบคิวรถว่างและราคาตามอัตราจริงได้ทันที ก่อนเดินทางมาติดต่อ</p>
       <div class="actions">
         <a class="btn grad" href="quote.html">ตรวจคิวและราคา <i data-ic="arrow"></i></a>
         <a class="btn line" href="cars.html">ดูประเภทรถ</a>
       </div>
       <div class="hero-stats" id="heroStats"></div>
-    </div>
-    <div class="hero-media">
-      <div id="heroSlides"></div>
+      <p class="hero-cap small">ภายในขบวน SRT Royal Blossom</p>
     </div>
   </section>
 
@@ -65,7 +65,7 @@
   <section class="section">
     <div class="section-head"><h2>สถานที่ท่องเที่ยวแนะนำ</h2><a href="places.html">ดูทั้งหมด <i data-ic="arrow"></i></a></div>
     <div class="grid" id="places"></div>
-    <p class="small muted pnote" hidden><span>ภาพประกอบเป็นของผู้ถ่ายตามที่ระบุบนภาพ ย่อขนาดและตัดขอบภาพ</span> · <a href="places.html#photo-credits">ดูเครดิตและสัญญาอนุญาตของภาพทั้งหมด</a></p>
+    <p class="small pnote" hidden><a href="places.html#photo-credits">เครดิตภาพ</a></p>
   </section>
 
   <div class="note info section"><i data-ic="baht"></i>
@@ -77,16 +77,16 @@
     <a class="btn" href="quote.html">เริ่มต้นใช้งาน <i data-ic="arrow"></i></a>
   </section>
 </main>
-<script src="js/guard.js?v=20261222b"></script>
-<script src="js/stations.js?v=20261222b"></script>
-<script src="js/data.js?v=20261222b"></script>
-<script src="js/lang-data.js?v=20261222b"></script>
-<script src="js/lang.js?v=20261222b"></script>
-<script src="js/icons.js?v=20261222b"></script>
-<script src="js/core.js?v=20261222b"></script>
-<script src="js/motion.js?v=20261222b"></script>
-<script src="js/helper.js?v=20261222b"></script>
-<script src="js/cloud.js?v=20261222b"></script>
-<script src="js/home.js?v=20261222b"></script>
+<script src="js/guard.js?v=20261222c"></script>
+<script src="js/stations.js?v=20261222c"></script>
+<script src="js/data.js?v=20261222c"></script>
+<script src="js/lang-data.js?v=20261222c"></script>
+<script src="js/lang.js?v=20261222c"></script>
+<script src="js/icons.js?v=20261222c"></script>
+<script src="js/core.js?v=20261222c"></script>
+<script src="js/motion.js?v=20261222c"></script>
+<script src="js/helper.js?v=20261222c"></script>
+<script src="js/cloud.js?v=20261222c"></script>
+<script src="js/home.js?v=20261222c"></script>
 </body>
 </html>

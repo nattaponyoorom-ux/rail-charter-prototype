@@ -2,6 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>   <!-- เปลี่ยนหน้าแบบนุ่มนวล: ต้องอยู่ใน head เพื่อให้มีผลก่อนหน้าแรกแสดง -->
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>สถานที่ท่องเที่ยว · เช่ารถโดยสารจัดเฉพาะ</title>
 <meta name="description" content="สถานที่ท่องเที่ยวแนะนำตามเส้นทางรถไฟ พร้อมภาพ แผนที่ และราคาเช่ารถเริ่มต้น">
@@ -20,7 +21,7 @@
 <meta property="og:image" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/img/school-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261222b">
+<link rel="stylesheet" href="css/style.css?v=20261222c">
 </head>
 <body>
 <noscript><p style="margin:0;padding:16px;background:#FEF3C7;color:#1F2937;font:500 1rem/1.6 Sarabun,sans-serif;text-align:center">หน้านี้ต้องเปิดใช้ JavaScript ในเบราว์เซอร์จึงจะแสดงผลได้ หากใช้ไม่ได้ โทร Call Center 1690</p></noscript>
@@ -32,22 +33,22 @@
   <h2 class="sronly">รายการสถานที่ท่องเที่ยว</h2>
   <div class="grid" id="places"></div>
   <p class="note info"><span>หากไม่พบปลายทางที่ต้องการ สามารถดูปลายทางทั้งหมดได้ที่หน้า <a href="quote.html">ตรวจคิวและราคา</a> หรือ <a href="info.html#contact">ติดต่อเจ้าหน้าที่</a> สำหรับขบวนพิเศษ</span></p>
-  <section id="photo-credits" class="credits" aria-labelledby="creditsH" hidden>
-    <h2 id="creditsH">เครดิตภาพและสัญญาอนุญาต</h2>
+  <details id="photo-credits" class="credits" hidden>
+    <summary>เครดิตภาพและสัญญาอนุญาต</summary>
     <p>ภาพประกอบที่มากับเว็บไซต์นี้นำมาจาก Wikimedia Commons โดยย่อขนาดและตัดขอบภาพ ใช้ตามสัญญาอนุญาตที่ผู้ถ่ายกำหนด (สาธารณสมบัติหรือ Creative Commons) ผู้ถ่ายไม่ได้รับรองหรือมีส่วนเกี่ยวข้องกับเว็บไซต์นี้ ภาพต้นฉบับที่ใช้สัญญาอนุญาต CC BY-SA ภาพที่ย่อและตัดแล้วบนเว็บนี้เผยแพร่ภายใต้สัญญาอนุญาตเดียวกัน (CC BY-SA 4.0)</p>
     <ul id="creditList"></ul>
-  </section>
+  </details>
 </main>
-<script src="js/guard.js?v=20261222b"></script>
-<script src="js/stations.js?v=20261222b"></script>
-<script src="js/data.js?v=20261222b"></script>
-<script src="js/lang-data.js?v=20261222b"></script>
-<script src="js/lang.js?v=20261222b"></script>
-<script src="js/icons.js?v=20261222b"></script>
-<script src="js/core.js?v=20261222b"></script>
-<script src="js/motion.js?v=20261222b"></script>
-<script src="js/helper.js?v=20261222b"></script>
-<script src="js/cloud.js?v=20261222b"></script>
-<script src="js/places.js?v=20261222b"></script>
+<script src="js/guard.js?v=20261222c"></script>
+<script src="js/stations.js?v=20261222c"></script>
+<script src="js/data.js?v=20261222c"></script>
+<script src="js/lang-data.js?v=20261222c"></script>
+<script src="js/lang.js?v=20261222c"></script>
+<script src="js/icons.js?v=20261222c"></script>
+<script src="js/core.js?v=20261222c"></script>
+<script src="js/motion.js?v=20261222c"></script>
+<script src="js/helper.js?v=20261222c"></script>
+<script src="js/cloud.js?v=20261222c"></script>
+<script src="js/places.js?v=20261222c"></script>
 </body>
 </html>

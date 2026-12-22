@@ -2,12 +2,13 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>   <!-- เปลี่ยนหน้าแบบนุ่มนวล: ต้องอยู่ใน head เพื่อให้มีผลก่อนหน้าแรกแสดง -->
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>หลังบ้าน · เช่ารถโดยสารจัดเฉพาะ</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261222b">
+<link rel="stylesheet" href="css/style.css?v=20261222c">
 <link rel="icon" href="img/school-logo.png">
 </head>
 <body>
@@ -353,16 +354,13 @@
           <details class="card setbox"><summary><h3>เงื่อนไขการเช่า <span class="hint" style="font-weight:400">ใช้ในหน้าเงื่อนไข ใบประเมิน และการนับวันจอง</span></h3></summary>
             <div class="rulegrid" id="ruleInputs"></div>
           </details>
-          <details class="card setbox"><summary><h3>รูปหน้าแรก <span class="hint" style="font-weight:400">รูปแรกขึ้นก่อน · สูงสุด 8 รูป</span></h3></summary>
+          <details class="card setbox"><summary><h3>รูปหัวเว็บหน้าแรก <span class="hint" style="font-weight:400">1 รูป แนวนอน กว้างอย่างน้อย 1280 จุด</span></h3></summary>
             <div class="thumbs" id="heroThumbs"></div>
             <div class="toolbar">
-              <label>อัปโหลดภาพจากเครื่อง <span class="hint" id="heroHint"></span><input type="file" id="heroFile" accept="image/*" multiple></label>
+              <label>อัปโหลดภาพจากเครื่อง <span class="hint" id="heroHint"></span><input type="file" id="heroFile" accept="image/*"></label>
               <label style="flex:2 1 280px">หรือวางลิงก์ภาพ (https://…) <input id="heroUrl" type="url" placeholder="https://"></label>
               <button type="button" class="btn line" id="heroAddUrl"><i data-ic="plus"></i> เพิ่มลิงก์ภาพ</button>
               <button type="button" class="btn line" id="heroDefault">ใช้ค่าเริ่มต้น</button>
-            </div>
-            <div class="toolbar">
-              <label>เลื่อนรูปอัตโนมัติทุกกี่วินาที <span class="hint">0 = ไม่เลื่อนเอง · 1–60</span><input name="heroSec" type="number" min="0" max="60" step="1" inputmode="numeric" style="max-width:160px"></label>
             </div>
             <p class="small muted" id="heroNote" style="margin-bottom:0"></p>
           </details>
@@ -715,15 +713,15 @@
   <div id="findRes" role="listbox" aria-label="ผลการค้นหา"></div>
   <p class="small muted" style="margin-bottom:0">↑ ↓ เลือก · Enter เปิด · Esc ปิด</p>
 </dialog>
-<script src="js/guard.js?v=20261222b"></script>
-<script src="js/stations.js?v=20261222b"></script>
-<script src="js/data.js?v=20261222b"></script>
-<script src="js/icons.js?v=20261222b"></script>
+<script src="js/guard.js?v=20261222c"></script>
+<script src="js/stations.js?v=20261222c"></script>
+<script src="js/data.js?v=20261222c"></script>
+<script src="js/icons.js?v=20261222c"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="js/core.js?v=20261222b"></script>
-<script src="js/picker.js?v=20261222b"></script>
-<script src="js/cloud.js?v=20261222b"></script>
-<script src="js/stats.js?v=20261222b"></script>
-<script src="js/staff.js?v=20261222b"></script>
+<script src="js/core.js?v=20261222c"></script>
+<script src="js/picker.js?v=20261222c"></script>
+<script src="js/cloud.js?v=20261222c"></script>
+<script src="js/stats.js?v=20261222c"></script>
+<script src="js/staff.js?v=20261222c"></script>
 </body>
 </html>

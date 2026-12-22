@@ -295,7 +295,7 @@ boot('quote.html', () => {
   function toForm() {   // กลับไปแก้การเดินทาง: ค่าที่กรอกไว้ยังอยู่ครบ
     if (main.dataset.qv !== '2') return;
     was = { msg: $('#msg').innerHTML, sent: main.dataset.sent };
-    main.dataset.qv = '1'; delete main.dataset.sent; say(''); step(0); toTop();
+    main.dataset.qv = '1'; main.dataset.back = '1'; delete main.dataset.sent; say(''); step(0); toTop();
   }
   let hold = null, playing = false;   // ระหว่างตรวจคิว: เลื่อนการเปลี่ยนเป็นหน้า 2 ไว้ให้ปุ่มเล่นภาพเคลื่อนไหวจนจบก่อน
   function toResult() {
@@ -367,6 +367,7 @@ boot('quote.html', () => {
 
     if (!v.date) return fail(f.date, 'กรุณาเลือกวันเดินทาง');
     if (toDate(v.date) > addDays(today(), MAX_AHEAD_DAYS)) return fail(f.date, `รับคำขอล่วงหน้าไม่เกิน ${MAX_AHEAD_DAYS} วัน กรุณาเลือกวันเดินทางที่ใกล้กว่านี้`);
+    if (!String(v.people || '').trim()) return fail(f.people, 'กรุณากรอกจำนวนผู้เดินทาง');
     if (!/^[0-9]*$/.test(String(v.people || '').trim()) || (String(v.people || '').trim() !== '' && (+v.people < 1 || +v.people > 999))) return fail(f.people, 'จำนวนผู้เดินทางต้องเป็นจำนวนเต็ม 1–999 คน');
     if (toDate(v.date) < first) return say(`ต้องยื่นล่วงหน้าไม่น้อยกว่า ${RULES.leadWorkdays} วันทำการ วันแรกที่เลือกได้คือ <b>${thDate(iso(first))}</b>`, 'bad');
 

@@ -2,6 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>   <!-- เปลี่ยนหน้าแบบนุ่มนวล: ต้องอยู่ใน head เพื่อให้มีผลก่อนหน้าแรกแสดง -->
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ติดตามสถานะ · เช่ารถโดยสารจัดเฉพาะ</title>
 <meta name="description" content="ติดตามสถานะคำขอเช่ารถโดยสารจัดเฉพาะด้วยเลขอ้างอิงหรือ QR">
@@ -20,7 +21,7 @@
 <meta property="og:image" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/img/school-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261222b">
+<link rel="stylesheet" href="css/style.css?v=20261222c">
 </head>
 <body>
 <noscript><p style="margin:0;padding:16px;background:#FEF3C7;color:#1F2937;font:500 1rem/1.6 Sarabun,sans-serif;text-align:center">หน้านี้ต้องเปิดใช้ JavaScript ในเบราว์เซอร์จึงจะแสดงผลได้ หากใช้ไม่ได้ โทร Call Center 1690</p></noscript>
@@ -70,7 +71,7 @@
   </div>
 
   <!-- วิธีติดตามสถานะ (ซ่อนเมื่อมีผลค้นหาแสดงอยู่) · ภาพเป็นลายเส้นที่วาดเอง ลาย QR ในภาพเป็นลายตกแต่ง สแกนไม่ได้ -->
-  <section id="guide" class="guide" aria-labelledby="guideH">
+  <section id="guide" class="guide play" aria-labelledby="guideH">
     <div class="card ill-card">
       <svg class="ill" viewBox="0 0 560 380" role="img" aria-label="ภาพตัวอย่างใบประเมิน และมือถือที่กำลังสแกน QR">
         <defs><symbol id="qrs" viewBox="0 0 21 21"><path d="M0 0h7v1h-7zM8 0h1v1h-1zM14 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM9 1h3v1h-3zM14 1h1v1h-1zM20 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h2v1h-2zM11 2h1v1h-1zM14 2h1v1h-1zM16 2h3v1h-3zM20 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h1v1h-1zM10 3h3v1h-3zM14 3h1v1h-1zM16 3h3v1h-3zM20 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM14 4h1v1h-1zM16 4h3v1h-3zM20 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM10 5h1v1h-1zM14 5h1v1h-1zM20 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h7v1h-7zM10 7h3v1h-3zM3 8h1v1h-1zM5 8h3v1h-3zM10 8h1v1h-1zM17 8h1v1h-1zM20 8h1v1h-1zM2 9h1v1h-1zM4 9h2v1h-2zM7 9h2v1h-2zM13 9h1v1h-1zM15 9h1v1h-1zM17 9h2v1h-2zM20 9h1v1h-1zM0 10h3v1h-3zM6 10h4v1h-4zM11 10h1v1h-1zM13 10h1v1h-1zM15 10h3v1h-3zM19 10h1v1h-1zM0 11h1v1h-1zM2 11h1v1h-1zM7 11h1v1h-1zM10 11h3v1h-3zM15 11h4v1h-4zM20 11h1v1h-1zM0 12h3v1h-3zM5 12h3v1h-3zM9 12h2v1h-2zM12 12h1v1h-1zM16 12h4v1h-4zM11 13h2v1h-2zM15 13h2v1h-2zM20 13h1v1h-1zM0 14h7v1h-7zM10 14h4v1h-4zM16 14h3v1h-3zM0 15h1v1h-1zM6 15h1v1h-1zM9 15h1v1h-1zM13 15h1v1h-1zM15 15h4v1h-4zM20 15h1v1h-1zM0 16h1v1h-1zM2 16h3v1h-3zM6 16h1v1h-1zM10 16h4v1h-4zM15 16h2v1h-2zM18 16h2v1h-2zM0 17h1v1h-1zM2 17h3v1h-3zM6 17h1v1h-1zM9 17h1v1h-1zM15 17h1v1h-1zM18 17h1v1h-1zM20 17h1v1h-1zM0 18h1v1h-1zM2 18h3v1h-3zM6 18h1v1h-1zM8 18h2v1h-2zM13 18h6v1h-6zM0 19h1v1h-1zM6 19h1v1h-1zM11 19h1v1h-1zM13 19h1v1h-1zM15 19h2v1h-2zM19 19h1v1h-1zM0 20h7v1h-7zM8 20h2v1h-2zM14 20h1v1h-1zM17 20h4v1h-4z"/></symbol></defs>
@@ -104,12 +105,25 @@
         <rect class="i-phone" x="380" y="70" width="156" height="290" rx="28"/>
         <rect class="i-screen" x="389" y="79" width="138" height="272" rx="20"/>
         <rect class="i-phone" x="438" y="87" width="40" height="8" rx="4"/>
-        <rect class="i-white" x="418" y="176" width="80" height="80" rx="6"/>
-        <use class="i-qr" href="#qrs" x="424" y="182" width="68" height="68" shape-rendering="crispEdges"/>
+        <rect class="i-white i-pqr" x="418" y="176" width="80" height="80" rx="6"/>
+        <use class="i-qr i-pqr" href="#qrs" x="424" y="182" width="68" height="68" shape-rendering="crispEdges"/>
         <path class="i-corner" d="M404 184v-22h22M490 162h22v22M404 248v22h22M490 270h22v-22"/>
         <rect class="i-scan" x="412" y="215" width="92" height="3" rx="1.5"/>
+        <!-- ผลบนหน้าจอหลังสแกนสำเร็จ -->
+        <g class="i-done">
+          <rect class="i-white" x="389" y="79" width="138" height="272" rx="20"/>
+          <circle class="i-okc" cx="458" cy="138" r="24"/><path class="i-tick" d="M447 138l8 8 15-17"/>
+          <text class="i-okt" x="458" y="186" text-anchor="middle">พบคำขอแล้ว</text>
+          <g class="i-st"><circle class="i-okc" cx="412" cy="216" r="7"/><rect class="i-bar" x="428" y="211" width="80" height="9" rx="4.5"/></g>
+          <g class="i-st"><circle class="i-okc" cx="412" cy="246" r="7"/><rect class="i-bar" x="428" y="241" width="64" height="9" rx="4.5"/></g>
+          <g class="i-st"><circle class="i-now" cx="412" cy="276" r="7"/><rect class="i-brand" x="428" y="271" width="74" height="9" rx="4.5"/></g>
+          <g class="i-st"><circle class="i-line" cx="412" cy="306" r="7"/><rect class="i-line" x="428" y="301" width="56" height="9" rx="4.5"/></g>
+        </g>
+        <!-- QR ที่วิ่งจากใบประเมินไปหน้าจอมือถือ -->
+        <use class="i-fly" href="#qrs" x="248" y="54" width="64" height="64"/>
       </svg>
       <p class="small muted">ตัวอย่างใบประเมิน QR อยู่มุมขวาบน ส่วนเลขอ้างอิงอยู่ในรายการใต้หัวกระดาษ</p>
+      <button type="button" class="btn small line illbtn" id="illPlay" aria-pressed="false">หยุดภาพเคลื่อนไหว</button>
     </div>
     <div class="card">
       <h2 id="guideH">วิธีติดตามสถานะ</h2>
@@ -121,18 +135,18 @@
     </div>
   </section>
 </main>
-<script src="js/guard.js?v=20261222b"></script>
-<script src="js/stations.js?v=20261222b"></script>
-<script src="js/data.js?v=20261222b"></script>
-<script src="js/lang-data.js?v=20261222b"></script>
-<script src="js/lang.js?v=20261222b"></script>
-<script src="js/icons.js?v=20261222b"></script>
+<script src="js/guard.js?v=20261222c"></script>
+<script src="js/stations.js?v=20261222c"></script>
+<script src="js/data.js?v=20261222c"></script>
+<script src="js/lang-data.js?v=20261222c"></script>
+<script src="js/lang.js?v=20261222c"></script>
+<script src="js/icons.js?v=20261222c"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="js/core.js?v=20261222b"></script>
-<script src="js/motion.js?v=20261222b"></script>
-<script src="js/helper.js?v=20261222b"></script>
-<script src="js/cloud.js?v=20261222b"></script>
-<script src="js/stars.js?v=20261222b"></script>
-<script src="js/track.js?v=20261222b"></script>
+<script src="js/core.js?v=20261222c"></script>
+<script src="js/motion.js?v=20261222c"></script>
+<script src="js/helper.js?v=20261222c"></script>
+<script src="js/cloud.js?v=20261222c"></script>
+<script src="js/stars.js?v=20261222c"></script>
+<script src="js/track.js?v=20261222c"></script>
 </body>
 </html>

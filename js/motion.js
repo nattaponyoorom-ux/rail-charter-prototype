@@ -49,6 +49,14 @@
     addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(upd); } }, { passive: true });
   }
 
+  // ---------- เปลี่ยนหน้า: กดย้อนกลับ = เลื่อนกลับทิศตรงข้าม (เบราว์เซอร์ที่ไม่รองรับเปลี่ยนหน้าตามปกติ) ----------
+  addEventListener('pagereveal', e => {
+    const n = window.navigation?.activation; if (!e.viewTransition || !n) return;
+    const from = n.from?.index ?? -1, to = n.entry?.index ?? -1;
+    if (n.navigationType === 'traverse' && to < from) e.viewTransition.types?.add('back');
+    if (n.navigationType === 'reload' || still()) e.viewTransition.skipTransition();
+  });
+
   window.Micro = { reveal };   // ให้ชุดทดสอบเรียกเอง
   const start = () => { setTimeout(reveal, 200); netBar(); backTop(); };
   document.readyState === 'complete' ? start() : addEventListener('load', start);

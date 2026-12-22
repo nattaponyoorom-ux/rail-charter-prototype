@@ -45,8 +45,6 @@ const imgUrl = f => /^(https?:|data:|img\/)/.test(f) ? f
 // คำถามพบบ่อย: ตัวเลขที่เจ้าหน้าที่แก้ได้ (มัดจำ, เวลารอ) ใช้ค่าปัจจุบันจาก RULES
 const faqNow = () => FAQ.map(([q, a]) => [q, a.replace('เงินมัดจำ 50%', `เงินมัดจำ ${RULES.depositPct}%`).replace('ไม่คิดค่าบริการ 24 ชั่วโมง', `ไม่คิดค่าบริการ ${RULES.waitHours} ชั่วโมง`)]);
 const shownCars = () => CARS.map((c, i) => [c, i]).filter(([c]) => !c.hidden);   // [รถ, ลำดับเดิม] เฉพาะที่เปิดให้เช่า
-// รูปสไลด์หน้าแรก: ที่ตั้งจากหลังบ้าน · ไม่ได้ตั้ง = รูปหลัก + ภาพแรกของรถแต่ละประเภท (ไม่ซ้ำ)
-const heroList = () => [...new Set(SITE.heroes?.length ? SITE.heroes : [SITE.hero, ...shownCars().map(([c]) => c.imgs?.[0])].filter(Boolean))].slice(0, 8);
 // ตราโรงเรียน (โลโก้ข้างชื่อเว็บ)
 const MARK = (s = 34, alt = '') => `<img class="mark" src="${esc(SITE.schoolLogo)}" alt="${esc(alt)}" width="${s}" height="${s}" style="width:${s}px;height:${s}px">`;
 const startPrice = C => { const p = (C.daily ? [C.rates.near[0], C.rates.far[0]] : C.rates.near.concat(C.rates.far)).filter(n => n > 0); return p.length ? Math.min(...p) : null; };
@@ -711,13 +709,13 @@ document.addEventListener('click', e => {
   if (e.target.closest('.prev')) slideTo(s, slideIndex(s) - 1);
   else if (e.target.closest('.next')) slideTo(s, slideIndex(s) + 1);
   else if (e.target.closest('[data-go]')) slideTo(s, +e.target.closest('[data-go]').dataset.go);
-  else if (e.target.closest('.full') || (e.target.matches('.track img') && !s.classList.contains('big') && !s.classList.contains('hero-slider'))) lightbox(s, slideIndex(s));
+  else if (e.target.closest('.full') || (e.target.matches('.track img') && !s.classList.contains('big'))) lightbox(s, slideIndex(s));
 });
 document.addEventListener('keydown', e => {
   const s = e.target.closest?.('.slider'); if (!s) return;
   if (e.key === 'ArrowLeft') { e.preventDefault(); slideTo(s, slideIndex(s) - 1); }
   if (e.key === 'ArrowRight') { e.preventDefault(); slideTo(s, slideIndex(s) + 1); }
-  if (e.key === 'Enter' && !s.classList.contains('big') && !s.classList.contains('hero-slider') && e.target === s) lightbox(s, slideIndex(s));
+  if (e.key === 'Enter' && !s.classList.contains('big') && e.target === s) lightbox(s, slideIndex(s));
 });
 document.addEventListener('scroll', e => { const s = e.target.closest?.('.slider'); if (s) slideMark(s); }, true);
 
@@ -748,13 +746,11 @@ function placeInfo(p) {
 function placeCard(p) {
   const prices = shownCars().map(([c, i]) => priceOf({ car: i, stn: p.stn, date: '2001-01-01', trip: 0 })).filter(Boolean); // 1 ม.ค. 2001 เป็นวันจันทร์ ใช้หาอัตราวันธรรมดา
   const st = stationOf(p.stn), pi = placeInfo(p), name = esc(p.name), url = esc(pi.url), out = 'target="_blank" rel="noopener noreferrer"';
-  const by = pi.by && `ภาพ: <span translate="no">${esc(pi.by)}</span>`;
-  const credit = !pi.img || !by ? '' : pi.src ? `<a class="pby" href="${esc(pi.src)}" ${out} title="ดูต้นฉบับและสัญญาอนุญาตของภาพ">${by}</a>` : `<span class="pby">${by}</span>`;
   const more = pi.custom ? 'ข้อมูลเพิ่มเติม' : 'ดูแผนที่';
   return `<article class="card place">
     <div class="ph">
       <span class="noimg" aria-hidden="true">${ic('map', 36)}</span>
-      ${pi.img ? `<a class="pimg" href="${url}" ${out} tabindex="-1" aria-hidden="true"><img src="${esc(pi.img)}" alt="${name}" width="800" height="533" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-ph></a>` : ''}${credit}
+      ${pi.img ? `<a class="pimg" href="${url}" ${out} tabindex="-1" aria-hidden="true"><img src="${esc(pi.img)}" alt="${name}" width="800" height="533" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-ph></a>` : ''}
     </div>
     <div class="pad">
       <h3>${name}</h3>

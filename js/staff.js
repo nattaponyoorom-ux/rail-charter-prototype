@@ -1111,6 +1111,7 @@ $('#walkForm').onsubmit = async e => {
   if (!phone) { WK('phone').focus(); return bad('กรอกเบอร์โทรศัพท์ 9–10 หลัก'); }
   const { q, errs } = walkRead();
   if (errs.length) return bad(errs[0]);
+  if (!(q.people > 0)) { WK('people').focus(); return bad('กรอกจำนวนผู้เดินทาง'); }
   if (!WK('consent').checked) { WK('consent').focus(); return bad('ทำเครื่องหมายยืนยันว่าผู้เช่ายินยอมให้เก็บชื่อและเบอร์โทร'); }
   if (!canWrite()) return bad(needLogin());
   const { left, day, closed } = freeSpan(q.car, q.date, lastDay(q));
@@ -1559,34 +1560,27 @@ const RULE_LABELS = {
   replyDays: 'เป้าหมายตอบคำขอภายใน (วันทำการ) · 0 = ปิด',
 };
 const SF = k => $('#setForm').elements.namedItem(k);
-// ---------- รูปหน้าแรก (สไลด์) ----------
-//   heroDraft = รายการที่กำลังแก้ · ว่าง = ใช้ค่าเริ่มต้น (รูปหลัก + ภาพแรกของรถแต่ละประเภท) · บันทึกพร้อมปุ่ม "เผยแพร่" ของแท็บนี้
+// ---------- รูปหัวเว็บหน้าแรก ----------
+//   heroDraft = รูปที่กำลังแก้ (0–1 รูป) · ว่าง = Royal Blossom · บันทึกพร้อมปุ่ม "เผยแพร่" ของแท็บนี้
 let heroDraft = [];
 function heroThumbs() {
-  $('#heroThumbs').innerHTML = heroDraft.length ? heroDraft.map((f, k) => `<div class="thumb ${k ? '' : 'main'}">
-    <img src="${esc(prevSrc(f))}" alt="รูปหน้าแรกที่ ${k + 1}">
-    <div class="row">${k ? `<button type="button" class="btn small line" data-hero="up" data-k="${k}">${ic('up', 16)} ย้ายขึ้น</button>`
-      : `<span class="small" style="padding:4px 6px;font-weight: 600;flex:1">${ic('star', 14)} รูปแรก</span>`}
-      <button type="button" class="btn small danger" data-hero="del" data-k="${k}" aria-label="เอารูปที่ ${k + 1} ออก">${ic('x', 16)} เอาออก</button></div></div>`).join('')
-    : '<p class="muted" style="margin:0">ยังไม่ได้ตั้ง</p>';
-  $('#heroNote').textContent = heroDraft.length ? `${heroDraft.length} รูป · เลื่อนเองเมื่อมีตั้งแต่ 2 รูปขึ้นไป`
-    : `ใช้ค่าเริ่มต้น: รูปหลักและภาพแรกของรถแต่ละประเภท (${heroList().length} รูป) · เพิ่มรูปด้านบนเพื่อกำหนดเอง`;
+  $('#heroThumbs').innerHTML = heroDraft.length ? `<div class="thumb main"><img src="${esc(prevSrc(heroDraft[0]))}" alt="รูปหัวเว็บหน้าแรก">
+    <div class="row"><button type="button" class="btn small danger" data-hero="del">${ic('x', 16)} เอาออก</button></div></div>` : '<p class="muted" style="margin:0">ยังไม่ได้ตั้ง</p>';
+  $('#heroNote').textContent = heroDraft.length ? 'ใช้รูปนี้เป็นพื้นหลังหัวเว็บ เพิ่มรูปใหม่เพื่อแทนที่' : 'ใช้ค่าเริ่มต้น: ภายในขบวน Royal Blossom';
   const on = canWrite(); $('#heroFile').disabled = !on;
   $('#heroHint').textContent = on ? 'ภาพขึ้นที่เก็บไฟล์ทันที แต่ต้องกด "เผยแพร่" ด้านล่างจึงขึ้นหน้าเว็บ' : 'เข้าสู่ระบบเจ้าหน้าที่ก่อนจึงจะอัปโหลดได้';
 }
 $('#heroThumbs').onclick = e => {
-  const b = e.target.closest('[data-hero]'); if (!b) return; const k = +b.dataset.k;
-  if (b.dataset.hero === 'del') heroDraft.splice(k, 1);
-  else if (k > 0) [heroDraft[k - 1], heroDraft[k]] = [heroDraft[k], heroDraft[k - 1]];
+  if (!e.target.closest('[data-hero]')) return;
+  heroDraft = [];
   heroThumbs(); icons($('#heroThumbs'));
 };
 $('#heroFile').onchange = async e => {
   const files = [...e.target.files]; e.target.value = '';
   if (!canWrite()) return toast(needLogin(), true);
   for (const file of files) {
-    if (heroDraft.length >= 8) { toast('ใส่รูปหน้าแรกได้สูงสุด 8 รูป', true); break; }
     $('#heroHint').textContent = `กำลังย่อและอัปโหลด ${file.name}…`;
-    try { const { path, dataUrl } = await uploadCarImage(file); localPrev[path] = dataUrl; heroDraft.push(path); heroThumbs(); icons($('#heroThumbs')); }
+    try { const { path, dataUrl } = await uploadCarImage(file); localPrev[path] = dataUrl; heroDraft = [path]; heroThumbs(); icons($('#heroThumbs')); }
     catch (err) { toast(`อัปโหลด ${file.name} ไม่สำเร็จ: ${err.message}`, true); }
   }
   heroThumbs();
@@ -1594,13 +1588,12 @@ $('#heroFile').onchange = async e => {
 $('#heroAddUrl').onclick = () => {
   const u = $('#heroUrl').value.trim();
   if (!/^https:\/\//.test(u) || !okImg(u)) return toast('ลิงก์ภาพต้องขึ้นต้นด้วย https:// และไม่มีช่องว่าง', true);
-  if (heroDraft.length >= 8) return toast('ใส่รูปหน้าแรกได้สูงสุด 8 รูป', true);
-  heroDraft.push(u); $('#heroUrl').value = ''; heroThumbs(); icons($('#heroThumbs'));
+  heroDraft = [u]; $('#heroUrl').value = ''; heroThumbs(); icons($('#heroThumbs'));
 };
 $('#heroDefault').onclick = () => { heroDraft = []; heroThumbs(); };
 function setForm() {
   cfgClean('setForm');
-  heroDraft = [...(SITE.heroes || [])]; heroThumbs(); SF('heroSec').value = SITE.heroSec ?? 5;
+  heroDraft = (SITE.heroes || []).slice(0, 1); heroThumbs();
   SF('noticeOn').checked = NOTICE.on; SF('noticeLevel').value = NOTICE.level; SF('noticeText').value = NOTICE.text;
   SF('phone').value = SITE.phone; SF('office').value = SITE.office;
   $('#ruleInputs').innerHTML = Object.keys(RULES).map(k => `<label>${RULE_LABELS[k] || k} <span class="hint">0–${(RULE_MAX[k] ?? 1e6).toLocaleString('th-TH')}</span><input type="number" min="0" max="${RULE_MAX[k] ?? 1e6}" step="1" name="rule_${k}" value="${RULES[k]}" required></label>`).join('');
@@ -1624,13 +1617,11 @@ $('#setForm').onsubmit = async e => {
   if (over) return res.innerHTML = note('bad', 'alert', `"${RULE_LABELS[over]}" ต้องไม่เกิน ${(RULE_MAX[over]).toLocaleString('th-TH')}`);
   const notice = { on: SF('noticeOn').checked, level: SF('noticeLevel').value === 'warn' ? 'warn' : 'info', text: cleanText(SF('noticeText').value, 300) || '' };
   if (notice.on && !notice.text) return res.innerHTML = note('bad', 'alert', 'กรุณาใส่ข้อความประกาศ หรือเอาเครื่องหมาย "แสดงประกาศ" ออก');
-  const heroSec = Math.round(+SF('heroSec').value);
-  if (!(heroSec >= 0 && heroSec <= 60)) return res.innerHTML = note('bad', 'alert', 'วินาทีที่เลื่อนรูปหน้าแรกต้องอยู่ระหว่าง 0–60 (0 = ไม่เลื่อนเอง)');
   const contact = { phone: cleanText(SF('phone').value, 40), office: cleanText(SF('office').value, 200) };
   if (!contact.phone || !contact.office) return res.innerHTML = note('bad', 'alert', 'กรุณาใส่เบอร์โทรและสำนักงาน');
   res.innerHTML = note('', 'refresh', 'กำลังเผยแพร่…');
   try {
-    showSync(await saveConfig(() => ({ notice, rules, contact, heroSec, heroes: heroDraft.filter(okImg).slice(0, 8) }), 'แก้ไขประกาศ เงื่อนไข รูปหน้าแรก และข้อมูลติดต่อ'));
+    showSync(await saveConfig(() => ({ notice, rules, contact, heroes: heroDraft.filter(okImg).slice(0, 1) }), 'แก้ไขประกาศ เงื่อนไข รูปหน้าแรก และข้อมูลติดต่อ'));
     res.innerHTML = note('ok', 'ok', `เผยแพร่ขึ้น${CLOUD}แล้ว`); setForm(); render();
   } catch (err) { res.innerHTML = note('bad', 'alert', 'เผยแพร่ไม่สำเร็จ: ' + esc(err.message)); }
 };

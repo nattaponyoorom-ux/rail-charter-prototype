@@ -1563,4 +1563,11 @@ window.LANGROWS = (window.LANGROWS || []).concat([
 ['ยื่นหนังสือพร้อมมัดจำภายใน: {}','Submit the letter and deposit by: {1}','递交申请函和订金截止：{1}'],
 ['ติดตามสถานะ: {}','Track status: {1}','查询状态：{1}'],
 ['(ต้นแบบโครงงานเพื่อการศึกษา ราคาเป็นการประเมินเบื้องต้น)','(Educational project prototype; the price is a preliminary estimate)','（教学项目原型，价格为初步估算）'],
+['ภายในขบวน SRT Royal Blossom','Inside the SRT Royal Blossom train','SRT Royal Blossom 列车内部'],
+['เครดิตภาพ','Photo credits','图片来源'],
+['พบคำขอแล้ว','Request found','已找到申请'],
+['หยุดภาพเคลื่อนไหว','Pause animation','暂停动画'],
+['เล่นภาพเคลื่อนไหว','Play animation','播放动画'],
+['กรุณากรอกจำนวนผู้เดินทาง','Please enter the number of travellers','请填写出行人数'],
+['(จำเป็น ใส่จำนวนโดยประมาณได้)','(required, an estimate is fine)','（必填，可填大概人数）'],
 ]);

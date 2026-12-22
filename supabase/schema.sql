@@ -267,7 +267,7 @@ begin
   if v_back is not null and (v_back < v_date or v_back > v_date + 30) then
     raise exception 'BAD_BACK' using errcode = '22023';
   end if;
-  if v_price < 1 or v_people < 0 or v_people > 9999 then
+  if v_price < 1 or v_people < 1 or v_people > 9999 then   -- จำนวนผู้เดินทางบังคับกรอก
     raise exception 'BAD_INPUT number' using errcode = '22023';
   end if;
   if v_name = '' or length(v_name) > 80 or length(v_org) > 120 or length(v_phone) not between 9 and 10 then

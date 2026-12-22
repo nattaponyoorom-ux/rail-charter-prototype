@@ -2,6 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>   <!-- เปลี่ยนหน้าแบบนุ่มนวล: ต้องอยู่ใน head เพื่อให้มีผลก่อนหน้าแรกแสดง -->
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ตรวจคิวและราคา · เช่ารถโดยสารจัดเฉพาะ</title>
 <meta name="description" content="ตรวจวันที่รถว่าง เทียบราคารถทุกแบบ และส่งคำขอเช่ารถโดยสารจัดเฉพาะ">
@@ -20,7 +21,7 @@
 <meta property="og:image" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/img/school-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261222b">
+<link rel="stylesheet" href="css/style.css?v=20261222c">
 </head>
 <body>
 <noscript><p style="margin:0;padding:16px;background:#FEF3C7;color:#1F2937;font:500 1rem/1.6 Sarabun,sans-serif;text-align:center">หน้านี้ต้องเปิดใช้ JavaScript ในเบราว์เซอร์จึงจะแสดงผลได้ หากใช้ไม่ได้ โทร Call Center 1690</p></noscript>
@@ -82,12 +83,12 @@
     </div>
         </div>
         <div class="stpbox">
-          <span class="lbl" id="stpLbl">จำนวนผู้เดินทาง <span class="hint">(โดยประมาณ)</span></span>
+          <span class="lbl" id="stpLbl">จำนวนผู้เดินทาง <span class="hint">(จำเป็น ใส่จำนวนโดยประมาณได้)</span></span>
           <div class="stp" id="stp">
             <div class="txt"><b>ผู้เดินทาง</b><span>พิมพ์ตัวเลข หรือกดปุ่ม + − ค้างไว้เพื่อปรับอย่างรวดเร็ว</span></div>
             <div class="ctl">
               <button type="button" class="b" id="stpMinus" aria-label="ลดจำนวนผู้เดินทาง"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
-              <div class="stpnum" id="stpNum"><input type="number" name="people" min="1" max="999" inputmode="numeric" placeholder="–" aria-labelledby="stpLbl"><span id="stpA" aria-hidden="true"></span><span id="stpB" aria-hidden="true"></span></div>
+              <div class="stpnum" id="stpNum"><input type="number" name="people" min="1" max="999" aria-required="true" inputmode="numeric" placeholder="–" aria-labelledby="stpLbl"><span id="stpA" aria-hidden="true"></span><span id="stpB" aria-hidden="true"></span></div>
               <button type="button" class="b" id="stpPlus" aria-label="เพิ่มจำนวนผู้เดินทาง"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
             </div>
             <span class="sronly" id="stpLive" aria-live="polite"></span>
@@ -131,21 +132,21 @@
   </section>
 
 </main>
-<script src="js/guard.js?v=20261222b"></script>
-<script src="js/stations.js?v=20261222b"></script>
-<script src="js/data.js?v=20261222b"></script>
-<script src="js/lang-data.js?v=20261222b"></script>
-<script src="js/lang.js?v=20261222b"></script>
-<script src="js/icons.js?v=20261222b"></script>
+<script src="js/guard.js?v=20261222c"></script>
+<script src="js/stations.js?v=20261222c"></script>
+<script src="js/data.js?v=20261222c"></script>
+<script src="js/lang-data.js?v=20261222c"></script>
+<script src="js/lang.js?v=20261222c"></script>
+<script src="js/icons.js?v=20261222c"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="js/core.js?v=20261222b"></script>
-<script src="js/motion.js?v=20261222b"></script>
-<script src="js/helper.js?v=20261222b"></script>
-<script src="js/picker.js?v=20261222b"></script>
-<script src="js/cloud.js?v=20261222b"></script>
-<script src="js/stepprog.js?v=20261222b"></script>
-<script src="js/calcbtn.js?v=20261222b"></script>
-<script src="js/quote.js?v=20261222b"></script>
-<script src="js/stepper.js?v=20261222b"></script>
+<script src="js/core.js?v=20261222c"></script>
+<script src="js/motion.js?v=20261222c"></script>
+<script src="js/helper.js?v=20261222c"></script>
+<script src="js/picker.js?v=20261222c"></script>
+<script src="js/cloud.js?v=20261222c"></script>
+<script src="js/stepprog.js?v=20261222c"></script>
+<script src="js/calcbtn.js?v=20261222c"></script>
+<script src="js/quote.js?v=20261222c"></script>
+<script src="js/stepper.js?v=20261222c"></script>
 </body>
 </html>
