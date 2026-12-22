@@ -2,6 +2,7 @@
 boot('cars.html', () => {
 $('#ver').textContent = SITE.rateVersion;
 const cars = shownCars();
+const credits = carCredits(cars); $('#creditList').innerHTML = credits; $('#photo-credits').hidden = !credits;
 const RATE_HEAD = '<tr><th>ระยะทาง</th><th class="num">จ–ศ เที่ยวเดียว</th><th class="num">จ–ศ ไป-กลับ</th><th class="num">ส–อา เที่ยวเดียว</th><th class="num">ส–อา ไป-กลับ</th></tr>';
 
 // ตารางอัตรา: ค่าเช่าคิดตามระยะทาง 2 ช่วง จึงแสดงช่วงละ 1 แถว · สถานีที่รถนี้ไปได้แยกตามสายอยู่ใต้ตาราง (มือถือไม่ต้องเลื่อนข้าง)

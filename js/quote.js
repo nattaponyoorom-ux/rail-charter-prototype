@@ -8,7 +8,24 @@ boot('quote.html', () => {
 
   f.car.innerHTML = shownCars().map(([c, i]) => `<option value="${i}">${esc(c.name)}</option>`).join('');
   f.date.min = iso(first); f.date.max = iso(addDays(today(), MAX_AHEAD_DAYS));
-  const params = new URLSearchParams(location.search);
+  // จำสิ่งที่กรอกไว้ในแท็บนี้ (sessionStorage ไม่มีชื่อ/เบอร์): เปิดหน้าอื่นแล้วย้อนกลับ รีเฟรช หรือมือถือโหลดหน้าใหม่เอง ค่ายังอยู่
+  //   ลิงก์ที่มีค่ามาด้วย (?car=… ?stn=…) ทับเฉพาะค่าที่ลิงก์มี ที่เหลือคงไว้ · ย้อนกลับ/รีเฟรช = ค่าล่าสุดที่กรอก ไม่สนลิงก์
+  const TRIP = 'charterTrip', navType = performance.getEntriesByType?.('navigation')[0]?.type;
+  let trip0 = null; try { trip0 = JSON.parse(sessionStorage.getItem(TRIP)); } catch {}
+  const params = new URLSearchParams(trip0 && typeof trip0 === 'object' ? Object.entries(trip0).filter(([, v]) => v != null && v !== '') : '');
+  const link = new URLSearchParams(location.search), fromLink = [...link.keys()].length > 0;
+  if (navType !== 'back_forward' && navType !== 'reload' || !trip0) {
+    if (link.has('stn') || link.has('dest')) ['stn', 'dest'].forEach(k => params.delete(k));   // ลิงก์ระบุปลายทาง (แบบใหม่หรือแบบเก่า)
+    if (link.has('date') || link.has('trip')) ['date', 'back', 'trip'].forEach(k => params.delete(k));   // วันไป-กลับเป็นชุดเดียวกัน
+    link.forEach((v, k) => params.set(k, v));
+  }
+  let tripReady = false;
+  const saveTrip = () => {
+    if (!tripReady) return;
+    const rt = f.trip.value === '1';
+    if (!fromLink && !(f.dest.value || f.date.value || f.people.value)) { try { sessionStorage.removeItem(TRIP); } catch {} return; }   // ล้างหมดแล้ว = ไม่จำ
+    try { sessionStorage.setItem(TRIP, JSON.stringify({ car: f.car.value, ori: f.ori.value, stn: f.dest.value, trip: rt ? 1 : '', date: f.date.value, back: rt ? f.back.value : '', people: f.people.value })); } catch {}
+  };
   const pick = (sel, v) => { if (v != null && [...sel.options].some(o => o.value === v)) sel.value = v; };   // ค่าที่ไม่มีในรายการ (เช่น รถที่ซ่อน) ไม่เลือก
   pick(f.car, params.get('car'));
 
@@ -59,7 +76,7 @@ boot('quote.html', () => {
     else { const l = free(car, sel), ok = l > 0; pk.className = 'calpick' + (ok ? '' : ' bad');
       pk.innerHTML = `${ic(ok ? 'ok' : 'help', 18)}<span>${rt ? 'วันไป' : 'วันเดินทาง'} ${thDate(sel)} · ${ok ? `ว่าง ${l} ${esc(C.unit)}` : isClosed(car, sel) ? 'ปิดให้เช่า' : 'เต็ม กรุณาเลือกวันอื่น'}${rt && ok ? (pickBack ? ' · กรุณาเลือกวันกลับในปฏิทิน (กดวันเดิมซ้ำ = กลับวันเดียวกัน)' : ret && ret !== sel ? ` → วันกลับ ${thDate(ret)} (${Math.round((toDate(ret) - toDate(sel)) / 864e5) + 1} วัน)` : ' → กลับวันเดียวกัน') : ''}</span>`; }
     $('#calPrev').disabled = calView <= new Date(today().getFullYear(), today().getMonth(), 1);
-    compare(); flexDays();
+    compare(); flexDays(); saveTrip();
   }
 
   // ---------- เทียบรถทุกแบบ: เส้นทาง วัน และจำนวนคนเดียวกัน ----------
@@ -253,8 +270,9 @@ boot('quote.html', () => {
   }
   fillTrip(params);
   syncBack();
+  tripReady = true;
   availCal();
-  ['input', 'change'].forEach(ev => [f, f.dest, f.ori].forEach(el => el.addEventListener(ev, () => { compare(); flexDays(); })));
+  ['input', 'change'].forEach(ev => [f, f.dest, f.ori].forEach(el => el.addEventListener(ev, () => { compare(); flexDays(); saveTrip(); })));
 
   const say = (html, cls = '') => {
     const icon = cls === 'ok' ? 'ok' : cls === 'bad' ? 'alert' : 'help';
@@ -397,6 +415,7 @@ boot('quote.html', () => {
     try { localStorage.setItem('charterLast', JSON.stringify({ car, ori, stn, date: v.date, trip: trip || '', back: trip ? back : '', people: v.people })); } catch {}
     say('กำลังตรวจสอบข้อมูลล่าสุด…');
     showSync(await syncAll());               // ดึงคิวล่าสุดก่อนตอบ
+    destPick.refresh(); oriPick.refresh();   // รายชื่อสถานีถูกสร้างใหม่ตอนซิงก์ ให้ช่องเลือกชี้ไปที่ชุดใหม่
     if (rev !== r0) return;                  // ผู้ใช้แก้ฟอร์มระหว่างรอ: ไม่วาดผลของข้อมูลเดิม
     availCal();                              // ปฏิทินวันว่างใช้คิวล่าสุดด้วย
     const span = len ? `ช่วง ${thDate(v.date)} – ${thDate(back)}` : `วันที่ ${thDate(v.date)}`;

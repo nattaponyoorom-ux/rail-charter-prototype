@@ -88,7 +88,8 @@
     set(l) {
       if (!OK.includes(l) || l === cur) return;
       try { localStorage.setItem('charterLang', l); } catch {}
-      const u = new URL(location.href); u.searchParams.delete('lang'); location.href = u.toString();
+      const u = new URL(location.href); u.searchParams.delete('lang');
+      if (u.href === location.href) location.reload(); else location.href = u.href;   // หน้าเดิม = รีเฟรช (หน้าตรวจคิวจึงรู้ว่าต้องคงค่าที่กรอกไว้)
     },
     // ตัวเลือกภาษา: ธง + ชื่อภาษาที่เขียนด้วยภาษาของตัวเองเสมอ (จึงไม่ถูกแปล)
     //   แถบเมนู = ปุ่มธงภาษาปัจจุบัน กดแล้วเลือกได้ 3 ภาษา · ลิ้นชักมือถือ (in-drawer) = เรียง 3 ปุ่มให้กดเลย

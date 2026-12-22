@@ -1,12 +1,21 @@
 // หน้าแรก
+// หัวเว็บ: ข้อความและรูปตั้งได้จากหลังบ้าน (ประกาศและเงื่อนไข → หัวเว็บหน้าแรก) · ไม่ได้ตั้งรูป = Royal Blossom
+//   จำค่าล่าสุดไว้ในเครื่อง เพื่อไม่ให้ข้อความเดิมแวบขึ้นก่อนระหว่างรอฐานข้อมูล
+const HERO_KEY = 'charterHero';
+function heroDraw(h = HERO, own = SITE.heroes?.[0]) {
+  const title = heroTitle(h), h1 = $('.hero h1'), lead = $('.hero .lead'), bg = $('#heroBg'), src = own ? imgUrl(own) : HERO_DEFAULT.img;
+  if (h1.dataset.t !== title) { h1.dataset.t = title; h1.innerHTML = title; }
+  if (lead.dataset.t !== h.lead) { lead.dataset.t = h.lead; lead.textContent = h.lead; }
+  lead.hidden = !h.lead;
+  if (bg.getAttribute('src') !== src) bg.src = src;
+  $('.hero-cap').hidden = !!own;
+}
+let heroCached = false;
+try { const c = JSON.parse(localStorage.getItem(HERO_KEY)), h = cleanHero(c); if (h) heroCached = true, heroDraw(h, okImg(c.img) ? c.img : ''); } catch {}
 boot('index.html', () => {
-  // รูปพื้นหลังหัวเว็บ: ตั้งเองได้จากหลังบ้าน (ประกาศและเงื่อนไข → รูปหัวเว็บหน้าแรก) · ไม่ได้ตั้ง = Royal Blossom ที่อยู่ใน HTML แล้ว
-  const own = SITE.heroes?.[0]; if (own) { $('#heroBg').src = imgUrl(own); $('.hero-cap').hidden = true; }
-  $('#heroStats').innerHTML = [
-    [shownCars().length, 'ประเภทรถให้เช่า'],
-    [new Set(shownStations().map(s => s.name)).size, 'สถานีปลายทาง'],
-    [RULES.leadWorkdays, 'วันทำการ ยื่นล่วงหน้า'],
-  ].map(([n, t]) => `<div><b class="grad-text">${n}</b>${t}</div>`).join('');
+  if (lastSync.source !== 'sberr' || !heroCached) heroDraw();   // ติดต่อฐานข้อมูลไม่ได้: คงหัวเว็บที่จำไว้ ไม่เปลี่ยนกลับเป็นค่าเริ่มต้น
+  if (lastSync.source !== 'sberr') try { localStorage.setItem(HERO_KEY, JSON.stringify({ ...HERO, img: SITE.heroes?.[0] || '' })); } catch {}
+  $('#heroStats').innerHTML = heroStats();
 
   // เมนูลัดแบบเบนโต
   const tile = ([h, i, t, d], cls = '') => `<a class="tile ${cls}" href="${h}"><span class="ib">${ic(i)}</span><b>${t}</b><small>${d}</small></a>`;

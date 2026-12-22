@@ -39,11 +39,21 @@ const thDate = s => toDate(s).toLocaleDateString(LOC(), { dateStyle: 'long' });
 const thShort = s => toDate(s).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: '2-digit' });   // 11 ธ.ค. 69
 const nowText = () => new Date().toLocaleString(LOC(), { dateStyle: 'medium', timeStyle: 'short' });
 // ภาพ: ลิงก์เต็ม / ภาพที่มากับเว็บ (img/...) / ภาพที่อัปโหลดจากหลังบ้าน (images/...) อ่านตรงจาก repo จึงขึ้นทันที / ชื่อไฟล์บนเว็บการรถไฟฯ
-const imgUrl = f => /^(https?:|data:|img\/)/.test(f) ? f
+const imgUrl = f => /^(https?:|data:|img\/|photos\/)/.test(f) ? f
   : f.includes('/') ?`https://raw.githubusercontent.com/${GITHUB.owner}/${GITHUB.repo}/${GITHUB.branch}/${f}`
   : SITE.img + f;
 // คำถามพบบ่อย: ตัวเลขที่เจ้าหน้าที่แก้ได้ (มัดจำ, เวลารอ) ใช้ค่าปัจจุบันจาก RULES
-const faqNow = () => FAQ.map(([q, a]) => [q, a.replace('เงินมัดจำ 50%', `เงินมัดจำ ${RULES.depositPct}%`).replace('ไม่คิดค่าบริการ 24 ชั่วโมง', `ไม่คิดค่าบริการ ${RULES.waitHours} ชั่วโมง`)]);
+const faqNow = (list = FAQ) => list.map(([q, a]) => [q, a.replace('เงินมัดจำ 50%', `เงินมัดจำ ${RULES.depositPct}%`).replace('ไม่คิดค่าบริการ 24 ชั่วโมง', `ไม่คิดค่าบริการ ${RULES.waitHours} ชั่วโมง`)]);
+// คำถามทั้งหมดที่น้องรางใช้ตอบ: ที่แสดงบนหน้าเว็บ + คำถามอื่น + เรื่องที่ตัวเลขมาจาก RULES
+const faqAll = () => { const R = RULES; return [...faqNow(), ...faqNow(FAQ_BOT),
+  ...(R.replyDays ? [['หลังส่งคำขอ จะได้รับคำตอบเมื่อใด', `เจ้าหน้าที่ตรวจสอบรถว่างแล้วยืนยันหรือแจ้งว่ายืนยันไม่ได้ ภายใน ${R.replyDays} วันทำการ นับจากวันที่ส่งคำขอ ดูสถานะได้ที่หน้าติดตามสถานะ`]] : []),
+  ['หากต้องการเลื่อนหรือยกเลิกการเดินทาง ต้องดำเนินการอย่างไร', `แจ้งเป็นลายลักษณ์อักษรอย่างน้อย ${R.cancelDays} วันก่อนเดินทาง เลื่อนหรือเปลี่ยนได้ 1 ครั้ง ค่าธรรมเนียม ${baht(R.changeFee)} ต่อคัน ส่วนการยกเลิกคิดค่าธรรมเนียม ${R.cancelPct}% ของค่าเช่า (ไม่ต่ำกว่าคันละ ${baht(R.cancelMin)})`],
+  ['หากลืมเลขอ้างอิง ต้องดำเนินการอย่างไร', `เครื่องที่ใช้ส่งคำขอจะมีรายการคำขอในหน้าติดตามสถานะ หากใช้เครื่องอื่น กรุณาโทร ${SITE.phone} แล้วแจ้งชื่อ เบอร์โทร และวันเดินทาง`],
+]; };
+// หัวเว็บหน้าแรก: ใช้ทั้งหน้าแรกและภาพตัวอย่างในหลังบ้าน จึงหน้าตาเหมือนกันเสมอ
+const heroTitle = h => `${esc(h.t1)}${h.t2 ? `<br><span>${esc(h.t2)}</span>` : ''}`;
+const heroStats = () => [[shownCars().length, 'ประเภทรถให้เช่า'], [new Set(shownStations().map(s => s.name)).size, 'สถานีปลายทาง'], [RULES.leadWorkdays, 'วันทำการ ยื่นล่วงหน้า']]
+  .map(([n, t]) => `<div><b class="grad-text">${n}</b>${t}</div>`).join('');
 const shownCars = () => CARS.map((c, i) => [c, i]).filter(([c]) => !c.hidden);   // [รถ, ลำดับเดิม] เฉพาะที่เปิดให้เช่า
 // ตราโรงเรียน (โลโก้ข้างชื่อเว็บ)
 const MARK = (s = 34, alt = '') => `<img class="mark" src="${esc(SITE.schoolLogo)}" alt="${esc(alt)}" width="${s}" height="${s}" style="width:${s}px;height:${s}px">`;
@@ -766,6 +776,14 @@ function placeCard(p) {
 // รายการเครดิตภาพใต้การ์ดที่เที่ยว: ชื่อไฟล์ต้นฉบับ ผู้ถ่าย สัญญาอนุญาต (ลิงก์ไปเนื้อหาสัญญา) และบอกว่าย่อ/ตัดภาพ
 // สร้างจาก PLACE_EXTRA และเครดิตที่ตั้งเองในหลังบ้าน จึงตรงกับภาพบนการ์ดเสมอ (ผู้ถ่ายบางคนขอรูปแบบเครดิตไว้ เช่น ภาพพัทยา: ชื่อไฟล์ + from Wikimedia Commons + ผู้ถ่าย + สัญญา + ระบุว่าตัดภาพ)
 const LICENSE_URL = { 'CC BY 4.0': 'https://creativecommons.org/licenses/by/4.0/', 'CC BY-SA 4.0': 'https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY 2.0': 'https://creativecommons.org/licenses/by/2.0/' };
+const COMMONS = 'https://commons.wikimedia.org/wiki/File:';
+function carCredits(cars) {
+  const out = 'target="_blank" rel="noopener noreferrer"';
+  return cars.flatMap(([C]) => C.imgs.filter(f => Object.prototype.hasOwnProperty.call(CAR_CREDIT, f)).map(f => {
+    const [file, who, lic] = CAR_CREDIT[f];
+    return `<li><b>${esc(C.name)}</b> · <a href="${COMMONS}${encodeURIComponent(file.replace(/ /g, '_'))}" ${out} translate="no">“${esc(file)}”</a> จาก Wikimedia Commons โดย <span translate="no">${esc(who)} · <a href="${LICENSE_URL[lic]}" ${out}>${esc(lic)}</a></span> · <span>ย่อขนาดและตัดภาพ</span></li>`;
+  })).join('');
+}
 function creditList(list) {
   const out = 'target="_blank" rel="noopener noreferrer"';
   return list.map(p => {

@@ -77,6 +77,7 @@ function searchStations(list, text) {
 // ---------- ช่องเลือก ----------
 const stationLabel = s => `${s.code ?? '–'} · ${window.I18N ? I18N.stn(s.name) : s.name}${s.km == null ? '' : ' · ' + (window.I18N ? I18N.t(kmText(s.km)) : kmText(s.km))}`;
 let pickerSeq = 0;
+const NEED = 'ยังไม่ได้เลือกสถานี · แตะช่องนี้แล้วเลือกจากรายการ';
 // host = กล่องที่จะใส่ช่อง · opts: { name, id, placeholder, list: () => [สถานี], hiddenMark: ติดป้าย (ซ่อน) ให้สถานีที่ซ่อนอยู่, data: { k: 'stn' } }
 function stationPicker(host, opts = {}) {
   const uid = 'pk' + (++pickerSeq), listOf = opts.list || shownStations;
@@ -87,8 +88,10 @@ function stationPicker(host, opts = {}) {
       placeholder="${esc(opts.placeholder || 'พิมพ์รหัสหรือชื่อสถานี หรือเลื่อนเลือกจากรายการ')}">
     <button type="button" class="pk-x" tabindex="-1" aria-label="ล้างสถานีที่เลือก" title="ล้าง" hidden>×</button>
     <ul class="pk-list" id="${uid}-list" role="listbox" aria-label="รายชื่อสถานี" hidden></ul>
+    <span class="pk-need" role="status" hidden></span>
     <span class="sr" role="status" aria-live="polite"></span>`;
-  const [hid, inp] = host.querySelectorAll('input'), list = host.querySelector('.pk-list'), clearBtn = host.querySelector('.pk-x'), live = host.querySelector('.sr');
+  const [hid, inp] = host.querySelectorAll('input'), list = host.querySelector('.pk-list'), clearBtn = host.querySelector('.pk-x'), live = host.querySelector('.sr'), needMsg = host.querySelector('.pk-need');
+  const touch = () => matchMedia('(pointer: coarse)').matches;  // มือถือ/แท็บเล็ต: ปิดแป้นพิมพ์ = ช่องเสียโฟกัส แต่ผู้ใช้ยังเลือกจากรายการอยู่
   let shown = [], act = -1, open = false, cur = null;   // shown = สถานีที่แสดงอยู่ตามลำดับ · act = แถวที่ไฮไลต์ · cur = สถานีที่เลือกอยู่
 
   // หาสถานีจากชื่อ (รวมชื่อเดิม) หรือเลขรหัส เช่น ?stn=4186
@@ -96,7 +99,7 @@ function stationPicker(host, opts = {}) {
   const optEls = () => [...list.querySelectorAll('[role=option]')];
   function sync() {   // แสดงค่าที่เลือกอยู่ในช่อง
     inp.value = cur ? stationLabel(cur) : '';
-    clearBtn.hidden = !cur;
+    clearBtn.hidden = !cur; needMsg.hidden = true;
   }
   function choose(s, silent) {
     const was = hid.value;
@@ -136,6 +139,7 @@ function stationPicker(host, opts = {}) {
   }
   function show() {
     const first = !open;
+    needMsg.hidden = true;
     if (first) { open = true; list.hidden = false; inp.setAttribute('aria-expanded', 'true'); }
     draw();
     if (first) reveal();
@@ -156,14 +160,19 @@ function stationPicker(host, opts = {}) {
     else if (top < list.scrollTop + 30) list.scrollTop = Math.max(0, top - 36);
     else if (bot > list.scrollTop + list.clientHeight) list.scrollTop = bot - list.clientHeight + 6;
   }
-  // ออกจากช่อง: พิมพ์ตรงกับสถานีเดียว (รหัส/ชื่อ) = เลือกให้ · ว่าง = ล้าง · อย่างอื่น = กลับไปค่าที่เลือกไว้
+  // ออกจากช่อง: พิมพ์ตรงกับสถานีเดียว (รหัส/ชื่อ หรือส่วนของชื่อที่มีสถานีเดียวตรง) = เลือกให้ · ว่าง = ล้าง
+  //   ตรงหลายสถานี: เคยเลือกไว้ = กลับไปค่าเดิม · ยังไม่เคยเลือก = เก็บข้อความที่พิมพ์ไว้และบอกให้เลือก (ห้ามล้างทิ้ง ผู้ใช้มือถือจะต้องพิมพ์ใหม่)
   function commit() {
     const t = inp.value.trim();
     if (!t) return choose(null);
     if (cur && t === stationLabel(cur)) return close();
     const r = searchStations(listOf(), t), exact = r.exact.filter(s => keyOf(s).name === fold(t) || keyOf(s).code === t.replace(/\s/g, ''));
-    if (exact.length === 1) return choose(exact[0]);
-    sync(); close();
+    if (exact.length && exact.every(s => s.name === exact[0].name)) return choose(exact[0]);
+    if (r.exact.length === 1) return choose(r.exact[0]);
+    if (cur) sync();
+    close();
+    needMsg.textContent = cur ? `ไม่พบสถานีที่ตรงกับ "${t.slice(0, 40)}" เพียงแห่งเดียว · ยังใช้สถานีเดิม แตะเพื่อเลือกใหม่` : NEED;
+    needMsg.hidden = false;
   }
 
   // โฟกัสแล้วเลือกข้อความทั้งช่อง (พิมพ์ทับสถานีเดิมได้เลย) · คลิกเมาส์ครั้งแรกเบราว์เซอร์มักยกเลิกการเลือก จึงกันไว้และเลือกซ้ำตอน click
@@ -187,13 +196,21 @@ function stationPicker(host, opts = {}) {
     else if (k === 'Escape') { if (open) { e.preventDefault(); e.stopPropagation(); sync(); close(); } }
     else if (k === 'Tab') { if (open && act >= 0) choose(shown[+optEls()[act].dataset.n]); }
   });
-  inp.addEventListener('blur', () => { fresh = false; setTimeout(() => { if (!host.contains(document.activeElement)) commit(); }, 120); });
+  inp.addEventListener('blur', () => { fresh = false; setTimeout(() => {
+    if (host.contains(document.activeElement) || (touch() && open && document.activeElement === document.body)) return;   // แค่ปิดแป้นพิมพ์: รายการยังเปิดให้เลือก
+    commit();
+  }, 120); });
   list.addEventListener('mousedown', e => e.preventDefault());   // กดรายการแล้วไม่ทำให้ช่องพิมพ์เสียโฟกัส
-  list.addEventListener('click', e => { const o = e.target.closest('[role=option]'); if (o) { choose(shown[+o.dataset.n]); inp.focus({ preventScroll: true }); close(); } });
+  list.addEventListener('click', e => { const o = e.target.closest('[role=option]'); if (o) { choose(shown[+o.dataset.n]); if (touch()) inp.blur(); else { inp.focus({ preventScroll: true }); close(); } } });
   clearBtn.addEventListener('click', () => { choose(null); inp.focus(); });
   const outside = e => {   // กดนอกช่อง: ปิดรายการ (ช่องที่ถูกวาดใหม่จนหลุดจากหน้าแล้วเลิกฟัง)
     if (!host.isConnected) return document.removeEventListener('pointerdown', outside);
-    if (open && !host.contains(e.target)) commit();
+    if (!open || host.contains(e.target)) return;
+    if (e.pointerType !== 'touch') return commit();
+    // นิ้ว: อาจแค่ปัดเลื่อนหน้าดูรายการ (เบราว์เซอร์ส่ง pointercancel) → ปิดเมื่อเป็นการแตะจริงเท่านั้น
+    const stop = () => { document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', stop); };
+    const up = () => { stop(); if (open) commit(); };
+    document.addEventListener('pointerup', up); document.addEventListener('pointercancel', stop);
   };
   document.addEventListener('pointerdown', outside);
 
@@ -205,8 +222,8 @@ function stationPicker(host, opts = {}) {
     focus() { inp.focus(); },
     // ค่าเว็บเปลี่ยน: เลือกใหม่ด้วยชื่อเดิม (ถ้าสถานีถูกซ่อนหรือหายไป ล้างค่า) และวาดรายการใหม่ถ้าเปิดอยู่
     refresh() {
-      const s = find(hid.value);
-      cur = s; hid.value = s ? s.name : ''; sync();
+      const typing = inp.value !== (cur ? stationLabel(cur) : ''), s = find(hid.value);   // กำลังพิมพ์ค้างอยู่: ไม่ทับข้อความ
+      cur = s; hid.value = s ? s.name : ''; if (!typing) sync();
       if (open) draw();
     },
   };

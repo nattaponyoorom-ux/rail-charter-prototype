@@ -12,8 +12,8 @@
 --    staff_events      ปฏิทินงานของเจ้าหน้าที่ (นัดหมาย ประชุม) · เฉพาะเจ้าหน้าที่
 --    ratings           ผลประเมินความพึงพอใจหลังเดินทาง · เฉพาะเจ้าหน้าที่อ่านได้
 --    chat_threads / chat_messages  แชทผู้เช่ากับเจ้าหน้าที่ (ผู้เช่าเข้าผ่าน chat_send / chat_fetch เท่านั้น)
---    login_log         ใครเข้า/ออกระบบหลังบ้านเมื่อไร (ชื่อ + รหัสพนักงาน) · เฉพาะเจ้าหน้าที่อ่านได้ เขียนผ่าน log_login
---  เจ้าหน้าที่เพิ่ม/แก้/ลบบัญชีและตั้งรหัสผ่านจากหน้าเว็บผ่าน staff_add / staff_update / staff_remove / staff_set_password
+--    login_log         ใครเข้า/ออกระบบหลังบ้านเมื่อไร (ชื่อ + รหัสพนักงาน) · เฉพาะผู้ดูแลระบบอ่านได้ เขียนผ่าน log_login
+--  ผู้ดูแลระบบ (staff.role = admin) เพิ่ม/แก้/ลบบัญชี เปลี่ยนระดับ และตั้งรหัสผ่านจากหน้าเว็บผ่าน staff_add / staff_update / staff_set_role / staff_remove / staff_set_password
 --  ผู้เช่าส่งคำขอผ่านฟังก์ชัน submit_request และส่งผลประเมินผ่าน submit_rating เท่านั้น (เขียนตารางตรงไม่ได้)
 --  เจ้าหน้าที่เปลี่ยนสถานะผ่าน set_booking_status (ตรวจคิวเต็มและวันปิดรถในฐานข้อมูล กันยืนยันซ้อน)
 --  วันปิดรถ (ซ่อมบำรุง) เก็บใน site_config.data.closures เพราะหน้าลูกค้าต้องเห็นว่าวันนั้นไม่ว่าง
@@ -69,6 +69,10 @@ create table if not exists public.staff (
 -- รหัสพนักงาน/ชื่อผู้ใช้ที่พิมพ์ตอนเข้าสู่ระบบ (บัญชีเดิมแบบอีเมล = ว่าง ใช้ email แทน) และชื่อ-นามสกุลที่แสดง
 alter table public.staff add column if not exists login text check (login is null or length(login) between 3 and 120);
 alter table public.staff add column if not exists name  text not null default '' check (length(name) <= 60);
+-- ระดับ: admin = ผู้ดูแลระบบ (จัดการบัญชี ดูรหัสพนักงาน ตั้งรหัสผ่านใหม่ให้คนอื่น) · staff = เจ้าหน้าที่
+--   ครั้งแรกที่รัน: บัญชีที่มีอยู่แล้วเป็นผู้ดูแลระบบทั้งหมด (สิทธิ์เท่าเดิม ไม่มีใครถูกล็อกออก) แล้วค่อยปรับระดับจากหลังบ้าน · บัญชีที่เพิ่มหลังจากนี้เริ่มเป็น staff
+alter table public.staff add column if not exists role text not null default 'admin' check (role in ('admin', 'staff'));
+alter table public.staff alter column role set default 'staff';
 create unique index if not exists staff_login_key on public.staff (lower(login)) where login is not null;
 
 create table if not exists public.changes (
@@ -133,6 +137,11 @@ language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.staff where user_id = auth.uid());
 $$;
 
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.staff where user_id = auth.uid() and role = 'admin');
+$$;
+
 alter table public.site_config      enable row level security;
 alter table public.bookings         enable row level security;
 alter table public.booking_contacts enable row level security;
@@ -172,7 +181,7 @@ drop policy if exists "staff reads ratings" on public.ratings;
 create policy "staff reads ratings" on public.ratings for select to authenticated using ((select public.is_staff()));
 
 drop policy if exists "staff reads logins" on public.login_log;
-create policy "staff reads logins" on public.login_log for select to authenticated using ((select public.is_staff()));
+create policy "staff reads logins" on public.login_log for select to authenticated using ((select public.is_admin()));   -- เฉพาะผู้ดูแลระบบ
 
 -- สิทธิ์ระดับตาราง (RLS ด้านบนกรองแถวอีกชั้น) — ให้เท่าที่เว็บใช้
 revoke all on public.site_config, public.bookings, public.booking_contacts, public.staff, public.changes,
@@ -436,26 +445,31 @@ begin
   values (v_label, case when public.is_staff() then p_event else 'denied' end, left(coalesce(p_agent, ''), 120));
 end $$;
 
--- ---------- จัดการบัญชีเจ้าหน้าที่ (เฉพาะเจ้าหน้าที่เรียกได้ ทุกคนมีสิทธิ์เท่ากัน) ----------
+-- ---------- จัดการบัญชีเจ้าหน้าที่ (เฉพาะผู้ดูแลระบบ · เจ้าหน้าที่ตั้งรหัสผ่านของตัวเองได้) ----------
 -- ฟังก์ชันรุ่นเก่าที่ใช้อีเมล (ถ้ามี) ลบทิ้ง เปลี่ยนมาใช้ชุด staff_* ด้านล่าง
 drop function if exists public.list_staff();
 drop function if exists public.add_staff_account(text, text);
 drop function if exists public.set_staff_password(text, text);
 drop function if exists public.remove_staff(text);
+-- รุ่นก่อนมีระดับผู้ดูแล: คืนค่า/รับค่าไม่เหมือนกัน ต้องลบก่อนสร้างใหม่ (ห้ามเหลือ staff_add 4 ช่องไว้ เพราะไม่ตรวจระดับ)
+drop function if exists public.staff_me();
+drop function if exists public.staff_list();
+drop function if exists public.staff_add(text, text, text, text);
 
 -- บัญชีของตัวเอง (ชื่อที่แสดงมุมขวาบน) · ไม่ใช่เจ้าหน้าที่ = ไม่มีแถว
-create or replace function public.staff_me() returns table (login text, name text)
+create or replace function public.staff_me() returns table (login text, name text, role text)
 language sql stable security definer set search_path = '' as $$
-  select coalesce(s.login, s.email), s.name from public.staff s where s.user_id = auth.uid()
+  select coalesce(s.login, s.email), s.name, s.role from public.staff s where s.user_id = auth.uid()
 $$;
 
 create or replace function public.staff_list()
-returns table (user_id uuid, login text, name text, added_at timestamptz, last_sign_in_at timestamptz, is_me boolean)
+returns table (user_id uuid, login text, name text, added_at timestamptz, last_sign_in_at timestamptz, is_me boolean, role text)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
+  if not public.is_admin() then raise exception 'NOT_ADMIN' using errcode = '42501'; end if;
   return query
-    select s.user_id, coalesce(s.login, s.email), s.name, s.added_at, u.last_sign_in_at, s.user_id = auth.uid()
+    select s.user_id, coalesce(s.login, s.email), s.name, s.added_at, u.last_sign_in_at, s.user_id = auth.uid(), s.role
       from public.staff s join auth.users u on u.id = s.user_id
      order by s.added_at, s.user_id;
 end $$;
@@ -463,7 +477,7 @@ end $$;
 -- เพิ่มเจ้าหน้าที่ → {how: 'created' สร้างบัญชีใหม่ | 'restored' มีบัญชีนี้ในระบบอยู่แล้ว ตั้งรหัสใหม่ให้, id}
 --   p_email = อีเมลภายในที่หน้าเว็บคำนวณจากรหัสพนักงาน (ตรวจรูปแบบ <ตัวอักษร>@staff.railcharter.local) · หน้าเว็บลองเข้าสู่ระบบจริงทันทีหลังสร้าง
 --   รหัสพนักงาน 3–30 ตัว: ตัวอักษรไทย/อังกฤษ ตัวเลข . _ - (ขึ้นต้นและลงท้ายด้วยตัวอักษรหรือตัวเลข ห้ามเว้นวรรค)
-create or replace function public.staff_add(p_login text, p_name text, p_email text, p_password text) returns jsonb
+create or replace function public.staff_add(p_login text, p_name text, p_email text, p_password text, p_role text default 'staff') returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   v_login text := btrim(coalesce(p_login, ''));
@@ -473,12 +487,14 @@ declare
   v_new   boolean := false;
 begin
   if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
+  if not public.is_admin() then raise exception 'NOT_ADMIN' using errcode = '42501'; end if;
   if v_login !~ '^[A-Za-z0-9ก-ฺเ-๎๐-๙][A-Za-z0-9._ก-ฺเ-๎๐-๙-]{1,28}[A-Za-z0-9ก-ฺเ-๎๐-๙]$'
      or v_login ~ '\.\.'
      or v_email !~ '^[a-z0-9][a-z0-9._-]{0,62}@staff\.railcharter\.local$' then
     raise exception 'BAD_LOGIN' using errcode = '22023';
   end if;
   if length(v_name) > 60 then raise exception 'BAD_NAME' using errcode = '22023'; end if;
+  if p_role is null or p_role not in ('admin', 'staff') then raise exception 'BAD_ROLE' using errcode = '22023'; end if;
   if p_password is null or length(p_password) < 8 or octet_length(p_password) > 72 then raise exception 'BAD_PASSWORD' using errcode = '22023'; end if;
   if exists (select 1 from public.staff s where lower(s.login) = lower(v_login)) then raise exception 'DUP_LOGIN' using errcode = '23505'; end if;
   select u.id into v_id from auth.users u where lower(u.email) = v_email limit 1;
@@ -499,8 +515,8 @@ begin
     update auth.users set encrypted_password = extensions.crypt(p_password, extensions.gen_salt('bf', 10)),
       email_confirmed_at = coalesce(email_confirmed_at, now()), updated_at = now() where id = v_id;
   end if;
-  insert into public.staff (user_id, email, login, name) values (v_id, v_email, v_login, v_name);
-  insert into public.changes (message) values ('เพิ่มบัญชีเจ้าหน้าที่ ' || v_login || coalesce(' (' || nullif(v_name, '') || ')', ''));
+  insert into public.staff (user_id, email, login, name, role) values (v_id, v_email, v_login, v_name, p_role);
+  insert into public.changes (message) values ('เพิ่มบัญชีเจ้าหน้าที่ ' || v_login || coalesce(' (' || nullif(v_name, '') || ')', '') || case when p_role = 'admin' then ' เป็นผู้ดูแลระบบ' else '' end);
   return jsonb_build_object('how', case when v_new then 'created' else 'restored' end, 'id', v_id);
 end $$;
 
@@ -514,6 +530,7 @@ declare
   s       public.staff%rowtype;
 begin
   if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
+  if not public.is_admin() then raise exception 'NOT_ADMIN' using errcode = '42501'; end if;
   select * into s from public.staff where user_id = p_user;
   if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
   if length(v_name) > 60 then raise exception 'BAD_NAME' using errcode = '22023'; end if;
@@ -546,6 +563,7 @@ language plpgsql security definer set search_path = '' as $$
 declare v_login text; v_name text;
 begin
   if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
+  if p_user is distinct from auth.uid() and not public.is_admin() then raise exception 'NOT_ADMIN' using errcode = '42501'; end if;   -- ของตัวเองตั้งได้ทุกคน ของคนอื่นเฉพาะผู้ดูแลระบบ
   if p_password is null or length(p_password) < 8 or octet_length(p_password) > 72 then raise exception 'BAD_PASSWORD' using errcode = '22023'; end if;
   select coalesce(s.login, s.email), s.name into v_login, v_name from public.staff s where s.user_id = p_user;
   if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
@@ -553,12 +571,33 @@ begin
   insert into public.changes (message) values ('เปลี่ยนรหัสผ่านของบัญชีเจ้าหน้าที่ ' || v_login || coalesce(' (' || nullif(v_name, '') || ')', ''));
 end $$;
 
+-- เปลี่ยนระดับ (ต้องเหลือผู้ดูแลระบบอย่างน้อย 1 คนเสมอ)
+create or replace function public.staff_set_role(p_user uuid, p_role text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare s public.staff%rowtype;
+begin
+  lock table public.staff in share row exclusive mode;
+  if not public.is_admin() then raise exception 'NOT_ADMIN' using errcode = '42501'; end if;
+  if p_role is null or p_role not in ('admin', 'staff') then raise exception 'BAD_ROLE' using errcode = '22023'; end if;
+  select * into s from public.staff where user_id = p_user;
+  if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
+  if s.role = p_role then return; end if;
+  if p_role = 'staff' and not exists (select 1 from public.staff x where x.role = 'admin' and x.user_id <> p_user) then
+    raise exception 'LAST_ADMIN' using errcode = '22023';
+  end if;
+  update public.staff set role = p_role where user_id = p_user;
+  insert into public.changes (message) values ('เปลี่ยนระดับบัญชีเจ้าหน้าที่ ' || coalesce(s.login, s.email) || coalesce(' (' || nullif(s.name, '') || ')', '')
+    || case when p_role = 'admin' then ' เป็นผู้ดูแลระบบ' else ' เป็นเจ้าหน้าที่' end);
+end $$;
+
 -- ลบเจ้าหน้าที่ (ลบตัวเองไม่ได้ จึงเหลืออย่างน้อย 1 คนเสมอ) · ประวัติที่คนนั้นเคยทำยังอยู่
 create or replace function public.staff_remove(p_user uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare v_login text; v_name text;
 begin
+  lock table public.staff in share row exclusive mode;   -- กันผู้ดูแลสองคนลบ/ลดระดับกันพร้อมกันจนไม่เหลือใคร
   if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
+  if not public.is_admin() then raise exception 'NOT_ADMIN' using errcode = '42501'; end if;
   select coalesce(s.login, s.email), s.name into v_login, v_name from public.staff s where s.user_id = p_user;
   if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
   if p_user = auth.uid() then raise exception 'DEL_SELF' using errcode = '22023'; end if;
@@ -574,7 +613,9 @@ revoke all on function public.log_login(text, text) from public, anon;
 revoke all on function public.staff_label() from public, anon;
 revoke all on function public.staff_me() from public, anon;
 revoke all on function public.staff_list() from public, anon;
-revoke all on function public.staff_add(text, text, text, text) from public, anon;
+revoke all on function public.staff_add(text, text, text, text, text) from public, anon;
+revoke all on function public.staff_set_role(uuid, text) from public, anon;
+revoke all on function public.is_admin() from public, anon;
 revoke all on function public.staff_update(uuid, text, text, text) from public, anon;
 revoke all on function public.staff_set_password(uuid, text) from public, anon;
 revoke all on function public.staff_remove(uuid) from public, anon;
@@ -582,7 +623,9 @@ grant execute on function public.log_login(text, text) to authenticated;
 grant execute on function public.staff_label() to authenticated;
 grant execute on function public.staff_me() to authenticated;
 grant execute on function public.staff_list() to authenticated;
-grant execute on function public.staff_add(text, text, text, text) to authenticated;
+grant execute on function public.staff_add(text, text, text, text, text) to authenticated;
+grant execute on function public.staff_set_role(uuid, text) to authenticated;
+grant execute on function public.is_admin() to authenticated;
 grant execute on function public.staff_update(uuid, text, text, text) to authenticated;
 grant execute on function public.staff_set_password(uuid, text) to authenticated;
 grant execute on function public.staff_remove(uuid) to authenticated;
@@ -811,19 +854,19 @@ create policy "staff uploads car images" on storage.objects for insert to authen
   with check (bucket_id = 'car-images' and (select public.is_staff()));
 
 -- =====================================================================
---  เจ้าหน้าที่คนแรก (ทำหลังสร้างบัญชีที่ Authentication → Users → Add user · ติ๊ก Auto Confirm User)
+--  ผู้ดูแลระบบคนแรก (ใช้กู้สิทธิ์ได้ด้วยถ้าไม่เหลือผู้ดูแลระบบ · ทำหลังสร้างบัญชีที่ Authentication → Users → Add user · ติ๊ก Auto Confirm User)
 --  คนต่อไปเพิ่มจากหลังบ้าน เมนู ฐานข้อมูลกลาง → เจ้าหน้าที่ → เพิ่มเจ้าหน้าที่ ได้เลย (ใช้รหัสพนักงานหรือชื่อ ไม่ต้องมีอีเมล)
 --
 --  แบบ ก. ใช้อีเมลจริง  (เปลี่ยนอีเมลแล้วรันเฉพาะส่วนนี้):
 --
---  insert into public.staff (user_id, email)
---  select id, email from auth.users where email = 'staff@example.com'
---  on conflict (user_id) do nothing;
+--  insert into public.staff (user_id, email, role)
+--  select id, email, 'admin' from auth.users where email = 'staff@example.com'
+--  on conflict (user_id) do update set role = 'admin';
 --
 --  แบบ ข. ใช้รหัสพนักงาน  (สร้างบัญชีที่ Add user ด้วยอีเมล  srt001@staff.railcharter.local  แล้วรัน):
 --
---  insert into public.staff (user_id, email, login, name)
---  select id, email, 'SRT001', 'ผู้ดูแลระบบ' from auth.users where email = 'srt001@staff.railcharter.local'
---  on conflict (user_id) do nothing;
+--  insert into public.staff (user_id, email, login, name, role)
+--  select id, email, 'SRT001', 'ผู้ดูแลระบบ', 'admin' from auth.users where email = 'srt001@staff.railcharter.local'
+--  on conflict (user_id) do update set role = 'admin';
 --  → เข้าสู่ระบบที่หน้าหลังบ้านด้วยรหัสพนักงาน  SRT001  และรหัสผ่านที่ตั้งไว้ (ตั้งให้ยาวและไม่ซ้ำกับที่อื่น)
 -- =====================================================================

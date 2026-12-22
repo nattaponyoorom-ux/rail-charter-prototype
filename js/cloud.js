@@ -161,6 +161,7 @@ function mergeCar(base, c, dflt = base) {
   if (isInt(c.cap, 0, 99)) out.cap = c.cap;
   if (/^#[0-9a-f]{6}$/i.test(c.color || '')) out.color = c.color;
   if (Array.isArray(c.imgs)) out.imgs = c.imgs.filter(okImg).slice(0, 12);
+  if (!c.pic && !out.imgs?.length && dflt.imgs?.length) out.imgs = [...dflt.imgs];   // บันทึกไว้ก่อนเว็บมีรูปมาให้ (เช่น KIHA) → ใช้รูปที่มากับเว็บ · pic = บันทึกหลังจากนั้น ถ้าว่างแปลว่าตั้งใจเอาออก
   if (Array.isArray(c.features)) out.features = c.features.map(f => cleanText(f, 120)).filter(Boolean).slice(0, 20);
   // อัตราในฐานข้อมูลเป็น 0 ทั้งหมด (ยังไม่เคยกรอก) แต่โค้ดมีอัตราเริ่มต้นแล้ว → ใช้ของโค้ด (ถ้าไม่ต้องการแสดงราคาให้ซ่อนรถที่หลังบ้านแทน)
   const allZero = r => r && [...r.near, ...r.far].every(n => !n);
@@ -266,6 +267,9 @@ function cleanClosure(c) {
   return { id: /^[a-z0-9]{4,12}$/.test(c.id) ? c.id : `c${c.car}${c.from}${c.to}`.replace(/-/g, ''), car: c.car, from: c.from, to: c.to,
     n: isInt(c.n, 0, 99) ? c.n : 0, note: cleanText(c.note, 120) || '' };
 }
+const cleanHero = h => { const t1 = cleanText(h?.t1, 60), lead = cleanText(h?.lead, 240); return t1 ? { t1, t2: cleanText(h.t2, 60) || '', lead: lead || '' } : null; };
+const MAX_FAQ = 10;
+const cleanFaq = list => (Array.isArray(list) ? list : []).slice(0, MAX_FAQ).map(x => Array.isArray(x) ? [cleanText(x[0], 160), cleanText(x[1], 1000)] : []).filter(([q, a]) => q && a);
 function applyConfig(cfg) {
   if (!cfg || typeof cfg !== 'object') return;
   if (typeof cfg.rateVersion === 'string' && cfg.rateVersion) SITE.rateVersion = cleanText(cfg.rateVersion, 120);
@@ -284,6 +288,9 @@ function applyConfig(cfg) {
   });
   if (isInt(cfg.heroSec, 0, 60)) SITE.heroSec = cfg.heroSec;
   if (Array.isArray(cfg.heroes)) SITE.heroes = cfg.heroes.filter(okImg).slice(0, 8);
+  const hero = cleanHero(cfg.hero), faq = cleanFaq(cfg.faq);
+  if (hero) Object.assign(HERO, hero);
+  if (faq.length) FAQ.splice(0, FAQ.length, ...faq);
   if (Array.isArray(cfg.holidaysExtra)) HOLIDAYS.extra = cfg.holidaysExtra.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d));
   if (Array.isArray(cfg.closures)) CLOSURES.splice(0, CLOSURES.length, ...cfg.closures.slice(0, MAX_CLOSURES).map(cleanClosure).filter(Boolean));
   if (Array.isArray(cfg.places)) PLACES.splice(0, PLACES.length, ...cfg.places.slice(0, MAX_PLACES).map(cleanPlace).filter(Boolean));
@@ -300,12 +307,12 @@ function applyConfig(cfg) {
 const carConfig = (c, groups) => ({ group: c.group, name: c.name, code: c.code, unit: c.unit, cap: c.cap, color: c.color, use: c.use,
   imgs: c.imgs, features: c.features, rates: c.rates, noStn: c.noStn || [], hidden: !!c.hidden,
   noDest: groups.flatMap((g, i) => g.stations.length && g.stations.every(n => c.noStn?.includes(n)) ? [i] : []),   // สำหรับหน้าเว็บรุ่นเดิม
-  seats: c.seats || 0, wait: c.wait || 0, about: c.about || '', src: c.src || null, chk: 1 });   // chk = บันทึกหลังตรวจข้อมูลรถแล้ว ค่าที่เจ้าหน้าที่ตั้งใช้ตามนั้น (ดู was ใน mergeCar)
+  seats: c.seats || 0, wait: c.wait || 0, about: c.about || '', src: c.src || null, chk: 1, pic: 1 });   // chk = บันทึกหลังตรวจข้อมูลรถแล้ว ค่าที่เจ้าหน้าที่ตั้งใช้ตามนั้น (ดู was ใน mergeCar)
 function buildConfig(over = {}) {
   const cfg = {
     updated: new Date().toISOString(), rateVersion: SITE.rateVersion,
     cars: CARS, stations: STATIONS, places: PLACES, holidaysExtra: HOLIDAYS.extra, closures: CLOSURES,
-    notice: NOTICE, rules: RULES, contact: { phone: SITE.phone, office: SITE.office }, heroes: SITE.heroes || [], heroSec: SITE.heroSec, ...over,
+    notice: NOTICE, rules: RULES, contact: { phone: SITE.phone, office: SITE.office }, heroes: SITE.heroes || [], heroSec: SITE.heroSec, hero: HERO, faq: FAQ, ...over,
   };
   const full = cfg.stations.map(cleanStation).filter(Boolean);   // รายชื่อสถานีทั้งหมดตอนนี้
   cfg.dests = groupsOf(full);
@@ -401,6 +408,9 @@ function sbInit() {
 // แปลงข้อความผิดพลาดจากฐานข้อมูลเป็นภาษาคน
 const SB_ERR = [
   [/LOCKED/, 'ใส่รหัสผ่านผิดหลายครั้ง ระบบล็อกการลบชั่วคราว รอประมาณ 10 นาทีแล้วลองใหม่'],
+  [/NOT_ADMIN/, 'เฉพาะผู้ดูแลระบบเท่านั้นที่ทำรายการนี้ได้'],
+  [/LAST_ADMIN/, 'ต้องมีผู้ดูแลระบบอย่างน้อย 1 คน ให้ตั้งคนอื่นเป็นผู้ดูแลระบบก่อน'],
+  [/BAD_ROLE/, 'ระดับเจ้าหน้าที่ไม่ถูกต้อง'],
   [/NOT_STAFF|row-level security|permission denied/i, 'บัญชีนี้ไม่มีสิทธิ์เจ้าหน้าที่'],
   [/BAD_LOGIN/, 'รหัสพนักงาน/ชื่อผู้ใช้ไม่ถูกต้อง (ยาว 3–30 ตัว ใช้ตัวอักษรไทย/อังกฤษ ตัวเลข . _ - ห้ามเว้นวรรค)'],
   [/BAD_NAME/, 'ชื่อ-นามสกุลยาวเกินไป (ไม่เกิน 60 ตัวอักษร)'],
@@ -497,12 +507,23 @@ async function sbAuth() {
   sbStaff = isS;
   sbProfile = null;
   if (sbStaff) {   // ชื่อและรหัสพนักงานของบัญชีนี้ (ยังไม่ได้รัน schema.sql ใหม่ = ไม่มีฟังก์ชัน → ใช้อีเมลแทน)
-    try { sbProfile = ((await withTimeout(sb.rpc('staff_me'), 6000)).data || [])[0] || null; } catch {}
+    for (let i = 0; i < 2 && !sbProfile; i++) {   // เน็ตช้า: ลองอีกครั้ง
+      sbMeFail = false;
+      try {
+        const r = await withTimeout(sb.rpc('staff_me'), 6000);
+        if (r.error) { sbMeFail = !/does not exist|Could not find|schema cache/i.test(r.error.message || ''); if (!sbMeFail) break; }
+        sbProfile = (r.data || [])[0] || null;
+      } catch { sbMeFail = true; }
+    }
   }
   return sbStaff;
 }
 // ชื่อที่แสดง (ชื่อ-นามสกุล) และรหัสพนักงาน/ชื่อผู้ใช้ของคนที่เข้าสู่ระบบอยู่
 const staffWho = () => sbProfile?.name || sbProfile?.login || sbUser?.email || '';
+// ผู้ดูแลระบบ: จัดการบัญชีได้ · ฐานข้อมูลที่ยังไม่ได้รัน schema.sql รุ่นที่มีระดับ (ไม่มี role) ทุกคนมีสิทธิ์เท่ากันตามเดิม · ตัวกันจริงอยู่ในฐานข้อมูล
+//   เรียก staff_me ไม่สำเร็จเพราะเน็ต (sbMeFail) = ถือเป็นเจ้าหน้าที่ไว้ก่อน ไม่แสดงเมนูที่กดแล้วใช้ไม่ได้
+let sbMeFail = false;
+const isAdmin = () => sbStaff && !sbMeFail && (sbProfile?.role ?? 'admin') === 'admin';
 const staffLogin = () => sbProfile?.login || sbUser?.email || '';
 
 // ---------- เข้าสู่ระบบด้วยรหัสพนักงาน/ชื่อผู้ใช้ (ไม่ต้องมีอีเมลจริง) ----------
@@ -574,9 +595,9 @@ async function sbCheckLogin(login, password) {
   await tmp.auth.signOut({ scope: 'local' });
 }
 // เพิ่มเจ้าหน้าที่ → 'created' บัญชีใหม่ / 'restored' มีบัญชีนี้ในระบบอยู่แล้ว (ตั้งรหัสใหม่ให้)
-async function sbAddStaff({ login, name, password }) {
+async function sbAddStaff({ login, name, password, role = 'staff' }) {
   const sb = await sbInit();
-  const r = sbData(await sb.rpc('staff_add', { p_login: login, p_name: name, p_email: await staffAuthEmail(login), p_password: password }));
+  const r = sbData(await sb.rpc('staff_add', { p_login: login, p_name: name, p_email: await staffAuthEmail(login), p_password: password, p_role: role }));
   try { await sbCheckLogin(login, password); }
   catch (e) {
     await sb.rpc('staff_remove', { p_user: r.id });
@@ -594,6 +615,10 @@ async function sbSetPassword(id, login, password) {
   staffData(await sb.rpc('staff_set_password', { p_user: id, p_password: password }));
   try { await sbCheckLogin(login, password); }
   catch (e) { throw new Error(`ตั้งรหัสผ่านแล้วแต่ลองเข้าสู่ระบบด้วยรหัสใหม่ไม่ได้ (${e.message}) กรุณาตั้งรหัสผ่านใหม่อีกครั้ง`); }
+}
+async function sbSetRole(id, role) {
+  const sb = await sbInit();
+  staffData(await sb.rpc('staff_set_role', { p_user: id, p_role: role }));
 }
 async function sbRemoveStaff(id) {
   const sb = await sbInit();
@@ -799,7 +824,8 @@ async function sbDiagnose() {
   await probe('ฟังก์ชันส่งคำขอ (submit_request)', () => sb.rpc('submit_request', { p: { ref: 'x' } }), /BAD_INPUT/);
   await probe('ฟังก์ชันประเมินความพึงพอใจ (submit_rating)', () => sb.rpc('submit_rating', { p_ref: 'x', p_scores: [], p_overall: 0, p_comment: '' }), /BAD_RATING/);
   await step('ตารางผลประเมิน (ratings)', async () => { sbData(await sb.rpc('has_rating', { p_ref: 'DEMO-0000' })); return 'พร้อมใช้'; }, fix);
-  await probe('ฟังก์ชันจัดการบัญชีเจ้าหน้าที่ (staff_list)', () => sb.rpc('staff_list'), /NOT_STAFF/);
+  await probe('ฟังก์ชันจัดการบัญชีเจ้าหน้าที่ (staff_list)', () => sb.rpc('staff_list'), /NOT_STAFF|NOT_ADMIN/);
+  if (sbStaff) add(!!sbProfile?.role, 'ระดับเจ้าหน้าที่ (ผู้ดูแลระบบ / เจ้าหน้าที่)', sbProfile?.role ? 'พร้อมใช้' : `ยังไม่มี → ${fix}`);
   await step('ประวัติการเข้าสู่ระบบ (login_log)', async () => {
     const r = await sb.from('login_log').select('email', { count: 'exact', head: true });
     if (r.error && !sbStaff && /permission denied/i.test(r.error.message)) return 'มีตาราง (ต้องเข้าสู่ระบบจึงจะเห็น)';

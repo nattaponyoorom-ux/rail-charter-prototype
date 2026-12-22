@@ -31,20 +31,8 @@ $('#specialList').innerHTML = [
   'ไป-กลับ รถรอไม่คิดค่าบริการสำหรับช่วงไม่เกิน 12 ชั่วโมง เกินคิดค่าเสียประโยชน์ทั้งรถจักร รถพ่วง และรถทำการพนักงาน',
 ].map(t => `<li>${t}</li>`).join('');
 $('#contactText').innerHTML = `${SITE.office}<br>ถนนรองเมือง เขตปทุมวัน กรุงเทพฯ 10330<br>โทร <b>${officeTel()}</b> หรือ <a class="tellink" href="tel:026218701">0 2621 8701</a> ต่อ 5416, 4241<br>จันทร์–ศุกร์ 08.30–16.30 น. ยกเว้นวันหยุดนักขัตฤกษ์<br>Call Center <a class="tellink" href="tel:1690">1690</a> ตลอด 24 ชั่วโมง`;
-const more = [
-  ...(R.replyDays ? [['หลังส่งคำขอ จะได้รับคำตอบเมื่อใด', `เจ้าหน้าที่ตรวจสอบรถว่างแล้วยืนยัน (หรือแจ้งว่ายืนยันไม่ได้) ภายใน <b>${R.replyDays} วันทำการ</b> นับจากวันที่ส่งคำขอ เป็นเป้าหมายของเว็บนี้ ไม่ใช่ระเบียบของการรถไฟฯ · ดูสถานะได้ที่ <a href="track.html">หน้าติดตามสถานะ</a> หากพ้นกำหนดแล้วยังไม่มีการติดต่อกลับ กรุณาโทร ${esc(SITE.phone)}`]] : []),
-  ['หากต้องการเลื่อนหรือยกเลิกการเดินทาง ต้องดำเนินการอย่างไร', `แจ้งเป็นลายลักษณ์อักษรอย่างน้อย ${R.cancelDays} วันก่อนเดินทาง เลื่อนหรือเปลี่ยนได้ 1 ครั้ง ค่าธรรมเนียม ${baht(R.changeFee)} ต่อคัน ส่วนการยกเลิกคิดค่าธรรมเนียม ${R.cancelPct}% ของค่าเช่า (ไม่ต่ำกว่าคันละ ${baht(R.cancelMin)}) พ้นกำหนดจะไม่คืนค่าเช่า · เมื่อยื่นหนังสือและมัดจำแล้ว พิมพ์ร่างหนังสือได้ที่ <a href="track.html">หน้าติดตามสถานะ</a>`],
-  ['หลังส่งคำขอ ติดตามความคืบหน้าได้ที่ใด', `เปิด <a href="track.html">หน้าติดตามสถานะ</a> แล้วกรอกเลขอ้างอิง (ระบุเฉพาะ 6 ตัวท้ายก็ได้) หรือสแกน QR บนใบประเมิน`],
-  ['หากลืมเลขอ้างอิง ต้องดำเนินการอย่างไร', `เครื่องที่ใช้ส่งคำขอจะมีรายการ "คำขอที่ส่งจากเครื่องนี้" ใน <a href="track.html">หน้าติดตามสถานะ</a> หากใช้เครื่องอื่น กรุณาโทร ${esc(SITE.phone)} แล้วแจ้งชื่อ เบอร์โทร และวันเดินทาง`],
-];
-$('#faqList').innerHTML = [...faqNow(), ...more].map(([q, a]) => `<details class="card" style="margin-bottom:12px"><summary><b>${q}</b></summary><p>${a}</p></details>`).join('');
-$('#faqFind').oninput = () => {
-  const k = $('#faqFind').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const all = $$('#faqList details');
-  const hits = all.filter(d => k.every(w => d.textContent.toLowerCase().includes(w)));
-  all.forEach(d => { d.hidden = !hits.includes(d); d.open = k.length > 0 && hits.length === 1 && hits[0] === d; });
-  $('#faqNone').hidden = !k.length || hits.length > 0;
-};
+$('#faqList').innerHTML = faqNow().map(([q, a]) => `<details class="card" style="margin-bottom:12px"><summary><b>${esc(q)}</b></summary><p>${esc(a)}</p></details>`).join('');
+$('#askBot').onclick = () => window.helperOpen?.();
 $('#refs').innerHTML = REFS.map(([t, u]) => `<li>${t}.${u ? ` <a href="${esc(u)}" target="_blank" rel="noopener">เปิดแหล่งอ้างอิง</a>` : ''}</li>`).join('');
 // ลิงก์ตรงมาที่ตารางอัตราอื่น: กางกล่องให้ด้วย
 const openRegs = () => { if (location.hash === '#regs') { $('.regbox').open = true; $('#regs').scrollIntoView(); } };

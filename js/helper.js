@@ -62,7 +62,7 @@
     // ไม่ตรงหัวข้อ → ลองหาในคำถามพบบ่อย (นับคำที่ซ้ำกัน)
     const words = [...new Set(String(text).split(/[\s,.?]+/).filter(w => w.length >= 3))];
     let f = null, fs = 0;
-    faqNow().forEach(([q, a]) => { const sc = words.reduce((n, w) => n + (norm(q + a).includes(norm(w)) ? 1 : 0), 0); if (sc > fs) { f = [q, a]; fs = sc; } });
+    faqAll().forEach(([q, a]) => { const sc = words.reduce((n, w) => n + (norm(q + a).includes(norm(w)) ? 1 : 0), 0); if (sc > fs) { f = [q, a]; fs = sc; } });
     return fs >= 1 && f ? { faq: f } : null;
   }
 
@@ -159,11 +159,11 @@
     botSay(`${t.html()}${links(t.links)}${t.staff ? btns([['staff', 'ติดต่อเจ้าหน้าที่', 'staff']]) : followUp()}`);
   }
   function faqMenu() {
-    const qs = faqNow().slice(0, 8).map(([q], i) => ['q:' + i, esc(q)]);
-    botSay(`เลือกคำถามได้เลยครับ${btns(qs.concat([['menu', 'กลับเมนูหลัก']]))}<a class="bot-more" href="info.html#faq">ดูคำถามทั้งหมดในหน้าข้อมูล</a>`);
+    const qs = faqAll().slice(0, 8).map(([q], i) => ['q:' + i, esc(q)]);
+    botSay(`เลือกคำถามได้เลยครับ${btns(qs.concat([['menu', 'กลับเมนูหลัก']]))}`);
   }
   function faqAnswer(i) {
-    const f = faqNow()[i]; if (!f) return menu();
+    const f = faqAll()[i]; if (!f) return menu();
     botSay(`<b>${esc(f[0])}</b><br>${esc(f[1])}${followUp()}`);
   }
   function answerText(v) {

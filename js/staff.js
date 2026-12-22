@@ -31,6 +31,7 @@ function show(tab, pop) {
   curTab = tab;
   if (tab === 'ratings' && SB_ON && sbStaff && !RATINGS) loadRatings().then(() => { ratingsView(); alerts(); });
   if (tab === 'reports') openStats();
+  if (tab === 'settings') heroPrev();   // วัดความกว้างได้เมื่อแท็บแสดงแล้ว
   if (tab === 'sb') {
     accountViews(); $('#sbLoadHist').onclick();
     $('#migCard').hidden = !(cfgVersion === 0 && lastSync.source !== 'sberr');   // ย้ายข้อมูลครั้งแรก: เฉพาะฐานข้อมูลที่ยังว่าง
@@ -1573,14 +1574,14 @@ function heroThumbs() {
 $('#heroThumbs').onclick = e => {
   if (!e.target.closest('[data-hero]')) return;
   heroDraft = [];
-  heroThumbs(); icons($('#heroThumbs'));
+  heroThumbs(); icons($('#heroThumbs')); formTouched();
 };
 $('#heroFile').onchange = async e => {
   const files = [...e.target.files]; e.target.value = '';
   if (!canWrite()) return toast(needLogin(), true);
   for (const file of files) {
     $('#heroHint').textContent = `กำลังย่อและอัปโหลด ${file.name}…`;
-    try { const { path, dataUrl } = await uploadCarImage(file); localPrev[path] = dataUrl; heroDraft = [path]; heroThumbs(); icons($('#heroThumbs')); }
+    try { const { path, dataUrl } = await uploadCarImage(file); localPrev[path] = dataUrl; heroDraft = [path]; heroThumbs(); icons($('#heroThumbs')); formTouched(); }
     catch (err) { toast(`อัปโหลด ${file.name} ไม่สำเร็จ: ${err.message}`, true); }
   }
   heroThumbs();
@@ -1588,24 +1589,91 @@ $('#heroFile').onchange = async e => {
 $('#heroAddUrl').onclick = () => {
   const u = $('#heroUrl').value.trim();
   if (!/^https:\/\//.test(u) || !okImg(u)) return toast('ลิงก์ภาพต้องขึ้นต้นด้วย https:// และไม่มีช่องว่าง', true);
-  heroDraft = [u]; $('#heroUrl').value = ''; heroThumbs(); icons($('#heroThumbs'));
+  heroDraft = [u]; $('#heroUrl').value = ''; heroThumbs(); icons($('#heroThumbs')); formTouched();
 };
-$('#heroDefault').onclick = () => { heroDraft = []; heroThumbs(); };
+$('#heroDefault').onclick = () => { heroDraft = []; heroThumbs(); formTouched(); };
+const formTouched = () => $('#setForm').dispatchEvent(new Event('input', { bubbles: true }));   // แก้ด้วยปุ่ม: ถือว่าแก้ฟอร์มแล้ว และวาดตัวอย่างใหม่
+// ---------- ข้อความหัวเว็บ + ภาพตัวอย่าง ----------
+//   ตัวอย่างอยู่ใน iframe ที่กว้างเท่าจอจริง ใช้ CSS ชุดเดียวกับหน้าแรก แล้วย่อให้พอดีกล่อง จึงเห็นการตัดบรรทัดตรงกับของจริง
+let heroW = innerWidth < 700 ? 390 : 1280;   // เปิดจากมือถือ: เริ่มที่ตัวอย่างแบบมือถือ (แบบคอมย่อแล้วอ่านไม่ออก)
+$$('[data-hv]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.hv === heroW)));
+const heroVal = () => ({ t1: cleanText(SF('heroT1').value, 60) || '', t2: cleanText(SF('heroT2').value, 60) || '', lead: cleanText(SF('heroLead').value, 240) || '' });
+function heroPrev() {
+  const box = $('#heroPrev'), h = heroVal(), img = heroDraft[0] ? prevSrc(heroDraft[0]) : HERO_DEFAULT.img;
+  $('#heroLeft').textContent = `เหลือ ${240 - SF('heroLead').value.length} ตัวอักษร`;
+  let fr = $('iframe', box);
+  if (!fr) {
+    box.innerHTML = '<iframe title="ตัวอย่างหัวเว็บหน้าแรก" sandbox="allow-same-origin" tabindex="-1" scrolling="no"></iframe>';
+    fr = $('iframe', box); fr.onload = () => { fr.dataset.ok = 1; heroPrev(); };
+    fr.srcdoc = `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">${$$('link[rel="stylesheet"]').map(l => l.outerHTML).join('')}<style>html,body{overflow:hidden}*{animation:none!important;transition:none!important}</style></head><body class="home">
+      <div class="demo">ต้นแบบโครงงานเพื่อการศึกษา ไม่ใช่เว็บไซต์ของการรถไฟแห่งประเทศไทย ไม่สามารถใช้จองจริงได้</div>
+      <div class="nav-wrap"><header class="nav"><a class="logo">${MARK(34)}<b>${esc(SITE.brand)}</b></a><nav class="links"><a aria-current="page">หน้าแรก</a><a>บริการ</a><a>สถานที่ท่องเที่ยว</a><a>ติดตามสถานะ</a><a>ข้อมูล</a></nav><a class="btn cta">ขอเช่ารถ</a><span class="iconbtn burger">${ic('menu')}</span></header></div>
+      <main id="main"><section class="hero"><img class="herobg" alt=""><div class="hero-in"><h1></h1><p class="lead"></p><div class="actions"><a class="btn grad">ตรวจคิวและราคา ${ic('arrow')}</a><a class="btn line">ดูประเภทรถ</a></div><div class="hero-stats"></div><p class="hero-cap small">ภายในขบวน SRT Royal Blossom</p></div></section></main></body></html>`;
+  }
+  const d = fr.contentDocument, k = Math.min(1, box.clientWidth / heroW);
+  fr.style.width = heroW + 'px'; fr.style.height = '860px'; fr.style.transform = `scale(${k})`;
+  if (box.clientWidth) { box.style.height = Math.round(860 * k) + 'px'; fr.style.left = Math.max(0, (box.clientWidth - heroW * k) / 2) + 'px'; }
+  if (!fr.dataset.ok || !d?.querySelector('.hero h1')) return;
+  d.querySelector('.hero h1').innerHTML = heroTitle(h);
+  const lead = d.querySelector('.lead'); lead.textContent = h.lead; lead.hidden = !h.lead;
+  const bg = d.querySelector('.herobg'); if (bg.getAttribute('src') !== img) bg.src = img;
+  d.querySelector('.hero-cap').hidden = !!heroDraft[0];
+  d.querySelector('.hero-stats').innerHTML = heroStats();
+  const hh = Math.ceil(d.querySelector('.hero').getBoundingClientRect().bottom) + 24;   // สูงตามเนื้อหาจริง (ข้อความยาวบนมือถือ)
+  if (box.clientWidth && hh > 300) { fr.style.height = hh + 'px'; box.style.height = Math.round(hh * k) + 'px'; }
+}
+$$('[data-hv]').forEach(b => b.onclick = () => { heroW = +b.dataset.hv; $$('[data-hv]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); heroPrev(); });
+addEventListener('resize', () => { if (curTab === 'settings') heroPrev(); });
+$('#heroTextDefault').onclick = () => { SF('heroT1').value = HERO_DEFAULT.t1; SF('heroT2').value = HERO_DEFAULT.t2; SF('heroLead').value = HERO_DEFAULT.lead; formTouched(); };
+// ---------- คำถามที่พบบ่อย ----------
+const faqVal = () => $$('#faqRows .faqrow').map(r => [cleanText($('input', r).value, 160) || '', cleanText($('textarea', r).value, 1000) || '']);
+function faqRows(list) {
+  $('#faqRows').innerHTML = list.map(([q, a], i) => `<div class="faqrow" data-i="${i}">
+    <label>คำถามข้อ ${i + 1} <input value="${esc(q)}" maxlength="160"></label>
+    <label style="margin-top:10px">คำตอบ <textarea rows="3" maxlength="1000">${esc(a)}</textarea></label>
+    <div class="actions tight">
+      <button type="button" class="btn small line" data-fup="${i}" ${i ? '' : 'disabled'} aria-label="เลื่อนคำถามข้อ ${i + 1} ขึ้น">${ic('up', 16)} เลื่อนขึ้น</button>
+      <button type="button" class="btn small danger" data-fdel="${i}" ${list.length > 1 ? '' : 'disabled'} aria-label="ลบคำถามข้อ ${i + 1}">${ic('trash', 16)} ลบข้อนี้</button></div></div>`).join('');
+  $('#faqAdd').disabled = list.length >= MAX_FAQ;
+  faqPrev();
+}
+const faqPrev = () => { $('#faqPrev').innerHTML = faqVal().filter(([q]) => q).map(([q, a], i) => `<details class="card" ${i ? '' : 'open'}><summary><b>${esc(q)}</b></summary><p>${a ? esc(faqNow([[q, a]])[0][1]) : '<span class="muted">ยังไม่ได้ใส่คำตอบ</span>'}</p></details>`).join('') || '<p class="muted">ยังไม่มีคำถาม</p>'; };
+$('#faqAdd').onclick = () => { faqRows([...faqVal(), ['', '']]); $('#faqRows .faqrow:last-child input').focus(); formTouched(); };
+$('#faqRows').onclick = e => {
+  const up = e.target.closest('[data-fup]'), del = e.target.closest('[data-fdel]'), l = faqVal();
+  let to = 0;
+  if (up) { to = +up.dataset.fup - 1; [l[to], l[to + 1]] = [l[to + 1], l[to]]; }
+  else if (del) { to = Math.min(+del.dataset.fdel, l.length - 2); l.splice(+del.dataset.fdel, 1); }
+  else return;
+  faqRows(l); formTouched();
+  $(`#faqRows .faqrow[data-i="${to}"] input`)?.focus();   // วาดใหม่แล้วโฟกัสไม่หาย
+};
 function setForm() {
   cfgClean('setForm');
+  SF('heroT1').value = HERO.t1; SF('heroT2').value = HERO.t2; SF('heroLead').value = HERO.lead;
+  faqRows(FAQ);
   heroDraft = (SITE.heroes || []).slice(0, 1); heroThumbs();
   SF('noticeOn').checked = NOTICE.on; SF('noticeLevel').value = NOTICE.level; SF('noticeText').value = NOTICE.text;
   SF('phone').value = SITE.phone; SF('office').value = SITE.office;
   $('#ruleInputs').innerHTML = Object.keys(RULES).map(k => `<label>${RULE_LABELS[k] || k} <span class="hint">0–${(RULE_MAX[k] ?? 1e6).toLocaleString('th-TH')}</span><input type="number" min="0" max="${RULE_MAX[k] ?? 1e6}" step="1" name="rule_${k}" value="${RULES[k]}" required></label>`).join('');
-  noticePrev();
+  noticePrev(); heroPrev();
+  setBase = setParts();
 }
+// ค่าในฟอร์มแยกเป็นส่วน · setBase = ค่าตอนเปิดฟอร์ม ใช้ดูว่าส่วนไหนถูกแก้ (เผยแพร่เฉพาะส่วนนั้น ไม่ทับส่วนที่เครื่องอื่นเพิ่งแก้)
+let setBase = {};
+const setParts = () => Object.fromEntries(Object.entries({
+  notice: { on: SF('noticeOn').checked, level: SF('noticeLevel').value === 'warn' ? 'warn' : 'info', text: cleanText(SF('noticeText').value, 300) || '' },
+  rules: Object.fromEntries(Object.keys(RULES).map(k => [k, Math.max(0, Math.round(+SF('rule_' + k).value || 0))])),
+  contact: { phone: cleanText(SF('phone').value, 40), office: cleanText(SF('office').value, 200) },
+  hero: heroVal(), faq: faqVal(), heroes: heroDraft.filter(okImg).slice(0, 1),
+}).map(([k, v]) => [k, JSON.stringify(v)]));
 function noticePrev() {
   const t = cleanText(SF('noticeText').value, 300), w = SF('noticeLevel').value === 'warn';
   $('#noticePrev').innerHTML = SF('noticeOn').checked && t
     ? `<div class="notice ${w ? 'warn' : ''}" style="border-radius:14px">${ic(w ? 'alert' : 'megaphone')}<span>${esc(t)}</span></div>`
     : '<p class="muted">ไม่แสดงประกาศ (ทำเครื่องหมาย "แสดงประกาศ" และใส่ข้อความ)</p>';
 }
-$('#setForm').addEventListener('input', noticePrev);
+$('#setForm').addEventListener('input', () => { noticePrev(); heroPrev(); faqPrev(); });
 $('#setForm').addEventListener('invalid', e => { const d = e.target.closest('details'); if (d) d.open = true; }, true);   // ช่องที่ผิดอยู่ในกล่องที่พับ ให้กางก่อน
 $('#resetSet').onclick = async () => { showSync(await syncAll()); setForm(); toast('โหลดค่าล่าสุดแล้ว'); };
 $('#setForm').onsubmit = async e => {
@@ -1619,9 +1687,15 @@ $('#setForm').onsubmit = async e => {
   if (notice.on && !notice.text) return res.innerHTML = note('bad', 'alert', 'กรุณาใส่ข้อความประกาศ หรือเอาเครื่องหมาย "แสดงประกาศ" ออก');
   const contact = { phone: cleanText(SF('phone').value, 40), office: cleanText(SF('office').value, 200) };
   if (!contact.phone || !contact.office) return res.innerHTML = note('bad', 'alert', 'กรุณาใส่เบอร์โทรและสำนักงาน');
+  const hero = heroVal(), faq = faqVal();
+  if (!hero.t1) { SF('heroT1').focus(); return res.innerHTML = note('bad', 'alert', 'กรุณาใส่หัวข้อบรรทัดที่ 1 ของหัวเว็บหน้าแรก'); }
+  const half = faq.findIndex(([q, a]) => !q || !a);
+  if (half >= 0) { const r = $$('#faqRows .faqrow')[half]; r.closest('details').open = true; $(faq[half][0] ? 'textarea' : 'input', r).focus(); return res.innerHTML = note('bad', 'alert', `คำถามที่พบบ่อยข้อ ${half + 1} ยังกรอกไม่ครบ กรุณาใส่ทั้งคำถามและคำตอบ หรือลบข้อนี้`); }
   res.innerHTML = note('', 'refresh', 'กำลังเผยแพร่…');
   try {
-    showSync(await saveConfig(() => ({ notice, rules, contact, heroes: heroDraft.filter(okImg).slice(0, 1) }), 'แก้ไขประกาศ เงื่อนไข รูปหน้าแรก และข้อมูลติดต่อ'));
+    const now = setParts(), part = Object.fromEntries(Object.keys(now).filter(k => now[k] !== setBase[k]).map(k => [k, JSON.parse(now[k])]));
+    if (!Object.keys(part).length) return res.innerHTML = note('', 'help', 'ยังไม่ได้แก้ข้อมูล จึงไม่มีอะไรต้องเผยแพร่');
+    showSync(await saveConfig(() => part, 'แก้ไขข้อความหน้าแรก ประกาศ คำถามที่พบบ่อย เงื่อนไข และข้อมูลติดต่อ'));
     res.innerHTML = note('ok', 'ok', `เผยแพร่ขึ้น${CLOUD}แล้ว`); setForm(); render();
   } catch (err) { res.innerHTML = note('bad', 'alert', 'เผยแพร่ไม่สำเร็จ: ' + esc(err.message)); }
 };
@@ -1883,6 +1957,9 @@ function sbPanel() {
   $('#who').textContent = who; $('#who').title = who === login ? login : `${who} (${login})`;
   $('#who').hidden = $('#logoutBtn').hidden = !sbUser;
   $('#sbTools').hidden = !sbStaff;
+  const adm = isAdmin();   // ส่วนของผู้ดูแลระบบ (ฐานข้อมูลตรวจสิทธิ์อีกชั้น)
+  $('#staffCard').hidden = $('#admBox').hidden = !adm; $('#sbRoleNote').hidden = adm;
+  $('#sbRole').textContent = adm ? 'ผู้ดูแลระบบ' : 'เจ้าหน้าที่';
 }
 // หลังบ้านต้องเข้าสู่ระบบก่อน (โหมด Supabase)
 //   ★ ด่านนี้กันที่หน้าเว็บ ส่วนที่กันจริงคือสิทธิ์ในฐานข้อมูล (RLS): ไม่เข้าสู่ระบบอ่านชื่อ/เบอร์โทรและแก้ข้อมูลไม่ได้
@@ -1905,7 +1982,7 @@ $('#gateForm').onsubmit = async e => {
     const ok = await sbLogin(login, f.password.value);
     f.password.value = '';
     await sbLogLogin('login');   // บัญชีที่ไม่ใช่เจ้าหน้าที่ ฐานข้อมูลบันทึกเป็น "ถูกปฏิเสธ"
-    if (!ok) { await sbLogout(); throw new Error('บัญชีนี้ยังไม่ได้รับสิทธิ์เจ้าหน้าที่ ให้เจ้าหน้าที่คนอื่นเพิ่มบัญชีในเมนู เจ้าหน้าที่และระบบ'); }
+    if (!ok) { await sbLogout(); throw new Error('บัญชีนี้ยังไม่ได้รับสิทธิ์เจ้าหน้าที่ กรุณาติดต่อผู้ดูแลระบบ'); }
     $('#gateRes').innerHTML = '';
     await startApp();
   } catch (err) { $('#gateRes').innerHTML = note('bad', 'alert', esc(err.message)); icons($('#gate')); }
@@ -1977,7 +2054,7 @@ const staffRow = a => {
   const id = esc(a.user_id), legacy = a.login.includes('@');
   const sub = [a.name ? `รหัสพนักงาน/ชื่อผู้ใช้ <span class="idtag">${esc(a.login)}</span>` : '', legacy ? 'บัญชีเดิมที่ใช้อีเมล' : ''].filter(Boolean).join(' · ');
   return `<tr role="row" data-id="${id}">
-    <td role="cell" data-label="เจ้าหน้าที่"><b>${esc(staffName(a))}</b>${a.is_me ? ' <span class="badge ok">คุณ</span>' : ''}${sub ? `<div class="small muted">${sub}</div>` : ''}</td>
+    <td role="cell" data-label="เจ้าหน้าที่"><b>${esc(staffName(a))}</b>${a.role === 'admin' ? ' <span class="badge info">ผู้ดูแลระบบ</span>' : ''}${a.is_me ? ' <span class="badge ok">คุณ</span>' : ''}${sub ? `<div class="small muted">${sub}</div>` : ''}</td>
     <td role="cell" class="dt" data-label="เข้าสู่ระบบล่าสุด">${dateTime(a.last_sign_in_at)}</td>
     <td role="cell" class="dt" data-label="เพิ่มเมื่อ">${dateTime(a.added_at)}</td>
     <td role="cell" class="act"><div class="rowbtns">
@@ -1987,7 +2064,7 @@ const staffRow = a => {
     </div></td></tr>`;
 };
 async function staffView() {
-  if (!SB_ON || !sbStaff) return;
+  if (!SB_ON || !isAdmin()) return;
   try {
     STAFF_LIST = await withTimeout(sbStaffList(), 12000);
     $('#staffCount').textContent = `${STAFF_LIST.length} คน`; $('#staffCount').hidden = false;
@@ -2001,17 +2078,30 @@ async function staffView() {
   }
 }
 const EVENT_TH = { login: ['ok', 'เข้าสู่ระบบ'], logout: ['muted', 'ออกจากระบบ'], denied: ['bad', 'ถูกปฏิเสธ (ไม่ใช่เจ้าหน้าที่)'] };
+// จำนวนรายการที่แสดงในตารางประวัติ: เลือก 10/50/100 จำไว้ในเครื่อง · กด "แสดงเพิ่ม" = เพิ่มอีกเท่าจำนวนที่เลือก
+const pageSize = id => +$(id).value || 10;
+$$('[data-pg]').forEach(s => { try { const v = localStorage.getItem('staffPg:' + s.id); if (['10', '50', '100'].includes(v)) s.value = v; } catch {} });
+document.addEventListener('change', e => { if (e.target.matches?.('[data-pg]')) try { localStorage.setItem('staffPg:' + e.target.id, e.target.value); } catch {} });
+const pageInfo = (n, show) => `<p class="small muted" role="status">${n > show ? `แสดง ${show} จาก ${n} รายการ` : `${n} รายการ`}</p>`;
+const pageMore = (n, show, id) => n > show ? `<button type="button" class="btn small line" id="${id}" style="margin-top:12px">แสดงเพิ่ม</button>` : '';
+const rowFocus = (box, n) => { const r = $$(box + ' tbody tr')[n]; if (r) { r.tabIndex = -1; r.focus({ preventScroll: true }); } };   // หลัง "แสดงเพิ่ม": ไปที่แถวใหม่แถวแรก
+let loginShow = 10;
+function loginDraw() {
+  $('#loginList').innerHTML = LOGINS.length ? `${pageInfo(LOGINS.length, loginShow)}<table class="rt" role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader">เวลา</th><th role="columnheader">ผู้ใช้</th><th role="columnheader">รายการ</th><th role="columnheader">อุปกรณ์</th></tr></thead><tbody role="rowgroup">${LOGINS.slice(0, loginShow).map(l => {
+    const [cls, text] = EVENT_TH[l.event] || ['muted', l.event];
+    return `<tr role="row"><td role="cell" class="dt" data-label="เวลา">${dateTime(l.at)}</td><td role="cell" data-label="ผู้ใช้">${esc(l.email)}</td><td role="cell" data-label="รายการ"><span class="badge ${cls}">${esc(text)}</span></td><td role="cell" data-label="อุปกรณ์" class="small">${esc(l.agent)}</td></tr>`;
+  }).join('')}</tbody></table>${pageMore(LOGINS.length, loginShow, 'loginMore')}` : '<p class="muted">ยังไม่มีประวัติ</p>';
+}
 async function loginView() {
-  if (!SB_ON || !sbStaff) return;
+  if (!SB_ON || !isAdmin()) return;
   try {
     LOGINS = await withTimeout(sbLogins(200), 12000);
-    $('#loginList').innerHTML = LOGINS.length ? `<table class="rt" role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader">เวลา</th><th role="columnheader">ผู้ใช้</th><th role="columnheader">รายการ</th><th role="columnheader">อุปกรณ์</th></tr></thead><tbody role="rowgroup">${LOGINS.map(l => {
-      const [cls, text] = EVENT_TH[l.event] || ['muted', l.event];
-      return `<tr role="row"><td role="cell" class="dt" data-label="เวลา">${dateTime(l.at)}</td><td role="cell" data-label="ผู้ใช้">${esc(l.email)}</td><td role="cell" data-label="รายการ"><span class="badge ${cls}">${esc(text)}</span></td><td role="cell" data-label="อุปกรณ์" class="small">${esc(l.agent)}</td></tr>`;
-    }).join('')}</tbody></table>` : '<p class="muted">ยังไม่มีประวัติ</p>';
+    loginShow = pageSize('#loginN'); loginDraw();
     $('#loginCsv').hidden = !LOGINS.length;
   } catch (e) { LOGINS = []; $('#loginCsv').hidden = true; $('#loginList').innerHTML = note('bad', 'alert', `โหลดประวัติการเข้าสู่ระบบไม่ได้: ${esc(e.message)}`); }
 }
+$('#loginN').onchange = () => { loginShow = pageSize('#loginN'); if (LOGINS.length) loginDraw(); };
+$('#loginList').onclick = e => { if (e.target.id === 'loginMore') { const at = loginShow; loginShow += pageSize('#loginN'); loginDraw(); rowFocus('#loginList', at); } };
 const accountViews = async () => { await Promise.all([staffView(), loginView()]); icons($('#t-sb')); };
 $('#staffReload').onclick = $('#loginReload').onclick = accountViews;
 $('#loginCsv').onclick = () => csvDownload(`ประวัติเข้าสู่ระบบ-${iso(today())}.csv`, ['เวลา', 'ผู้ใช้', 'รายการ', 'อุปกรณ์'],
@@ -2026,7 +2116,8 @@ function openStaffDlg(a = null) {
   f.reset(); pwReset($('#staffDlg')); $('#sfRes').innerHTML = '';
   $('#staffDlgTitle').textContent = a ? 'แก้ไขเจ้าหน้าที่' : 'เพิ่มเจ้าหน้าที่';
   $('#sfSaveText').textContent = a ? 'บันทึกการแก้ไข' : 'เพิ่มเจ้าหน้าที่';
-  $('#sfPwBox').hidden = !!a;
+  $('#sfPwBox').hidden = !!a; $('#sfRole').value = a?.role || (a ? 'admin' : 'staff');
+  $('#sfRole').disabled = !sbProfile?.role; $('#sfRoleOld').hidden = !!sbProfile?.role;   // ฐานข้อมูลยังไม่มีระดับ
   $('#sfName').value = a?.name || ''; $('#sfLogin').value = a?.login || '';
   $('#sfLoginHint').innerHTML = !a ? LOGIN_HINT
     : a.login.includes('@') ? `บัญชีนี้ใช้อีเมลเข้าสู่ระบบ · ถ้าเปลี่ยนเป็นรหัสพนักงาน ครั้งหน้าต้องเข้าสู่ระบบด้วยรหัสใหม่ (รหัสผ่านเดิมยังใช้ได้)<br>${LOGIN_HINT}`
@@ -2039,7 +2130,7 @@ $('#sfCancel').onclick = () => $('#staffDlg').close();
 $('#staffForm').onsubmit = async e => {
   e.preventDefault();
   const f = e.target, res = $('#sfRes'), btn = $('#sfSave');
-  const name = $('#sfName').value.trim().replace(/\s+/g, ' '), login = $('#sfLogin').value.trim(), pw = $('#sfPw').value;
+  const name = $('#sfName').value.trim().replace(/\s+/g, ' '), login = $('#sfLogin').value.trim(), pw = $('#sfPw').value, role = $('#sfRole').value;
   const keep = staffEdit && login === staffEdit.login && login.includes('@');   // บัญชีเดิมแบบอีเมล ไม่เปลี่ยน
   const bad = !name ? 'กรุณากรอกชื่อ-นามสกุล' : name.length > 60 ? 'ชื่อ-นามสกุลยาวเกินไป (ไม่เกิน 60 ตัวอักษร)'
     : (!keep && loginProblem(login)) || (!staffEdit && pwProblem(pw, $('#sfPw2').value)) || '';
@@ -2049,20 +2140,26 @@ $('#staffForm').onsubmit = async e => {
   try {
     if (staffEdit) {
       const me = staffEdit.is_me, renamed = login !== staffEdit.login;
-      await sbUpdateStaff(staffEdit.user_id, { login, name });
+      const down = staffEdit.role && role !== staffEdit.role;
+      if (down && role === 'staff' && !STAFF_LIST.some(a => a.role === 'admin' && a.user_id !== staffEdit.user_id)) throw new Error('ต้องมีผู้ดูแลระบบอย่างน้อย 1 คน ให้ตั้งคนอื่นเป็นผู้ดูแลระบบก่อน');
+      if (login !== staffEdit.login || name !== staffEdit.name) await sbUpdateStaff(staffEdit.user_id, { login, name });
+      if (down) await sbSetRole(staffEdit.user_id, role);   // ระดับเป็นขั้นสุดท้าย: ลดระดับตัวเองแล้วจะแก้ชื่อไม่ได้อีก
       $('#staffDlg').close();
       if (me) { await sbAuth(); sbPanel(); }   // ชื่อที่แสดงมุมขวาบนเปลี่ยนตาม
       $('#staffRes').innerHTML = note('ok', 'ok', `บันทึกข้อมูลของ <b>${esc(name)}</b> แล้ว${renamed ? ` · ครั้งหน้า${me ? 'คุณ' : 'เจ้าหน้าที่คนนี้'}ต้องเข้าสู่ระบบด้วยรหัสพนักงาน <b>${esc(login)}</b>` : ''}`);
       toast('แก้ไขข้อมูลเจ้าหน้าที่แล้ว');
     } else {
-      const how = await sbAddStaff({ login, name, password: pw });
+      const how = await sbAddStaff({ login, name, password: pw, role });
       f.reset();
       $('#staffDlg').close();
-      $('#staffRes').innerHTML = note('ok', 'ok', `เพิ่ม <b>${esc(name)}</b> เป็นเจ้าหน้าที่แล้ว${how === 'restored' ? ' (มีบัญชีนี้ในระบบอยู่แล้ว จึงตั้งรหัสผ่านใหม่ให้)' : ''}<br><span class="small">เข้าสู่ระบบได้ทันทีด้วยรหัสพนักงาน/ชื่อผู้ใช้ <b>${esc(login)}</b> กับรหัสผ่านที่ตั้งไว้</span>`);
+      $('#staffRes').innerHTML = note('ok', 'ok', `เพิ่ม <b>${esc(name)}</b> เป็น${role === 'admin' ? 'ผู้ดูแลระบบ' : 'เจ้าหน้าที่'}แล้ว${how === 'restored' ? ' (มีบัญชีนี้ในระบบอยู่แล้ว จึงตั้งรหัสผ่านใหม่ให้)' : ''}<br><span class="small">เข้าสู่ระบบได้ทันทีด้วยรหัสพนักงาน/ชื่อผู้ใช้ <b>${esc(login)}</b> กับรหัสผ่านที่ตั้งไว้</span>`);
       toast('เพิ่มเจ้าหน้าที่แล้ว');
     }
     await accountViews();
-  } catch (err) { res.innerHTML = note('bad', 'alert', esc(err.message)); }
+  } catch (err) {
+    res.innerHTML = note('bad', 'alert', esc(err.message));
+    if (staffEdit) { const id = staffEdit.user_id; await sbAuth().catch(() => {}); sbPanel(); await accountViews(); staffEdit = STAFF_LIST.find(a => a.user_id === id) || staffEdit; }   // อาจบันทึกไปแล้วบางส่วน: แสดงตามฐานข้อมูล
+  }
   finally { btn.disabled = false; icons($('#staffDlg')); icons($('#t-sb')); }
 };
 
@@ -2095,9 +2192,7 @@ $('#staffList').onclick = async e => {
   }
 };
 $('#sbMyPw').onclick = async () => {
-  if (!STAFF_LIST.length) await staffView();
-  const me = STAFF_LIST.find(a => a.is_me);
-  if (me) openPwDlg(me); else toast('ยังโหลดข้อมูลบัญชีของคุณไม่ได้ ลองกด "โหลดใหม่" ที่รายชื่อเจ้าหน้าที่', true);
+  if (sbUser) openPwDlg({ user_id: sbUser.id, login: staffLogin(), name: sbProfile?.name || '', is_me: true });
 };
 $('#pwCancel').onclick = () => $('#pwDlg').close();
 $('#pwForm').onsubmit = async e => {
@@ -2118,7 +2213,7 @@ $('#pwForm').onsubmit = async e => {
 };
 
 // ประวัติการใช้งาน: โหลด 500 รายการล่าสุด แล้วค้นหา/กรองในเครื่อง ส่งออก CSV ได้
-let HIST = [], histShow = 100;
+let HIST = [], histShow = 10;
 const histType = m => /^(ลบข้อมูลการจอง|ใส่รหัสผ่านผิดตอนลบ)/.test(m) ? 'ลบข้อมูลการจอง' : /บัญชีเจ้าหน้าที่|รหัสผ่าน/.test(m) ? 'บัญชีเจ้าหน้าที่' : /^DEMO-|คำขอ/.test(m) ? 'คำขอและสถานะ' : /ปฏิทิน|ปิดรถ/.test(m) ? 'ปฏิทินและวันปิดรถ' : /ย้ายข้อมูล/.test(m) ? 'ย้ายข้อมูล' : 'ข้อมูลเว็บ (รถ อัตรา สถานี ประกาศ)';
 const histTime = at => new Date(at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
 function histRows() {
@@ -2127,14 +2222,14 @@ function histRows() {
 }
 function histView() {
   const rows = histRows();
-  $('#sbHist').innerHTML = rows.length ? `<p class="small muted">${rows.length} รายการ${rows.length > histShow ? ` · แสดง ${histShow} รายการแรก` : ''}</p>
+  $('#sbHist').innerHTML = rows.length ? `${pageInfo(rows.length, histShow)}
     <table class="rt" role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader">เวลา</th><th role="columnheader">ประเภท</th><th role="columnheader">รายการ</th><th role="columnheader">ผู้ทำรายการ</th></tr></thead><tbody role="rowgroup">${rows.slice(0, histShow).map(c =>
       `<tr role="row"><td role="cell" data-label="เวลา">${esc(histTime(c.at))}</td><td role="cell" data-label="ประเภท"><span class="small">${esc(histType(c.message))}</span></td><td role="cell" class="long" data-label="รายการ">${esc(c.message)}</td><td role="cell" data-label="ผู้ทำรายการ">${esc(c.by_email || '-')}</td></tr>`).join('')}</tbody></table>
-    ${rows.length > histShow ? '<button type="button" class="btn small line" id="histMore" style="margin-top:12px">แสดงเพิ่ม</button>' : ''}`
+    ${pageMore(rows.length, histShow, 'histMore')}`
     : `<p class="muted">${HIST.length ? 'ไม่พบรายการที่ค้นหา' : 'ยังไม่มีประวัติ'}</p>`;
 }
 function histFill(list) {
-  HIST = list; histShow = 100;
+  HIST = list; histShow = pageSize('#histN');
   const types = [...new Set(HIST.map(c => histType(c.message)))], whos = [...new Set(HIST.map(c => c.by_email).filter(Boolean))];
   $('#histType').innerHTML = '<option value="">ทุกประเภท</option>' + types.map(t => `<option>${esc(t)}</option>`).join('');
   $('#histWho').innerHTML = '<option value="">ทุกคน</option>' + whos.map(w => `<option>${esc(w)}</option>`).join('');
@@ -2146,8 +2241,8 @@ $('#sbLoadHist').onclick = async () => {
   try { histFill(await sbHistory(500)); }
   catch (err) { $('#sbHist').innerHTML = note('bad', 'alert', 'โหลดประวัติไม่ได้: ' + esc(err.message)); }
 };
-$('#histTools').oninput = $('#histTools').onchange = () => { histShow = 100; histView(); };
-$('#sbHist').onclick = e => { if (e.target.id === 'histMore') { histShow += 200; histView(); } };
+$('#histTools').oninput = $('#histTools').onchange = () => { histShow = pageSize('#histN'); histView(); };
+$('#sbHist').onclick = e => { if (e.target.id === 'histMore') { const at = histShow; histShow += pageSize('#histN'); histView(); rowFocus('#sbHist', at); } };
 $('#histCsv').onclick = () => csvDownload(`ประวัติการใช้งาน-${iso(today())}.csv`, ['เวลา', 'ประเภท', 'รายการ', 'ผู้ทำรายการ'],
   histRows().map(c => [histTime(c.at), histType(c.message), c.message, c.by_email || '']));
 
@@ -2356,11 +2451,14 @@ async function startApp() {
   syncStations();   // รายชื่อสถานีในฐานข้อมูลเป็นรุ่นเก่า (เช่น เพิ่งเปลี่ยนเป็นสมุดรหัส) → อัปเดตให้อัตโนมัติ   // วาดหน้าเสร็จ (js/guard.js ไม่ต้องเตือน)
   if (SB_ON && sbClient) {
     // อัปเดตสด: คำขอใหม่จากผู้เช่า การยืนยันของเจ้าหน้าที่คนอื่น และการแก้ค่าเว็บ
+    let seenCfg = cfgVersion;
     sbLive((kind, r, was) => {
       if (kind === 'bookings' && !was && r.st === 0) toast(`มีคำขอใหม่ ${r.ref}`);
       if (kind === 'bookings') loadChanges().then(liveRender);
       if (kind === 'config' && !r?.mine) toast('มีการแก้ข้อมูลเว็บจากเครื่องอื่น');
       if (kind === 'config' && !r?.mine) { destForm(); cfgChanged(); icons(); }
+      if (kind === 'resync' && seenCfg !== cfgVersion) { destForm(); cfgChanged(); }   // ระหว่างที่หลุดการเชื่อมต่อ มีคนแก้ค่าเว็บ
+      seenCfg = cfgVersion;
       if (kind === 'resync') Promise.all([loadEvents(), loadRatings(), loadChanges(), loadChats()]).then(() => { if (curTab === 'chat') chatOpen(); else chatRefresh(); liveRender(); autoPush(); });
       liveRender();
     });
