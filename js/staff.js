@@ -162,8 +162,8 @@ function dayItems(day, all = load(), withHidden = false) {
   all.forEach(q => {
     if (q.st == null || !carOk(q.car)) return;
     if (q.st >= 0 && q.st < 4 && covers(q, day) && on(q.st === 0 ? 'pending' : 'trip'))
-      out.push({ type: q.st === 0 ? 'pending' : 'trip', ref: q.ref, color: EV_TYPES[q.st === 0 ? 'pending' : 'trip'].color, cls: q.st === 0 ? 'pending' : '',
-        label: `${q.st === 0 ? '…' : '✔'} ${q.date !== day ? '↺ ' : ''}${q.org || q.name || q.ref}` });
+      out.push({ type: q.st === 0 ? 'pending' : 'trip', ref: q.ref, color: EV_TYPES[q.st === 0 ? 'pending' : 'trip'].color, cls: q.st === 0 ? 'pending' : q.date !== day ? 'cont' : '',
+        car: q.car, label: `${q.date !== day ? '(ต่อ) ' : ''}${q.org || q.name || q.ref}` });
     if ((q.st === 0 || q.st === 1) && submitDeadline(q.date) === day && on('due'))
       out.push({ type: 'due', ref: q.ref, color: EV_TYPES.due.color, cls: 'due', label: `ยื่นหนังสือ ${q.ref}` });
   });
@@ -266,8 +266,8 @@ function overview() {
     const day = `${ym}-${String(d).padStart(2, '0')}`;
     dayItems(day, all, true).forEach(x => counts[x.type] = (counts[x.type] || 0) + 1);
     const items = dayItems(day, all), shown = items.slice(0, 4);
-    g += `<button class="day ${isWorkday(toDate(day)) ? '' : 'off'} ${day === now ? 'today' : ''} ${day === selDay ? 'sel' : ''}" data-day="${day}" aria-label="${thDate(day)} ${items.length} รายการ">
-      <b>${d}</b>${shown.map(x => `<span class="ev ${x.cls}" style="--c:${x.color}">${esc(x.label)}</span>`).join('')}${items.length > shown.length ? `<span class="more">+${items.length - shown.length} รายการ</span>` : ''}</button>`;
+    g += `<button class="day ${isWorkday(toDate(day)) ? '' : 'off'} ${day === now ? 'today' : ''} ${day === selDay ? 'sel' : ''}" data-day="${day}" aria-label="${thDate(day)} ${items.length} รายการ${shown.map(x => ` · ${EV_TYPES[x.type].name}: ${esc(x.label)}`).join('')}">
+      <b>${d}</b>${shown.map(x => `<span class="ev ${x.cls}" style="--c:${x.color}" title="${esc(EV_TYPES[x.type].name)}: ${esc(x.label)}">${ic(EV_TYPES[x.type].icon, 16)}<span class="evt">${esc(x.label)}</span></span>`).join('')}${items.length > shown.length ? `<span class="more">+${items.length - shown.length}</span>` : ''}</button>`;
   }
   $('#cal').innerHTML = g;
   $('#evTypes').innerHTML = Object.entries(EV_TYPES).map(([k, t]) =>
@@ -280,12 +280,14 @@ function overview() {
   $('#occ').innerHTML = CARS.map((c, i) => {
     const u = used(i, selDay), cap = capOn(i, selDay), closed = closedUnits(i, selDay), p = all.filter(q => q.car === i && covers(q, selDay) && q.st === 0).length;
     const full = isClosed(i, selDay) ? 'ปิดรถ' : u >= cap ? 'เต็ม' : '';
-    return bar(esc(c.name), u, cap, c.color, '', `<b class="${full ? 'full' : ''}" style="white-space:nowrap">${full ? full + (u !== cap ? ` · จองแล้ว ${u} จาก ${cap}` : '') : `ว่าง ${cap - u} จาก ${cap}`}</b>`) +
+    // แถบ = สัดส่วนที่ว่าง ขึ้นเฉพาะกลุ่มที่เหลือบางส่วน · ว่างทั้งหมด เต็ม หรือปิด = ข้อความอย่างเดียว
+    const left = full ? 0 : cap - u, say = `<b class="${full ? 'full' : ''}" style="white-space:nowrap">${full ? full + (u !== cap ? ` · จองแล้ว ${u} จาก ${cap}` : '') : `ว่าง ${left} จาก ${cap}`}</b>`;
+    return (left > 0 && left < cap ? bar(esc(c.name), left, cap, 'var(--brand)', '', say) : `<div class="rowhd"><span>${esc(c.name)}</span>${say}</div>`) +
       (closed && !isClosed(i, selDay) ? `<p class="small" style="margin:0;color:var(--bad)">ปิดซ่อม ${closed} ${esc(c.unit)} (ปกติ ${c.cap})</p>` : '') +
       (p ? `<p class="small muted" style="margin:0">รอยืนยัน ${p} คำขอ</p>` : '');
   }).join('');
-  const todays = dayItems(selDay, all, true).filter(x => !['trip', 'pending'].includes(x.type));
-  $('#dayEvents').innerHTML = todays.length ? `<h4 style="margin:20px 0 8px">งานและนัดหมาย</h4>` + todays.map(x => itemRow(x, false)).join('') : '';
+  const todays = dayItems(selDay, all, true);
+  $('#dayEvents').innerHTML = todays.length ? `<h4 style="margin:20px 0 8px">งานในวันที่เลือก</h4>` + todays.map(x => itemRow(x, false)).join('') : '';
 
   // งานที่จะถึง: เดินทาง กำหนดยื่นหนังสือ ปิดรถ และงานของเจ้าหน้าที่ (เรียงตามวัน)
   const up = [];
@@ -320,7 +322,7 @@ function todayCard(all, now) {
 // แถวงาน 1 รายการ (ใช้ในงานวันนี้และงานที่จะถึง)
 function itemRow(x, withDay) {
   const t = EV_TYPES[x.type], c = x.closure, e = x.ev, fu = e && isFollowEv(e);
-  const sub = c ? `${rangeText(c.from, c.to)}${c.note ? ' · ' + esc(c.note) : ''}` : e ? `${rangeText(e.starts, e.ends)}${e.car != null ? ' · ' + esc(CARS[e.car].name) : ''}${e.note ? ' · ' + esc(e.note) : ''}` : '';
+  const sub = c ? `${rangeText(c.from, c.to)}${c.note ? ' · ' + esc(c.note) : ''}` : e ? `${rangeText(e.starts, e.ends)}${e.car != null ? ' · ' + esc(CARS[e.car].name) : ''}${e.note ? ' · ' + esc(e.note) : ''}` : x.car != null ? esc(CARS[x.car].name) : '';
   const btn = c ? `data-close="${c.id}"` : fu ? `data-note="${evRef(e).ref}"` : e ? `data-ev="${esc(e.id)}"` : x.ref ? `data-open="${x.ref}"` : '';
   const open = !c && !fu && !e && x.ref;   // แถวคิว: เปิดคำขอ · นัดติดตาม: เปิดบันทึกของคำขอ · งานอื่น: แก้ไข
   return `<div class="evrow" style="--c:${t.color}">
@@ -644,7 +646,7 @@ function reqCard(q) {
       <b class="req-price">${baht(q.price)}</b></div>
     <div class="req-body">
       <p>${q.name ? `<b>${esc(q.name)}</b>${q.org ? '<br>' + esc(q.org) : ''}${q.phone ? `<br>${ic('phone', 16)} ${telLink(q.phone)}` : ''}` : noContact()}</p>
-      <p><span class="carname" style="--c:${C.color}">${esc(C.name)}</span><br><b>${esc(routeName(q))}</b><br><span class="small muted">${fareText(q)}</span></p>
+      <p><span class="carname" style="--c:${C.color}">${esc(C.name)}</span><br><b>${esc(routeName(q))}</b><br><span class="small muted">${fareText(q).replace(/อัตราช่วง\s[\d,–]+\sกม\./, '<span style="white-space:nowrap">$&</span>')}</span></p>
       <p>${ic('calendar', 16)} <b>${thDate(q.date)}</b>${last !== q.date ? `<br>กลับ ${thDate(last)}` : ''}
         <br><span class="small muted">${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'}${q.people ? ` · ${q.people} คน` : ''} · ${whenText(q.date)}</span></p>
     </div>
@@ -848,7 +850,7 @@ function handoverHTML(q) {
   const row = t => `<tr><td>${t}</td><td>${box} ปกติ ${box} ผิดปกติ</td><td>${box} ปกติ ${box} ผิดปกติ</td><td></td></tr>`;
   return `<article class="quote handover">
     <div class="quote-head"><div>
-      <div class="logo" style="font-size:.95rem">${MARK(28, 'ตรา' + SITE.school)}${SITE.brand}</div>
+      <div class="logo" style="font-size:1rem">${MARK(28, 'ตรา' + SITE.school)}${SITE.brand}</div>
       <h2 style="margin-top:8px">ใบตรวจรับ-ส่งมอบรถโดยสาร</h2>
       <p class="muted small">เอกสารตัวอย่างเพื่อการศึกษา · ใช้ภายในของเจ้าหน้าที่</p></div></div>
     <dl class="meta">

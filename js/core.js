@@ -368,7 +368,7 @@ function quoteHTML(q) {
   return `<article class="quote">
     <div class="quote-head">
       <div>
-        <div class="logo" style="font-size:.95rem">${MARK(28, 'ตรา' + SITE.school)}${SITE.brand}</div>
+        <div class="logo" style="font-size:1rem">${MARK(28, 'ตรา' + SITE.school)}${SITE.brand}</div>
         <h2 style="margin-top:8px">ใบประเมินราคาเบื้องต้น</h2>
         <p class="muted small">ตัวอย่างเพื่อการศึกษา · ยังไม่ใช่การจองและไม่ใช่ใบเสร็จ</p>
       </div>

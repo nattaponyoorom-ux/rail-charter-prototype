@@ -192,12 +192,12 @@ function reports() {
       r.pct ?? 0, 100, 'var(--brand)', '%')).join('') || '') + `<p class="small muted" style="margin:0">${!busy.length ? 'ยังไม่มีคิวใน 30 วันข้างหน้า · ' : idle ? `อีก ${idle} กลุ่มยังไม่มีคิวใน 30 วันนี้ · ` : ''}คิดจากคิวที่ยืนยันแล้ว ไม่นับวันปิดซ่อม</p>`;
 
   const topList = (el, map, unit, none) => { const l = Object.entries(map).sort((a, b) => b[1] - a[1]), m = Math.max(1, ...l.map(x => x[1]));
-    $(el).innerHTML = l.length ? l.slice(0, 5).map(([k, n]) => bar(esc(k), n, m, 'var(--brand)', unit)).join('') + (l.length > 5 ? `<p class="small muted" style="margin:0">อีก ${l.length - 5} รายการ รวม ${l.slice(5).reduce((s, x) => s + x[1], 0)} คำขอ</p>` : '') : empty(none); };
+    $(el).innerHTML = l.length ? l.slice(0, 5).map(([k, n], i) => bar(esc(k), n, m, i ? 'var(--field)' : 'var(--brand)', unit)).join('') + (l.length > 5 ? `<p class="small muted" style="margin:0">อีก ${l.length - 5} รายการ รวม ${l.slice(5).reduce((s, x) => s + x[1], 0)} คำขอ</p>` : '') : empty(none); };
   const tally = (l, f) => l.reduce((o, q) => { const k = f(q); if (k) o[k] = (o[k] || 0) + 1; return o; }, {});
   topList('#byDest', tally(cur, q => destName(q)), ' คำขอ', 'ยังไม่มีคำขอในช่วงนี้');
   topList('#byCar', tally(cur, q => CARS[q.car]?.name), ' คำขอ', 'ยังไม่มีคำขอในช่วงนี้');
   const wd = ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์', 'อาทิตย์'], wn = wd.map((_, i) => cur.filter(q => q.st >= 0 && (toDate(q.date).getDay() + 6) % 7 === i).length);
-  $('#byDow').innerHTML = cur.length ? wd.map((d, i) => bar(d, wn[i], Math.max(1, ...wn), 'var(--brand)')).join('') : empty('ยังไม่มีคำขอในช่วงนี้');
+  $('#byDow').innerHTML = cur.length ? `<ul class="dowcols">${wd.map((d, i) => `<li${wn[i] === Math.max(1, ...wn) ? ' class="top"' : ''}><b>${wn[i]}</b><i style="height:${wn[i] / Math.max(1, ...wn) * 96}px"></i><span aria-hidden="true">${['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'][i]}</span><span class="sronly">วัน${d}</span></li>`).join('')}</ul>` : empty('ยังไม่มีคำขอในช่วงนี้');
 
   $('#demoBtn').hidden = !statDemo && !fc.ready;   // ยังพยากรณ์ไม่ได้: ปุ่มเดียวกันอยู่ในข้อความด้านบนแล้ว
   funnel(cur, car, from);
@@ -210,8 +210,8 @@ function funnel(cur, car, from) {
   const l = since ? cur.filter(q => madeOn(q) >= since) : cur;   // เทียบเฉพาะช่วงที่เริ่มนับผู้เข้าเว็บแล้ว
   const sum = k => (S || []).filter(r => r.k === k && (!from || r.day >= from)).reduce((s, r) => s + r.n, 0);
   const web = since && car < 0 ? [['เข้าชมเว็บ', sum('visit')], ['ตรวจคิวและราคา', sum('check')]] : [];
-  const steps = [...web, ['ส่งคำขอ', l.length], ['ยืนยันแล้ว', l.filter(holds).length]], m = Math.max(1, ...steps.map(x => x[1]));
-  $('#byFunnel').innerHTML = steps.map(([t, n], i) => bar(t + (i && steps[i - 1][1] ? ` <span class="small muted">${steps[i - 1][1] < 10 ? `จาก ${steps[i - 1][1]}` : pctOf(n, steps[i - 1][1]) + ' ของขั้นก่อน'}</span>` : ''), n, m, 'var(--brand)', '')).join('')
+  const steps = [...web, ['ส่งคำขอ', l.length], ['ยืนยันแล้ว', l.filter(holds).length]];
+  $('#byFunnel').innerHTML = `<ol class="fsteps">${steps.map(([t, n], i) => `<li><b>${n.toLocaleString('th-TH')}</b><span>${t}</span>${i && steps[i - 1][1] ? `<span class="small muted">${steps[i - 1][1] < 10 ? `จาก ${steps[i - 1][1]}` : pctOf(n, steps[i - 1][1]) + ' ของขั้นก่อน'}</span>` : ''}</li>`).join('')}</ol>`
     + `<p class="small muted" style="margin:0">${statDemo ? 'ข้อมูลจำลองไม่มียอดเข้าเว็บ' : since ? `เริ่มนับผู้เข้าเว็บ ${thDate(since)} · นับเป็นยอดรวม ไม่เก็บว่าใครเข้า${car >= 0 ? ' · ยอดเข้าเว็บดูได้เมื่อเลือกทุกกลุ่ม' : ''}` : S ? 'ยังไม่มียอดเข้าเว็บ ระบบเริ่มนับเมื่อมีผู้เข้าชมครั้งถัดไป' : !SB_ON ? 'ยอดเข้าเว็บใช้ได้เมื่อเชื่อมฐานข้อมูล' : 'ยังไม่มียอดเข้าเว็บ ถ้ายังไม่เคยเปิดใช้ ให้ผู้ดูแลระบบปรับฐานข้อมูลก่อน 1 ครั้ง'}</p>`;
 }
 
