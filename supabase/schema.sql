@@ -16,7 +16,10 @@
 --  ผู้ดูแลระบบ (staff.role = admin) เพิ่ม/แก้/ลบบัญชี เปลี่ยนระดับ และตั้งรหัสผ่านจากหน้าเว็บผ่าน staff_add / staff_update / staff_set_role / staff_remove / staff_set_password
 --  ผู้เช่าส่งคำขอผ่านฟังก์ชัน submit_request และส่งผลประเมินผ่าน submit_rating เท่านั้น (เขียนตารางตรงไม่ได้)
 --  เจ้าหน้าที่เปลี่ยนสถานะผ่าน set_booking_status (ตรวจคิวเต็มและวันปิดรถในฐานข้อมูล กันยืนยันซ้อน)
+--    rate_hits / rate_salt  นับจำนวนครั้งต่อผู้ส่ง (แฮชของ IP ผสมค่าสุ่มรายวัน เก็บไม่เกิน 1 วัน ไม่เก็บ IP จริง) · ไม่มีใครอ่านผ่าน API ได้
 --  วันปิดรถ (ซ่อมบำรุง) เก็บใน site_config.data.closures เพราะหน้าลูกค้าต้องเห็นว่าวันนั้นไม่ว่าง
+--  อายุข้อมูล: purge_old ลบผู้ติดต่อ แชท และบันทึกภายในที่เก่ากว่า rules.keepDays (หลังบ้าน เมนู ประกาศและเงื่อนไข · 0 = ไม่ลบเอง) ทำงานเมื่อเจ้าหน้าที่เข้าสู่ระบบหรือมีคำขอใหม่
+--  ก่อนรันไฟล์นี้: สำรองข้อมูลก่อนทุกครั้ง · รันแล้วดูเลขรุ่นที่ หลังบ้าน → เจ้าหน้าที่และระบบ → ตรวจระบบ (ต้องตรงกับ SCHEMA_VER ใน js/cloud.js)
 -- =====================================================================
 
 -- ---------- ตาราง ----------
@@ -51,6 +54,10 @@ create index if not exists bookings_car_date on public.bookings (car, date);
 alter table public.bookings add column if not exists stn text not null default '' check (length(stn) <= 60);
 -- สถานีต้นทางที่ผู้เช่าเลือก · ว่าง = กรุงเทพ (คำขอเก่า)
 alter table public.bookings add column if not exists ori text not null default '' check (length(ori) <= 60);
+
+-- สถานะก่อนหน้าและเวลาที่เปลี่ยน: ใช้ให้ผู้ดูแลระบบแก้สถานะที่กดผิดภายใน 24 ชั่วโมง (undo_booking_status)
+alter table public.bookings add column if not exists st_prev int check (st_prev between -2 and 4);
+alter table public.bookings add column if not exists st_at timestamptz;
 
 create table if not exists public.booking_contacts (
   ref   text primary key references public.bookings (ref) on delete cascade,
@@ -107,6 +114,25 @@ create table if not exists public.ratings (
   created_at timestamptz not null default now()
 );
 
+-- true = ผู้ประเมินยืนยันด้วยเบอร์โทร 4 ตัวท้ายที่ตรงกับคำขอ · false = ผลประเมินเก่าก่อนมีการยืนยัน
+alter table public.ratings add column if not exists checked boolean not null default false;
+
+-- นับจำนวนครั้งต่อผู้ส่ง กันคนเดียวใช้โควตาของทุกคน
+create table if not exists public.rate_hits (
+  k  text not null,
+  h  text not null,
+  at timestamptz not null default now()
+);
+create index if not exists rate_hits_k on public.rate_hits (k, h, at);
+create index if not exists rate_hits_at on public.rate_hits (at);
+create table if not exists public.rate_salt (
+  day  date primary key,
+  salt text not null
+);
+alter table public.rate_hits enable row level security;
+alter table public.rate_salt enable row level security;
+revoke all on public.rate_hits, public.rate_salt from public, anon, authenticated;
+
 -- ประวัติการเข้าสู่ระบบหลังบ้าน
 create table if not exists public.login_log (
   id    bigint generated always as identity primary key,
@@ -132,14 +158,28 @@ create trigger staff_events_touch before update on public.staff_events
   for each row execute function public.touch_updated_at();
 
 -- ---------- สิทธิ์ ----------
+-- ยืนยันตัวตนสองขั้น (แอปสร้างรหัส 6 หลัก · Supabase Auth MFA แบบ TOTP): บัญชีที่เปิดใช้แล้ว ต้องผ่านรหัสขั้นที่สองก่อน (aal2) จึงมีสิทธิ์เจ้าหน้าที่
+--   บังคับที่ฐานข้อมูล: รู้รหัสผ่านอย่างเดียวแล้วเรียก API ตรงก็ไม่ได้สิทธิ์ · บัญชีที่ยังไม่เปิดใช้ เข้าได้ตามเดิม
+--   อ่านตารางของ Supabase ไม่ได้ (โครงสร้างเปลี่ยน) = ถือว่ายังไม่เปิดใช้ เพื่อไม่ให้ทุกคนถูกล็อกออกพร้อมกัน
+create or replace function public.has_mfa(p_user uuid) returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  return exists (select 1 from auth.mfa_factors f where f.user_id = p_user and f.status::text = 'verified');
+exception when undefined_table or undefined_column or insufficient_privilege then return false;
+end $$;
+create or replace function public.mfa_ok() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce(auth.jwt() ->> 'aal', '') = 'aal2' or not public.has_mfa(auth.uid());
+$$;
+
 create or replace function public.is_staff() returns boolean
 language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.staff where user_id = auth.uid());
+  select exists (select 1 from public.staff where user_id = auth.uid()) and public.mfa_ok();
 $$;
 
 create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.staff where user_id = auth.uid() and role = 'admin');
+  select exists (select 1 from public.staff where user_id = auth.uid() and role = 'admin') and public.mfa_ok();
 $$;
 
 alter table public.site_config      enable row level security;
@@ -209,10 +249,66 @@ begin
         n := coalesce((c ->> 'n')::int, 0);
         v := v + case when n <= 0 then 1000 else n end;
       end if;
-    exception when others then null;   -- ข้ามรายการที่รูปแบบผิด
+    exception when others then
+      if (c ->> 'car') = p_car::text then v := v + 1000; end if;   -- รูปแบบผิด: ถือว่าปิดไว้ก่อน ดีกว่ารับจองวันที่ปิดรถ (save_config ไม่ให้บันทึกรูปแบบผิดอยู่แล้ว)
     end;
   end loop;
   return v;
+end $$;
+
+-- ---------- จำกัดจำนวนครั้งต่อผู้ส่ง ----------
+-- รหัสผู้ส่ง = SHA-256 ของ IP + ค่าสุ่มที่เปลี่ยนทุกวัน (ค่าสุ่มถูกลบแล้วย้อนหา IP ไม่ได้) · ไม่ทราบ IP = null (ใช้เพดานรวมอย่างเดียว)
+create or replace function public.client_hash() returns text
+language plpgsql security definer set search_path = '' as $$
+declare v_ip text; v_salt text; v_day date := (now() at time zone 'Asia/Bangkok')::date;
+begin
+  begin
+    -- cf-connecting-ip เขียนโดยระบบหน้าด่านของ Supabase ผู้เรียกตั้งเองไม่ได้ · ไม่มี = ใช้ค่าแรกของ x-forwarded-for
+    v_ip := btrim(split_part(coalesce(nullif(current_setting('request.headers', true), '')::json ->> 'cf-connecting-ip', nullif(current_setting('request.headers', true), '')::json ->> 'x-forwarded-for'), ',', 1));
+  exception when others then v_ip := null;
+  end;
+  if coalesce(v_ip, '') = '' then return null; end if;
+  insert into public.rate_salt (day, salt) values (v_day, gen_random_uuid()::text || gen_random_uuid()::text) on conflict (day) do nothing;
+  select r.salt into v_salt from public.rate_salt r where r.day = v_day;
+  return encode(sha256(convert_to(v_ip || v_salt, 'UTF8')), 'hex');
+end $$;
+-- บันทึก 1 ครั้ง แล้วตอบว่าเกินเพดานหรือยัง (เพดานเผื่อโรงเรียนหรือเครือข่ายมือถือที่หลายคนใช้ IP เดียวกัน)
+create or replace function public.too_many(p_k text, p_h text, p_max int, p_mins int default 10) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  if p_h is null then return false; end if;
+  delete from public.rate_hits r where r.at < now() - interval '1 day';
+  delete from public.rate_salt r where r.day < (now() at time zone 'Asia/Bangkok')::date;
+  insert into public.rate_hits (k, h) values (p_k, p_h);
+  return (select count(*) from public.rate_hits r where r.k = p_k and r.h = p_h and r.at > now() - make_interval(mins => p_mins)) > p_max;
+end $$;
+
+-- ---------- อายุข้อมูล ----------
+-- ลบชื่อ เบอร์โทร ข้อความ บันทึกภายใน และแชท เมื่อเลยวันเดินทางเกิน rules.keepDays วัน (แชทนับจากข้อความล่าสุดหรือวันเดินทาง แล้วแต่วันใดช้ากว่า) · ไม่ได้ตั้ง = 180 · 0 = ไม่ลบเอง
+-- คงแถวคำขอไว้ (ไม่มีชื่อหรือเบอร์) เพื่อใช้ทำสถิติ · ประวัติการเข้าสู่ระบบเก็บ 180 วัน · คืนจำนวนรายการที่ลบ
+create or replace function public.purge_old() returns int
+language plpgsql security definer set search_path = '' as $$
+declare v_keep int; v_day date := (now() at time zone 'Asia/Bangkok')::date; v_a int := 0; v_b int := 0;
+begin
+  select case when (c.data #>> '{rules,keepDays}') ~ '^[0-9]{1,4}$' then (c.data #>> '{rules,keepDays}')::int else 180 end
+    into v_keep from public.site_config c where c.id = 1;
+  v_keep := coalesce(v_keep, 180);
+  delete from public.login_log l where l.at < now() - interval '180 days';
+  delete from public.rate_hits r where r.at < now() - interval '1 day';
+  delete from public.rate_salt r where r.day < v_day;
+  if v_keep = 0 then return 0; end if;
+  delete from public.staff_events e using public.bookings b
+   where e.title in ('📝 ' || b.ref, '⏰ ' || b.ref) and coalesce(b.back, b.date) < v_day - v_keep;
+  delete from public.booking_contacts x using public.bookings b
+   where b.ref = x.ref and coalesce(b.back, b.date) < v_day - v_keep;
+  get diagnostics v_a = row_count;
+  delete from public.chat_threads t where t.last_at < now() - make_interval(days => v_keep)
+    and not exists (select 1 from public.bookings b where b.ref = t.ref and coalesce(b.back, b.date) >= v_day - v_keep);   -- แชทของทริปที่ยังไม่ถึงหรือเพิ่งผ่านไป ยังไม่ลบ
+  get diagnostics v_b = row_count;
+  if v_a + v_b > 0 then
+    insert into public.changes (by_email, message) values ('ระบบ', 'ลบข้อมูลส่วนบุคคลที่เก็บครบ ' || v_keep || ' วัน: ผู้ติดต่อ ' || v_a || ' รายการ แชท ' || v_b || ' รายการ');
+  end if;
+  return v_a + v_b;
 end $$;
 
 -- ---------- ผู้เช่าส่งคำขอ (ไม่ต้องล็อกอิน) ----------
@@ -294,6 +390,9 @@ begin
   if (select count(*) from public.bookings b where b.created_at > now() - interval '10 minutes') >= 60 then
     raise exception 'BUSY' using errcode = '53400';
   end if;
+  -- ต่อผู้ส่ง 1 ราย: ไม่เกิน 20 คำขอใน 10 นาที
+  if public.too_many('request', public.client_hash(), 20) then raise exception 'BUSY' using errcode = '53400'; end if;
+  begin perform public.purge_old(); exception when others then null; end;   -- ลบข้อมูลที่เก็บครบกำหนด · ลบไม่ได้ก็ยังรับคำขอ
 
   begin
     insert into public.bookings (ref, car, dest, stn, ori, trip, date, back, people, price, st, made, rate_version, log)
@@ -307,18 +406,33 @@ begin
   return v_ref;
 end $$;
 
+-- ---------- ตรวจว่ามีรถว่างทุกวันของการเดินทาง ----------
+-- ล็อกรถกลุ่มนั้นก่อนนับ (2 คนกดพร้อมกันก็ไม่เกิน) · เต็ม = FULL:<วัน> · ปิดรถ = CLOSED:<วัน>
+create or replace function public.check_room(p_ref text, p_car int, p_from date, p_to date, p_cap int) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_cap int; v_day date; v_used int; v_closed int;
+begin
+  perform pg_advisory_xact_lock(hashtext('charter-car-' || p_car));
+  select (c.data #>> array['cars', p_car::text, 'cap'])::int into v_cap from public.site_config c where c.id = 1;
+  v_cap := coalesce(v_cap, p_cap);
+  if v_cap is null then return; end if;   -- ยังไม่เคยเผยแพร่ข้อมูลรถ: ไม่มีจำนวนให้เทียบ
+  for v_day in select d::date from generate_series(p_from::timestamp, p_to::timestamp, interval '1 day') d loop
+    v_closed := public.closed_units(p_car, v_day);
+    if v_closed > 0 and v_closed >= v_cap then raise exception 'CLOSED:%', v_day using errcode = '23P01'; end if;
+    select count(*) into v_used from public.bookings x
+     where x.car = p_car and x.st >= 1 and x.ref <> p_ref
+       and x.date <= v_day and coalesce(x.back, x.date) >= v_day;
+    if v_used + v_closed >= v_cap then raise exception 'FULL:%', v_day using errcode = '23P01'; end if;
+  end loop;
+end $$;
+
 -- ---------- เจ้าหน้าที่เปลี่ยนสถานะ ----------
 -- ขั้นถัดไป (0→1→2→3→4) · ปฏิเสธ (0→-1) · ยกเลิก (1–3→-2)
 -- ยืนยันคิว (0→1): ล็อกรถกลุ่มนั้นแล้วนับคิวทุกวันจนถึงวันกลับ เต็มหรือปิดรถแล้วไม่ให้ยืนยัน (2 คนกดพร้อมกันก็ไม่เกิน)
 create or replace function public.set_booking_status(p_ref text, p_st int, p_t text, p_cap int default null, p_msg text default null)
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare
-  b        public.bookings%rowtype;
-  v_cap    int;
-  v_day    date;
-  v_used   int;
-  v_closed int;
+declare b public.bookings%rowtype;
 begin
   if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
   select * into b from public.bookings where ref = p_ref for update;
@@ -329,28 +443,79 @@ begin
     raise exception 'BAD_STEP % -> %', b.st, p_st using errcode = '22023';
   end if;
 
-  if b.st = 0 and p_st = 1 then
-    perform pg_advisory_xact_lock(hashtext('charter-car-' || b.car));
-    select (c.data #>> array['cars', b.car::text, 'cap'])::int into v_cap from public.site_config c where c.id = 1;
-    v_cap := coalesce(v_cap, p_cap, 0);
-    for v_day in select d::date from generate_series(b.date::timestamp, coalesce(b.back, b.date)::timestamp, interval '1 day') d loop
-      v_closed := public.closed_units(b.car, v_day);
-      if v_closed > 0 and v_closed >= v_cap then raise exception 'CLOSED:%', v_day using errcode = '23P01'; end if;
-      select count(*) into v_used from public.bookings x
-       where x.car = b.car and x.st >= 1 and x.ref <> b.ref
-         and x.date <= v_day and coalesce(x.back, x.date) >= v_day;
-      if v_used + v_closed >= v_cap then raise exception 'FULL:%', v_day using errcode = '23P01'; end if;
-    end loop;
-  end if;
+  if b.st = 0 and p_st = 1 then perform public.check_room(b.ref, b.car, b.date, coalesce(b.back, b.date), coalesce(p_cap, 0)); end if;
 
   update public.bookings
-     set st = p_st,
+     set st = p_st, st_prev = b.st, st_at = now(),
          log = log || jsonb_build_array(jsonb_build_object('t', left(coalesce(p_t, ''), 40), 'st', p_st, 'by', 'เจ้าหน้าที่'))
    where ref = p_ref
   returning * into b;
   insert into public.changes (message) values (left(coalesce(p_msg, p_ref || ' → ' || p_st), 200));
   return to_jsonb(b);
 end $$;
+
+-- แก้สถานะที่กดผิด (เฉพาะผู้ดูแลระบบ · ภายใน 24 ชั่วโมง · ถอยได้ 1 ขั้น · ต้องมีเหตุผล) · กลับไปเป็นสถานะที่ถือคิวต้องมีรถว่างอยู่
+create or replace function public.undo_booking_status(p_ref text, p_reason text, p_t text default '')
+returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare b public.bookings%rowtype; v_reason text := left(btrim(regexp_replace(coalesce(p_reason, ''), '[<>"`]', '', 'g')), 120);
+begin
+  if not public.is_admin() then raise exception 'NOT_ADMIN' using errcode = '42501'; end if;
+  if length(v_reason) < 3 then raise exception 'BAD_REASON' using errcode = '22023'; end if;
+  select * into b from public.bookings where ref = p_ref for update;
+  if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
+  if b.st_prev is null or b.st_at is null or b.st_at < now() - interval '24 hours'
+     or exists (select 1 from public.ratings r where r.ref = p_ref) then   -- ผู้เช่าประเมินแล้วก็แก้ไม่ได้
+    raise exception 'TOO_LATE' using errcode = '22023';
+  end if;
+  if b.st < 1 and b.st_prev >= 1 then perform public.check_room(b.ref, b.car, b.date, coalesce(b.back, b.date), null); end if;
+  insert into public.changes (message) values (left('แก้สถานะที่กดผิด ' || p_ref || ' (' || b.st || ' → ' || b.st_prev || ') เหตุผล: ' || v_reason, 200));
+  update public.bookings
+     set st = b.st_prev, st_prev = null, st_at = null,
+         log = log || jsonb_build_array(jsonb_build_object('t', left(coalesce(p_t, ''), 40), 'st', b.st_prev, 'by', 'ผู้ดูแลระบบแก้สถานะที่กดผิด'))
+   where ref = p_ref
+  returning * into b;
+  return to_jsonb(b);
+end $$;
+
+-- ---------- กติกาที่เลี่ยงไม่ได้ เมื่อเจ้าหน้าที่เขียนตาราง bookings โดยตรง ----------
+-- หน้าเว็บเขียนตรงเพียง 2 กรณี: ปรับราคา และนำเข้าคำขอ (รับคำขอแทนผู้เช่า ย้ายข้อมูล) · เปลี่ยนสถานะต้องผ่าน set_booking_status เท่านั้น
+--   แก้แถวเดิม: เปลี่ยนสถานะ รถ วัน หรือเส้นทางไม่ได้ · เพิ่มแถวที่ถือคิวแล้ว: ต้องมีรถว่าง · เปลี่ยนราคา: ฐานข้อมูลจดประวัติเอง
+--   ฟังก์ชันในไฟล์นี้ทำงานในสิทธิ์เจ้าของ (current_user ไม่ใช่ authenticated) จึงไม่ถูกกันด้วยกติกานี้
+create or replace function public.bookings_guard_check(o jsonb, n jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare k text; v_to date := coalesce((n ->> 'back')::date, (n ->> 'date')::date);
+begin
+  if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
+  if o is null then
+    if (n ->> 'st')::int between 1 and 3 and v_to >= (now() at time zone 'Asia/Bangkok')::date then
+      perform public.check_room(n ->> 'ref', (n ->> 'car')::int, (n ->> 'date')::date, v_to, null);
+    end if;
+    return;
+  end if;
+  foreach k in array array['ref', 'st', 'car', 'dest', 'stn', 'ori', 'trip', 'date', 'back', 'created_at', 'st_prev', 'st_at'] loop
+    if (o -> k) is distinct from (n -> k) then raise exception 'USE_FUNCTION %', k using errcode = '42501'; end if;
+  end loop;
+  if (o ->> 'price') is distinct from (n ->> 'price') then
+    insert into public.changes (message) values ('ปรับราคา ' || (n ->> 'ref') || ' จาก ' || (o ->> 'price') || ' เป็น ' || (n ->> 'price') || ' บาท (บันทึกโดยฐานข้อมูล)');
+  end if;
+end $$;
+create or replace function public.bookings_guard() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if current_user in ('anon', 'authenticated') then
+    if tg_op = 'INSERT' then
+      new.created_at := now(); new.st_prev := null; new.st_at := null;
+      perform public.bookings_guard_check(null, to_jsonb(new));
+    else
+      perform public.bookings_guard_check(to_jsonb(old), to_jsonb(new));
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists bookings_guard on public.bookings;
+create trigger bookings_guard before insert or update on public.bookings
+  for each row execute function public.bookings_guard();
 
 -- ---------- บันทึกค่าเว็บ (กันทับงานกัน: ต้องส่งเลขรุ่นที่อ่านมา) ----------
 create or replace function public.save_config(p_data jsonb, p_version int, p_message text default '')
@@ -361,6 +526,18 @@ begin
   if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
   if jsonb_typeof(p_data) is distinct from 'object' or pg_column_size(p_data) > 1000000 then
     raise exception 'BAD_CONFIG' using errcode = '22023';
+  end if;
+  -- วันปิดรถต้องอ่านได้ทุกรายการ มิฉะนั้นวันนั้นจะเปิดรับคำขอโดยไม่ตั้งใจ
+  if p_data ? 'closures' then
+    if jsonb_typeof(p_data -> 'closures') <> 'array' then raise exception 'BAD_CONFIG closures' using errcode = '22023'; end if;
+    begin
+      if exists (select 1 from jsonb_array_elements(p_data -> 'closures') c
+                 where (c ->> 'car')::int is null or (c ->> 'from')::date is null or (c ->> 'to')::date is null
+                    or (c ->> 'to')::date < (c ->> 'from')::date or coalesce((c ->> 'n')::int, 0) < 0) then
+        raise exception 'BAD' using errcode = '22023';
+      end if;
+    exception when others then raise exception 'BAD_CONFIG closures' using errcode = '22023';
+    end;
   end if;
   update public.site_config set data = p_data, version = version + 1, updated_at = now()
    where id = 1 and version = p_version
@@ -378,12 +555,15 @@ begin
   insert into public.changes (message) values (left(coalesce(p_message, ''), 200));
 end $$;
 
--- ---------- ผู้เช่าประเมินความพึงพอใจ (ไม่ต้องล็อกอิน ใช้เลขอ้างอิง) ----------
+-- ---------- ผู้เช่าประเมินความพึงพอใจ (ไม่ต้องล็อกอิน) ----------
 -- ประเมินได้เมื่อเดินทางเสร็จสิ้น (สถานะ 4) ครั้งเดียวต่อคำขอ · คะแนนแต่ละด้าน 1–5
-create or replace function public.submit_rating(p_ref text, p_scores jsonb, p_overall int, p_comment text default '')
-returns void
+-- เลขอ้างอิงเปิดเผยอยู่ในคิว จึงต้องยืนยันว่าเป็นผู้เช่าด้วยเบอร์โทร 4 ตัวท้าย
+--   คืน 'OK' | 'BAD_PHONE' ไม่ตรง | 'LOCKED' ผิดครบ 5 ครั้งใน 1 ชั่วโมง | 'NO_CONTACT' ไม่มีเบอร์ในระบบแล้ว · หน้าเว็บรุ่นเก่าที่ไม่ส่งเบอร์มา = NEED_PHONE (ไม่บันทึก)
+drop function if exists public.submit_rating(text, jsonb, int, text);
+create or replace function public.submit_rating(p_ref text, p_scores jsonb, p_overall int, p_comment text default '', p_phone text default null)
+returns text
 language plpgsql security definer set search_path = '' as $$
-declare v_st int; v_bad int;
+declare v_st int; v_bad int; v_phone text; v_last text := right(regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g'), 4);
 begin
   if p_ref is null or p_ref !~ '^DEMO-[A-Z0-9]{4,8}$' then raise exception 'BAD_RATING ref' using errcode = '22023'; end if;
   select st into v_st from public.bookings where ref = p_ref;
@@ -397,14 +577,24 @@ begin
   if v_bad > 0 or p_overall is null or p_overall not between 1 and 5 or length(coalesce(p_comment, '')) > 500 then
     raise exception 'BAD_RATING value' using errcode = '22023';
   end if;
-  if (select count(*) from public.ratings r where r.created_at > now() - interval '10 minutes') >= 60 then
-    raise exception 'BUSY' using errcode = '53400';
+  if exists (select 1 from public.ratings r where r.ref = p_ref) then raise exception 'DUP_RATING' using errcode = '23505'; end if;
+  if (select count(*) from public.ratings r where r.created_at > now() - interval '10 minutes') >= 60 then raise exception 'BUSY' using errcode = '53400'; end if;
+  if public.too_many('rating', public.client_hash(), 20) then raise exception 'BUSY' using errcode = '53400'; end if;
+  if length(v_last) <> 4 then raise exception 'NEED_PHONE' using errcode = '22023'; end if;
+  select regexp_replace(c.phone, '[^0-9]', '', 'g') into v_phone from public.booking_contacts c where c.ref = p_ref;
+  if length(coalesce(v_phone, '')) < 9 then return 'NO_CONTACT'; end if;
+  perform pg_advisory_xact_lock(hashtext('charter-rate-' || p_ref));
+  if (select count(*) from public.rate_hits x where x.k = 'ratefail' and x.h = p_ref and x.at > now() - interval '1 hour') >= 5 then return 'LOCKED'; end if;
+  if right(v_phone, 4) <> v_last then
+    insert into public.rate_hits (k, h) values ('ratefail', p_ref);
+    return 'BAD_PHONE';
   end if;
   begin
-    insert into public.ratings (ref, scores, overall, comment) values (p_ref, p_scores, p_overall, btrim(coalesce(p_comment, '')));
+    insert into public.ratings (ref, scores, overall, comment, checked) values (p_ref, p_scores, p_overall, btrim(coalesce(p_comment, '')), true);
   exception when unique_violation then
     raise exception 'DUP_RATING' using errcode = '23505';
   end;
+  return 'OK';
 end $$;
 
 -- คำขอนี้ประเมินแล้วหรือยัง (ไม่เปิดเผยคะแนน)
@@ -443,6 +633,9 @@ begin
   if (select count(*) from public.login_log l where l.email = v_label and l.at > now() - interval '10 minutes') >= 30 then return; end if;
   insert into public.login_log (email, event, agent)
   values (v_label, case when public.is_staff() then p_event else 'denied' end, left(coalesce(p_agent, ''), 120));
+  if p_event = 'login' and public.is_staff() then
+    begin perform public.purge_old(); exception when others then null; end;   -- ลบข้อมูลที่เก็บครบกำหนด · ลบไม่ได้ก็ยังเข้าสู่ระบบได้
+  end if;
 end $$;
 
 -- ---------- จัดการบัญชีเจ้าหน้าที่ (เฉพาะผู้ดูแลระบบ · เจ้าหน้าที่ตั้งรหัสผ่านของตัวเองได้) ----------
@@ -463,13 +656,13 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 create or replace function public.staff_list()
-returns table (user_id uuid, login text, name text, added_at timestamptz, last_sign_in_at timestamptz, is_me boolean, role text)
+returns table (user_id uuid, login text, name text, added_at timestamptz, last_sign_in_at timestamptz, is_me boolean, role text, mfa boolean)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
   if not public.is_admin() then raise exception 'NOT_ADMIN' using errcode = '42501'; end if;
   return query
-    select s.user_id, coalesce(s.login, s.email), s.name, s.added_at, u.last_sign_in_at, s.user_id = auth.uid(), s.role
+    select s.user_id, coalesce(s.login, s.email), s.name, s.added_at, u.last_sign_in_at, s.user_id = auth.uid(), s.role, public.has_mfa(s.user_id)
       from public.staff s join auth.users u on u.id = s.user_id
      order by s.added_at, s.user_id;
 end $$;
@@ -495,7 +688,7 @@ begin
   end if;
   if length(v_name) > 60 then raise exception 'BAD_NAME' using errcode = '22023'; end if;
   if p_role is null or p_role not in ('admin', 'staff') then raise exception 'BAD_ROLE' using errcode = '22023'; end if;
-  if p_password is null or length(p_password) < 8 or octet_length(p_password) > 72 then raise exception 'BAD_PASSWORD' using errcode = '22023'; end if;
+  if p_password is null or length(p_password) < 15 or octet_length(p_password) > 72 then raise exception 'BAD_PASSWORD' using errcode = '22023'; end if;
   if exists (select 1 from public.staff s where lower(s.login) = lower(v_login)) then raise exception 'DUP_LOGIN' using errcode = '23505'; end if;
   select u.id into v_id from auth.users u where lower(u.email) = v_email limit 1;
   if v_id is not null and exists (select 1 from public.staff s where s.user_id = v_id) then raise exception 'DUP_LOGIN' using errcode = '23505'; end if;
@@ -564,11 +757,29 @@ declare v_login text; v_name text;
 begin
   if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
   if p_user is distinct from auth.uid() and not public.is_admin() then raise exception 'NOT_ADMIN' using errcode = '42501'; end if;   -- ของตัวเองตั้งได้ทุกคน ของคนอื่นเฉพาะผู้ดูแลระบบ
-  if p_password is null or length(p_password) < 8 or octet_length(p_password) > 72 then raise exception 'BAD_PASSWORD' using errcode = '22023'; end if;
+  if p_password is null or length(p_password) < 15 or octet_length(p_password) > 72 then raise exception 'BAD_PASSWORD' using errcode = '22023'; end if;
   select coalesce(s.login, s.email), s.name into v_login, v_name from public.staff s where s.user_id = p_user;
   if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
   update auth.users set encrypted_password = extensions.crypt(p_password, extensions.gen_salt('bf', 10)), updated_at = now() where id = p_user;
+  begin   -- ตั้งรหัสใหม่แล้ว เครื่องอื่นที่เคยเข้าไว้ต้องเข้าใหม่ (เครื่องที่กำลังใช้อยู่ไม่หลุด) · สิทธิ์ที่ออกไปแล้วหมดอายุเองตามเวลาที่ Supabase ตั้งไว้
+    delete from auth.sessions x where x.user_id = p_user and x.id::text is distinct from (auth.jwt() ->> 'session_id');
+  exception when others then null;
+  end;
   insert into public.changes (message) values ('เปลี่ยนรหัสผ่านของบัญชีเจ้าหน้าที่ ' || v_login || coalesce(' (' || nullif(v_name, '') || ')', ''));
+end $$;
+
+-- โทรศัพท์หาย: ผู้ดูแลระบบอีกคนยกเลิกการยืนยันสองขั้นของบัญชีนั้น (ของตัวเองทำไม่ได้ที่นี่ ต้องใช้รหัส 6 หลักที่หน้า "บัญชีของฉัน") · เครื่องที่เข้าไว้ต้องเข้าใหม่
+create or replace function public.staff_reset_mfa(p_user uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_login text; v_name text;
+begin
+  if not public.is_admin() then raise exception 'NOT_ADMIN' using errcode = '42501'; end if;
+  if p_user is not distinct from auth.uid() then raise exception 'MFA_SELF' using errcode = '22023'; end if;
+  select coalesce(s.login, s.email), s.name into v_login, v_name from public.staff s where s.user_id = p_user;
+  if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
+  delete from auth.mfa_factors f where f.user_id = p_user;
+  begin delete from auth.sessions x where x.user_id = p_user; exception when others then null; end;
+  insert into public.changes (message) values ('ยกเลิกการยืนยันตัวตนสองขั้นของบัญชีเจ้าหน้าที่ ' || v_login || coalesce(' (' || nullif(v_name, '') || ')', ''));
 end $$;
 
 -- เปลี่ยนระดับ (ต้องเหลือผู้ดูแลระบบอย่างน้อย 1 คนเสมอ)
@@ -616,6 +827,10 @@ revoke all on function public.staff_list() from public, anon;
 revoke all on function public.staff_add(text, text, text, text, text) from public, anon;
 revoke all on function public.staff_set_role(uuid, text) from public, anon;
 revoke all on function public.is_admin() from public, anon;
+revoke all on function public.has_mfa(uuid) from public, anon, authenticated;
+revoke all on function public.mfa_ok() from public, anon, authenticated;
+revoke all on function public.staff_reset_mfa(uuid) from public, anon;
+grant execute on function public.staff_reset_mfa(uuid) to authenticated;
 revoke all on function public.staff_update(uuid, text, text, text) from public, anon;
 revoke all on function public.staff_set_password(uuid, text) from public, anon;
 revoke all on function public.staff_remove(uuid) from public, anon;
@@ -636,14 +851,23 @@ revoke all on function public.save_config(jsonb, int, text) from public, anon;
 revoke all on function public.log_change(text) from public, anon;
 revoke all on function public.touch_updated_at() from public, anon, authenticated;
 revoke all on function public.closed_units(int, date) from public, anon, authenticated;
-revoke all on function public.submit_rating(text, jsonb, int, text) from public;
+revoke all on function public.check_room(text, int, date, date, int) from public, anon, authenticated;
+revoke all on function public.client_hash() from public, anon, authenticated;
+revoke all on function public.too_many(text, text, int, int) from public, anon, authenticated;
+revoke all on function public.purge_old() from public, anon, authenticated;
+revoke all on function public.bookings_guard() from public, anon, authenticated;
+revoke all on function public.bookings_guard_check(jsonb, jsonb) from public, anon;
+revoke all on function public.undo_booking_status(text, text, text) from public, anon;
+grant execute on function public.bookings_guard_check(jsonb, jsonb) to authenticated;   -- เรียกจาก trigger ตอนเจ้าหน้าที่เขียนตรง
+grant execute on function public.undo_booking_status(text, text, text) to authenticated;
+revoke all on function public.submit_rating(text, jsonb, int, text, text) from public;
 revoke all on function public.has_rating(text) from public;
 grant execute on function public.is_staff() to anon, authenticated;
 grant execute on function public.submit_request(jsonb) to anon, authenticated;
 grant execute on function public.set_booking_status(text, int, text, int, text) to authenticated;
 grant execute on function public.save_config(jsonb, int, text) to authenticated;
 grant execute on function public.log_change(text) to authenticated;
-grant execute on function public.submit_rating(text, jsonb, int, text) to anon, authenticated;
+grant execute on function public.submit_rating(text, jsonb, int, text, text) to anon, authenticated;
 grant execute on function public.has_rating(text) to anon, authenticated;
 
 -- ---------- แชทระหว่างผู้เช่ากับเจ้าหน้าที่ (ผู้ช่วย "น้องราง" ส่งต่อมาที่นี่) ----------
@@ -696,6 +920,7 @@ begin
   if exists (select 1 from public.chat_threads t where t.id = p_thread and t.closed) then raise exception 'CLOSED' using errcode = 'P0001'; end if;   -- เจ้าหน้าที่ปิดสนทนาแล้ว ผู้เช่าตอบกลับไม่ได้ (เริ่มสนทนาใหม่ได้ด้วยรหัสใหม่)
   if (select count(*) from public.chat_messages m where m.thread = p_thread and m.who = 'customer' and m.created_at > now() - interval '10 minutes') >= 30
      or (select count(*) from public.chat_messages m where m.who = 'customer' and m.created_at > now() - interval '10 minutes') >= 400
+     or public.too_many('chat', public.client_hash(), 60)
      or (not exists (select 1 from public.chat_threads t where t.id = p_thread)
          and (select count(*) from public.chat_threads t where t.created_at > now() - interval '10 minutes') >= 60) then
     raise exception 'BUSY' using errcode = '53400';
@@ -753,13 +978,13 @@ end $$;
 
 create or replace function public.chat_delete(p_thread text) returns void
 language plpgsql security definer set search_path = '' as $$
-declare v_name text;
+declare v_ref text;
 begin
   if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
-  select t.name into v_name from public.chat_threads t where t.id = p_thread;
+  select t.ref into v_ref from public.chat_threads t where t.id = p_thread;
   if not found then return; end if;
   delete from public.chat_threads where id = p_thread;   -- ข้อความในสนทนาถูกลบตามด้วย (on delete cascade)
-  perform public.log_change('ลบแชทผู้เช่า' || case when coalesce(v_name, '') <> '' then ' ' || left(v_name, 40) else '' end);
+  perform public.log_change('ลบแชทผู้เช่า' || case when coalesce(v_ref, '') <> '' then ' ' || v_ref else '' end);   -- ไม่จดชื่อ เพราะลบแล้วต้องไม่เหลือชื่อในประวัติ
 end $$;
 
 -- ---------- ลบข้อมูลการจอง (เฉพาะเจ้าหน้าที่ ต้องยืนยันด้วยรหัสผ่านของตัวเอง + เขียนประวัติ) ----------
@@ -838,11 +1063,18 @@ create or replace function public.bump_stat(p_k text) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   if p_k is null or p_k !~ '^(visit|check|full:[0-9]{1,2})$' then raise exception 'BAD_INPUT' using errcode = '22023'; end if;
+  if public.too_many('stat', public.client_hash(), 120) then return; end if;   -- ผู้ส่งรายเดียวเปิดซ้ำจำนวนมาก: ไม่นับ
   insert into public.site_stats as s (day, k, n) values ((now() at time zone 'Asia/Bangkok')::date, p_k, 1)
   on conflict (day, k) do update set n = s.n + 1 where s.n < 1000000;
 end $$;
 revoke all on function public.bump_stat(text) from public;
 grant execute on function public.bump_stat(text) to anon, authenticated;
+
+-- ---------- เลขรุ่นของโครงสร้างฐานข้อมูล (แก้ไฟล์นี้ให้เพิ่มเลข และแก้ SCHEMA_VER ใน js/cloud.js ให้ตรงกัน) ----------
+create or replace function public.schema_version() returns int
+language sql immutable set search_path = '' as $$ select 20261224 $$;
+revoke all on function public.schema_version() from public;
+grant execute on function public.schema_version() to anon, authenticated;
 
 -- ---------- ที่เก็บภาพรถ (ทุกคนดูได้ เฉพาะเจ้าหน้าที่อัปโหลด) ----------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -855,7 +1087,7 @@ create policy "staff uploads car images" on storage.objects for insert to authen
 
 -- =====================================================================
 --  ผู้ดูแลระบบคนแรก (ใช้กู้สิทธิ์ได้ด้วยถ้าไม่เหลือผู้ดูแลระบบ · ทำหลังสร้างบัญชีที่ Authentication → Users → Add user · ติ๊ก Auto Confirm User)
---  คนต่อไปเพิ่มจากหลังบ้าน เมนู ฐานข้อมูลกลาง → เจ้าหน้าที่ → เพิ่มเจ้าหน้าที่ ได้เลย (ใช้รหัสพนักงานหรือชื่อ ไม่ต้องมีอีเมล)
+--  คนต่อไปเพิ่มจากหลังบ้าน เมนู ตั้งค่าเว็บ → เจ้าหน้าที่และระบบ → เจ้าหน้าที่ → เพิ่มเจ้าหน้าที่ ได้เลย (ใช้รหัสพนักงานหรือชื่อ ไม่ต้องมีอีเมล)
 --
 --  แบบ ก. ใช้อีเมลจริง  (เปลี่ยนอีเมลแล้วรันเฉพาะส่วนนี้):
 --

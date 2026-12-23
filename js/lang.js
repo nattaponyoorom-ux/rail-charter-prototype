@@ -4,9 +4,11 @@
 //   - ข้อความตรงตัวและแบบแม่แบบ ({} = ตัวเลข/ชื่อที่เปลี่ยนไปตามข้อมูล) อยู่ที่ js/lang-data.js
 //   - เปลี่ยนภาษา = จำภาษาไว้ในเครื่อง แล้วโหลดหน้าใหม่ (วันที่ ตัวเลข ใช้รูปแบบของภาษานั้นตั้งแต่ต้น)
 //   - ข้อความที่เจ้าหน้าที่แก้เองจากหลังบ้านและยังไม่มีคำแปล จะแสดงเป็นภาษาไทยตามเดิม
+//   - หน้าภาษาไทยไม่โหลด js/lang-data.js (ราว 350 KB) · เลือกอังกฤษหรือจีนแล้วจึงโหลด (I18N.ready) โหลดไม่ได้ = แสดงภาษาไทย
 //   - เพิ่มคำแปล: แก้ js/lang-data.js แถวละ ['ไทย', 'English', '中文'] (ไม่ต้องแก้ที่อื่น)
 // =====================================================================
 (() => {
+  const HERE = document.currentScript?.src || '';
   const OK = ['th', 'en', 'zh'], LOCALES = { th: 'th-TH', en: 'en-GB', zh: 'zh-CN' };
   let cur = 'th';
   try {
@@ -31,8 +33,9 @@
   const EX = new Map(), PATS = [], STN = new Map();
   let ready = false;
   function compile() {
+    if (!window.LANGROWS) return;   // ไฟล์คำแปลยังมาไม่ถึง: ยังไม่แปล ไม่จำว่าพร้อมแล้ว
     ready = true;
-    for (const row of (window.LANGROWS || [])) {
+    for (const row of window.LANGROWS) {
       const th = norm(row[0]);
       if (!th.includes('{}')) { EX.set(th, row); continue; }
       const parts = th.split('{}');
@@ -61,11 +64,13 @@
   }
 
   // ---------- วาดทับข้อความที่ขึ้นหน้าจอ ----------
-  const ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
-  const SKIP = /^(SCRIPT|STYLE|TEXTAREA|CODE|PRE)$/;
+  const ATTRS = ['placeholder', 'title', 'aria-label', 'alt', 'data-label'];   // data-label = ชื่อคอลัมน์ที่ CSS แสดงบนมือถือ
+  const SKIP = /^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA|CODE|PRE)$/;
   function doText(n) {
     const raw = n.data; if (!THAI.test(raw)) return;
-    const t = norm(raw), r = tr(t); if (r === t) return;
+    const t = norm(raw), r = tr(t), p = n.parentElement;
+    if (r === t) { if (p && !p.closest('[lang]:not(html)')) { p.lang = 'th'; p.dataset.autoTh = ''; } return; }   // ยังไม่มีคำแปล: ให้โปรแกรมอ่านหน้าจอใช้เสียงไทยกับข้อความนี้
+    if (p && 'autoTh' in p.dataset) { p.removeAttribute('lang'); delete p.dataset.autoTh; }
     n.data = (raw.match(/^\s*/)[0] ? ' ' : '') + r + (raw.match(/\s*$/)[0] ? ' ' : '');
   }
   function doAttrs(el) {
@@ -121,8 +126,13 @@
       else if (r.type === 'attributes') doAttrs(r.target);
     }
   });
-  mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
-  const all = () => { walk(document.body); title(); };
+  const watch = () => mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  const all = () => { if (window.LANGROWS && document.body) { walk(document.body); title(); } };
   document.addEventListener('DOMContentLoaded', all);
   window.addEventListener('load', all);
+  api.ready = new Promise(ok => {
+    const go = () => { watch(); all(); ok(); };
+    if (window.LANGROWS) return go();
+    const s = document.createElement('script'); s.src = HERE.replace(/lang\.js/, 'lang-data.js'); s.onload = go; s.onerror = () => { api.loc = 'th-TH'; document.documentElement.lang = 'th'; ok(); };   /* โหลดคำแปลไม่ได้: หน้าเป็นภาษาไทย จึงบอกว่าเป็นไทย */ document.head.append(s);
+  });
 })();

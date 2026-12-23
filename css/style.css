@@ -1,9 +1,12 @@
 /* =====================================================================
    สีและขนาด — แก้ที่ :root
-   ความต่างสีตัวอักษร (WCAG): ink/ขาว 18:1, muted/ขาว 8.4:1, brand/ขาว 7.9:1,
-   brand/soft 7.0:1, ขาว/ปุ่มไล่สี ≥7:1 → ผ่านระดับ AAA (7:1)
+   ความต่างสีตัวอักษรที่วัดจริง (WCAG): ink/ขาว 16.3:1, brand/ขาว 9.2:1, muted/ขาว 8.0:1, muted/bg 7.3:1 → AAA (7:1)
+   muted/soft 6.8:1 และข้อความสถานะ (เขียว เหลือง แดง) บนพื้นของตัวเอง 4.9–6.5:1 → AA (4.5:1)
    ===================================================================== */
 :root {
+  --field: #7F8C99;
+  --track: #DBE2E8;
+  --line-strong: #BAC4CD;
   --ink: #16212D;
   --muted: #46525E;
   --bg: #F4F5F3;
@@ -40,19 +43,18 @@ main { padding-top: 24px; padding-bottom: 48px; }
 .skip:focus { left: 16px; top: 8px; background: #fff; padding: 8px; z-index: 99; }
 .ic { width: 1.25em; height: 1.25em; flex: none; vertical-align: -.25em; }
 .grad-text { color: var(--brand); }
-.eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--brand); background: var(--soft); border-radius: 6px; padding: 4px 12px; font-weight: 500; font-size: .85rem; margin-bottom: 12px; }
 .demo { background: var(--warn-bg); color: #6B3F00; text-align: center; font-weight: 500; font-size: .8rem; padding: 6px 16px; }
 
 /* ---------- ปุ่ม ---------- */
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
-/* ลำดับความสำคัญของปุ่ม: ① ปุ่มหลัก .grad (ไล่สี มีได้กลุ่มละ 1 ปุ่ม วางซ้ายสุด · มือถือ = บนสุด) → ② ปุ่มรอง .soft / .line → ③ ปุ่มลบ/ปฏิเสธ .danger (วางท้ายสุด) · ปุ่มยืนยันการลบในกล่องถาม = .danger.solid
-   ขนาดสัมผัส: ปุ่มปกติสูง ≥ 48px · ปุ่มเล็กสูง ≥ 40px (จอสัมผัส ≥ 44px) · เอฟเฟกต์ลอยเมื่อชี้เมาส์ใช้เฉพาะเครื่องที่มีเมาส์ */
+/* ลำดับความสำคัญของปุ่ม: ① ปุ่มหลัก .grad (สีเดียว มีได้กลุ่มละ 1 ปุ่ม วางซ้ายสุด · มือถือ = บนสุด) → ② ปุ่มรอง .soft / .line → ③ ปุ่มลบ/ปฏิเสธ .danger (วางท้ายสุด) · ปุ่มยืนยันการลบในกล่องถาม = .danger.solid
+   ขนาดสัมผัส: ปุ่มปกติสูง ≥ 48px · ปุ่มเล็กสูง ≥ 40px (จอสัมผัส ≥ 44px) · ชี้เมาส์เปลี่ยนเฉพาะสีหรือเส้นขอบ (เฉพาะเครื่องที่มีเมาส์) */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; text-decoration: none; text-align: center; line-height: 1.3; font-weight: 600; border-radius: 10px; padding: 8px 20px; border: 2px solid var(--dark); background: var(--dark); color: #fff;
   cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform .15s, background-color .15s, border-color .15s; }
 .btn:active:not(:disabled) { transform: translateY(1px) scale(.97); box-shadow: none; }
 .btn.grad { background: var(--grad); border-color: transparent; }
-.btn.line { background: #fff; color: var(--ink); border-color: #BAC4CD; }
+.btn.line { background: #fff; color: var(--ink); border-color: var(--line-strong); }
 .btn.soft { background: var(--soft); color: var(--brand); border-color: transparent; }
 .btn.danger { background: #fff; color: var(--bad); border-color: var(--bad-line); }
 .btn.danger.solid { background: var(--bad); border-color: var(--bad); color: #fff; }
@@ -79,7 +81,7 @@ dialog .actions #evDel { margin-left: auto; }   /* กล่องแก้ง�
 .links { display: flex; align-items: center; gap: 2px; }
 .links > a, .links .link { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; padding: 8px 12px; border-radius: 8px; border: 0; background: none; color: var(--muted); text-decoration: none; font-weight: 500; }
 .links > a:hover, .links .link:hover, .has-mega.open .link { background: var(--soft); color: var(--brand); }
-.links [aria-current=page] { background: var(--soft); color: var(--brand); font-weight: 600; }
+.links [aria-current] { background: var(--soft); color: var(--brand); font-weight: 600; }
 .links .link .ic { transition: transform .2s; }
 .has-mega.open .link .ic { transform: rotate(180deg); }
 .mega { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 10px); background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 24px 60px #16212D24; padding: 16px; grid-template-columns: 1fr 1fr 300px; gap: 12px; animation: drop .18s ease-out; }
@@ -102,7 +104,7 @@ dialog .actions #evDel { margin-left: auto; }   /* กล่องแก้ง�
 .iconbtn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink); }
 /* ปุ่มเลือกภาษา (ไทย / English / 中文) — js/lang.js */
 .langpick { position: relative; flex: none; }
-.langbtn, .langopt { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid #7F8C99; background: #fff; color: var(--ink); font-weight: 500; white-space: nowrap; }
+.langbtn, .langopt { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--field); background: #fff; color: var(--ink); font-weight: 500; white-space: nowrap; }
 .langbtn::after { content: ""; width: 7px; height: 7px; margin: -4px 2px 0; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); }
 .langbtn:hover, .langopt:hover { border-color: var(--brand); }
 .flag { flex: none; border-radius: 2px; box-shadow: 0 0 0 1px #16212D33; }
@@ -113,7 +115,8 @@ dialog .actions #evDel { margin-left: auto; }   /* กล่องแก้ง�
 .langrow .langopt { flex-direction: column; justify-content: center; gap: 6px; padding: 8px 4px; }
 @media (max-width: 1440px) { .langbtn { padding: 0 8px; } .langbtn span { display: none; } }   /* เหลือที่ให้เมนูหลัก: ปุ่มเป็นธงอย่างเดียว ชื่อภาษาอยู่ในรายการ */
 @media (max-width: 560px) { .langbtn { padding: 0 8px; } .langbtn span, .langbtn::after { display: none; } }   /* จอเล็ก: เหลือธง · ในเมนูลิ้นชักมีปุ่มเต็ม */
-@media (max-width: 400px) { .nav .logo { min-width: 0; white-space: normal; line-height: 1.15; } .nav .logo img, .nav .logo svg { flex: none; } }   /* จอแคบ+ขยายตัวอักษร: ชื่อเว็บตัดบรรทัด ปุ่มไม่ล้นจอ */
+@media (max-width: 359px) { .nav .logo b { font-size: min(1em, 19px); } }
+@media (max-width: 400px) { .nav .logo { min-width: 0; white-space: normal; line-height: 1.3; } .nav .logo img, .nav .logo svg { flex: none; } }   /* จอแคบ+ขยายตัวอักษร: ชื่อเว็บตัดบรรทัด ปุ่มไม่ล้นจอ */
 @media (max-width: 400px) { .split > * { min-width: 0; overflow-wrap: anywhere; } main a[href^="http"] { overflow-wrap: anywhere; } }   /* การ์ดสองคอลัมน์และลิงก์ยาวไม่ดันหน้าให้ล้น */
 html:lang(zh-CN) body { font-family: Sarabun, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif; }
 .burger { display: none; }
@@ -140,7 +143,7 @@ html:lang(zh-CN) body { font-family: Sarabun, "PingFang SC", "Hiragino Sans GB",
 /* แถบล่างลอยบนมือถือ */
 .loadnote { position: fixed; left: 12px; right: 12px; bottom: 96px; z-index: 45; width: fit-content; max-width: 560px; margin: 0 auto; padding: 12px 16px; border-radius: 10px; background: #16212D; color: #fff; text-align: center; box-shadow: 0 14px 34px #16212D3D; }
 .pillbar { display: none; position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 40; background: #fff; border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 14px 34px #16212D2E; justify-content: space-around; align-items: center; padding: 6px 6px; }
-.pillbar a { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 58px; padding: 4px 6px; font-size: .72rem; color: var(--muted); text-decoration: none; border-radius: 999px; }
+.pillbar a { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 58px; padding: 4px 6px; font-size: .78rem; color: var(--muted); text-decoration: none; border-radius: 999px; }
 .pillbar a[aria-current=page] { color: var(--brand); font-weight: 600; }
 .pillbar a[aria-current=page]::after { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--brand-2); }
 .pillbar a.fab { width: 60px; height: 60px; min-width: 0; margin-top: -34px; border-radius: 50%; justify-content: center; background: var(--grad); color: #fff; border: 4px solid #fff; box-shadow: 0 6px 16px #16212D26; }
@@ -171,9 +174,12 @@ label { display: block; font-weight: 500; }
 .quick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font-weight: 400; }
 .quick:empty { display: none; }
 #recent { margin: 0 0 16px; }
-.qchip { min-height: 44px; padding: 6px 16px; border-radius: 6px; border: 1px solid #7F8C99; background: #fff; font: inherit; font-size: .92rem; color: var(--ink); cursor: pointer; }
+.qchip { min-height: 44px; padding: 6px 16px; border-radius: 6px; border: 1px solid var(--field); background: #fff; font: inherit; font-size: .92rem; color: var(--ink); cursor: pointer; }
 .qchip[aria-pressed=true] { background: var(--soft); border-color: var(--brand); color: var(--brand); font-weight: 600; }
 /* ข้อความผิดพลาดใต้ช่องที่ผิด */
+.errsum { margin: 8px 0 0; padding-left: 1.2em; } .errsum li { padding: 4px 0; } .errsum .linkish { display: inline; vertical-align: top; min-height: 0; color: var(--bad-ink); text-decoration: underline; text-underline-offset: 3px; }
+.linkbtn { border: 0; background: none; padding: 0; font: inherit; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+#msg .note:focus, #cfMsg .note:focus { outline: 3px solid var(--bad); outline-offset: 2px; }
 .ferr { display: block; margin-top: 6px; color: var(--bad-ink); font-size: .92rem; font-weight: 600; }
 input[aria-invalid=true], select[aria-invalid=true] { border: 2px solid #B91C1C; }
 /* ช่องติ๊กยินยอม */
@@ -192,54 +198,69 @@ input[aria-invalid=true], select[aria-invalid=true] { border: 2px solid #B91C1C;
 .seg input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; padding: 0; }
 .seg .opt { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding: 8px 8px; border: 2px solid transparent; border-radius: 10px; color: var(--muted); text-align: center; line-height: 1.3; }
 .seg label:hover .opt { color: var(--brand); }
-.seg input:checked + .opt { background: #fff; border-color: var(--brand); color: var(--brand); box-shadow: 0 4px 12px #16212D1F; }
+.seg input:checked + .opt { background: #fff; border-color: var(--brand); color: var(--brand); }
 .seg input:focus-visible + .opt { outline: 3px solid var(--brand); outline-offset: 2px; }
 @media (max-width: 420px) { .seg .opt { flex-direction: column; gap: 4px; } }
+/* ---------- จองพื้นที่ให้ส่วนที่ JavaScript เติมภายหลัง: หน้าไม่ขยับตอนโหลด (วัดด้วย tests/cls.py) ---------- */
+.nav-wait::before { content: ""; width: 1px; height: 44px; }   /* แถบเมนูเปล่าในไฟล์ .html สูงเท่าแถบจริง (ปุ่ม 44px · จอกว้างมีปุ่ม "ขอเช่ารถ" 48px) */
+@media (min-width: 1001px) { .nav-wait::before { height: 48px; } }
+#contactText:empty { min-height: 14.85rem; } .discount:empty { min-height: 3.3rem; }
+#places:empty, #bento:empty, #rulesList:empty, #compare:empty { min-height: 100vh; }
+#jump:empty { min-height: 52px; }
+main > .progress { margin: 0 0 20px; padding: 64px 0 12px; border: 1px solid transparent; }   /* ก่อน stepprog.js ใส่กรอบและจุด */
+@media (max-width: 640px) { main > .progress { padding-top: 60px; } }
+@media (max-width: 400px) { main > .progress { padding-top: 56px; } }
 /* แถบบอกขั้นตอนการจอง */
-.sp { max-width: none; margin: 0 0 20px; padding: 20px 96px 8px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.sp { max-width: none; margin: 0 0 20px; padding: 20px 96px 12px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
 .sp-track { position: relative; height: 32px; margin: 0 16px; }   /* ต้องเท่ากับ .progress ชื่อขั้นจึงตรงจุด */
-.sp-track::before { content: ""; position: absolute; left: 0; right: 0; top: 14px; height: 4px; border-radius: 2px; background: #DBE2E8; }
+.sp-track::before { content: ""; position: absolute; left: 0; right: 0; top: 14px; height: 4px; border-radius: 2px; background: var(--track); }
 .sp-bar { position: absolute; left: 0; top: 14px; height: 4px; width: 0; border-radius: 2px; background: var(--ok); will-change: width; }
 .sp-dots { position: absolute; inset: 0; }
-.sp-dot { position: absolute; top: 0; width: 32px; height: 32px; margin-left: -16px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px #7F8C99; color: var(--muted); display: grid; place-items: center; font-size: .85rem; font-weight: 600; will-change: transform; }
+.sp-dot { position: absolute; top: 0; width: 32px; height: 32px; margin-left: -16px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px var(--field); color: var(--muted); display: grid; place-items: center; font-size: .85rem; font-weight: 600; will-change: transform; }
 .sp-dot b { position: absolute; font-weight: inherit; }
 .sp-dot svg { position: absolute; width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
-.progress { list-style: none; position: relative; min-height: 44px; margin: 12px 16px 0; padding: 0; }
-.progress li { position: absolute; top: 0; width: 140px; margin-left: -70px; text-align: center; font-size: .85rem; line-height: 1.35; color: var(--muted); transition: color .3s; }
+.progress { list-style: none; position: relative; display: grid; margin: 12px 16px 0; padding: 0; }
+.progress li { position: relative; grid-area: 1 / 1; justify-self: start; width: 140px; margin-left: -70px; text-align: center; font-size: .85rem; line-height: 1.35; color: var(--muted); transition: color .3s; }
 .progress li span { display: none; }
 .progress li[data-done], .progress li[aria-current=step] { color: var(--ink); }
 .progress li[aria-current=step] { font-weight: 600; }
-@media (max-width: 640px) { .sp { padding: 16px 48px 4px; } .progress li { width: 112px; margin-left: -56px; font-size: .8125rem; text-wrap: balance; } }
-@media (max-width: 400px) { .sp { padding: 12px 40px 2px; } .progress li { width: 84px; margin-left: -42px; } }
-a.tellink, .foot a.tellink { display: inline-block; font-weight: 600; white-space: nowrap; min-height: 44px; line-height: 24px; padding: 8px 2px; vertical-align: middle; }
+@media (max-width: 640px) { .sp { padding: 16px 48px 12px; } .progress li { width: 112px; margin-left: -56px; font-size: .8125rem; text-wrap: balance; } }
+@media (max-width: 400px) { .sp { padding: 12px 40px 12px; } .progress li { width: 84px; margin-left: -42px; } }
+a.tellink, .foot a.tellink { display: inline-block; font-weight: 600; white-space: nowrap; line-height: 24px; padding: 10px 2px; margin-block: -10px; vertical-align: baseline; }   /* สูง 44px แต่ไม่ดันระยะบรรทัด */
 /* รายการคำขอของเครื่องนี้ */
 .minelist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.minelist button { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 56px; padding: 8px 12px; border: 1px solid #7F8C99; border-radius: 10px; background: #fff; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.minelist button { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 56px; padding: 8px 12px; border: 1px solid var(--field); border-radius: 10px; background: #fff; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
 .minelist button > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .minelist button[aria-current=true] { border-color: var(--brand); background: var(--soft); }
 .minelist .badge { white-space: normal; }
-label .hint { font-weight: 400; color: var(--muted); font-size: .85rem; }
-input, select, textarea { display: block; width: 100%; margin-top: 6px; padding: 12px 12px; border: 1px solid #7F8C99; border-radius: 8px; background: #fff; font-weight: 400; }
-input:focus, select:focus, textarea:focus { border-color: var(--brand); }.form { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+label .hint, h3 .hint { font-weight: 400; color: var(--muted); font-size: .85rem; }
+input, select, textarea { display: block; width: 100%; margin-top: 6px; padding: 12px 12px; border: 1px solid var(--field); border-radius: 8px; background: #fff; font-weight: 400; }
+:where(select) { min-height: 56px; }   /* สูงเท่าช่องกรอก (:where = กฎเฉพาะที่ทับได้เสมอ) */
+input:focus, select:focus, textarea:focus { border-color: var(--brand); }
+.form { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
 .form .full { grid-column: 1 / -1; }
 fieldset { border: 0; padding: 0; margin: 0 0 20px; }
 legend { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 1.1rem; margin-bottom: 12px; }
-legend .ib { width: 36px; height: 36px; border-radius: 8px; }
+legend .ib { width: 1.25em; height: 1.25em; place-items: center; }
 .check { display: flex; gap: 12px; align-items: center; min-height: 44px; font-weight: 400; cursor: pointer; }
 .check input { width: 22px; height: 22px; min-width: 22px; flex: none; margin: 0; padding: 0; }
 
 /* ---------- การ์ด/กริด ---------- */
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); }
+.card > :last-child, .quote > :last-child { margin-bottom: 0; }   /* ระยะล่างเท่าระยะบน */
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
 .section { margin-top: 64px; }
+.grid + p { margin-top: 12px; }
+.grid + .note { margin-top: 20px; }
 .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 8px; margin-bottom: 20px; }
 .section-head h2 { margin: 0; font-size: 1.7rem; }
 .section-head a { font-weight: 500; text-decoration: none; display: inline-flex; gap: 6px; align-items: center; }
 .page-title { margin: 8px 0 28px; }
 .page-title h1 { font-size: 2.2rem; }
-.page-title p { color: var(--muted); margin: 0; }
+.page-title p { color: var(--muted); margin: 0; max-width: 44em; text-wrap: pretty; }
 .chip { display: inline-block; align-self: start; color: #fff; background: var(--c, var(--brand)); border-radius: 6px; padding: 2px 12px; font-size: .8rem; font-weight: 500; }
 .price { color: var(--brand); font-size: 1.15rem; }
+.pfrom { margin: auto 0 0; padding-top: 8px; }   /* ราคาเริ่มต้นชิดล่างของการ์ด ทุกใบในแถวจึงอยู่ระดับเดียวกัน */
 
 .card.car { padding: 0; overflow: hidden; display: flex; flex-direction: column; transition: border-color .15s; }
 @media (hover: hover) { .car:hover, .place:hover, .tile:not(.big):hover { border-color: var(--brand); } .tile.big:hover { background: #123B66; } }
@@ -268,10 +289,7 @@ legend .ib { width: 36px; height: 36px; border-radius: 8px; }
 .thumb .row .btn { justify-content: center; padding: 6px 8px; }
 .thumb.main { outline: 3px solid var(--brand); }
 .swatches { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
-.swatches label { width: 40px; height: 40px; border-radius: 50%; background: var(--c); cursor: pointer; position: relative; }
 .swatches input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.swatches label:has(input:checked) { outline: 3px solid var(--ink); outline-offset: 2px; }
-.swatches label:has(input:focus-visible) { outline: 3px solid var(--brand); outline-offset: 4px; }
 .dests { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 16px; margin-top: 8px; }
 .sticky { position: sticky; top: 90px; }
 
@@ -284,7 +302,9 @@ legend .ib { width: 36px; height: 36px; border-radius: 8px; }
 .place .ph.off .pimg { display: none; }
 .place .pad { padding: 20px 24px 24px; display: flex; flex-direction: column; flex: 1; gap: 4px; }
 .place .pad h3 { margin: 0; }
-.place .actions { margin-top: auto; padding-top: 12px; gap: 8px; }
+.place .pad > p { margin-bottom: 0; }
+.place .pad > p + p:not(.pfrom) { margin-top: 4px; }
+.place .actions { margin-top: 0; padding-top: 12px; gap: 8px; }
 .card.place .actions > .btn { flex: 1 1 auto; }   /* ปุ่มกว้างเท่าเนื้อหา แล้วขยายเต็มแถว (ชนะกฎมือถือที่แบ่งครึ่งตายตัว) */
 @media (max-width: 560px) { .place .pad { padding: 16px 16px 20px; } }
 /* เครดิตภาพและสัญญาอนุญาต (ใต้การ์ดหน้าที่เที่ยว) · หมายเหตุภาพใต้การ์ดหน้าแรก */
@@ -298,7 +318,7 @@ legend .ib { width: 36px; height: 36px; border-radius: 8px; }
 
 /* ---------- หน้าแรก ---------- */
 .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; padding-top: 16px; }
-.hero h1 { font-size: 3rem; line-height: 1.2; }
+.hero h1 { font-size: 3rem; line-height: 1.3; }
 .lead { font-size: 1.15rem; color: var(--muted); max-width: 560px; }
 .hero-stats { display: flex; flex-wrap: wrap; gap: 32px; margin-top: 32px; }
 .hero-stats b { display: block; font-size: 1.9rem; line-height: 1.2; }
@@ -330,6 +350,8 @@ legend .ib { width: 36px; height: 36px; border-radius: 8px; }
 /* ---------- ข้อความแจ้ง/ป้าย ---------- */
 .note { display: flex; gap: 12px; align-items: flex-start; border-radius: 10px; padding: 12px 16px; margin: 16px 0; background: var(--warn-bg); border: 1px solid #F5D9A0; }
 .note > .ic { margin-top: 4px; }
+.note.section { margin-top: 64px; }
+.tab > .note:first-child { margin-top: 0; }
 .note.ok { background: var(--ok-bg); border-color: #A7DEC4; }
 .note.bad { background: var(--bad-bg); border-color: var(--bad-line); }
 .note.info { background: var(--soft); border-color: #D0DEEC; }
@@ -342,35 +364,36 @@ legend .ib { width: 36px; height: 36px; border-radius: 8px; }
 /* ตารางเปรียบเทียบรถ: ตารางบนจอกว้าง · กลายเป็นการ์ดเมื่อกล่องแคบ */
 .cmp-box { container-type: inline-size; }
 .cmp { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-.cmp th { background: var(--dark); color: #fff; padding: 12px 12px; white-space: nowrap; }
+.cmp th { padding: 12px 12px; white-space: nowrap; }
 .cmp th.num { text-align: right; }
-.cmp td { padding: 12px 12px; vertical-align: middle; border-bottom: 1px solid var(--line); }
+.cmp td, .cmp tbody th { padding: 12px 12px; vertical-align: middle; border-bottom: 1px solid var(--line); }
+.cmp tbody th { white-space: normal; }
 .cmp tbody tr { background: #fff; }
-.cmp tbody tr:nth-child(even) { background: #FBFCFC; }
 .cmp tbody tr.cur { background: var(--soft); }
-.cmp tbody tr:last-child td { border-bottom: 0; }
-.cmp tbody td:first-child { box-shadow: inset 5px 0 0 var(--c); }
+.cmp tbody tr:last-child :is(td, th) { border-bottom: 0; }
 .cmp .ccar { display: flex; align-items: center; gap: 12px; }
 .cmp .ccar > div { min-width: 0; overflow-wrap: anywhere; }
 .cmp .ccar b { display: block; line-height: 1.35; }
 .cmp .ccar .small { display: block; }
 .cmp .ccar .badge { margin-top: 6px; }
-.cmp .cimg { display: grid; place-items: center; flex: none; width: 96px; height: 68px; margin: 0; border-radius: 8px; object-fit: cover; background: #F1F6FB; color: var(--c); }
+.cmp .cimg { display: grid; place-items: center; flex: none; width: 96px; height: 68px; margin: 0; border-radius: 8px; object-fit: cover; background: var(--soft); color: var(--muted); }
 .cmp .badge { white-space: normal; }
+.avail { font-weight: 500; }
+.avail.ok { color: var(--ok); } .avail.warn { color: var(--warn); } .avail.bad { color: var(--bad); } .avail.muted { font-weight: 400; }
 .cmp tbody td.sum { text-align: right; white-space: normal; overflow-wrap: anywhere; }   /* ราคาหกหลักและข้อความ "คนละประมาณ" ตัดบรรทัดได้ ไม่ล้นบนจอ 320px */
-.cmp .total { display: block; font-size: 1.2rem; line-height: 1.35; color: var(--brand); }
+.cmp .total { display: block; font-size: 1.2rem; line-height: 1.35; font-variant-numeric: tabular-nums; }
 .cmp .act { text-align: right; }
 .cmp .act .btn { white-space: nowrap; min-height: 44px; }
 @container (max-width: 700px) {
   .cmp, .cmp tbody { display: block; border: 0; border-radius: 0; overflow: visible; }
   .cmp thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .cmp tbody tr { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 12px; padding: 12px; border: 1px solid var(--line); border-top: 5px solid var(--c); border-radius: 10px; }
-  .cmp tbody tr.cur { border: 2px solid var(--brand); border-top: 5px solid var(--c); }
-  .cmp tbody td { display: block; flex: 1 1 40%; min-width: 0; padding: 0; border: 0; text-align: left; overflow-wrap: anywhere; }
-  .cmp tbody td:first-child { flex-basis: 100%; box-shadow: none; }
+  .cmp tbody tr { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+  .cmp tbody tr.cur { border: 2px solid var(--brand); }
+  .cmp tbody :is(td, th) { display: block; flex: 1 1 40%; min-width: 0; padding: 0; border: 0; text-align: left; overflow-wrap: anywhere; }
+  .cmp tbody :is(td, th):first-child { flex-basis: 100%; }
   .cmp td[data-label]::before { content: attr(data-label); display: block; font-size: .78rem; font-weight: 600; color: var(--muted); }
   .cmp tbody td.sum { flex: 1 1 8.5em; text-align: left; }
-  .cmp tbody td.act { flex: 1 1 7.5em; align-self: flex-end; }
+  .cmp tbody td.act { flex: 1 1 7em; align-self: flex-end; }
   .cmp .act .btn { width: 100%; justify-content: center; white-space: normal; }
   .cmp .ccar { gap: 12px; }
   .cmp .cimg { width: 76px; height: 60px; }
@@ -382,13 +405,13 @@ legend .ib { width: 36px; height: 36px; border-radius: 8px; }
   @media (max-width: 760px) {
     .cmp, .cmp tbody { display: block; border: 0; border-radius: 0; overflow: visible; }
     .cmp thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .cmp tbody tr { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 12px; padding: 12px; border: 1px solid var(--line); border-top: 5px solid var(--c); border-radius: 10px; }
-    .cmp tbody tr.cur { border: 2px solid var(--brand); border-top: 5px solid var(--c); }
-    .cmp tbody td { display: block; flex: 1 1 40%; min-width: 0; padding: 0; border: 0; text-align: left; overflow-wrap: anywhere; }
-    .cmp tbody td:first-child { flex-basis: 100%; box-shadow: none; }
+    .cmp tbody tr { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+    .cmp tbody tr.cur { border: 2px solid var(--brand); }
+    .cmp tbody :is(td, th) { display: block; flex: 1 1 40%; min-width: 0; padding: 0; border: 0; text-align: left; overflow-wrap: anywhere; }
+    .cmp tbody :is(td, th):first-child { flex-basis: 100%; }
     .cmp td[data-label]::before { content: attr(data-label); display: block; font-size: .78rem; font-weight: 600; color: var(--muted); }
     .cmp tbody td.sum { flex: 1 1 8.5em; text-align: left; }
-    .cmp tbody td.act { flex: 1 1 7.5em; align-self: flex-end; }
+    .cmp tbody td.act { flex: 1 1 7em; align-self: flex-end; }
     .cmp .act .btn { width: 100%; justify-content: center; white-space: normal; }
     .cmp .ccar { gap: 12px; }
     .cmp .cimg { width: 76px; height: 60px; }
@@ -400,31 +423,70 @@ legend .ib { width: 36px; height: 36px; border-radius: 8px; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { background: #F4F5F3; font-size: .85rem; color: var(--muted); }
+th[scope="row"] { background: transparent; font-size: inherit; font-weight: 400; color: inherit; }   /* หัวแถว: หน้าตาเหมือนช่องปกติ แต่โปรแกรมอ่านหน้าจอรู้ว่าเป็นหัวแถว */
 td.num, th.num { text-align: right; white-space: nowrap; }
-.stnlist { margin: 12px 0; line-height: 1.8; }   /* หน้าประเภทรถ: รายชื่อสถานีใต้ตารางอัตรา */
 td input { margin: 0; padding: 6px 8px; text-align: right; min-width: 90px; }
+@media (max-width: 640px) {
+  .ratetable, .ratetable tbody { display: block; }
+  .ratetable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .ratetable tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .ratetable tr:first-child { border-top: 1px solid var(--line); }
+  .ratetable td, .ratetable td.num { display: block; padding: 0; border: 0; text-align: left; }
+  .ratetable td:first-child { grid-column: 1 / -1; }
+  .ratetable td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: .8125rem; line-height: 1.4; }
+  .ratetable td input { width: 100%; min-width: 0; min-height: 44px; margin-top: 4px; }
+}
 
 /* ---------- ใบประเมิน/หนังสือ ---------- */
 .quote { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; box-shadow: var(--shadow); }
 .quote-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; padding-bottom: 14px; border-bottom: 3px solid var(--brand); }
 .quote-head > :first-child { flex: 1 1 7rem; min-width: 0; }
+.quote-head p { margin: 0; }
 .quote-head .qr { min-width: 120px; display: grid; place-items: center; text-align: center; }
+.quote-head .qr.none { min-width: 0; align-self: start; }
 .meta { display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: 6px 20px; margin: 16px 0; }
 .meta dt { color: var(--muted); }
 .meta dd { margin: 0; overflow-wrap: anywhere; }
 .quote .badge { white-space: normal; }   /* ชื่อสถานะยาว ต้องตัดบรรทัดได้บนมือถือ */
 .ref { font-size: 1.3rem; letter-spacing: .08em; }
-.lines td:last-child { text-align: right; }
-.lines .total td { font-weight: 600; font-size: 1.15rem; background: var(--soft); color: var(--brand); }
+.lines :is(td, th):last-child { text-align: right; }
+.lines :is(td, th) { text-wrap: pretty; }
+.lines :is(td, th):first-child { width: 38%; }
+.nw { white-space: nowrap; }
+.lines .total :is(td, th) { font-weight: 600; font-size: 1.15rem; background: var(--soft); color: var(--brand); }
 /* ถ้าเปลี่ยนใจ: กำหนดวันและเงินของทริปนี้ (ใต้ตารางราคาในใบประเมิน) */
-.terms { margin-top: 18px; padding: 12px 14px 4px; border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 8px; background: #FBFCFC; }
+.terms { margin-top: 16px; padding: 12px 16px 4px; border: 1px solid var(--line); border-radius: 8px; }
 .terms h3 { margin: 0 0 6px; font-size: 1.02rem; }
 .terms table { width: 100%; border-collapse: collapse; }
 .terms th, .terms td { text-align: left; vertical-align: top; padding: 8px 6px; border-bottom: 1px solid var(--line); line-height: 1.55; }
 .terms tr:last-child th, .terms tr:last-child td { border-bottom: 0; }
 .terms th { width: 36%; font-weight: 600; font-size: 1rem; color: var(--ink); background: transparent; }
 .terms p { margin: 6px 0 8px; }
-@media (max-width: 560px) { .terms th { width: 40%; } }
+@media screen and (max-width: 560px) {   /* screen: ไม่กระทบกระดาษที่พิมพ์จากมือถือ */
+  .terms { padding: 12px 12px 4px; }
+  .terms th { width: 40%; }
+  .quote { padding: 16px; }
+  .quote-head .qr.none { flex: 1 1 100%; place-items: start; text-align: left; }
+  .quote .ref { font-size: 1.1rem; letter-spacing: .02em; }
+  .quote .lines :is(td, th) { padding: 8px 0; }
+  .quote .lines { font-size: .95rem; }
+  .quote .lines :is(td, th):first-child { width: 44%; padding-right: 12px; }
+  .quote .lines .total :is(td, th) { padding-inline: 8px; }
+}
+/* ใบประเมินแคบเมื่อเทียบกับขนาดตัวอักษร (จอเล็ก หรือกด ก+): ชื่อรายการอยู่บน ค่าอยู่ล่าง วันที่และจำนวนเงินจึงไม่ถูกตัดกลางคำ
+   วัดเป็น em จากกรอบใบประเมิน จึงตอบสนองต่อปุ่ม ก+ ด้วย (@media ไม่ตอบสนอง) */
+.quote { container-type: inline-size; }
+@container (max-width: 15.5em) {
+  .quote .meta { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .quote .meta dd { margin-bottom: 8px; }
+  .quote .lines, .quote .lines tbody, .quote .lines tr, .quote .lines :is(td, th), .quote .terms table, .quote .terms tbody, .quote .terms tr, .quote .terms th, .quote .terms td { display: block; width: auto; }
+  .quote .lines tr, .quote .terms tr { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .quote .lines :is(td, th), .quote .lines :is(td, th):first-child, .quote .terms th, .quote .terms td { width: auto; padding: 0; border: 0; text-align: left; }
+  .quote .lines :is(td, th):first-child { color: var(--muted); }
+  .quote .lines .total { background: var(--soft); padding-inline: 8px; }
+  .quote .lines .total :is(td, th), .quote .lines .total :is(td, th):first-child { padding: 0; background: none; color: var(--brand); }
+  .quote .terms tr:last-child { border-bottom: 0; }
+}
 .letter { background: #fff; color: #000; padding: 48px 56px; border: 1px solid var(--line); border-radius: 8px; line-height: 1.9; }
 .letter .r { text-align: right; }
 .letter .c { text-align: center; }
@@ -439,13 +501,13 @@ td input { margin: 0; padding: 6px 8px; text-align: right; min-width: 90px; }
 /* ---------- ไทม์ไลน์ ---------- */
 .timeline { list-style: none; padding: 0; margin: 0; }
 .timeline li { position: relative; padding: 0 0 20px 40px; color: var(--muted); }
-.timeline li::before { content: ""; position: absolute; left: 0; top: 2px; width: 24px; height: 24px; border-radius: 50%; border: 3px solid var(--line); background: #fff; }
+.timeline li::before { content: ""; position: absolute; left: 0; top: 2px; box-sizing: border-box; width: 24px; height: 24px; border-radius: 50%; border: 3px solid var(--line); background: #fff; }
 .timeline li::after { content: ""; position: absolute; left: 11px; top: 28px; bottom: 0; width: 2px; background: var(--line); }
 .timeline li:last-child::after { display: none; }
 .timeline li.done { color: var(--ink); }
 .timeline li.done::before { background: var(--ok); border-color: var(--ok); }
 .timeline li.now { color: var(--ink); font-weight: 600; }
-.timeline li.now::before { border-color: var(--brand-2); background: var(--brand-2); box-shadow: 0 0 0 5px #17497D26; }
+.timeline li.now::before { border-color: var(--brand-2); background: var(--brand-2); }
 
 /* ---------- ส่วนท้าย ---------- */
 .foot { margin-top: 40px; padding: 40px 0; background: #fff; border-top: 1px solid var(--line); }
@@ -465,23 +527,20 @@ td input { margin: 0; padding: 6px 8px; text-align: right; min-width: 90px; }
 .side .top { display: flex; align-items: center; }
 .side .collapse { margin-left: auto; background: none; border: 0; color: #CDD5DC; padding: 6px; border-radius: 8px; }
 .side .collapse:hover { background: #FFFFFF14; }
-.side h5 { margin: 16px 12px 4px; font-size: .75rem; color: #9EA9B3; }
+.side h5 { margin: 16px 12px 4px; font-size: .78rem; color: #9EA9B3; }
 .si { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 12px; border: 0; border-radius: 10px; background: none; color: #CDD5DC; text-align: left; text-decoration: none; }
 .si:hover { background: #FFFFFF12; color: #fff; }
 .si[aria-current=true] { color: #fff; font-weight: 600; background: #FFFFFF1F; box-shadow: inset 3px 0 0 #fff; }
 .sgh .ic:last-child { margin-left: auto; transition: transform .2s; }
 .sg.open > .sgh { color: #fff; }
-.sg.open > .sgh .ic:last-child { transform: rotate(180deg); }
 .sgb { display: none; margin: 0 0 6px 16px; padding-left: 6px; border-left: 1px solid #FFFFFF26; }
 .sg.open > .sgb { display: flex; flex-direction: column; gap: 4px; }
-.sg:not(.open):has(.count:not([hidden])) > .sgh .lbl::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 8px; border-radius: 50%; background: #F59E0B; }
 @media (min-width: 901px) {
   .side.mini .sgh { display: none; }
   .side.mini .sgb { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 0; padding: 6px 0 0; border-left: 0; border-top: 1px solid #FFFFFF26; }
   .side.mini { width: 84px; }
   .side.mini .lbl, .side.mini h5, .side.mini .side-card, .side.mini .logo b { display: none; }
   .side.mini .si { justify-content: center; padding: 12px; }
-  .side.mini .si .count { position: absolute; margin: -22px 0 0 24px; }
   .side.mini .top { flex-direction: column; gap: 8px; }
   .side.mini .collapse { margin: 0; transform: rotate(180deg); }
 }
@@ -506,27 +565,21 @@ td input { margin: 0; padding: 6px 8px; text-align: right; min-width: 90px; }
 .pill::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
 .pill b { background: #E8EBEC; border-radius: 6px; padding: 0 8px; }
 .pill[aria-pressed=true] { background: var(--c); border-color: var(--c); color: #fff; }
-.pill[aria-pressed=true]::before { background: #fff; }
-.pill[aria-pressed=true] b { background: #0004; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(176px, 1fr)); gap: 16px; margin-bottom: 20px; }
 .stats .card { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; align-content: start; padding: 16px; line-height: 1.35; width: 100%; margin: 0; text-align: left; cursor: pointer; }
 .stats .ib { grid-column: 1; grid-row: 1; margin: 0; justify-self: start; }
 .stats .sl { grid-column: 1 / -1; grid-row: 2; color: var(--muted); font-weight: 500; }
 .stats strong { grid-column: 1 / -1; grid-row: 3; font-size: 1.7rem; line-height: 1.2; overflow-wrap: anywhere; }
-.stats strong small { display: inline-block; font-size: .95rem; font-weight: 500; margin-left: 4px; white-space: nowrap; }   /* หน่วย "บาท" ขึ้นบรรทัดใหม่ทั้งคำ ไม่ถูกตัดกลางคำ */
 .stats .statgo > .ic { grid-column: 2; grid-row: 1; color: var(--muted); }
 .stats .statgo:hover { border-color: var(--brand); }
 .split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 @media (max-width: 1100px) { .split { grid-template-columns: minmax(0, 1fr); } }
-#carForm { overflow-wrap: anywhere; }
-#carForm .toolbar > label { min-width: 0; }
 .calhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 16px; }
 /* พื้นรองปฏิทิน: ให้ช่องวันเป็นแผ่น ๆ บนพื้นสีอ่อน ไม่ดูลอย */
 .cal, .acal { background: #EFF3F6; border: 1px solid #E3E9EE; border-radius: 10px; padding: 10px; }
-.cal .dow { text-align: center; color: var(--brand-2); font-size: .8rem; font-weight: 500; padding: 6px 0; background: #fff; border: 1px solid #DBE2E8; border-radius: 8px; box-shadow: 0 1px 2px rgba(60, 50, 120, .08); }
-.cal .day { min-height: 84px; border: 1px solid #DBE2E8; border-radius: 8px; padding: 6px; background: #fff; box-shadow: 0 1px 2px rgba(60, 50, 120, .08); font-size: .8rem; text-align: left; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.cal .day.off b { color: var(--bad); }
+.cal .dow { text-align: center; color: var(--brand-2); font-size: .8rem; font-weight: 500; padding: 6px 0; background: #fff; border: 1px solid var(--track); border-radius: 8px; }
+.cal .day { min-height: 84px; border: 1px solid var(--track); border-radius: 8px; padding: 6px; background: #fff; font-size: .8rem; text-align: left; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .cal .day.today { border: 2px solid var(--brand-2); }
 .cal .day.sel { box-shadow: 0 0 0 3px var(--brand); background: #fff; }
 .ev { display: block; border-radius: 6px; color: #fff; background: var(--c); padding: 1px 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -541,9 +594,17 @@ td input { margin: 0; padding: 6px 8px; text-align: right; min-width: 90px; }
 .toast.bad { background: var(--bad); }
 .swatch { display: flex; align-items: center; gap: 12px; }
 .swatch i { width: 44px; height: 44px; border-radius: 8px; background: var(--c); border: 1px solid var(--line); flex: none; }
-.flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.flow > div { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
-.flow > span { color: var(--brand); font-weight: 500; }
+.flow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.25fr) auto minmax(0, 1fr) auto minmax(0, .8fr); align-items: stretch; gap: 8px; }
+.flow > div { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.flow > span { align-self: center; color: var(--brand); font-size: .85rem; font-weight: 500; line-height: 1.3; text-align: center; }
+.flow > span::after { content: "→"; display: block; font-size: 1.25rem; line-height: 1; }
+.flow > span.both::after { content: "⇄"; }
+@media (max-width: 1000px) {
+  .flow { grid-template-columns: minmax(0, 1fr); }
+  .flow > span { display: inline-flex; justify-content: center; align-items: center; gap: 8px; }
+  .flow > span::after { content: "↓"; }
+  .flow > span.both::after { content: "⇅"; }
+}
 
 /* ---------- สไลด์ภาพ ---------- */
 .slider { position: relative; overflow: hidden; background: var(--grad-soft); outline: none; }
@@ -586,38 +647,26 @@ td input { margin: 0; padding: 6px 8px; text-align: right; min-width: 90px; }
 /* ---------- หน้าประเภทรถ ---------- */
 .jump { display: flex; flex-wrap: wrap; gap: 8px; margin: -8px 0 20px; }
 .jump .chip { text-decoration: none; padding: 6px 12px; font-size: .9rem; color: var(--ink); background: #fff; border: 1px solid var(--line); }
-.jump .chip { flex: 1 1 22%; min-width: 0; justify-content: center; text-align: center; }
-@media (max-width: 760px) { .jump .chip { flex-basis: 44%; } }
-.jump .chip::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--brand)); margin-right: 8px; }
+@media (hover: hover) { .jump .chip:hover { border-color: var(--brand); } }
 .carsec { margin-top: 32px; scroll-margin-top: 110px; }
-.facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 20px; }
 .facts span { display: inline-flex; gap: 6px; align-items: center; background: var(--soft); border-radius: 6px; padding: 4px 12px; font-size: .9rem; }
-.amenicons { display: inline-flex; flex-wrap: wrap; gap: 6px; color: var(--muted); }
-.amenicons span { display: grid; place-items: center; width: 32px; height: 32px; }
-/* บันทึกภายในและนัดติดตามของคำขอ (หลังบ้าน) */
-#noteDlg h3 { margin: 16px 0 8px; font-size: 1rem; }
 .notelist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .notelist li { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
-.notelist li > div:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
-.notelist li.late { border-color: var(--bad-line); background: var(--bad-bg); }
-.notelist li.due { border-color: #F2D199; background: var(--warn-bg); }
 .notelist .actions { margin: 0; gap: 6px; flex: none; flex-wrap: nowrap; }
 .notef { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
 .nq { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-details.about { margin: 12px 0; background: #F9FAFB; border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+details.about { margin: 12px 0; background: #F9FAFB; border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px; }
 details.about summary { cursor: pointer; }
 details.amend { margin-bottom: 8px; }
-details.amend summary { padding: 8px 0; }
 .leadnote { margin: 0 0 12px; }
 .leadnote .btn { margin-left: 6px; }
 /* ใบตรวจรับ-ส่งมอบรถ (หลังบ้าน พิมพ์) */
 .handover .chk { border-collapse: collapse; width: 100%; }
-.handover .chk th, .handover .chk td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: middle; }
-.handover .chk td:nth-child(2), .handover .chk td:nth-child(3) { white-space: nowrap; }
+.handover .chk td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: middle; }
 .handover .cb { font-size: 1.1em; }
 .handover .hobox { border: 1px solid var(--line); border-radius: 6px; margin: 12px 0; padding: 8px 8px; min-height: 80px; }
 .handover .sign { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 40px; text-align: center; }
-.handover .sign > div { border-top: 1px solid #000; padding-top: 6px; margin-top: 36px; }
 /* ตัวช่วยเลือกวันใหม่ก่อนขอเลื่อน (หน้าติดตามสถานะ) */
 .chg { margin: 12px 0 4px; padding: 12px 12px; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
 .chg h3 { margin: 0 0 2px; font-size: 1.02rem; }
@@ -640,7 +689,7 @@ details.amend summary { padding: 8px 0; }
 .aday b { font-size: 1.2rem; line-height: 1; font-weight: 600; }
 .aday span { display: inline-flex; align-items: center; gap: 5px; line-height: 1.3; white-space: nowrap; font-weight: 600; }
 .aday span::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
-.aday.free { background: #fff; border-color: #DBE2E8; color: var(--ink); cursor: pointer; }   /* วันว่างเป็นพื้นขาว มีจุดเขียวเล็ก · สีเข้มไว้ให้วันเหลือน้อย/เต็ม/ปิด */
+.aday.free { background: #fff; border-color: var(--track); color: var(--ink); cursor: pointer; }   /* วันว่างเป็นพื้นขาว มีจุดเขียวเล็ก · สีเข้มไว้ให้วันเหลือน้อย/เต็ม/ปิด */
 .aday.free span::before { background: #10B981; }
 .aday.few:not(.sel) { background: #FFF7E6; border-color: #F5D08A; color: #92400E; }
 .aday.few:not(.sel) span::before { background: #F59E0B; }
@@ -652,10 +701,11 @@ details.amend summary { padding: 8px 0; }
 .aday.past.we b { color: #957A62; }
 .aday.today { border: 2px solid var(--brand-2); padding: 7px 8px; }
 .aday.today::after { content: ''; position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--brand-2); }
-.aday.sel { background: var(--brand-2); border-color: var(--brand-2); color: #fff; box-shadow: 0 4px 12px #16212D26; }
+.aday.sel { background: var(--brand-2); border-color: var(--brand-2); color: #fff; }
 .aday.sel b { color: #fff; }
 .aday.inrange:not(.full) { background: var(--soft); border-color: #CCDAE8; }   /* ไป-กลับ: วันระหว่างวันไปกับวันกลับ */
-.aday.sel.back::before { content: 'กลับ'; position: absolute; top: 4px; right: 6px; font-size: .62rem; font-weight: 600; color: #fff; }
+.aday.sel.back::before { content: 'กลับ'; position: absolute; top: 4px; right: 6px; font-size: .78rem; line-height: 1; font-weight: 600; color: #fff; }
+html:lang(en) .aday.sel.back::before { content: 'Return'; } html:lang(zh-CN) .aday.sel.back::before { content: '返程'; }   /* ข้อความจาก CSS ตัวแปลภาษามองไม่เห็น */
 .aday.sel span::before { background: #fff; }
 .aday.sel.today::after { background: #fff; }
 .aday[aria-disabled="true"] { cursor: not-allowed; }
@@ -666,10 +716,10 @@ details.amend summary { padding: 8px 0; }
 @media (prefers-reduced-motion: reduce) { .aday { transition: none; } }
 .callegend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 12px 0 16px; font-size: .85rem; color: var(--muted); }
 .callegend span { display: inline-flex; align-items: center; gap: 6px; }
+.callegend span:has(.lgu) { align-items: baseline; }
 .lg { display: inline-block; width: 16px; height: 16px; border-radius: 5px; border: 1px solid #E7ECF1; flex: none; background: #fff; }
-.lg.free { position: relative; background: #fff; border-color: #DBE2E8; } .lg.free::after { content: ''; position: absolute; left: 4px; bottom: 3px; width: 6px; height: 6px; border-radius: 50%; background: #10B981; } .lg.few { background: #FFF7E6; border-color: #F5D08A; } .lg.full { background: #FEF2F2; border-color: #F6C9C9; }
+.lg.free { position: relative; background: #fff; border-color: var(--track); } .lg.free::after { content: ''; position: absolute; left: 4px; bottom: 3px; width: 6px; height: 6px; border-radius: 50%; background: #10B981; } .lg.few { background: #FFF7E6; border-color: #F5D08A; } .lg.full { background: #FEF2F2; border-color: #F6C9C9; }
 .lg.closed { background: repeating-linear-gradient(135deg, var(--bad-bg) 0 4px, var(--bad-stripe) 4px 8px); border-color: var(--bad-line); }
-.lg.past { background: #F2F4F5; border-color: transparent; }
 .lgu { font-weight: 600; color: #92400E; text-decoration: underline dotted; text-underline-offset: 3px; }
 .calpick { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--soft); color: var(--brand); font-weight: 600; }
 .calpick.empty { background: #F4F6F7; color: var(--muted); font-weight: 500; }
@@ -683,40 +733,50 @@ details.amend summary { padding: 8px 0; }
 .flexbox #flexSub { margin: 0 0 12px; }
 .flexrow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .flexrow li { min-width: 0; }
-.fday { width: 100%; height: 100%; min-height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 8px 4px; border: 2px solid #E7ECF1; border-radius: 10px; background: #fff; color: var(--ink); font: inherit; text-align: center; cursor: pointer; line-height: 1.3; }
+.fday { width: 100%; height: 100%; min-height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; padding: 12px 4px 8px; border: 1px solid var(--track); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; text-align: center; cursor: pointer; line-height: 1.3; }
 .fday .fd { font-size: .85rem; color: var(--muted); font-weight: 500; }
-.fday .fp { font-size: 1.1rem; font-weight: 600; }
+.fday .fp { font-size: 1.1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .fday .fp small { font-size: .8125rem; font-weight: 500; color: var(--muted); }
-.fday .fs { font-size: .8rem; font-weight: 500; }
+.fday .fs { display: inline-flex; align-items: center; gap: 6px; font-size: .8125rem; font-weight: 500; }
+.fday .fs::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .fday .fx { font-size: .78rem; min-height: 1.3em; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; }
-.fday.st-free { background: #ECFAF2; border-color: #A7E3C4; } .fday.st-free .fs { color: #065F46; }
+.fday.st-free .fs::before { background: #10B981; }
 .fday.st-few { background: #FFF7E6; border-color: #F5D08A; } .fday.st-few .fs { color: #92400E; }
 .fday.st-full { background: #FEF2F2; border-color: #F6C9C9; } .fday.st-full .fs { color: var(--bad-ink); }
 .fday.st-closed { background: repeating-linear-gradient(135deg, var(--bad-bg) 0 8px, var(--bad-stripe) 8px 16px); border-color: var(--bad-line); } .fday.st-closed .fs { color: var(--bad-ink); }
 .fday[aria-disabled="true"] { cursor: not-allowed; }
 .fday[aria-disabled="true"] .fp { color: #6E767D; }
 .fday .fx.dn { color: #065F46; font-weight: 500; }
-.fday .fx.up { color: #92400E; font-weight: 500; }
-.fday.sel { border-color: var(--brand-2); background: var(--soft); box-shadow: 0 0 0 2px var(--brand-2) inset; }
+.fday.sel { border-color: var(--brand-2); background: var(--soft); box-shadow: 0 0 0 1px var(--brand-2) inset; }
 .fday.sel .fx { color: var(--brand); font-weight: 600; }
 .fday:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 .flexnote { margin: 12px 0 0; padding: 8px 12px; border-radius: 8px; background: #F4F6F7; }
-@media (hover: hover) { .fday:not([aria-disabled="true"]):not(.sel):hover { border-color: var(--brand-2); box-shadow: 0 4px 12px #16212D1A; } }
+@media (hover: hover) { .fday:not([aria-disabled="true"]):not(.sel):hover { border-color: var(--brand-2); } }
 @media (min-width: 560px) { .flexrow { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (min-width: 800px) { .flexrow { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
-@media (max-width: 360px) { .flexrow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }   /* จอแคบมาก + ตัวอักษรขยาย: 2 ช่อง/แถว ข้อความไม่ถูกตัด */
+@media (max-width: 559px) {   /* มือถือ: วันละแถว เทียบราคาในคอลัมน์เดียวกันได้ */
+  .flexrow { grid-template-columns: minmax(0, 1fr); gap: 0; border: 1px solid var(--track); border-radius: 10px; overflow: hidden; }
+  .flexrow li + li { border-top: 1px solid var(--track); }
+  .fday { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "d p" "s x"; align-content: center; align-items: baseline; gap: 0 12px; min-height: 60px; padding: 8px 12px; border: 0; border-radius: 0; text-align: left; }
+  .fday .fd { grid-area: d; font-size: .92rem; color: var(--ink); }
+  .fday .fs { grid-area: s; }
+  .fday .fp { grid-area: p; text-align: right; }
+  .fday .fx { grid-area: x; justify-content: flex-end; min-height: 0; }
+  .fday.sel { box-shadow: 0 0 0 2px var(--brand-2) inset; }
+  .fday:focus-visible { outline-offset: -3px; }
+}
 .fday .fd { overflow-wrap: anywhere; }
 #calMonth { font-size: 1.6rem; font-weight: 600; line-height: 1.2; color: var(--brand); text-align: center; }
-#calMonth .yr { font-size: 1.05rem; font-weight: 600; color: var(--muted); margin-left: 4px; }
-@media (max-width: 560px) { #calMonth { font-size: 1.4rem; } }
+#calMonth .yr { font-size: 1.05rem; font-weight: 600; color: var(--muted); margin-left: 4px; white-space: nowrap; }
+@media (max-width: 560px) { #calMonth { font-size: 1.4rem; } #calMonth .yr { display: block; margin: 2px 0 0; } }
 .calnav { display: flex; align-items: center; gap: 8px; flex: none; margin-left: auto; }
 @media (max-width: 560px) {
   .acal { gap: 4px; }
-  .aday { min-height: 56px; align-items: center; justify-content: center; padding: 4px 2px; gap: 3px; border-radius: 8px; }
+  .aday { min-height: 56px; align-items: center; justify-content: center; padding: 4px 2px; gap: 6px; border-radius: 8px; }
   .aday b { font-size: 1.05rem; }
-  .aday span { font-size: .75rem; padding: 0; line-height: 1.5; }
+  .aday.sel.back::before { display: none; }   /* ช่องแคบ: ป้าย "กลับ" ทับเลขวัน · วันกลับบอกอยู่ใต้ปฏิทินแล้ว */
+  .aday span { font-size: .78rem; padding: 0; line-height: 1.5; }
   .aday .w { display: none; }
-  .availbox { padding: 8px; }
   .availbox .acal { gap: 3px; }
   .aday span::before { display: none; }
   .aday.today { padding: 3px 1px; }
@@ -735,65 +795,51 @@ details.amend summary { padding: 8px 0; }
 /* หลังบ้าน: ตารางสถานีและหลักกิโล + รายการสถานีที่รถไม่ให้บริการ */
 .stntable td { vertical-align: middle; }
 .stntable input, .stntable select { margin: 0; padding: 8px 8px; }
-.stntable input[data-k=name] { min-width: 180px; text-align: left; }
-.stntable input[data-k=km] { width: 130px; }
-.stntable select { min-width: 190px; }
+.stntable td:nth-child(2) { width: 32%; }
+.stntable input[data-k=name] { min-width: 160px; text-align: left; }
+.stntable input[data-k=km] { width: 112px; }
 .stntable input[type=checkbox] { width: 20px; height: 20px; min-width: 0; padding: 0; flex: none; }
 .stntable tr.off td { background: #F2F4F5; }
 .stntable .hidetog span, .stntable td.del .lbl { display: none; }
 .stntable .hidetog { display: inline-flex; padding: 12px; margin: -12px; cursor: pointer; }   /* ขยายพื้นที่แตะของช่องติ๊กโดยไม่ดันตาราง */
-/* ตารางแก้สถานี: จอแคบ (วัดจากกล่องรายการ) → แต่ละแถวเป็นแผงเล็ก ไม่ต้องเลื่อนซ้าย-ขวา */
-#destList { container-type: inline-size; }
-@container (max-width: 929px) {
+@container (max-width: 839px) {
   .stntable, .stntable tbody { display: block; width: 100%; }
-  .stntable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .stntable tr { display: grid; grid-template-columns: 64px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.3fr); grid-template-areas: "code name km line" "band band hide del"; gap: 8px 12px; align-items: start; padding: 12px 4px; border-bottom: 1px solid var(--line); }
-  .stntable tr.off { background: #F2F4F5; border-radius: 8px; }
   .stntable tr.off td { background: transparent; }
   .stntable td { display: block; padding: 0; border: 0; min-width: 0; }
   .stntable td:nth-child(1) { grid-area: code; align-self: center; font-weight: 600; }
-  .stntable td:nth-child(2) { grid-area: name; }
+  .stntable td:nth-child(2) { grid-area: name; width: auto; }
   .stntable td:nth-child(3) { grid-area: km; }
   .stntable td:nth-child(4) { grid-area: line; }
   .stntable td:nth-child(5) { grid-area: band; align-self: center; }
   .stntable td:nth-child(6) { grid-area: hide; align-self: center; }
   .stntable td:nth-child(7) { grid-area: del; justify-self: end; align-self: center; }
-  .stntable td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 4px; color: var(--muted); font-size: .78rem; font-weight: 600; }
-  .stntable td:nth-child(5)::before { display: inline; margin: 0 8px 0 0; }
-  .stntable input[data-k=name], .stntable input[data-k=km], .stntable select { width: 100%; min-width: 0; height: 48px; padding-top: 0; padding-bottom: 0; }
   .stntable .hidetog { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; margin: 0; font-weight: 600; }
   .stntable .hidetog span, .stntable td.del .lbl { display: inline; }
-  .stntable input[type=checkbox] { width: 24px; height: 24px; }
-  .stntable .hidetog span { white-space: nowrap; }
 }
 @container (max-width: 520px) {
-  .stntable tr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "code band" "name name" "km line" "hide del"; }
   .stntable td:nth-child(5) { justify-self: end; text-align: right; }
 }
 .ndline { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
-.ndline summary { cursor: pointer; }
 .ndline label { margin-top: 4px; }
 /* หลังบ้าน: หน้าเข้าสู่ระบบ */
-.gate { display: flex; flex-direction: column; min-height: calc(100vh - 60px); min-height: calc(100dvh - 60px); }
+.gate { overflow-x: clip; display: flex; flex-direction: column; min-height: calc(100vh - 60px); min-height: calc(100dvh - 60px); }
 .gate-form { flex: 1 1 0; display: flex; align-items: center; justify-content: center; padding: 32px 24px; min-width: 0; }
 .gatebox { width: min(440px, 100%); }
-.gatebox h1 { font-size: clamp(1.9rem, 4.4vw, 2.6rem); line-height: 1.2; margin: 16px 0 8px; font-weight: 700; }
+.gatebox h1 { font-size: clamp(1.9rem, 4.4vw, 2.6rem); line-height: 1.2; margin: 16px 0 8px; font-weight: 600; }
 .gatebox input { padding: 12px 16px; border-radius: 10px; transition: border-color .2s, box-shadow .2s, background-color .2s; }
 .gatebox input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px #17497D; background: #FCFDFE; outline: none; }
-.gatebox .pw input { padding-right: 60px; }
-#gateForm { margin-top: 20px; }
 .gatebox .actions { margin-top: 24px; flex-direction: column; align-items: stretch; gap: 8px; }
 .gatebox .actions .btn { width: 100%; flex: none; }
 .gatebox .actions .btn.grad { padding-block: 12px; border-radius: 10px; }
 .gatebox .actions .btn.line { border-color: transparent; background: none; color: var(--muted); font-weight: 500; }
-.gatebox .actions .btn.line:hover { background: var(--soft); color: var(--brand); }
 .gate-hero { display: none; }
 @media (min-width: 900px) {
   .gate { flex-direction: row; }
   .gate-hero { display: block; position: relative; flex: 1 1 0; padding: 16px 16px 16px 0; min-width: 0; }
   .hero-img { position: absolute; inset: 16px 16px 16px 0; border-radius: 14px; background: #1F2937 url("../photos/places/pasak.jpg") center / cover; animation: gateSlide .9s cubic-bezier(.16, 1, .3, 1) .3s both; }
   .hero-img::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(to top, #16212DB3 0%, #16212D00 55%); }
-  .hero-credit { position: absolute; top: 32px; right: 32px; z-index: 2; color: #fff; font-size: .75rem; background: #16212D8C; padding: 4px 8px; border-radius: 999px; text-decoration: none; animation: gateIn .6s ease 1.2s both; }
+  .hero-credit { position: absolute; top: 32px; right: 32px; z-index: 2; color: #fff; font-size: .78rem; background: #16212D8C; padding: 4px 8px; border-radius: 999px; text-decoration: none; animation: gateIn .6s ease 1.2s both; }
   .hero-credit:hover { text-decoration: underline; }
 }
 .gi { animation: gateIn .7s cubic-bezier(.16, 1, .3, 1) calc(var(--d, 0) * 1ms) both; }
@@ -803,20 +849,19 @@ details.amend summary { padding: 8px 0; }
 .who { color: var(--muted); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* หลังบ้าน: การ์ดคำขออนุมัติ */
 .reqlist { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.req, #actDlg, #t-sb { overflow-wrap: anywhere; }
+.req { overflow-wrap: anywhere; }
 .req { padding: 16px 20px; }
 .req-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
 .req-head .ref { font-size: 1.05rem; }
+.req-head .badge { white-space: normal; }
 .req-id { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .req-price { margin-left: auto; font-size: 1.3rem; }
 .req-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 8px 20px; }
 .req-body p, .req-tags { margin: 0; }
 .req-tags { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
 .req-tags .badge { white-space: normal; }
-.req-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 16px 0 12px; padding: 0; list-style: none; font-size: .75rem; color: var(--muted); }
+.req-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 16px 0 12px; padding: 0; list-style: none; font-size: .78rem; color: var(--muted); }
 .req-steps li { border-top: 5px solid var(--line); padding-top: 4px; line-height: 1.35; }
-.req-steps li.done { border-color: var(--ok); color: var(--ok); font-weight: 500; }
-.req-steps li.next { border-color: #F59E0B; color: var(--warn); font-weight: 500; }
 .req-foot { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
 .req.flash { animation: reqFlash 2.5s ease-out; }
 @keyframes reqFlash { from { box-shadow: 0 0 0 5px #10B981; } to { box-shadow: var(--shadow); } }
@@ -837,7 +882,6 @@ img.mark { background: none; object-fit: contain; border-radius: 50%; }
 .foot .school { display: flex; align-items: center; gap: 8px; margin-top: 16px; color: var(--ink); font-size: .9rem; line-height: 1.35; }
 .foot .school img { flex: none; }
 .loginhead { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
-.loginhead img { flex: none; width: 64px; height: 64px; object-fit: contain; }
 
 /* ---------- หลังบ้าน: ปฏิทินงาน ---------- */
 .si .count.hot { background: #DC2626; }
@@ -854,19 +898,17 @@ img.mark { background: none; object-fit: contain; border-radius: 50%; }
 .cal .more { font-size: .8125rem; color: var(--muted); font-weight: 500; }
 .evrow { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
 .evrow:first-of-type { border-top: 0; }
-.evrow .dot { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 14%, #fff); }
+.evrow .dot { flex: none; width: 24px; height: 28px; display: grid; place-items: center; color: var(--c); }
 .evrow .evbtn { flex: none; width: 36px; height: 36px; border-radius: 8px; color: var(--brand); }
 .evrow .evbtn:hover { border-color: var(--brand); }
 .linkish { border: 0; background: none; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .linkish:hover b { color: var(--brand); text-decoration: underline; }
-#evWarn { margin: 8px 0 0; color: var(--warn); }
 
 /* ---------- หลังบ้าน: แจ้งเตือน ---------- */
 .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .tabbtn { border: 1px solid var(--line); background: #fff; border-radius: 6px; min-height: 40px; padding: 6px 12px; font-size: .9rem; font-weight: 500; color: var(--muted); }
 .tabbtn b { background: #E8EBEC; border-radius: 6px; padding: 0 8px; margin-left: 4px; color: var(--ink); }
 .tabbtn[aria-pressed=true] { background: var(--dark); color: #fff; border-color: var(--dark); }
-.tabbtn[aria-pressed=true] b { background: #FFFFFF26; color: #fff; }
 /* ตัวกรองด่วนของรายการคำขอ: เล็กกว่าแท็บสถานะ ขอบประ เลือกแล้วเป็นสีหลัก */
 .tabs.quick { margin-top: 12px; align-items: center; }
 .tabs.quick[hidden] { display: none; }
@@ -874,12 +916,12 @@ img.mark { background: none; object-fit: contain; border-radius: 50%; }
 .tabs.quick .tabbtn { min-height: 36px; font-size: .84rem; font-weight: 500; border-style: dashed; }
 .tabs.quick .tabbtn[aria-pressed=true] { background: var(--brand); border-color: var(--brand); border-style: solid; color: #fff; }
 .alert { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin-bottom: 12px; padding: 12px 16px; border-radius: 10px;
-  background: #fff; border: 1px solid var(--line); border-left: 5px solid var(--c, var(--brand)); color: var(--ink); box-shadow: var(--shadow); position: relative; }
-.alert.bad { --c: #DC2626; } .alert.warn { --c: #D97706; } .alert.info { --c: #2563EB; }
-.alert .dot { flex: none; width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 12%, #fff); }
+  background: #fff; border: 1px solid var(--line); color: var(--ink); box-shadow: var(--shadow); position: relative; }
+.alert.bad { --c: var(--bad); } .alert.warn { --c: var(--warn); } .alert.info { --c: var(--brand); }
+.alert .dot { flex: none; align-self: flex-start; width: 24px; height: 28px; display: grid; place-items: center; color: var(--c); }
 .alert .go { flex: none; color: var(--brand); font-weight: 500; white-space: nowrap; }
 .alert:hover { border-color: var(--c); }
-.alert.unseen::after { content: ''; position: absolute; top: 12px; right: 12px; width: 10px; height: 10px; border-radius: 50%; background: var(--brand); }
+.alert.unseen { padding-right: 32px; }   /* ที่ว่างของจุด "ยังไม่ได้อ่าน" ไม่ทับชื่อเรื่อง */
 @media (max-width: 600px) { .alert .go { display: none; } }
 
 /* ---------- หน้าต่างย่อย (เพิ่มงาน ค้นหา) ---------- */
@@ -888,13 +930,8 @@ dialog[open] { animation: dlgIn .18s ease-out; }
 @keyframes dlgIn { from { opacity: 0; transform: translateY(10px) scale(.98); } }
 @media (prefers-reduced-motion: reduce) { dialog[open], .side, .btn { animation: none; transition: none; } }
 dialog::backdrop { background: #16212D66; }
-/* กล่องยืนยันบนมือถือ: ข้อความยาวต้องตัดบรรทัด ไม่ดันตารางล้นกล่อง */
-#actDlg table { width: 100%; }
 #actDlg td:first-child { white-space: nowrap; padding-left: 0; }
 #actDlg td:last-child { padding-right: 0; }
-#actDlg .badge { white-space: normal; text-align: left; }
-#findDlg { margin-top: 10vh; }
-#findRes { display: grid; gap: 4px; margin-top: 12px; max-height: 50vh; overflow: auto; }
 .found { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; text-align: left; border: 1px solid transparent; background: none; border-radius: 8px; padding: 8px 12px; color: var(--ink); }
 .found[aria-selected=true], .found:hover { background: var(--soft); border-color: #D1E3F4; }
 
@@ -920,11 +957,13 @@ dialog::backdrop { background: #16212D66; }
 .lab > .hint { display: block; margin-top: 4px; font-weight: 400; color: var(--muted); font-size: .85rem; }
 .stnpick { position: relative; scroll-margin-top: 96px; }
 .stnpick .pk-in { padding-right: 44px; text-overflow: ellipsis; }
-.stnpick .pk-x { position: absolute; right: 6px; top: 11px; width: 36px; height: 36px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.stnpick { --fh: max(56px, calc(1.65rem + 26px)); } .app .stnpick { --fh: max(48px, calc(1.3rem + 20px)); }   /* ความสูงช่องกรอก ใช้จัดเครื่องหมายล้างให้อยู่กลางช่อง */
+.stnpick .pk-x { position: absolute; right: 6px; top: calc((var(--fh) - 36px) / 2); width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
+.stnpick .pk-x[hidden] { display: none; }
 .stnpick .pk-x:hover { background: var(--soft); color: var(--ink); }
 .stnpick .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .pk-list { position: absolute; z-index: 60; left: 0; right: 0; top: calc(100% + 4px); max-height: min(52vh, 380px); overflow-y: auto; margin: 0; padding: 6px; list-style: none;
-  background: #fff; border: 1px solid #7F8C99; border-radius: 10px; box-shadow: 0 18px 44px #16212D33; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  background: #fff; border: 1px solid var(--field); border-radius: 10px; box-shadow: 0 18px 44px #16212D33; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .pk-list[hidden] { display: none; }
 @media (min-width: 700px) { .pk-list { right: auto; width: max(100%, 360px); } }
 @media (max-width: 699px) { .pk-list { max-height: min(42vh, 330px); } }
@@ -941,7 +980,6 @@ dialog::backdrop { background: #16212D66; }
 .pk-need { display: block; margin-top: 6px; color: var(--bad); font-size: .92rem; font-weight: 500; }
 .pk-need[hidden] { display: none; }
 .pk-empty { padding: 10px; color: var(--muted); font-size: .9rem; }
-.prow .stnpick .pk-x { top: 12px; }
 .stnbox { margin: 12px 0; }
 .stnbox summary { cursor: pointer; }
 .stnbox .stnbody { max-height: 360px; overflow: auto; margin-top: 12px; padding: 6px 16px; border: 1px solid var(--line); border-radius: 8px; background: #FBFCFD; }
@@ -950,27 +988,28 @@ dialog::backdrop { background: #16212D66; }
 .stnall { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0; }
 .stnbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 0 0 12px; }
 .stnbar input { margin: 0; max-width: 360px; }
-.stntable td.code { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
 
 /* ---------- โหมดอ่านง่าย (ปุ่มท้ายหน้า/ในเมนูมือถือ จำค่าไว้ในเครื่อง) ---------- */
 .easytoggle { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; padding: 8px 16px; min-height: 44px; border: 2px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
+.easytoggle small { display: block; font-size: .8rem; font-weight: 400; color: var(--muted); }
 .easytoggle .st { padding: 2px 8px; border-radius: 6px; background: var(--soft); color: var(--brand); font-size: .85em; }
 .easytoggle[aria-pressed="true"] { border-color: var(--brand); }
 .easytoggle[aria-pressed="true"] .st { background: var(--brand); color: #fff; }
-.drawer .easytoggle { margin: 4px 0 12px; }
+.drawer .easytoggle { margin: 4px 0 12px; flex: none; }
 html.easy { --line: #6E777F; --muted: #363F47; }
 html.easy a:not(.btn):not(.logo):not(.school):not(.skip):not(.fab):not(.mi) { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
 html.easy .btn, html.easy .iconbtn, html.easy .tabbtn, html.easy .easytoggle { min-height: 52px; }
-html.easy input:not([type=checkbox]):not([type=radio]), html.easy select, html.easy textarea { min-height: 52px; border-width: 2px; border-color: #323A42; }
+html.easy input:not([type=checkbox]):not([type=radio]), html.easy select, html.easy textarea { min-height: 56px; border-width: 2px; border-color: #323A42; }
 html.easy *, html.easy *::before, html.easy *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-html.easy :focus-visible { outline: 4px solid var(--brand) !important; outline-offset: 3px !important; }
+html.easy::view-transition-old(root), html.easy::view-transition-new(root) { animation: none; }
+html.easy :focus-visible { outline: 4px solid var(--brand) !important; outline-offset: 3px !important; box-shadow: 0 0 0 3px #fff !important; }   /* วงขาวชั้นใน: เห็นชัดแม้อยู่บนพื้นเข้ม (น้ำเงินบนแถบ .band ต่างกันเพียง 1.7:1) */
 
 /* ---------- พิมพ์: เฉพาะกระดาษ (ใบประเมิน · ร่างหนังสือ · ใบงานหลังบ้าน) ----------
    printEl (js/core.js) ทำสำเนากระดาษไปไว้ใน #printRoot ที่เป็นลูกของ body แล้วใส่ class "printing" ให้ body
    ตอนพิมพ์ซ่อนทุกอย่างอื่นด้วย display:none (ไม่ใช้ visibility เพราะยังกินที่ ทำให้ได้หน้าว่างต่อท้าย) */
 #printRoot { display: none; }
 @page { size: A4 portrait; margin: 14mm; }
-@page day { size: A4 landscape; margin: 12mm; }   /* ใบงานหลังบ้าน: แนวนอน */
+@page day { size: A4 landscape; margin: 12mm 12mm 16mm; @bottom-right { content: "หน้า " counter(page) " / " counter(pages); font: 9pt Sarabun, sans-serif; } }   /* ใบงานหลังบ้าน: แนวนอน */
 @page paper { size: A4 portrait; margin: 0; }     /* ใบประเมิน/หนังสือ: ไม่มีขอบหน้า เบราว์เซอร์จึงไม่พิมพ์วันที่ ชื่อหน้า และ URL ที่หัวท้ายกระดาษ (ระยะขอบใช้ padding แทน) */
 @media print {
   html { font-size: 15px !important; }   /* ขนาดคงที่ ไม่ขึ้นกับปุ่ม ก+ บนจอ */
@@ -981,30 +1020,25 @@ html.easy :focus-visible { outline: 4px solid var(--brand) !important; outline-o
   /* กระดาษเปล่า ไม่มีกรอบการ์ด เงา หรือมุมโค้ง */
   #printRoot .quote, #printRoot .letter, #printRoot .dayprint { margin: 0; border: 0; border-radius: 0; box-shadow: none; background: #fff; }
   #printRoot .quote, #printRoot .dayprint { padding: 0; }
+  #printRoot .quote { container-type: normal; }
   #printRoot .quote-head, #printRoot .meta, #printRoot tr, #printRoot .terms { break-inside: avoid; }
-  #printRoot .terms { background: #fff; margin-top: 10px; padding: 6px 10px 0; font-size: .86em; }   /* กระดาษเดียวจบ: ย่อกล่อง "ถ้าเปลี่ยนใจ" */
+  #printRoot .terms { background: #fff; margin-top: 8px; padding: 6px 10px 0; font-size: .82em; }   /* กระดาษเดียวจบ: ย่อกล่อง "ถ้าเปลี่ยนใจ" */
   #printRoot .terms h3 { margin-bottom: 2px; }
-  #printRoot .terms th, #printRoot .terms td { padding: 3px 6px; line-height: 1.4; }
+  #printRoot .terms th, #printRoot .terms td { padding: 2px 6px; line-height: 1.35; font-size: 1em; }
   #printRoot .terms p { display: none; }
-  #printRoot .quote .lines td { padding: 6px 10px; }   /* ใบประเมินพอดี A4 หน้าเดียวแม้มีกล่อง "ถ้าเปลี่ยนใจ" */
-  #printRoot .quote .meta { margin: 10px 0; gap: 3px 20px; }
+  #printRoot .quote .lines :is(td, th) { padding: 4px 10px; line-height: 1.45; }   /* ใบประเมินพอดี A4 หน้าเดียวแม้มีกล่อง "ถ้าเปลี่ยนใจ" */
+  #printRoot .quote .lines :is(td, th):first-child { width: 42%; }
+  #printRoot .quote .meta { margin: 8px 0; gap: 2px 20px; }
   #printRoot .quote-head .qr { min-width: 0; }
-  #printRoot .qr img, #printRoot .qr canvas { width: 34mm !important; height: 34mm !important; image-rendering: pixelated; }
-  #printRoot .letter { padding: 6mm 6mm 0 10mm; font-size: 13pt; line-height: 1.75; }   /* ใช้เมื่อเบราว์เซอร์ไม่รู้จัก @page paper (ระยะขอบหน้า 14mm + ค่านี้) */
+  #printRoot .quote-head { padding-bottom: 11px; }
+  #printRoot .qr img, #printRoot .qr canvas { width: 32mm !important; height: 32mm !important; image-rendering: pixelated; }
+  #printRoot .letter { padding: 6mm 6mm 0 16mm; font-size: 13pt; line-height: 1.75; }   /* ใช้เมื่อเบราว์เซอร์ไม่รู้จัก @page paper (ระยะขอบหน้า 14mm + ค่านี้) */
   @supports (page: paper) {
     #printRoot .quote, #printRoot .letter { page: paper; -webkit-box-decoration-break: clone; box-decoration-break: clone; }   /* clone = ทุกหน้าของกระดาษมีระยะขอบ */
     #printRoot .quote { padding: 14mm; }
-    #printRoot .letter { padding: 20mm 20mm 20mm 24mm; }
+    #printRoot .letter { padding: 20mm 20mm 20mm 30mm; }
   }
   #printRoot th, #printRoot td { border-bottom-color: #C6CACE; }   /* เส้นเข้มขึ้นให้เห็นบนกระดาษ */
-  #printRoot .handover .meta { margin: 8px 0; gap: 2px 18px; }
-  #printRoot .handover .chk th, #printRoot .handover .chk td { border: 1px solid #8F969D; padding: 5px 7px; font-size: .92em; line-height: 1.35; }
-  #printRoot .handover .chk th { background: #EEF; text-align: center; }
-  #printRoot .handover .hobox { height: 30mm; }
-  #printRoot .dayprint { page: day; }   /* ใบงานพิมพ์แนวนอน (ตารางกว้าง) */
-  #printRoot .dayprint table { font-size: 10pt; }
-  #printRoot .dayprint th, #printRoot .dayprint td { padding: 5px 8px; }
-  #printRoot .dayprint td:first-child { white-space: nowrap; }
   #printRoot .dayprint thead { display: table-header-group; }   /* หัวตารางซ้ำทุกหน้า */
 }
 @media (max-width: 900px) { #compare .use { display: none; } }
@@ -1023,13 +1057,10 @@ h2 .badge, h3 .badge { vertical-align: middle; font-size: .8rem; margin-left: 4p
 /* หัวการ์ด: ชื่อ/คำอธิบายซ้าย · ปุ่มหลักขวา */
 .cardhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-bottom: 16px; }
 .cardhead > .grow { flex: 1 1 320px; min-width: 0; }
-.cardhead h2, .cardhead h3 { margin: 0 0 2px; }
-.cardhead p { margin: 0; }
 .cardhead > .actions { margin: 0; flex: 0 0 auto; }
 
 /* ช่องรหัสผ่าน + ปุ่มแสดง/ซ่อน */
 .pw { position: relative; display: flow-root; }
-.pw input { padding-right: 60px; }
 .pwtoggle { position: absolute; right: 4px; top: 10px; width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; touch-action: manipulation; }
 .pwtoggle:hover { background: var(--soft); color: var(--brand); }
 .pwtoggle[aria-pressed=true] { color: var(--brand); }
@@ -1048,14 +1079,9 @@ h2 .badge, h3 .badge { vertical-align: middle; font-size: .8rem; margin-left: 4p
 @media (max-width: 900px) {
   .topbar { grid-template-columns: auto minmax(0, 1fr) auto; }
   .topbar .burger { display: grid; grid-column: 1; grid-row: 1; }
-  .topbar h1 { grid-column: 2; }
   .tbtools { grid-column: 3; }
 }
-/* ที่แคบเมื่อเทียบกับขนาดตัวอักษร (จอเล็ก + ขยายตัวอักษร): ชื่อหน้าลงบรรทัดของตัวเอง ไม่ถูกตัด
-   ใช้หน่วย em ใน @container จึงตอบสนองต่อปุ่ม ก+ ด้วย (@media ไม่ตอบสนอง) */
-.topbar { container-type: inline-size; }
 @container (max-width: 19em) {
-  .topbar h1 { grid-column: 1 / -1; grid-row: 2; }
   .topbar .tbtools { grid-column: 1 / -1; grid-row: 1; justify-self: end; }
   .topbar .tbmeta { grid-row: 3; flex-wrap: wrap; }
 }
@@ -1065,14 +1091,12 @@ h2 .badge, h3 .badge { vertical-align: middle; font-size: .8rem; margin-left: 4p
 @media (max-width: 900px) {
   body:has(.side.open)::after { content: ""; position: fixed; inset: 0; z-index: 55; background: #16212D80; }
   .side { height: 100vh; height: 100dvh; }
-  .side.open { box-shadow: 0 0 60px #000A; }
 }
 
 /* ตารางที่แปลงเป็นการ์ดเมื่อพื้นที่แคบ (table.rt + data-label ในแต่ละช่อง) · วัดจากความกว้างของกล่อง .rt-box (ไม่ใช่ความกว้างหน้าจอ) เพราะแถบเมนูข้างกินที่อยู่ */
 td.act { text-align: right; white-space: nowrap; }
 table.rt td.dt { white-space: nowrap; }
 .rowbtns { display: inline-flex; gap: 8px; justify-content: flex-end; }
-.rt-box { container-type: inline-size; }
 @supports (container-type: inline-size) {
   @container (max-width: 900px) {
     table.rt, table.rt tbody { display: block; width: 100%; }
@@ -1123,39 +1147,31 @@ table.rt td.dt { white-space: nowrap; }
   .app .actions:not(.tight), dialog .actions:not(.tight), .gatebox .actions { flex-direction: column; align-items: stretch; }
   .app .actions:not(.tight) > .btn, dialog .actions:not(.tight) > .btn, .gatebox .actions > .btn { width: 100%; flex: none; }
   .actions.tight > .btn { flex: 1 1 calc(50% - 5px); }
-  dialog .actions #evDel { margin-left: 0; }
   .toolbar > .btn:not(.small) { flex: 1 1 100%; }
   .toolbar > label { flex: 1 1 100% !important; }   /* ช่องกรอกเต็มความกว้างบนมือถือ (บางช่องตั้งความกว้างไว้ในแท็ก style) */
   .cardhead > .actions { width: 100%; }
   /* การ์ดคำขอ: ปุ่มหลักเต็มแถว ปุ่มอื่นแบ่ง 2 คอลัมน์ */
   .req-foot { flex-direction: column; align-items: stretch; }
   .req-foot .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
-  .req-foot .actions > .btn { width: auto; }
-  .req-foot > .actions + .actions > .btn:nth-child(3):last-child { grid-column: 1 / -1; }
-  .req-foot .actions > .btn.grad:first-child, .req-foot > .actions:first-child > .btn:nth-child(2):last-child { grid-column: 1 / -1; }
   .req-price { margin-left: 0; }
   /* ปฏิทินงาน: แถวหัวเดือนขึ้นบรรทัดใหม่ ปุ่มแบ่งครึ่ง */
   .calhead { flex-wrap: wrap; }
-  .calhead h2 { flex: 1 1 auto; text-align: center; font-size: 1.3rem; }
   .calhead > span { display: none; }
-  .calhead > .btn.grad { flex: 2 1 55%; } .calhead > .btn.line { flex: 1 1 30%; }
   /* กล่องถามยืนยัน = แผ่นเลื่อนจากขอบล่าง (ไม่มีช่องกรอก จึงไม่ติดแป้นพิมพ์) · กล่องที่มีช่องกรอกชิดขอบบน กันแป้นพิมพ์บัง */
   dialog { width: calc(100vw - 16px); margin-top: 8px; padding: 16px 16px; border-radius: 12px; }
   /* ฟอร์มในกล่องที่ยาวเกินจอ: แถบปุ่มติดขอบล่าง เลื่อนฟอร์มไปแล้วปุ่มบันทึกก็ยังอยู่ให้กด */
   dialog:has(form > .actions:last-child) { padding-bottom: 0; }   /* ขอบล่างของกล่องให้แถบปุ่มเป็นคนดูแล (ทุกเบราว์เซอร์จะติดขอบเดียวกัน) */
   dialog form > .actions:last-child { position: sticky; bottom: 0; z-index: 2; margin: 16px -16px 0; padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to bottom, #fff0, #fff 14px); }
-  #askDlg, #actDlg { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 12px 12px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px)); animation: sheetIn .22s ease-out; }
   @keyframes sheetIn { from { transform: translateY(60px); opacity: .4; } }
   .gate-form { padding: 20px 16px; align-items: flex-start; }
   .loginhead { flex-direction: column; align-items: flex-start; gap: 8px; }
   #toasts { left: 12px; right: 12px; bottom: 12px; max-width: none; align-items: stretch; }
   .toast { max-width: none; }
   /* กลุ่มรถ: แถบเลื่อนซ้าย-ขวาแถวเดียว (ไม่กินที่แนวตั้ง) */
-  .pills { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 8px; padding: 4px 16px 12px; gap: 8px; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .pills { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 8px; padding: 4px 16px 12px; gap: 8px; scroll-snap-type: x proximity; scroll-padding-inline: 16px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .pills::-webkit-scrollbar { display: none; }
   .pill { flex: none; padding: 8px 12px; white-space: nowrap; scroll-snap-align: start; }
   .stats { grid-template-columns: 1fr 1fr; gap: 12px; }
-  .stats strong { font-size: 1.6rem; }
 }
 @media (max-width: 360px) { .stats { grid-template-columns: 1fr; } }
 @media (max-width: 350px) {   /* จอเล็กมาก (iPhone SE รุ่นแรก ฯลฯ): ลดระยะขอบให้ช่องปฏิทินกว้างพอแตะ */
@@ -1167,7 +1183,6 @@ table.rt td.dt { white-space: nowrap; }
 @media (pointer: coarse) {
   .linkish { min-height: 44px; }
   .evrow .evbtn { width: 44px; height: 44px; }
-  .stnpick .pk-x { width: 40px; height: 40px; top: 8px; }
   .st button { width: 36px; height: 36px; }
 }
 
@@ -1176,7 +1191,7 @@ table.rt td.dt { white-space: nowrap; }
 .stpbox { flex: 1 1 340px; grid-column: 1 / -1; }   /* กว้างพอให้อยู่คนละแถว ไม่บีบข้อความ */
 .stpbox > .lbl { display: block; font-weight: 500; }
 .stpbox > .lbl .hint { font-weight: 400; color: var(--muted); font-size: .85rem; }
-.stp { position: relative; margin-top: 6px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px; border: 1px solid #BAC4CD; border-radius: 10px; background: var(--soft); }
+.stp { position: relative; margin-top: 6px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--soft); }
 .stp .txt { min-width: 0; }
 .stp .txt b { display: block; font-size: 1rem; font-weight: 600; color: var(--ink); }
 .stp .txt span { display: block; font-size: .8rem; color: var(--muted); line-height: 1.35; margin-top: 2px; }
@@ -1199,11 +1214,12 @@ table.rt td.dt { white-space: nowrap; }
 
 /* ---------- ปฏิทินรถว่าง (อยู่ในฟอร์ม ใต้ช่องวันเดินทาง) ---------- */
 .availbox { background: #FAFCFE; border: 1px solid #E7ECF1; border-radius: 12px; padding: 16px; }
+@media (max-width: 560px) { .availbox { padding: 12px; } }
 .availbox .toolbar { margin-bottom: 0; }
 .availbox .calnav { flex: 1 1 100%; max-width: 100%; margin: 12px 0 0; padding: 6px; border-radius: 10px; background: var(--soft); border: 1px solid #DDE6EF; justify-content: space-between; gap: 8px; }
 .availbox .calnav b { min-width: 0; }
-.availbox .calnav .iconbtn { width: 48px; height: 48px; flex: none; border-radius: 8px; color: var(--brand); border-color: #CFDEEC; box-shadow: 0 1px 3px rgba(60, 50, 120, .12); }
-.availbox .calnav .iconbtn:disabled { opacity: .35; box-shadow: none; }
+.availbox .calnav .iconbtn { width: 48px; height: 48px; flex: none; border-radius: 8px; color: var(--brand); border-color: #CFDEEC; }
+.availbox .calnav .iconbtn:disabled { opacity: .35; }
 @media (hover: hover) { .availbox .calnav .iconbtn:not(:disabled):hover { background: var(--soft); border-color: var(--brand); } }
 .availbox .acal { background: transparent; border: 0; padding: 0; }
 .availbox .acal + p { margin-bottom: 0; }
@@ -1212,6 +1228,7 @@ table.rt td.dt { white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { #availCard:target { animation: none; } }
 
 /* ---------- หน้าติดตามสถานะ: สแกน QR + ภาพแนะนำ ---------- */
+.lookup .toolbar > .btn { min-height: 56px; }   /* สูงเท่าช่องข้าง ๆ */
 .lookup .or { display: flex; align-items: center; gap: 12px; margin: 20px 0 16px; color: var(--muted); font-size: .85rem; font-weight: 500; }
 .lookup .or::before, .lookup .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .scanrow { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -1262,17 +1279,16 @@ details[hidden] { display: none; }
 .todayhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .todaycard { margin-bottom: 20px; }
 .todaycard .alert { margin-bottom: 8px; }
-@media (max-width: 600px) { .stats > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
 
 /* ---------- มือถือ/จอสัมผัส: พื้นที่กดอย่างน้อย 44px · ป๊อปอัปเป็นแผ่นเลื่อนขึ้นจากขอบล่าง ---------- */
 @media (pointer: coarse), (max-width: 560px) {
   .btn, .btn.small, .pill, .evtype, .tabbtn, .iconbtn, .jump .chip, .slider .sbtn { min-height: 44px; }
   .slider .sbtn { min-width: 44px; }
-  input:not([type=radio]):not([type=checkbox]):not([type=range]), select { min-height: 44px; }
+  input:not([type=radio]):not([type=checkbox]):not([type=range]) { min-height: 44px; }
   .foot a { padding: 12px 0; }
-  details > summary { min-height: 44px; padding-block: 8px; box-sizing: border-box; }
-  .logo, .stnpick .pk-x { position: relative; }
-  .stnpick .pk-x, .prow .stnpick .pk-x { position: absolute; width: 44px; height: 44px; top: 6px; }
+  details > summary { min-height: 44px; box-sizing: border-box; }
+  .logo { position: relative; }
+  .stnpick .pk-x { width: 44px; height: 44px; top: calc((var(--fh) - 44px) / 2); right: 2px; }
   .logo::after { content: ""; position: absolute; inset: -6px -4px; }
   .section-head a { min-height: 44px; }
 }
@@ -1280,7 +1296,7 @@ details[hidden] { display: none; }
   dialog, dialog[open] { width: 100%; max-width: 100%; margin: auto 0 0; max-height: 90vh; max-height: 90dvh; border-radius: 12px 12px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px)); }
   dialog[open] { animation: sheetIn .22s ease-out; }
   dialog:has(form > .actions:last-child) { padding-bottom: 0; }
-  #send { width: 100%; box-shadow: 0 8px 24px #16212D40; }
+  #send { width: 100%; }
 }
 
 /* คอมพิวเตอร์ (เมาส์ + หน้าต่างกว้างกว่า 700px): ไม่แสดงแถบแท็บด้านล่างแบบมือถือ แม้เมนูบนจะแน่นหรือหน้าต่างแคบกว่า 1000px (ใช้ปุ่มเมนูแทน) */
@@ -1296,20 +1312,10 @@ details[hidden] { display: none; }
 .facts3 > div { display: flex; flex-direction: column; gap: 0; padding: 6px 12px; }
 .facts3 > div + div { border-left: 1px solid var(--line); }
 @media (max-width: 480px) { .facts3 { grid-template-columns: minmax(0, 1fr); } .facts3 > div + div { border-left: 0; border-top: 1px solid var(--line); } }
-
-
-
-/* งานที่จะถึง: จัดกลุ่มตามวัน กะทัดรัด เลื่อนดูในกรอบเมื่อยาว */
-#upcoming { max-height: 420px; overflow-y: auto; margin: 0 -6px; padding: 0 6px; scrollbar-gutter: stable; }
 .upday + .upday { margin-top: 12px; }
-.upday-h { display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 6px 8px; border-radius: 8px; background: #F5F8FA; text-align: left; position: sticky; top: 0; z-index: 1; }
-.upday-n { margin-left: auto; min-width: 22px; padding: 0 8px; border-radius: 6px; background: #fff; border: 1px solid var(--line); font-size: .75rem; font-weight: 600; text-align: center; }
-#upcoming .evrow { padding: 8px 2px; gap: 8px; border-top: 1px solid var(--line); font-size: .92rem; }
-#upcoming .upday-h + .evrow { border-top: 0; }
-#upcoming .evrow .dot { width: 26px; height: 26px; border-radius: 8px; }
-#upcoming .evrow .small { line-height: 1.35; }
+.upday-h { display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 6px 8px; border-radius: 8px; background: #F5F8FA; text-align: left; }
+.upday-n { margin-left: auto; min-width: 22px; padding: 0 8px; border-radius: 6px; background: #fff; border: 1px solid var(--line); font-size: .78rem; font-weight: 600; text-align: center; }
 #upcoming .evrow br { display: none; }
-#upcoming .evrow .small[style*="font-weight"] { display: block; }
 
 /* ผู้ช่วย "น้องราง" (แชทบอทกดปุ่ม · หน้าลูกค้า) */
 .bot { --bot-b: 20px; position: fixed; right: 16px; bottom: var(--bot-b); z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
@@ -1343,7 +1349,7 @@ details[hidden] { display: none; }
 .bot-b.staff { border-color: var(--ink); color: var(--ink); }
 .bot-more { display: inline-block; margin-top: 12px; font-size: .85rem; color: var(--brand); }
 .bot-in { display: flex; gap: 8px; padding: 8px; border-top: 1px solid var(--line); background: #fff; }
-.bot-in input { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid #7F8C99; border-radius: 999px; font: inherit; }
+.bot-in input { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--field); border-radius: 999px; font: inherit; }
 .bot-in .btn { flex: none; width: 44px; min-height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
 .bot-dots { display: inline-flex; gap: 4px; padding: 4px 0; }
 .bot-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); opacity: .4; animation: botdot 1s infinite; }
@@ -1361,7 +1367,7 @@ details[hidden] { display: none; }
 
 /* น้องราง: แชทกับเจ้าหน้าที่จริง */
 .bot-fab { position: relative; }
-.bot-badge { position: absolute; top: -4px; right: -4px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--bad); color: #fff; font-size: .75rem; font-weight: 600; display: grid; place-items: center; border: 2px solid #fff; }
+.bot-badge { position: absolute; top: -4px; right: -4px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--bad); color: #fff; font-size: .78rem; font-weight: 600; display: grid; place-items: center; border: 2px solid #fff; }
 .bot-badge[hidden] { display: none; }
 .bot-mode { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; background: var(--ok-bg); color: var(--ok); font-size: .88rem; font-weight: 500; }
 .bot-mode[hidden] { display: none; }
@@ -1383,9 +1389,7 @@ details[hidden] { display: none; }
 .chat-it { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; cursor: pointer; min-height: 44px; }
 .chat-it.sel { border-color: var(--brand-2); background: var(--soft); }
 .chat-it.unread { border-left: 4px solid var(--bad); }
-.chat-it.unread b::after { content: " ●"; color: var(--bad); font-size: .7em; }
 .chat-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.chat-top b { min-width: 0; overflow-wrap: anywhere; }
 .chat-sub { overflow-wrap: anywhere; }
 .chat-pane { display: flex; flex-direction: column; min-width: 0; padding: 12px 12px; }
 .chat-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
@@ -1395,8 +1399,7 @@ details[hidden] { display: none; }
 .chat-m.staff { align-self: flex-end; background: var(--brand); color: #fff; border-top-right-radius: 4px; }
 .chat-by { display: block; font-size: .8125rem; opacity: .75; margin-bottom: 2px; }
 .chat-form { display: flex; gap: 8px; align-items: flex-end; border-top: 1px solid var(--line); padding-top: 8px; }
-.chat-form textarea { flex: 1; min-width: 0; resize: vertical; min-height: 56px; padding: 8px 12px; border: 1px solid #7F8C99; border-radius: 8px; font: inherit; }
-@media (max-width: 760px) { .chat-grid { grid-template-columns: minmax(0, 1fr); } .chat-list { border-right: 0; border-bottom: 1px solid var(--line); max-height: 200px; } }
+@media (max-width: 760px) { .chat-grid { grid-template-columns: minmax(0, 1fr); } .chat-list { border-right: 0; border-bottom: 1px solid var(--line); max-height: 45vh; } }
 
 /* แชท: ปุ่มจัดการ + แจ้งเตือนแชท + รายงาน */
 .chat-acts { display: flex; flex-wrap: wrap; gap: 8px; flex: none; }
@@ -1406,11 +1409,6 @@ details[hidden] { display: none; }
 .rep-wide { grid-column: 1 / -1; }
 .occ2 { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 12px 32px; }
 .occ2 > p { grid-column: 1 / -1; }
-#rstats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-#rstats .card { padding: 12px 12px; row-gap: 2px; }
-#rstats strong { font-size: 1.4rem; }
-@media (max-width: 640px) { #rstats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-#t-reports .grid { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; }
 
 /* ปรับรอบตรวจหน้าเว็บ: ช่องไฟเลขขั้นตอน · ปุ่มบนรูปโผล่เมื่อชี้ · เส้นรางเชื่อมขั้นตอน */
 .steps li::before { margin-right: 12px; vertical-align: middle; }
@@ -1449,9 +1447,6 @@ details[hidden] { display: none; }
 .ovpanel { width: 100%; max-width: 560px; margin: 0; }
 .ovlist, .ovsub { list-style: none; margin: 0; padding: 0; }
 .ovrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
-.ovlist > li:first-child .ovrow { border-top: 0; }
-.ovrow label, .ovsub label { display: flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; }
-.ovrow input, .ovsub input { width: 18px; height: 18px; flex: none; }
 .ovmv { display: flex; gap: 6px; }
 .ovmv .iconbtn { font-size: 1.1rem; line-height: 1; }
 .ovmv .iconbtn:disabled { opacity: .35; cursor: default; }
@@ -1469,11 +1464,9 @@ main[data-qv="1"] #result, main[data-qv="1"] #cfHome, main[data-qv="1"] #qback {
 main[data-qv="2"] .qback { display: block; }
 /* หน้าคำขอ: เรียงลำดับและตัวกรองเพิ่มเติม */
 .reqfilters { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
-.reqfilters label { display: flex; flex-direction: column; gap: 4px; flex: 1 1 130px; min-width: 120px; font-size: .85rem; font-weight: 500; color: var(--muted); }
-.reqfilters select { width: 100%; min-height: 44px; }
 /* ปุ่มหลักของหน้าตรวจคิว: ใหญ่ เต็มความกว้าง เห็นชัดที่สุดในฟอร์ม (ไม่ลอยติดจอ เพราะจะซ้อนกับปุ่มน้องรางและแถบแท็บล่างบนมือถือ) */
 .calcbar { margin-top: 24px; }
-#calc { width: 100%; min-height: 64px; font-size: 1.25rem; font-weight: 700; letter-spacing: .01em; border-radius: 10px; box-shadow: 0 10px 28px #17497D55, 0 0 0 4px #17497D1F; }
+#calc { width: 100%; min-height: 64px; font-size: 1.25rem; }
 #calc svg { width: 1.3em; height: 1.3em; }
 /* ปุ่มตรวจคิว: หดเป็นวงกลมหมุน แล้วเป็นแถบเขียวพร้อมเครื่องหมายถูก (calcbtn.js) */
 .calcbar { justify-content: center; }
@@ -1484,7 +1477,6 @@ main[data-qv="2"] .qback { display: block; }
   -webkit-mask: radial-gradient(circle closest-side, transparent 68%, #000 72%); mask: radial-gradient(circle closest-side, transparent 68%, #000 72%); }
 #calc .cb-done { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; opacity: 0; white-space: nowrap; pointer-events: none; will-change: transform, opacity; }
 #calc .cb-done svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-@media (hover: hover) { #calc:hover:not(:disabled) { box-shadow: 0 14px 34px #17497D66, 0 0 0 5px #17497D2B; } }
 @media (max-width: 560px) {
   .calcbar { margin-top: 16px; }
   #calc { min-height: 60px; font-size: 1.15rem; }
@@ -1494,19 +1486,11 @@ main[data-qv="2"] .qback { display: block; }
 /* skeleton: แถบเงาวิ่งแทนข้อความ "กำลังโหลด" */
 .skel { display: block; border-radius: 8px; background: linear-gradient(105deg, #EEF1F3 30%, #F8FAFB 50%, #EEF1F3 70%) 0 0 / 220% 100%; animation: skel 1.4s linear infinite; }
 .skel.line { height: 16px; margin: 12px 0; border-radius: 999px; }
-.skel.line.s2 { width: 72%; } .skel.line.s3 { width: 48%; }
 .skel.cell { min-height: 64px; border-radius: 10px; }
 @keyframes skel { from { background-position: 120% 0; } to { background-position: -120% 0; } }
-/* สวิตช์เปิด/ปิด: ช่องเลือกในแผง "ปรับหน้านี้" ของหลังบ้าน */
-.ovrow input[type=checkbox], .ovsub input[type=checkbox] { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 44px; height: 26px; margin: 0; padding: 0; border: 0; border-radius: 999px; background: #BAC4CD; cursor: pointer; transition: background-color .25s; }
-.ovrow input[type=checkbox]::after, .ovsub input[type=checkbox]::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #16212D40; transition: transform .35s cubic-bezier(.34, 1.56, .64, 1); }
-.ovrow input[type=checkbox]:checked, .ovsub input[type=checkbox]:checked { background: var(--ok); }
-.ovrow input[type=checkbox]:checked::after, .ovsub input[type=checkbox]:checked::after { transform: translateX(18px); }
-.ovrow input[type=checkbox]:disabled, .ovsub input[type=checkbox]:disabled { opacity: .5; cursor: not-allowed; }
-.ovrow input[type=checkbox]:focus-visible, .ovsub input[type=checkbox]:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 /* เลื่อนหน้าแล้วค่อย ๆ ลอยขึ้น (motion.js เติม .rv เฉพาะส่วนที่อยู่ใต้จอ) */
-.rv { opacity: 0; transform: translateY(28px); }
-.rv.in { opacity: 1; transform: none; transition: opacity .7s cubic-bezier(.22, 1, .36, 1) var(--rd, 0ms), transform .8s cubic-bezier(.22, 1, .36, 1) var(--rd, 0ms); }
+.rv { opacity: 0; transform: translateY(12px); }
+.rv.in { opacity: 1; transform: none; transition: opacity .35s cubic-bezier(.22, 1, .36, 1) var(--rd, 0ms), transform .4s cubic-bezier(.22, 1, .36, 1) var(--rd, 0ms); }
 @media print, (prefers-reduced-motion: reduce) { .rv { opacity: 1; transform: none; } }
 /* แอนิเมชันสำเร็จ: วงแหวนวาดรอบ + จุดกลมเด้ง + เครื่องหมายถูกลากเส้น + เศษกระดาษสีกระจาย */
 .okwrap { display: flex; justify-content: center; margin: -4px 0 4px; }
@@ -1524,7 +1508,7 @@ main[data-qv="2"] .qback { display: block; }
 @keyframes okPop { from { transform: scale(0); } to { transform: scale(1); } }
 @keyframes okTick { from { stroke-dashoffset: 40; } to { stroke-dashoffset: 0; } }
 @keyframes okConf { 0% { opacity: 1; transform: rotate(var(--a)) translateY(-26px) scale(.4); } 70% { opacity: 1; } 100% { opacity: 0; transform: rotate(calc(var(--a) + 80deg)) translateY(-58px) scale(1); } }
-@media (prefers-reduced-motion: reduce) { .skel { animation: none; } .okanim.play .ring, .okanim.play .disc, .okanim.play .tk, .okanim.play i { animation: none; } .okanim i { display: none; } .ovrow input[type=checkbox]::after, .ovsub input[type=checkbox]::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } .okanim.play .ring, .okanim.play .disc, .okanim.play .tk, .okanim.play i { animation: none; } .okanim i { display: none; } }
 
 /* ---------- แก้การแสดงผลบนอุปกรณ์ต่าง ๆ (ตรวจรอบ 20261220) ---------- */
 /* มือถือแนวนอน (จอเตี้ย): ไม่ให้แถบเมนูบน+แถบล่างกินเกินครึ่งจอ · เมนูยังเข้าได้จากปุ่มขีด */
@@ -1550,13 +1534,12 @@ html.nav-tight { scroll-padding-bottom: 100px; }
 @media (min-width: 561px) { .place .pad { padding-inline: 20px; } .card.place .actions > .btn { padding-inline: 12px; gap: 6px; } }
 /* หลังบ้าน */
 .chat-list > * { flex: none; }
-#msgWho .badge { white-space: normal; border-radius: 8px; }
 .chat-top > .small { white-space: nowrap; flex: none; }
 @media (max-width: 560px) { .chat-head { flex-wrap: wrap; } .chat-acts { width: 100%; } }
 @media (min-width: 601px) and (max-width: 900px) { .stats { grid-template-columns: repeat(3, 1fr); } }
 .scroll.shadow { background: linear-gradient(to right, #fff 30%, #fff0) left / 40px 100% no-repeat local, linear-gradient(to left, #fff 30%, #fff0) right / 40px 100% no-repeat local, linear-gradient(to right, #16212D22, #0000) left / 10px 100% no-repeat scroll, linear-gradient(to left, #16212D22, #0000) right / 10px 100% no-repeat scroll; }
 .note { overflow-wrap: anywhere; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .mega, .panel, dialog[open], #askDlg, #actDlg { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .mega, .panel, dialog[open] { animation: none !important; } }
 main:focus { outline: none; }
 /* แถบแจ้งออฟไลน์ + ปุ่มกลับขึ้นบน */
 .netbar { position: fixed; left: 12px; right: 12px; top: 8px; z-index: 90; width: fit-content; max-width: 560px; margin: 0 auto; padding: 8px 16px; border-radius: 10px; background: var(--bad); color: #fff; text-align: center; font-weight: 600; box-shadow: 0 14px 30px #16212D40; }
@@ -1575,74 +1558,55 @@ summary { cursor: pointer; }
 /* คำขอ: ค้นหา เรียง และปุ่มรับคำขอแทน อยู่แถวเดียว */
 .reqtop { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 16px; }
 .reqtop .grow { flex: 1 1 280px; margin: 0; }
-.reqtop input { margin: 0; }
-.reqsort { display: flex; align-items: center; gap: 8px; margin: 0; font-size: .85rem; font-weight: 500; color: var(--muted); white-space: nowrap; }
-.reqsort select { margin: 0; width: auto; min-height: 48px; }
+.reqsort { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; margin: 0; font-size: .85rem; font-weight: 500; color: var(--muted); white-space: nowrap; }
 .reqmore { margin: 12px 0 16px; }
-.reqmore > summary, .req-more > summary, .fc-more > summary, .termsbox > summary, .prow .px > summary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; color: var(--brand); }
-.reqmore > summary::before, .req-more > summary::before, .fc-more > summary::before, .termsbox > summary::before, .prow .px > summary::before, .setbox > summary::before, .admbox > summary::before, .regbox > summary::before { content: ""; flex: none; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }
-.reqmore[open] > summary::before, .req-more[open] > summary::before, .fc-more[open] > summary::before, .termsbox[open] > summary::before, .prow .px[open] > summary::before, .setbox[open] > summary::before, .admbox[open] > summary::before, .regbox[open] > summary::before { transform: rotate(45deg); }
-.reqmore > summary::-webkit-details-marker, .req-more > summary::-webkit-details-marker, .fc-more > summary::-webkit-details-marker, .termsbox > summary::-webkit-details-marker, .prow .px > summary::-webkit-details-marker, .setbox > summary::-webkit-details-marker, .admbox > summary::-webkit-details-marker, .regbox > summary::-webkit-details-marker { display: none; }
-.req-foot > .req-more { flex: 1 1 100%; }
+/* กล่องพับทุกกล่องใช้ลูกศรแบบเดียวกัน (ไม่ใช้สามเหลี่ยมของเบราว์เซอร์) */
+details > summary { position: relative; list-style: none; padding: 8px 0 8px 24px; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: ""; position: absolute; left: 4px; top: calc(8px + .825em - 3px); flex: none; width: 8px; height: 8px; box-sizing: border-box; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }
+details[open] > summary::before { transform: rotate(45deg); }
+.reqmore > summary, .req-more > summary, .fc-more > summary, .termsbox > summary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; color: var(--brand); }
+details.card { padding-block: 16px; }
 /* ตั้งค่า */
 .setbox { margin-top: 20px; }
-.setbox > summary, .admbox > summary, .regbox > summary { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-height: 44px; }
-.setbox > summary h3, .regbox > summary h2 { margin: 0; }
-.setbox[open] > summary { margin-bottom: 16px; }
+.admbox > summary, .regbox > summary { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-height: 44px; }
+.regbox > summary::before { top: 50%; margin-top: -4px; }
+.regbox > summary h2 { margin: 0; }
 .regbox[open] > summary { margin-bottom: 16px; }
 .admbox { margin-top: 28px; }
 .admbox > summary { font-weight: 600; }
 .savebar { position: sticky; bottom: 0; z-index: 5; background: var(--bg); padding: 12px 0; border-top: 1px solid var(--line); }
 .prow .px { grid-column: 1 / -1; }
 .prow .px[open] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px; align-items: end; }
-.prow .px > summary, .prow .px > p { grid-column: 1 / -1; margin: 0; }
-.prow .px .pm, .prow .px .pl { grid-column: auto; }
 .prow { grid-template-columns: 1.2fr 1.4fr auto; }
 .prow .pd { grid-column: 1 / 3; }
 @media (max-width: 760px) { .prow { grid-template-columns: 1fr; } .prow .pd { grid-column: auto; } }
 /* สถิติ */
 .subtabs { margin-bottom: 16px; }
-#statForm { margin: 0 0 16px; }
-#statForm label { flex: 0 1 240px; }
 .statsum { margin-bottom: 16px; }
-.statsum h2 { font-size: 1.1rem; }
-.statsum ul { margin: 0; padding-left: 1.2em; }
 .stats .sd { grid-column: 1 / -1; color: var(--muted); font-size: .8rem; }
-#t-reports .stats .card, #t-ratings .stats .card { cursor: default; }
 .statgrid { margin-top: 20px; }
-#t-reports .statgrid { grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); }
 .rowhd { display: flex; justify-content: space-between; gap: 8px; }
 .bar.two { display: flex; gap: 2px; }
-.bar.two span { border-radius: 4px; }
 .bar.two .wait { background: repeating-linear-gradient(135deg, #C3D5E6 0 4px, #E8EFF6 4px 8px); }
 .fc-lead { font-size: 1.15rem; margin: 0 0 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .fc-key { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--muted); margin-bottom: 12px; }
-.fc-key span { display: inline-flex; align-items: center; gap: 6px; }
-.fc-key i { width: 14px; height: 12px; border-radius: 3px; background: var(--brand); }
-.fc-key i.next, .fc-col.next .fc-bar { background: #E3ECF5; border: 2px dashed var(--brand); border-bottom: 0; }
-.fc-key i.range { width: 2px; height: 14px; border-radius: 0; background: #16212D; }
+.fc-col.next .fc-bar { background: #E3ECF5; border: 2px dashed var(--brand); border-bottom: 0; }
 .fc { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
-.fc-axis { display: flex; flex-direction: column; justify-content: space-between; height: 200px; margin: 24px 0 0; font-size: .75rem; line-height: 0; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.fc-axis { display: flex; flex-direction: column; justify-content: space-between; height: 200px; margin: 24px 0 0; font-size: .78rem; line-height: 0; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
 .fc-cols { display: flex; gap: 2px; }
 .fc-col { position: relative; flex: 1 1 0; min-width: 0; }
 .fc-plot { position: relative; height: 200px; margin-top: 24px; background: linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% 25%; border-bottom: 1px solid #ADB7C0; }
 .fc-bar { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: min(70%, 34px); background: var(--brand); border-radius: 4px 4px 0 0; }
 .fc-range { position: absolute; left: 50%; width: 2px; margin-left: -1px; background: #16212D; }
-.fc-plot b { position: absolute; left: 50%; transform: translate(-50%, -2px); font-size: .82rem; line-height: 1.2; }
-.fc-col small { display: block; margin-top: 6px; font-size: .72rem; line-height: 1.25; text-align: center; color: var(--muted); overflow-wrap: anywhere; }
-.fc-col.next small { color: var(--ink); font-weight: 600; }
 .fc-col:hover .fc-plot { background-color: #F5F9FC; }
-.fc-col:hover::after { content: attr(data-tip); position: absolute; z-index: 3; left: 50%; bottom: calc(100% - 20px); transform: translateX(-50%); width: max-content; max-width: 200px; background: var(--ink); color: #fff; border-radius: 8px; padding: 6px 8px; font-size: .8rem; line-height: 1.4; pointer-events: none; }
-.fc-col:first-child:hover::after, .fc-col:nth-child(2):hover::after { left: 0; transform: none; }
-.fc-col:last-child:hover::after, .fc-col:nth-last-child(2):hover::after { left: auto; right: 0; transform: none; }
 .fc-more { margin-top: 12px; }
-@media (max-width: 600px) { .fc-col.old { display: none; } .reqmore > summary .small { display: none; } }   /* จอเล็ก: กราฟแสดง 6 ช่วงล่าสุด ที่เหลืออยู่ในตาราง */
-@media (min-width: 1000px) { #rstats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 600px) { .evtypes { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; } .evtypes .evtype { flex: none; } .reqsort, .reqtop #walkGo { flex: 1 1 100%; } .reqsort select { flex: 1; } }
+@media (max-width: 600px) { .fc-col.old { display: none; } }   /* จอเล็ก: กราฟแสดง 6 ช่วงล่าสุด ที่เหลืออยู่ในตาราง */
+@media (max-width: 600px) { .evtypes { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; } .reqsort { flex: 1 1 100%; } }
 /* หน้าลูกค้า */
 main[data-sent] #compare { display: none; }
 .bigprice { display: block; margin: 12px 0 4px; font-size: 1.15rem; }
-.bigprice b { font-size: 1.6rem; }
+.bigprice b { font-size: min(1.6rem, 9vw); }
 .tosend { margin-top: 12px; }
 @media (max-width: 560px) { .tosend { width: 100%; } }
 .bigref { font-size: 1.15rem; user-select: all; }
@@ -1655,24 +1619,25 @@ main[data-sent] #compare { display: none; }
   .infotop > div { order: -1; }
 }
 @media (max-width: 560px) { .bento .tile:not(.big):not([href^="track"]):not([href*="contact"]) { display: none; } }
-@media (max-width: 640px) { #compare .amencol, #jump { display: none; } }
-@media (max-width: 1100px) { #vres > .split > :last-child { order: -1; } }   /* จอแคบ: ปุ่มดำเนินการอยู่ก่อนใบประเมิน */
-.setbox > summary .hint { font-size: .85rem; }
+@media (max-width: 640px) { #compare .amencol, #compare .capcol, #jump { display: none; } #compare td, #compare th { padding-inline: 6px; } #compare td:first-child { min-width: 0; } }
 @media (max-width: 1100px) { main[data-sent] #sendCol { order: -1; } }   /* ส่งแล้ว: ผลการส่งและเลขอ้างอิงอยู่ก่อนใบประเมิน */
-.tight { display: block; margin: 8px 0 0; }
+.tightmsg { display: block; margin: 12px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--warn-bg); color: var(--warn); }   /* กำหนดยื่นหนังสือกระชั้น: เรื่องด่วนในกล่องเขียวต้องเป็นสีเตือน */
+/* การ์ดหลังส่งคำขอ: เครื่องหมาย หัวข้อ และเลขอ้างอิงอยู่กลาง ปุ่มกว้างเท่ากัน */
+.sentcard > h3, .sentcard .bigref { text-align: center; }
+.sentcard .bigref { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+#sendCol .actions { flex-direction: column; align-items: stretch; }
+@media (min-width: 1101px) { .infotop > div { position: sticky; top: 104px; } }   /* ข้อมูลติดต่อเลื่อนตามข้างรายการเงื่อนไขที่ยาวกว่า */
 
 /* =====================================================================
    ชุดสีและลายประจำเว็บ: แถบลายข้างตู้ (--livery) ใช้เฉพาะ 4 ที่ — หัวเว็บ ใบประเมิน การ์ดหลักหน้าแรก และท้ายเว็บ
    ===================================================================== */
 .demo { position: relative; padding-bottom: 12px; }
-.demo::after, .foot::before, .tile.big::after, .band::after { content: ""; position: absolute; left: 0; right: 0; height: 5px; background: var(--livery); }
+.demo::after, .foot::before, .tile.big::after { content: ""; position: absolute; left: 0; right: 0; height: 5px; background: var(--livery); }
 .demo::after { bottom: 0; }
 .foot { position: relative; }
 .foot::before { top: 0; }
 .tile.big::after { bottom: 0; }
-.band { position: relative; overflow: hidden; }
-.band::after { bottom: 0; }
-.quote-head { border-bottom: 4px solid #7A1F2B; }
+.quote-head { border-bottom: 0; padding-bottom: 20px; background: var(--livery) left bottom / 100% 5px no-repeat; }
 .grad-text { color: inherit; }
 /* ไอคอนวางเปล่า ไม่มีกล่องสีรองทุกอัน */
 .ib { width: auto; height: auto; background: none !important; border-radius: 0; place-items: start; }
@@ -1680,15 +1645,12 @@ main[data-sent] #compare { display: none; }
 .tile .ib, .tile.big .ib { width: auto; height: auto; }
 .fareline { display: block; }
 .tile .ib { margin-bottom: auto; padding-bottom: 8px; }
-.ovsplit, .ovcol { min-width: 0; }
 .ovcol { grid-template-columns: minmax(0, 1fr); }
-.ovcol > .card, #t-overview > * { min-width: 0; }
 .tosend { display: flex; width: fit-content; }
 @media (max-width: 560px) { .tosend { width: 100%; } }
 .cmp td.sum .small { display: block; }
 #compare td, #compare th { vertical-align: middle; }
 .place .pad .actions, .place .actions { gap: 8px; }
-.place .btn + .btn { margin-top: 6px; }
 .card > .ib { margin-bottom: 8px; }
 .foot .logo { display: flex; }
 
@@ -1700,16 +1662,16 @@ main[data-sent] #compare { display: none; }
 .hero { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: min(800px, 100vh); margin: -112px calc(50% - 50vw) 0; padding: 150px max(16px, calc(50vw - 574px)) 190px; color: #fff; overflow: hidden; }
 .hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #0E1C2CE6 0%, #0E1C2CB8 42%, #0E1C2C33 78%), linear-gradient(0deg, #0E1C2C99 0%, #0E1C2C00 45%); }
 /* ขอบล่างค่อย ๆ จางเข้าหาสีพื้นหน้าเว็บ (หลายจุดเพื่อไม่ให้เห็นเส้นตัด) */
-.hero::after { content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; height: 200px; background: linear-gradient(0deg, var(--bg) 0%, #F4F5F3F0 12%, #F4F5F3C2 32%, #F4F5F370 56%, #F4F5F32B 78%, #F4F5F300 100%); }
+.hero::after { content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: -2px; height: 202px; background: linear-gradient(0deg, var(--bg) 1%, #F4F5F3F0 12%, #F4F5F3C2 32%, #F4F5F370 56%, #F4F5F32B 78%, #F4F5F300 100%); }
 .herobg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 60% 60%; }
 .hero-in { max-width: 640px; }
-.hero h1 { font-size: 3rem; line-height: 1.2; }
+.hero h1 { font-size: 3rem; line-height: 1.3; }
 .hero .lead { color: #E8EEF4; }
 .hero .btn.grad { background: #fff; color: var(--ink); }
 .hero .btn.line { background: #0E1C2C66; color: #fff; border-color: #FFFFFFB3; }
 .hero-stats { gap: 32px; margin-top: 28px; }
 .hero-cap { margin: 24px 0 0; color: #D5DEE7; }
-@media (hover: hover) { .hero .btn.grad:hover, .band .btn:hover { background: #D3E1EE; } .side-card .btn:hover { background: #D3E1EE !important; } .hero .btn.line:hover { background: #0E1C2CB3; border-color: #fff; } }
+@media (hover: hover) { .hero .btn.grad:hover, .band .btn:hover { background: #D3E1EE; } .hero .btn.line:hover { background: #0E1C2CB3; border-color: #fff; } }
 @media (max-width: 900px) {
   .hero::after { height: 130px; }
   .hero { min-height: 0; padding-top: 330px; padding-bottom: 140px; background: #0E1C2C; }
@@ -1718,13 +1680,14 @@ main[data-sent] #compare { display: none; }
   .hero::before { height: 401px; background: linear-gradient(0deg, #0E1C2C 0%, #0E1C2C99 30%, #0E1C2C26 70%); }
   .hero-stats { gap: 12px 24px; }
 }
+@media (max-width: 560px) { .hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; font-size: .85rem; text-wrap: balance; } }
 @media (forced-colors: active) { .hero { color: CanvasText; } .herobg { display: none; } }
-@media (prefers-reduced-motion: no-preference) { .herobg { animation: heroIn 1.4s cubic-bezier(.2, .7, .2, 1); } .hero-in > * { animation: riseIn .6s cubic-bezier(.2, .7, .2, 1) backwards; } .hero-in > :nth-child(2) { animation-delay: .07s; } .hero-in > :nth-child(3) { animation-delay: .14s; } .hero-in > :nth-child(4) { animation-delay: .21s; } .hero-in > :nth-child(5) { animation-delay: .28s; } }
-@keyframes heroIn { from { transform: scale(1.05); } }
+@media (prefers-reduced-motion: no-preference) { .herobg { animation: heroIn .6s cubic-bezier(.2, .7, .2, 1); } .hero-in > * { animation: riseIn .6s cubic-bezier(.2, .7, .2, 1) backwards; } .hero-in > :nth-child(2) { animation-delay: .07s; } .hero-in > :nth-child(3) { animation-delay: .14s; } .hero-in > :nth-child(4) { animation-delay: .21s; } .hero-in > :nth-child(5) { animation-delay: .28s; } }
+@keyframes heroIn { from { transform: scale(1.02); } }
 @keyframes riseIn { from { opacity: 0; transform: translateY(14px); } }
 /* เครดิตภาพ: อยู่ล่างสุดของหน้า กดเปิดดู */
 .credits { margin-top: 48px; border-top: 1px solid var(--line); padding-top: 8px; }
-.credits > summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font-size: .85rem; }
+.credits > summary { display: inline-flex; align-items: center; min-height: 44px; }
 .pnote { margin: 12px 0 0; text-align: right; }
 .pnote a { color: var(--muted); }
 /* ภาพวิธีติดตาม: วน 9 วินาที 3 ช่วง (หา QR → สแกน → เห็นสถานะ) */
@@ -1764,7 +1727,7 @@ main[data-sent] #compare { display: none; }
    การเปลี่ยนหน้าและย้อนกลับ (ปิดเมื่อผู้ใช้ตั้งลดการเคลื่อนไหว)
    ===================================================================== */
 @media (prefers-reduced-motion: no-preference) {
-  .nav-wrap { view-transition-name: nav; } .pillbar { view-transition-name: tabbar; } .demo { view-transition-name: demo; } .side { view-transition-name: side; }
+  .nav-wrap { view-transition-name: nav; } .pillbar { view-transition-name: tabbar; } .demo { view-transition-name: demo; }
   ::view-transition-group(nav), ::view-transition-group(tabbar), ::view-transition-group(demo) { z-index: 5; }
   ::view-transition-old(root) { animation: vtOut .16s ease-in both; }
   ::view-transition-new(root) { animation: vtIn .3s cubic-bezier(.2, .7, .2, 1) both; }
@@ -1773,7 +1736,6 @@ main[data-sent] #compare { display: none; }
   /* ภายในหน้าเดียวกัน: กรอก ↔ ผลราคา · แท็บหลังบ้าน · ผลติดตาม */
   main[data-qv="2"] #msg, main[data-qv="2"] #result { animation: stepIn .34s cubic-bezier(.2, .7, .2, 1); }
   main[data-back] #f { animation: stepBack .3s cubic-bezier(.2, .7, .2, 1); }
-  .tab { animation: tabIn .22s ease-out; }
   #result.split:not([hidden]) { animation: tabIn .28s ease-out; }
   dialog { transition: opacity .16s ease-in, translate .16s ease-in, overlay .16s allow-discrete, display .16s allow-discrete; opacity: 0; translate: 0 8px; }
   dialog[open] { opacity: 1; translate: 0 0; }
@@ -1797,65 +1759,54 @@ main { overflow-x: clip; overflow-clip-margin: 24px; }
 
 /* ---------- หลังบ้าน: ตัวอย่างหัวเว็บและคำถามที่พบบ่อย ---------- */
 .heroprev { position: relative; overflow: hidden; min-height: 120px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
-.heroprev iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; pointer-events: none; }
 [data-hv][aria-pressed="true"] { background: var(--soft); border-color: var(--brand); color: var(--brand); }
 .faqrow { padding: 16px 0; border-bottom: 1px solid var(--line); }
-.faqprev .card { margin-bottom: 12px; }
 
 /* ---------- มาตรวัดความแข็งแรงของรหัสผ่าน (js/pwmeter.js) ---------- */
 .pwm { --c: var(--line); margin-top: 14px; }
-.pwm[data-score="1"] { --c: var(--bad); --t: var(--bad); }
-.pwm[data-score="2"] { --c: #D97706; --t: var(--warn); }
-.pwm[data-score="3"] { --c: #D9A441; --t: var(--warn); }
-.pwm[data-score="4"] { --c: var(--ok); --t: var(--ok); }
 .pwm-bars { display: flex; gap: 6px; }
-.pwm-bars i { position: relative; flex: 1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
-.pwm-bars b { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 3px; background: var(--c); }
 .pwm-foot { display: flex; justify-content: space-between; gap: 12px; min-height: 1.6em; margin: 6px 0 0; font-size: .92rem; }
 .pwm-word { font-weight: 600; color: var(--t, var(--muted)); white-space: nowrap; }
 .pwm-tip { margin-left: auto; text-align: right; color: var(--muted); }
-.pwm-eye { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-@media (forced-colors: active) { .pwm-bars i { border: 1px solid CanvasText; } .pwm-bars b { background: Highlight; } }
 
 /* ---------- หลังบ้าน: เจ้าหน้าที่และระบบ (แสดงทีละส่วน) ---------- */
 .svnav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
-.svnav button { min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-weight: 500; cursor: pointer; }
-.svnav button:hover { border-color: var(--brand); color: var(--brand); }
-.svnav button[aria-pressed="true"] { border-color: var(--brand); background: var(--brand); color: #fff; }
 .people { margin: 0; padding: 0; list-style: none; }
-.person { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
-.people .person { padding: 16px 0; border-top: 1px solid var(--line); }
-.people .person:last-child { padding-bottom: 0; }
-.ava { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--soft); color: var(--brand); font-size: 1.2rem; font-weight: 600; }
-.who2 { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
-.who2 .small { margin-top: 2px; }
-.pbtns { display: flex; flex-wrap: wrap; gap: 8px; }
-#t-sb [data-box="me"] > p { margin: 16px 0 0; }
-.svmore { margin: 12px 0; }
-.svmore > summary { min-height: 44px; display: inline-flex; align-items: center; color: var(--brand); font-weight: 500; cursor: pointer; }
-#staffForm #sfRemove:not([hidden]) { margin-left: auto; }
-@media (max-width: 640px) {
-  .svnav button { flex: 1 1 auto; padding: 8px 12px; }
-  #t-sb .cardhead { flex-wrap: nowrap; align-items: flex-start; } #t-sb .cardhead > .grow { flex: 1 1 0; }
-  #t-sb .cardhead:has(> .actions) { flex-wrap: wrap; } #t-sb .cardhead:has(> .actions) > .grow { flex-basis: 100%; }
-  .app #t-sb .cardhead > .actions { flex-direction: row; } .app #t-sb .cardhead > .actions > .btn { width: auto; flex: 1 1 auto; }
-  .pbtns { width: 100%; } .pbtns .btn { flex: 1 1 0; }
-  #staffForm #sfRemove:not([hidden]) { margin-left: 0; }
+@media (min-width: 641px) { .app .ratetable td { vertical-align: middle; } }
+@media (max-width: 560px) {   /* หัวข้อกล่องพับ: ลูกศรอยู่หน้าหัวข้อเสมอ คำอธิบายลงบรรทัดใหม่ */
+  .regbox > summary { display: block; }
+  .regbox > summary::before { top: calc(8px + .9em - 4px); margin-top: 0; }
+  .regbox > summary .small { display: block; }
 }
 
-/* ---------- หลังบ้าน: คำขอเช่ารถ — ป้ายสีเฉพาะสถานะกับเรื่องด่วนที่สุด ที่เหลือเป็นข้อความ ---------- */
-.req.hot { border-left: 4px solid var(--bad); }
-.req-tags { align-items: baseline; gap: 4px 0; line-height: 1.6; font-size: .95rem; color: var(--muted); }
-.req-tags .badge { margin-right: 12px; }
-.req-tags .fact:not(:last-child)::after { content: "·"; margin: 0 8px; color: var(--muted); font-weight: 400; }
-@media (max-width: 640px) { .req-tags .fact { flex: 1 0 100%; } .req-tags .fact:not(:last-child)::after { content: none; } }   /* มือถือ: เรื่องละบรรทัด */
-.fact.bad { color: var(--bad); font-weight: 500; }
-.fact.warn { color: var(--warn); font-weight: 500; }
-.req-head .fact { font-size: .92rem; }
-.carname { display: inline-flex; align-items: center; gap: 8px; }
-.carname::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
-.req-steps li { border-top-width: 4px; }
-/* ภาพรวม: ตัวเลขสีเดียว แดงเฉพาะเรื่องที่เลยกำหนด */
-.stats .statgo .ib { color: var(--muted); }
-.stats .statgo.hot strong, .stats .statgo.hot .ib { color: var(--bad); }
-.occ b.full { color: var(--bad); }
+/* ข้อมูลช่วยวางแผน (js/guide.js): ข้อปฏิบัติ ค่าใช้จ่าย รายการตรวจ ข้อมูลก่อนเดินทาง */
+.grid.three { grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); align-items: start; }
+.grid.three ul, .gbox ul { margin: 0; padding-left: 1.2em; }
+.grid.three li, .gbox li, .rulelist li { margin-bottom: 8px; }
+.rulelist { margin: 0 0 20px; padding-left: 1.2em; }
+.gbox { margin-bottom: 12px; scroll-margin-top: 90px; }
+.gbox ul { margin-top: 12px; }
+.samples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.sample { display: flex; flex-direction: column; gap: 4px; }
+.sample .btn { margin-top: 8px; align-self: flex-start; }
+.tips { margin: 16px 0; padding: 0; list-style: none; }
+.tips li { display: flex; gap: 8px; margin-bottom: 8px; font-size: .95rem; }
+.tips svg { flex: none; margin-top: .25em; color: var(--warn); }
+.ptrip { margin: 8px 0 4px; font-size: .92rem; }
+#places:has(.ptrip[open]) { align-items: start; }   /* เปิดอ่านใบเดียว ใบอื่นไม่ยืดตาม */
+.ptrip summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--brand); }
+.ptrip ul { margin: 0 0 8px; padding-left: 1.2em; }
+.ptrip li { margin-bottom: 6px; }
+.tripnotes { margin-top: 20px; }
+.tripnotes h2 { margin: 0; font-size: 1.15rem; }
+.tripnotes ul { margin: 8px 0 0; padding-left: 1.2em; }
+.tripnotes li { margin-bottom: 6px; }
+.checkdoc { line-height: 1.7; }
+.cktitle { display: none; font-size: 1.2rem; }   /* บนจอมีชื่อที่หัวกล่องแล้ว แสดงเฉพาะตอนพิมพ์ */
+#printRoot .cktitle { display: block; }
+.checkdoc h3 { margin: 16px 0 4px; font-size: 1.02rem; overflow-wrap: anywhere; }
+.ticks { margin: 0; padding: 0; list-style: none; }
+.ticks li { position: relative; padding-left: 28px; margin-bottom: 6px; }
+.ticks li::before { content: ""; position: absolute; left: 0; top: .35em; width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 3px; }
+@media print { #printRoot .checkdoc { font-size: 12pt; line-height: 1.55; } #printRoot .checkdoc h3 { margin: 10px 0 2px; } #printRoot .ticks li { margin-bottom: 3px; } }
+@media (max-width: 560px) { .checkdoc { padding: 16px; } }

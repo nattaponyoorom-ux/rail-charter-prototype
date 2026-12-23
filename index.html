@@ -2,29 +2,35 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/ https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/ https://cdnjs.cloudflare.com/ajax/libs/jsqr/1.4.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' data: blob: https://vrqmzvtslpmfoetushpj.supabase.co wss://vrqmzvtslpmfoetushpj.supabase.co https://api.github.com; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>   <!-- เปลี่ยนหน้าแบบนุ่มนวล: ต้องอยู่ใน head เพื่อให้มีผลก่อนหน้าแรกแสดง -->
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>หน้าแรก · เช่ารถโดยสารจัดเฉพาะ</title>
+<title>เช่ารถโดยสารจัดเฉพาะ ตรวจคิวและราคา (โครงงานนักเรียน)</title>
 <meta name="description" content="เช่ารถโดยสารจัดเฉพาะทั้งคัน ตรวจสอบรถว่างและประมาณราคาได้ออนไลน์ (โครงงานนักเรียน ตัวอย่างเพื่อการศึกษา)">
 <meta name="theme-color" content="#17497D">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="img/school-logo.png">
 <meta property="og:type" content="website">
-<meta property="og:title" content="หน้าแรก · เช่ารถโดยสารจัดเฉพาะ">
+<meta property="og:title" content="เช่ารถโดยสารจัดเฉพาะ ตรวจคิวและราคา (โครงงานนักเรียน)">
 <meta property="og:description" content="เช่ารถโดยสารจัดเฉพาะทั้งคัน ตรวจสอบรถว่างและประมาณราคาได้ออนไลน์ (โครงงานนักเรียน ตัวอย่างเพื่อการศึกษา)">
 <meta property="og:url" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/">
 <link rel="canonical" href="https://nattaponyoorom-ux.github.io/rail-charter-prototype/">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:site_name" content="เช่ารถโดยสารจัดเฉพาะ">
 <meta property="og:locale" content="th_TH">
-<meta property="og:image" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/img/school-logo.png">
+<meta property="og:image" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/photos/share-1200x630.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="เช่ารถโดยสารจัดเฉพาะ ตรวจคิวและราคา โครงงานนักเรียน โรงเรียนวิศวกรรมรถไฟ">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261222f">
+<script src="js/head.js?v=20261224a"></script>
+<link rel="stylesheet" href="css/style.css?v=20261224a">
 </head>
 <body class="home">
 <noscript><p style="margin:0;padding:16px;background:#FEF3C7;color:#1F2937;font:500 1rem/1.6 Sarabun,sans-serif;text-align:center">หน้านี้ต้องเปิดใช้ JavaScript ในเบราว์เซอร์จึงจะแสดงผลได้ หากใช้ไม่ได้ โทร Call Center 1690</p></noscript>
+<div id="top"><div class="demo">ต้นแบบโครงงานเพื่อการศึกษา ไม่ใช่เว็บไซต์ของการรถไฟแห่งประเทศไทย ไม่สามารถใช้จองจริงได้</div><div class="nav-wrap"><div class="nav nav-wait"></div></div></div>
 <main id="main" tabindex="-1">
 
   <section class="hero">
@@ -77,16 +83,15 @@
     <a class="btn" href="quote.html">ตรวจคิวและราคา <i data-ic="arrow"></i></a>
   </section>
 </main>
-<script src="js/guard.js?v=20261222f"></script>
-<script src="js/stations.js?v=20261222f"></script>
-<script src="js/data.js?v=20261222f"></script>
-<script src="js/lang-data.js?v=20261222f"></script>
-<script src="js/lang.js?v=20261222f"></script>
-<script src="js/icons.js?v=20261222f"></script>
-<script src="js/core.js?v=20261222f"></script>
-<script src="js/motion.js?v=20261222f"></script>
-<script src="js/helper.js?v=20261222f"></script>
-<script src="js/cloud.js?v=20261222f"></script>
-<script src="js/home.js?v=20261222f"></script>
+<script src="js/guard.js?v=20261224a"></script>
+<script src="js/stations.js?v=20261224a"></script>
+<script src="js/data.js?v=20261224a"></script>
+<script src="js/lang.js?v=20261224a"></script>
+<script src="js/icons.js?v=20261224a"></script>
+<script src="js/core.js?v=20261224a"></script>
+<script src="js/motion.js?v=20261224a"></script>
+<script src="js/helper.js?v=20261224a"></script>
+<script src="js/cloud.js?v=20261224a"></script>
+<script src="js/home.js?v=20261224a"></script>
 </body>
 </html>

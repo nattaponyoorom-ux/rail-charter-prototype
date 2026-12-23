@@ -1,4 +1,5 @@
 // หน้าติดตามสถานะ
+{ const r = new URLSearchParams(location.search).get('ref'); if (r) sbWant.add(normRef(r)); }   // เลขจากลิงก์หรือ QR: อ่านพร้อมการโหลดครั้งแรก
 boot('track.html', () => {
   const f = $('#f');
   const note = (cls, icon, html) => `<div class="note ${cls}">${ic(icon)}<div>${html}</div></div>`;
@@ -25,7 +26,8 @@ boot('track.html', () => {
     const left = d => { const n = Math.round((toDate(d) - today()) / 864e5); return n === 0 ? 'ภายในวันนี้' : n === 1 ? 'เหลือ 1 วัน' : `เหลือ ${n} วัน`; };
     const call = `โทร ${officeTel()}`;
     const items = [];
-    if (lastDay(q) < now) items.push(`เลยวันเดินทางตามคำขอแล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
+    if (lastDay(q) < now && q.st === 3) items.push('เดินทางแล้ว รอเจ้าหน้าที่ปิดงาน จากนั้นประเมินความพึงพอใจได้ในหน้านี้');
+    else if (lastDay(q) < now) items.push(`เลยวันเดินทางตามคำขอแล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
     else if (q.date < now && q.st >= 3) items.push('อยู่ระหว่างการเดินทางตามคำขอ หากมีเหตุขัดข้องโทรแจ้งเจ้าหน้าที่ ' + officeTel());
     else if (q.date < now) items.push(`เลยวันเดินทางตามคำขอแล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
     else if (q.st < 2) {
@@ -49,11 +51,11 @@ boot('track.html', () => {
       ? `หากต้องการยกเลิก แจ้งภายใน ${thDate(cancelBy)} ค่าธรรมเนียมประมาณ <b>${baht(fee)}</b> (${RULES.cancelPct}% ของค่าเช่า ไม่ต่ำกว่า ${baht(RULES.cancelMin)}) พ้นกำหนดจะไม่คืนค่าเช่า`
       : 'พ้นกำหนดยกเลิกแบบคืนเงินแล้ว');
     // ยื่นหนังสือแล้ว (สถานะ 2–3) และยังไม่ถึงวันเดินทาง: มีร่างหนังสือขอเลื่อน/ยกเลิกให้พิมพ์ (ข้อ 44)
-    const open = box.querySelector('details')?.open;   // อัปเดตสดแล้วไม่หุบกล่องที่เปิดอ่านอยู่
+    const open = box.querySelector('.amend')?.open, ckOpen = box.querySelector('.ckbox')?.open;   // อัปเดตสดแล้วไม่หุบกล่องที่เปิดอ่านอยู่
     const changeBy = toDate(T.changeBy), canChange = T.changeBy >= now;
     const amend = q.st >= 2 && q.date >= now ? `<details class="about amend"${open ? ' open' : ''}><summary><b>ต้องการเลื่อนหรือยกเลิกการเดินทาง?</b></summary>
       <p>${canChange
-        ? `เลื่อนหรือเปลี่ยนได้ 1 ครั้ง แจ้งเป็นหนังสือภายใน <b>${thDate(iso(changeBy))}</b> ค่าธรรมเนียม <b>${baht(RULES.changeFee)}</b>`
+        ? `เลื่อนหรือเปลี่ยนได้ 1 ครั้ง แจ้งเป็นหนังสือภายใน <b>${thDate(iso(changeBy))}</b> ค่าธรรมเนียม <b>${baht(RULES.changeFee)}</b> ต่อคัน`
         : `พ้นกำหนดขอเลื่อนแล้ว กรุณาโทรปรึกษาเจ้าหน้าที่ ${call}`}</p>
       ${canChange ? chgForm(q) : ''}
       <div class="actions">${canChange ? `<button type="button" class="btn line small" data-amend="change">${ic('print')} พิมพ์หนังสือขอเลื่อน</button>` : ''}
@@ -61,6 +63,7 @@ boot('track.html', () => {
     box.onclick = e => {
       const n = e.target.closest('[data-newdate]');
       if (n) { setChg(q, n.dataset.newdate); return $('#chgDate')?.focus(); }
+      if (e.target.closest('[data-ck]')) return printEl($('.checkdoc', box), 'รายการตรวจของหัวหน้าคณะ', q.ref);
       const b = e.target.closest('[data-amend]'); if (!b) return;
       const c = b.dataset.amend === 'change' ? chgPick(q) : null;   // เลือกวันใหม่ไว้แล้ว = เติมวันในหนังสือให้
       const d = document.createElement('div'); d.innerHTML = amendHTML(q, b.dataset.amend, c && c.ok ? { date: c.nd, back: c.back } : {});
@@ -71,7 +74,7 @@ boot('track.html', () => {
       else if (e.target.id === 'chgBack') drawChg(q);
     };
     box.innerHTML = `<h2 id="nextH" style="margin-top:0;font-size:1.15rem">ขั้นต่อไปของคุณ</h2>
-      <ul style="margin:0;padding-left:1.2em">${items.map(t => `<li style="margin-bottom:6px">${t}</li>`).join('')}</ul>${amend}
+      <ul style="margin:0;padding-left:1.2em">${items.map(t => `<li style="margin-bottom:6px">${t}</li>`).join('')}</ul>${amend}${q.st >= 1 && q.date >= now ? `<details class="about ckbox"${ckOpen ? ' open' : ''}><summary><b>รายการตรวจของหัวหน้าคณะ</b></summary>${checklistHTML(q)}<div class="actions"><button type="button" class="btn line small" data-ck>${ic('print')} พิมพ์รายการตรวจ</button></div></details>` : ''}
       <p class="small muted" style="margin-bottom:0"><a href="info.html#rules">อ่านเงื่อนไขทั้งหมด</a></p>`;
     drawChg(q);
   }
@@ -118,7 +121,7 @@ boot('track.html', () => {
       : `<b>${span.closed ? 'ปิดให้เช่า' : 'เต็ม'}</b> วันที่ ${thDate(span.day)}`]);
     rows.push(['ค่าเช่าตามอัตราของวันใหม่', price == null ? 'ยังไม่มีอัตราในเว็บ กรุณาสอบถามเจ้าหน้าที่'
       : `ประมาณ <b>${baht(price)}</b> (เดิม ${baht(q.price)}${price === q.price ? ' · เท่าเดิม' : ` · ${price > q.price ? 'เพิ่มขึ้น' : 'ลดลง'} ${baht(Math.abs(price - q.price))}`})`]);
-    rows.push(['ค่าธรรมเนียมเปลี่ยนแปลง', `<b>${baht(RULES.changeFee)}</b> ต่อ${esc(CARS[q.car].unit)}`]);
+    rows.push(['ค่าธรรมเนียมเปลี่ยนแปลง', `<b>${baht(RULES.changeFee)}</b> ต่อคัน`]);
     let alt = '';
     if (span.left <= 0) {
       const near = nearbyFree(q.car, c.nd, c.len, q.ref);
@@ -148,7 +151,7 @@ boot('track.html', () => {
   };
   $('#msg').addEventListener('click', e => { if (e.target.closest('[data-again]')) lookup(shown); });
   $('#mineClear').onclick = () => {
-    if (!confirm('ล้างรายการคำขอ และลบชื่อกับเบอร์โทรออกจากเครื่องนี้? คำขอที่ส่งให้เจ้าหน้าที่แล้วยังอยู่ตามเดิม')) return;
+    if (!confirm('ล้างรายการคำขอ ชื่อ เบอร์โทร และแชทกับเจ้าหน้าที่ออกจากเครื่องนี้? คำขอที่ส่งแล้วยังอยู่ตามเดิม แต่จะอ่านคำตอบในแชทเดิมจากเครื่องนี้ไม่ได้อีก' + unsentWarn())) return;
     forgetMine(); shown = null; $('#result').hidden = true; $('#guide').hidden = false; $('#msg').innerHTML = ''; rateBox(null); nextSteps(null); drawMine(); toast('ล้างรายการจากเครื่องนี้แล้ว');
   };
 
@@ -183,7 +186,7 @@ boot('track.html', () => {
       return;
     }
     if (!q) {
-      $('#msg').innerHTML = note('bad', 'alert', `ไม่พบเลขอ้างอิง <b>${esc(ref)}</b> ในระบบ หากเพิ่งส่งคำขอ เจ้าหน้าที่อาจยังไม่ได้บันทึกเข้าคิว หรือติดต่อ ${SITE.phone}`);
+      $('#msg').innerHTML = note('bad', 'alert', `ไม่พบเลขอ้างอิง <b>${esc(ref)}</b> ในระบบ กรุณาตรวจเลขอีกครั้ง หากเพิ่งส่งคำขอ ให้ดูจากเครื่องที่ใช้ส่งว่าส่งสำเร็จหรือไม่ หรือโทร ${officeTel()}`);
       return;
     }
     $('#msg').innerHTML = q.st < 0
@@ -216,8 +219,8 @@ boot('track.html', () => {
     $('#syncNote').textContent = lastSync.source === 'live' ? 'อัปเดตสด · แสดงเมื่อ ' + nowText()
       : lastSync.source === 'sberr' ? 'ติดต่อฐานข้อมูลไม่ได้ สถานะอาจไม่ล่าสุด' : 'อัปเดตเมื่อ ' + lastSync.time;
     $('#steps').innerHTML = FLOW.map((s, i) =>
-      `<li class="${q.st > i || q.st === FLOW.length - 1 ? 'done' : q.st === i ? 'now' : ''}">${s}</li>`).join('');
-    $('#log').innerHTML = '<ul>' + (q.log || []).map(l => `<li>${esc(l.t)} · ${logText(l)}<br><span class="small muted">${esc(l.by)}</span></li>`).join('') + '</ul>';
+      q.st > i || q.st === FLOW.length - 1 ? `<li class="done">${s}<span class="sr"> (เสร็จแล้ว)</span></li>` : q.st === i ? `<li class="now" aria-current="step">${s}</li>` : `<li>${s}</li>`).join('');   // สีบอกอย่างเดียวไม่พอ โปรแกรมอ่านหน้าจอต้องรู้ด้วย
+    $('#log').innerHTML = '<ul style="margin:0;padding-left:1.2em">' + (q.log || []).map(l => `<li style="margin-bottom:12px">${esc(l.t)} · ${logText(l)}<br><span class="small muted">${esc(l.by)}</span></li>`).join('') + '</ul>';
   }
 
   // ---------- ประเมินความพึงพอใจ (เดินทางเสร็จสิ้นแล้ว · Supabase · ครั้งเดียวต่อคำขอ) ----------
@@ -228,7 +231,9 @@ boot('track.html', () => {
     `<label title="${n} ${RATING_WORDS[n]}"><input type="radio" name="${name}" value="${n}" required aria-label="${esc(label)} ${n} ${RATING_WORDS[n]}"><span class="star" aria-hidden="true">★</span></label>`).join('')}
     <span class="rword" aria-hidden="true"></span></div></fieldset>`;
   // ข้อความผิดพลาดที่ผู้เช่าเห็น: ใช้เฉพาะข้อความไทยที่เขียนให้คนอ่าน ศัพท์ฐานข้อมูล/ข้อความเจ้าหน้าที่ใช้ข้อความกลางแทน
-  const friendly = m => { m = String(m || ''); return /[ก-๙]/.test(m) && !/schema\.sql|SUPABASE|ไม่มีสิทธิ์เจ้าหน้าที่/i.test(m) ? m : 'ระบบขัดข้องชั่วคราว กรุณาลองใหม่ภายหลัง หรือโทร ' + SITE.phone; };
+  const friendly = m => { m = String(m || ''); return /[ก-๙]/.test(m) && !/schema\.sql|SUPABASE|ไม่มีสิทธิ์เจ้าหน้าที่/i.test(m) ? m : 'ระบบขัดข้องชั่วคราว กรุณาลองใหม่ภายหลัง หรือโทร ' + telText(); };
+  // เครื่องที่ส่งคำขอนี้จำเบอร์ไว้อยู่แล้ว ไม่ต้องถามซ้ำ
+  const knownPhone = q => { const p = String(q.phone || '').replace(/\D/g, ''); return p.length >= 9 ? p.slice(-4) : ''; };
   async function rateBox(q) {
     const box = $('#rate');
     if (!q || !SB_ON || q.st !== 4 || !q.pub) { box.hidden = true; rateFor = null; return; }
@@ -243,28 +248,31 @@ boot('track.html', () => {
     box.innerHTML = `${rateHead}<p class="small muted" style="margin-top:0">การเดินทางเสร็จสิ้นแล้ว โปรดให้คะแนน 1–5 ดาว (ประเมินได้ครั้งเดียว ใช้เวลาไม่ถึง 1 นาที)</p>
       <form id="rateForm">${RATING_ASPECTS.map((a, k) => starRow('s' + k, a)).join('')}${starRow('overall', 'ความพึงพอใจโดยรวม')}
         <label>ความคิดเห็นเพิ่มเติม <span class="hint">ไม่บังคับ ไม่เกิน 500 ตัวอักษร · ไม่จำเป็นต้องระบุชื่อหรือเบอร์โทร</span><textarea name="comment" rows="3" maxlength="500"></textarea></label>
+        ${knownPhone(q) ? '' : `<label>เบอร์โทร 4 ตัวท้ายที่ใช้ส่งคำขอ <span class="hint">ใช้ยืนยันว่าเป็นผู้เช่า</span><input name="last4" inputmode="numeric" autocomplete="off" maxlength="4" required style="max-width:9em"></label>`}
         <div id="rateMsg"></div>
         <div class="actions"><button class="btn grad">${ic('send')} ส่งผลประเมิน</button></div></form>`;
     const form = $('#rateForm');
-    $$('.rstars', form).forEach(fs => window.StarRating?.attach(fs, RATING_WORDS.slice(1), 'แตะดาวเพื่อให้คะแนน'));   // ดาวเคลื่อนไหว (stars.js)
+    $$('.rstars', form).forEach((fs, i) => window.StarRating?.attach(fs, RATING_WORDS.slice(1), i ? '' : 'แตะดาวเพื่อให้คะแนน'));   // ดาวเคลื่อนไหว (stars.js)
     form.onsubmit = async e => {
       e.preventDefault();
       const fd = new FormData(form), scores = RATING_ASPECTS.map((_, k) => +fd.get('s' + k)), overall = +fd.get('overall');
       if (scores.some(n => !n) || !overall) return $('#rateMsg').innerHTML = `<p class="note bad">${ic('alert')}<span>กรุณาให้คะแนนให้ครบทุกข้อ</span></p>`;
+      const last4 = knownPhone(q) || asciiText(fd.get('last4')).replace(/\D/g, '');
+      if (last4.length !== 4) { form.last4.focus(); return $('#rateMsg').innerHTML = `<p class="note bad">${ic('alert')}<span>กรุณากรอกเบอร์โทร 4 ตัวท้ายที่ใช้ส่งคำขอ</span></p>`; }
       const btn = e.submitter; if (btn) btn.disabled = true;
-      try { await withTimeout(sbRate(q.ref, scores, overall, cleanText(String(fd.get('comment') || ''), 500) || ''), 15000); if (rateFor !== q.ref) return; box.innerHTML = thanks(true); toast('ส่งผลประเมินแล้ว ขอบคุณสำหรับความคิดเห็น'); }
+      try { await withTimeout(sbRate(q.ref, scores, overall, cleanText(String(fd.get('comment') || ''), 500) || '', last4), 15000); if (rateFor !== q.ref) return; box.innerHTML = thanks(true); toast('ส่งผลประเมินแล้ว ขอบคุณสำหรับความคิดเห็น'); }
       catch (err) {
         if (rateFor !== q.ref) return;
         if (/ประเมินความพึงพอใจแล้ว/.test(err.message)) box.innerHTML = thanks();
         else { $('#rateMsg').innerHTML = `<p class="note bad">${ic('alert')}<span>ส่งไม่สำเร็จ: ${esc(friendly(err.message))}</span></p>`; if (btn) btn.disabled = false; }
       }
     };
-    if (location.hash === '#rate') box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (location.hash === '#rate') box.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' });
   }
 
   let shown = null;   // เลขอ้างอิงที่แสดงอยู่
   let seenSt, seenRef;   // สถานะล่าสุดที่ผู้เช่าเห็น (ใช้แจ้งเฉพาะเมื่อสถานะเปลี่ยนจริง)
-  async function lookup(v) { v = normRef(v); $('#scanMsg').innerHTML = ''; f.ref.value = v; showSync(await slowNote(syncAll())); shown = v; show(v); }
+  async function lookup(v) { v = normRef(v); sbWant.add(v); $('#scanMsg').innerHTML = ''; f.ref.value = v; showSync(await slowNote(syncAll())); shown = v; show(v); }
   f.onsubmit = e => { e.preventDefault(); lookup(f.ref.value); };
 
   // ---------- สแกน QR (กล้อง หรือรูปภาพ) ----------
@@ -327,7 +335,7 @@ boot('track.html', () => {
     if (!r) return warn('อ่าน QR ได้ แต่ไม่ใช่ QR ติดตามสถานะ กรุณาสแกน QR ที่มุมขวาบนของใบประเมิน');
     toast('สแกน QR สำเร็จ');
     await lookup(r);
-    $('#msg').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('#msg').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' });
   }
   async function startCam() {
     const my = stopCam(); scanMsg.innerHTML = '';

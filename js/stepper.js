@@ -12,7 +12,6 @@
   const num = document.getElementById('stpNum'), na = document.getElementById('stpA'), nb = document.getElementById('stpB');
   const live = document.getElementById('stpLive');
   const MIN = 1, MAX = 999;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- สปริง ----------
   const S = (k, c) => ({ x: 0, v: 0, k, c });
@@ -58,14 +57,14 @@
     let nv = c == null ? (d > 0 ? MIN : null) : c + d * amt;
     if (nv != null) nv = clamp(nv, MIN, MAX);
     if (nv == null || nv === c) {                       // ชนขอบ: ปุ่มสะบัด ตัวเลขขยับเล็กน้อย
-      if (!reduce) { (d < 0 ? KM : KP).v = 300 * d; NN.v = 160 * d; run(); }
+      if (!calm()) { (d < 0 ? KM : KP).v = 300 * d; NN.v = 160 * d; run(); }
       return false;
     }
     nb.textContent = c == null ? '' : c; na.textContent = nv; dir = d;
     input.value = nv;
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.dispatchEvent(new Event('change', { bubbles: true }));
-    if (!reduce) { R.x = 1; R.v = 0; num.classList.add('rolling'); run(); }
+    if (!calm()) { R.x = 1; R.v = 0; num.classList.add('rolling'); run(); }
     sync(); announce(nv);
     return true;
   }

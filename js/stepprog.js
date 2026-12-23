@@ -3,13 +3,12 @@
 //   เส้นเขียวยาวตามขั้นปัจจุบันด้วยสปริง 160/22 · ขั้นที่เสร็จแล้วเต็มสีเขียว 260/24 แล้วเครื่องหมายถูกวาดตัวเอง 140/20
 //   ขั้นปัจจุบันเด้งขึ้นเล็กน้อย 500/14 และเปลี่ยนเป็นสีเข้ม 300/26
 // <ol id="progress"> ยังเป็นตัวบอกขั้นตอนจริง (อ่านออกเสียงได้ แปลภาษาได้) quote.js สั่งผ่าน window.stepGo(n)
-// ถ้าเปิด "ลดการเคลื่อนไหว" ในเครื่อง สปริงจะหน่วงเต็มที่ (ไม่เด้ง ไม่เกิน)
+// เปิด "ลดการเคลื่อนไหว" ในเครื่องหรือโหมดอ่านง่ายของเว็บ = เปลี่ยนขั้นทันที ไม่มีภาพเคลื่อนไหว
 (() => {
   const ol = document.getElementById('progress');
   if (!ol) return;
   const lis = [...ol.children], N = lis.length;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const S = (x, k, c) => ({ x, v: 0, t: x, k, c: reduce ? 2 * Math.sqrt(k) : c });
+  const S = (x, k, c) => ({ x, v: 0, t: x, k, c });
   const step = (s, dt) => { s.v += (-s.k * (s.x - s.t) - s.c * s.v) * dt; s.x += s.v * dt; };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -52,16 +51,16 @@
 
   window.stepGo = i => {
     i = clamp(i, 0, N - 1); if (i === cur) return;
-    const first = cur < 0; cur = i;
+    const first = cur < 0, still = calm(); cur = i;
     L.t = i / (N - 1);
     steps.forEach((s, k) => {
       const done = k < i || (i === N - 1 && k === N - 1);
       s.f.t = done ? 1 : 0;
       s.on.t = k === i && !done ? 1 : 0;
-      if (done) setTimeout(() => { if (cur === i) { s.c.t = 1; run(); } }, 120); else s.c.t = 0;
+      if (still) s.c.t = done ? 1 : 0; else if (done) setTimeout(() => { if (cur === i) { s.c.t = 1; run(); } }, 120); else s.c.t = 0;
     });
-    if (first) { all().forEach(s => { s.x = s.t; s.v = 0; }); steps[0].p.x = steps[0].p.t = 1; render(); return; }
-    if (!reduce) { steps[i].p.x = .7; steps[i].p.v = 6; }
+    if (first || still) { cancelAnimationFrame(raf); raf = 0; all().forEach(s => { s.x = s.t; s.v = 0; }); steps[0].p.x = steps[0].p.t = 1; render(); return; }
+    steps[i].p.x = .7; steps[i].p.v = 6;
     run();
   };
   window.stepGo(Math.max(0, lis.findIndex(li => li.getAttribute('aria-current') === 'step')));

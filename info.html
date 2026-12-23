@@ -2,6 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/ https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/ https://cdnjs.cloudflare.com/ajax/libs/jsqr/1.4.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' data: blob: https://vrqmzvtslpmfoetushpj.supabase.co wss://vrqmzvtslpmfoetushpj.supabase.co https://api.github.com; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>   <!-- เปลี่ยนหน้าแบบนุ่มนวล: ต้องอยู่ใน head เพื่อให้มีผลก่อนหน้าแรกแสดง -->
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>เงื่อนไขและติดต่อ · เช่ารถโดยสารจัดเฉพาะ</title>
@@ -15,21 +16,28 @@
 <meta property="og:description" content="เงื่อนไขการเช่ารถโดยสารจัดเฉพาะ คำถามที่พบบ่อย และช่องทางติดต่อ">
 <meta property="og:url" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/info.html">
 <link rel="canonical" href="https://nattaponyoorom-ux.github.io/rail-charter-prototype/info.html">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:site_name" content="เช่ารถโดยสารจัดเฉพาะ">
 <meta property="og:locale" content="th_TH">
-<meta property="og:image" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/img/school-logo.png">
+<meta property="og:image" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/photos/share-1200x630.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="เช่ารถโดยสารจัดเฉพาะ ตรวจคิวและราคา โครงงานนักเรียน โรงเรียนวิศวกรรมรถไฟ">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261222f">
+<script src="js/head.js?v=20261224a"></script>
+<link rel="stylesheet" href="css/style.css?v=20261224a">
 </head>
 <body>
 <noscript><p style="margin:0;padding:16px;background:#FEF3C7;color:#1F2937;font:500 1rem/1.6 Sarabun,sans-serif;text-align:center">หน้านี้ต้องเปิดใช้ JavaScript ในเบราว์เซอร์จึงจะแสดงผลได้ หากใช้ไม่ได้ โทร Call Center 1690</p></noscript>
+<div id="top"><div class="demo">ต้นแบบโครงงานเพื่อการศึกษา ไม่ใช่เว็บไซต์ของการรถไฟแห่งประเทศไทย ไม่สามารถใช้จองจริงได้</div><div class="nav-wrap"><div class="nav nav-wait"></div></div></div>
 <main id="main" tabindex="-1">
   <div class="page-title">
     <h1>เงื่อนไขการเช่าและติดต่อ</h1>
     <p>สรุปจากกฎข้อบังคับของการรถไฟฯ (ใบแทรกที่ 685) โทรพิมพ์ อดส. ที่ 5006 และหน้าเว็บการรถไฟแห่งประเทศไทย หากไม่ชัดเจนให้ยึดตามประกาศของการรถไฟฯ</p>
   </div>
+
+  <nav class="jump" aria-label="หัวข้อในหน้านี้"><a class="chip" href="#rules">เงื่อนไขการเช่า</a><a class="chip" href="#cost">ค่าใช้จ่าย</a><a class="chip" href="#onboard">ข้อปฏิบัติบนรถ</a><a class="chip" href="#groups">โรงเรียนและหน่วยงาน</a><a class="chip" href="#checklist">รายการตรวจ</a><a class="chip" href="#faq">คำถามพบบ่อย</a><a class="chip" href="#contact">ติดต่อ</a></nav>
 
   <div class="split infotop">
     <section class="card" id="rules">
@@ -40,7 +48,7 @@
         <li>ค่าเช่ารถ (เที่ยวเดียว / ไปและกลับวันเดียว / ไปและกลับพักค้างคืน)</li>
         <li>เงินประกันความเสียหาย <span class="small muted">(ดูข้อ 4 ด้านบน ขบวนรถพิเศษต้องวางเท่ากับค่าเช่า)</span></li>
         <li>ค่าพนักงานอำนวยความสะดวกและควบคุมเครื่องเสียง</li>
-        <li>ค่าเสียประโยชน์รอคอย (กรณีไป-กลับแล้วรอเกิน 24 ชั่วโมง / ขบวนพิเศษ)</li>
+        <li data-wait>ค่าเสียประโยชน์รอคอย (กรณีไป-กลับแล้วรอเกิน 24 ชั่วโมง / ขบวนพิเศษ)</li>
       </ol>
     </section>
 
@@ -52,9 +60,87 @@
         <h2>ติดต่อ</h2>
         <p id="contactText"></p>
         <p class="small muted">ยื่นหนังสือขอเช่าฉบับจริงได้ 3 ช่องทาง: ยื่นด้วยตนเอง, ไปรษณีย์ (เรียน ผู้อำนวยการฝ่ายบริการโดยสาร), หรือฝากที่สถานีรถไฟโดยระบุ "ส่งถึง อดส. หนังสือขอเช่าเหมารถโดยสาร"</p>
+        <p class="small muted"><span>อีเมลกลางของการรถไฟฯ</span> <span translate="no">sarabanklang@railway.co.th</span> <span>ใช้ติดต่อสอบถามได้ แต่ไม่พบเอกสารว่ารับหนังสือขอเช่าแทนฉบับจริง</span></p>
+        <p class="small" id="calendars"><b>ปฏิทินจองของการรถไฟฯ</b> <a href="https://docs.google.com/spreadsheets/d/1z_GMExL5xBRgyvP4JofcblDJHqwE3NogZ8SKYoYCQw4/edit?gid=2086612084#gid=2086612084" target="_blank" rel="noopener noreferrer">รถกลุ่ม 1–4</a> · <a href="https://docs.google.com/spreadsheets/d/1aR2gL1QZoCC2ZLn8bP5b8az8EsG2Bl0pO12xsRH9CWA/edit?gid=2086612084#gid=2086612084" target="_blank" rel="noopener noreferrer">Royal Blossom และ KIHA 183</a><br><span class="muted">ปรับปรุงไม่สม่ำเสมอ ช่องว่างไม่ได้แปลว่ารถว่าง กรุณาโทรยืนยัน</span></p>
       </section>
     </div>
   </div>
+
+  <section class="section" id="cost" aria-labelledby="costH">
+    <h2 id="costH">ค่าเช่ารวมอะไรบ้าง</h2>
+    <div class="grid three">
+      <div class="card"><h3>รวมในค่าเช่าแล้ว</h3><ul>
+        <li>ค่าเช่ารถตามระยะทางและวัน</li>
+        <li>รถกลุ่ม 1–3: รถรอรับกลับที่ปลายทาง <span data-wait>24 ชั่วโมงแรก</span></li>
+        <li>Royal Blossom และ KIHA: เหมาทั้งขบวนต่อวัน</li></ul></div>
+      <div class="card"><h3>คิดเพิ่มตามอัตรา</h3><ul>
+        <li>เจ้าหน้าที่ควบคุมเครื่องเสียง (รถกลุ่ม 1–3) <span data-sound>1,500 บาท</span> <span>ต่อคันต่อเที่ยว</span></li>
+        <li>ค่ารอคอยหลังพ้นเวลาที่ไม่คิดค่าบริการ <a href="#regs">ดูตาราง</a></li>
+        <li>ค่าธรรมเนียมเลื่อนหรือยกเลิก</li></ul></div>
+      <div class="card"><h3>จัดหาเองหรือถามเจ้าหน้าที่</h3><ul>
+        <li>อาหารและเครื่องดื่ม</li>
+        <li>รถรับส่งจากสถานี ที่พัก และค่าเข้าชม</li>
+        <li>ประกันการเดินทางของคณะ</li>
+        <li>เงินประกันความเสียหาย <span>(เงินค้ำความเสียหายของรถ ไม่ใช่ประกันผู้โดยสาร)</span></li>
+        <li>วิธีชำระเงิน ใบเสร็จ และใบกำกับภาษี</li></ul></div>
+    </div>
+    <div id="sampleBox"><h3 style="margin-top:28px">ตัวอย่างค่าเช่า</h3>
+    <p class="small muted" style="margin-top:0">ตัวอย่างสมมติ ไป-กลับวันเดียวในวันจันทร์–ศุกร์ คำนวณจากอัตราที่ใช้ในเว็บ ยังไม่รวมค่าใช้จ่ายอื่น</p>
+    <ul class="samples" id="samples"></ul></div>
+  </section>
+
+  <section class="section card" id="onboard" aria-labelledby="onboardH">
+    <h2 id="onboardH">ข้อปฏิบัติบนรถ</h2>
+    <ul class="rulelist">
+      <li><b>เครื่องดื่มแอลกอฮอล์</b> <span>ห้ามขายและห้ามดื่มในขบวนรถและในสถานีรถไฟ ตั้งแต่ 12 พ.ค. 2569 ประกาศไม่ได้ยกเว้นรถเช่า ผู้ฝ่าฝืนมีโทษตามกฎหมาย</span> <span class="small muted">(<a href="https://ratchakitcha.soc.go.th/documents/113969.pdf" target="_blank" rel="noopener noreferrer">ราชกิจจานุเบกษา</a>)</span></li>
+      <li><b>บุหรี่</b> <span>ห้ามสูบทุกจุดบนรถ รวมห้องน้ำ ทางเชื่อมระหว่างตู้ และประตูขึ้นลง ปรับไม่เกิน 5,000 บาท</span> <span class="small muted">(<a href="https://www.dailynews.co.th/news/4761857/" target="_blank" rel="noopener noreferrer">ข่าวการรถไฟฯ</a>)</span></li>
+      <li><b>สัมภาระ</b> <span>แต่ละชิ้นไม่เกิน 50 × 50 × 50 ซม. เก็บบนชั้นหรือใต้ที่นั่ง ไม่กีดขวางทางเดิน และห้ามนำวัตถุไวไฟขึ้นรถ เป็นเกณฑ์ของผู้โดยสารทั่วไป อุปกรณ์ชิ้นใหญ่ให้แจ้งเจ้าหน้าที่ก่อน</span> <span class="small muted">(<a href="https://www.railway.co.th/Service/Passenger_detail?value1=0049613716F4864B9ED01F76DB70384102000000D531DB1C436A678952D28FE28202D604976FC8092B2AC46A6A65732ACF7BA5AF&amp;value2=0049613716F4864B9ED01F76DB70384102000000F201864CA8D282E5513C56BBF142565571596B3801649471113890459B99E747" target="_blank" rel="noopener noreferrer">การรถไฟฯ</a>)</span></li>
+      <li><b>สัตว์เลี้ยง</b> <span>ห้ามนำสัตว์ทุกชนิดเข้ารถปรับอากาศ กรณีพิเศษต้องได้รับอนุญาตจากการรถไฟฯ ก่อน</span> <span class="small muted">(<a href="https://www.railway.co.th/assetsBackend/images/ckNewsImg/files/24692.pdf" target="_blank" rel="noopener noreferrer">กฎข้อบังคับฯ เล่ม 2 ข้อ 92</a> · <a href="https://www.railway.co.th/Service/Passenger_detail?value1=0049613716F4864B9ED01F76DB70384102000000D531DB1C436A678952D28FE28202D604976FC8092B2AC46A6A65732ACF7BA5AF&amp;value2=0049613716F4864B9ED01F76DB70384102000000F201864CA8D282E5513C56BBF142565571596B3801649471113890459B99E747" target="_blank" rel="noopener noreferrer">การรถไฟฯ</a>)</span></li>
+      <li><b>ความปลอดภัย</b> <span>ห้ามยื่นตัวออกนอกรถ ขว้างปาสิ่งของ หรือยืนที่บันไดประตู และใช้สัญญาณฉุกเฉินเฉพาะเมื่อมีเหตุจำเป็น</span> <span class="small muted">(<a href="https://www.railway.co.th/assetsBackend/images/ckNewsImg/files/24692.pdf" target="_blank" rel="noopener noreferrer">กฎข้อบังคับฯ เล่ม 2 ข้อ 85, 90</a>)</span></li>
+      <li><b>ความเสียหาย</b> <span>ผู้ที่ทำรถเสียหายต้องชดใช้ตามราคา ถ้าค่าเสียหายเกินเงินประกัน การรถไฟฯ เรียกส่วนที่เกินได้ ควรถ่ายภาพสภาพรถก่อนและหลังใช้</span> <span class="small muted">(<a href="https://www.railway.co.th/assetsBackend/images/ckNewsImg/files/24692.pdf" target="_blank" rel="noopener noreferrer">กฎข้อบังคับฯ เล่ม 2 ข้อ 84</a> · <a href="https://www.railway.co.th/Service/Passenger_detail?value1=0049613716F4864B9ED01F76DB7038410200000003DA1DA7C0FB1C74EE4D44B49E90B1865E3B865BC41E65ECD62DA2C0B7AE7493&amp;value2=0049613716F4864B9ED01F76DB70384102000000F5C75F23EC8979FC2B0141386BEA189655E0F5F4CA2E5F4EF975047C654AC798" target="_blank" rel="noopener noreferrer">การรถไฟฯ</a>)</span></li>
+      <li><b>ต้องถามก่อน</b> <span>ไม่พบระเบียบที่เผยแพร่เรื่องการติดป้ายหรือตกแต่งรถ การใช้เตา การใช้เครื่องเสียงของตนเอง และการถ่ายทำ ส่วนโดรนต้องขออนุญาตสำนักงานการบินพลเรือนฯ ก่อนบินทุกครั้ง</span></li>
+    </ul>
+    <h3>ผู้ใช้เก้าอี้รถเข็นและผู้สูงอายุ</h3>
+    <p><span>Royal Blossom มีห้องน้ำสำหรับผู้พิการใน Group Car และข่าวของการรถไฟฯ ระบุว่ามีลิฟต์</span> <span>รถประเภทอื่นยังไม่พบข้อมูลทางลาดหรือลิฟต์</span> <span>กรุณาแจ้งจำนวนผู้ที่ต้องการความช่วยเหลือล่วงหน้า โดยไม่ต้องบอกข้อมูลสุขภาพ</span> <span class="small muted">(<a href="https://www.railway.co.th/SpacialPage/SpacialDetail?value1=0049613716F4864B9ED01F76DB703841020000003FE31547358211C4CCA5569C94D6A24FBA454172F9D2A128F9B59CEAAD20FB47&amp;value2=0049613716F4864B9ED01F76DB70384102000000D37BCD3016A1C4DE2F95DABBABF54E3D2ACD55A3CCF1D5F6465F81DFE4331ADB" target="_blank" rel="noopener noreferrer">การรถไฟฯ</a> · <a href="https://mgronline.com/business/detail/9690000031426" target="_blank" rel="noopener noreferrer">ข่าวการรถไฟฯ</a>)</span></p>
+    <p class="small muted">ข้อที่อ้างกฎข้อบังคับมาจากฉบับรวบรวมปี 2556 หากมีประกาศใหม่ให้ยึดประกาศใหม่</p>
+  </section>
+
+  <section class="section" id="groups" aria-labelledby="groupsH">
+    <h2 id="groupsH">สำหรับโรงเรียนและหน่วยงาน</h2>
+    <details class="card gbox" id="school"><summary><b>โรงเรียนที่พานักเรียนเดินทาง</b></summary>
+      <ul>
+        <li>มีผู้ควบคุม 1 คนสำหรับทั้งคณะ และผู้ช่วยผู้ควบคุมอย่างน้อย 1 คนต่อนักเรียนไม่เกิน 30 คน เช่น นักเรียน 90 คน ต้องมีผู้ช่วยอย่างน้อย 3 คน</li>
+        <li>ถ้ามีนักเรียนหญิง ให้มีครูสตรีไปด้วยตามความเหมาะสม</li>
+        <li>ส่งคำขออนุญาตพร้อมโครงการก่อนเดินทางไม่น้อยกว่า 15 วัน แนบรายชื่อผู้ควบคุมและนักเรียน แผนที่เส้นทาง และแผนสำรองกรณีฉุกเฉิน</li>
+        <li>ต้องได้รับความยินยอมจากผู้ปกครอง มีชุดปฐมพยาบาล และจัดประกันภัยการเดินทาง เว้นแต่มีประกันที่คุ้มครองอยู่แล้ว</li>
+        <li>ไปเช้าเย็นกลับ หัวหน้าสถานศึกษาเป็นผู้อนุญาต ถ้าพักแรม ให้ขอผู้อำนวยการสำนักงานเขตพื้นที่การศึกษาหรือผู้มีอำนาจเหนือสถานศึกษาขึ้นไปหนึ่งชั้น</li>
+        <li>โรงเรียนเอกชนในระบบ: ผู้รับใบอนุญาตเป็นผู้อนุญาตกรณีพักแรม และต้องรายงานก่อนเดินทางไม่น้อยกว่า 3 วันทำการ</li>
+      </ul>
+      <p class="small muted"><span>ใช้กับสถานศึกษาในสังกัดกระทรวงศึกษาธิการ เอกสารของแต่ละเขตอาจต่างกัน กรุณาตรวจกับต้นสังกัด</span> <span class="small muted">(<a href="https://rygpeo.moe.go.th/wp-content/uploads/2023/05/22.%E0%B8%A3%E0%B8%B0%E0%B9%80%E0%B8%9A%E0%B8%B5%E0%B8%A2%E0%B8%9A%E0%B8%81%E0%B8%A3%E0%B8%B0%E0%B8%97%E0%B8%A3%E0%B8%A7%E0%B8%87%E0%B8%A8%E0%B8%B6%E0%B8%81%E0%B8%A9%E0%B8%B2%E0%B8%98%E0%B8%B4%E0%B8%81%E0%B8%B2%E0%B8%A3-%E0%B8%A7%E0%B9%88%E0%B8%B2%E0%B8%94%E0%B9%89%E0%B8%A7%E0%B8%A2%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%9E%E0%B8%B2%E0%B8%99%E0%B8%B1%E0%B8%81%E0%B9%80%E0%B8%A3%E0%B8%B5%E0%B8%A2%E0%B8%99%E0%B9%81%E0%B8%A5%E0%B8%B0%E0%B8%99%E0%B8%B1%E0%B8%81%E0%B8%A8%E0%B8%B6%E0%B8%81%E0%B8%A9%E0%B8%B2%E0%B9%84%E0%B8%9B%E0%B8%99%E0%B8%AD%E0%B8%81%E0%B8%AA%E0%B8%96%E0%B8%B2%E0%B8%99%E0%B8%A8%E0%B8%B6%E0%B8%81%E0%B8%A9%E0%B8%B2-%E0%B8%9E.%E0%B8%A8.2562.pdf" target="_blank" rel="noopener noreferrer">ระเบียบกระทรวงศึกษาธิการ พ.ศ. 2562</a> · <a href="https://sknpeo.moe.go.th/wp-content/uploads/2022/11/22561.pdf" target="_blank" rel="noopener noreferrer">ฉบับที่ 2 พ.ศ. 2563</a>)</span></p></details>
+    <details class="card gbox" id="agency"><summary><b>หน่วยงานรัฐที่ต้องเบิกค่าใช้จ่าย</b></summary>
+      <ul>
+        <li>การเช่ารถต้องทำตามระเบียบการจัดซื้อจัดจ้าง และมักต้องใช้ใบเสนอราคาที่มีวันที่ กรุณาตรวจกับงานพัสดุของหน่วยงาน</li>
+        <li>ใบเสร็จต้องมีชื่อและที่อยู่ผู้รับเงิน วันที่ รายการ จำนวนเงินเป็นตัวเลขและตัวอักษร และลายมือชื่อผู้รับเงิน</li>
+        <li>ใบประเมินราคาของเว็บนี้ใช้แทนใบเสนอราคาไม่ได้ กรุณาขอเอกสารจากการรถไฟฯ โดยตรง</li>
+      </ul>
+      <p class="small muted"><span>สรุปจากคู่มือของหน่วยงานรัฐ ไม่ใช่ตัวบทระเบียบ</span> <span class="small muted">(<a href="https://image.mfa.go.th/mfa/0/XS0Mt9WAaq/%E0%B8%84%E0%B8%B9%E0%B9%88%E0%B8%A1%E0%B8%B7%E0%B8%AD/%E0%B8%84%E0%B8%B9%E0%B9%88%E0%B8%A1%E0%B8%B7%E0%B8%AD_2567/%E0%B8%84%E0%B8%B9%E0%B9%88%E0%B8%A1%E0%B8%B7%E0%B8%AD%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%9B%E0%B8%8F%E0%B8%B4%E0%B8%9A%E0%B8%B1%E0%B8%95%E0%B8%B4%E0%B8%87%E0%B8%B2%E0%B8%99%E0%B8%A7%E0%B8%B4%E0%B8%98%E0%B8%B5%E0%B9%80%E0%B8%89%E0%B8%9E%E0%B8%B2%E0%B8%B0%E0%B9%80%E0%B8%88%E0%B8%B2%E0%B8%B0%E0%B8%88%E0%B8%87.pdf" target="_blank" rel="noopener noreferrer">คู่มือกระทรวงการต่างประเทศ</a> · <a href="https://chiangrai.moe.go.th/site/manage/download/files/D1_YG8EAU9104653MonNov2025.pdf" target="_blank" rel="noopener noreferrer">คู่มือศึกษาธิการจังหวัดเชียงราย</a>)</span></p></details>
+    <details class="card gbox" id="small"><summary><b>คณะเล็กที่ไม่ต้องเหมาทั้งคัน</b></summary>
+      <ul>
+        <li>นักเรียนและนักศึกษาที่เดินทางเป็นคณะขอลดค่าโดยสารขบวนปกติได้ ต้องมีหนังสือรับรองจากสถานศึกษา และอาจารย์ควบคุม 1 คนต่อนักเรียน 10 คน</li>
+        <li>เที่ยวเดียวลดค่าโดยสาร 25% ส่วนค่าธรรมเนียมคิดเต็ม ไป-กลับลดเฉพาะชั้น 3 โดยคิดค่าโดยสารเที่ยวเดียว</li>
+        <li>ตั๋วหมู่คณะทั่วไปซื้อล่วงหน้าได้เกิน 30 วัน ไม่มีส่วนลด และจองได้ไม่เกินร้อยละ 40 ของที่นั่งแต่ละชนิดในขบวน</li>
+        <li>ทริปของการรถไฟฯ ขายเป็นรายที่นั่ง เช่น Royal Blossom ก.พ.–เม.ย. 2570 คนละ 2,999 บาท รวมอาหาร 3 มื้อและรถนำเที่ยว</li>
+        <li>ขบวนนำเที่ยวเสาร์–อาทิตย์จากหัวลำโพง: 909 ไปน้ำตก, 911 ไปสวนสนประดิพัทธ์ และ 887 ไปพัทยา</li>
+      </ul>
+      <p class="small muted"><span>จองตั๋วหมู่คณะ โทร</span> <a class="tellink" href="tel:022204902">0 2220 4902</a> <span>หรือ</span> <a class="tellink" href="tel:1690">1690</a> <span class="small muted">(<a href="https://www.railway.co.th/SRTTimetable/" target="_blank" rel="noopener noreferrer">เวลาเดินรถ</a> · <a href="https://www.railway.co.th/SpacialPage/SpacialDetail?value1=0049613716F4864B9ED01F76DB703841020000007085EEFE66A6F79F4728E6437F03EB94395263CF0C250C9D9BF494DF7A5FCD2C&amp;value2=0049613716F4864B9ED01F76DB70384102000000D487FE5B9E1B1A17229BA1C38CB846E323EF06421A0925BB1E59E4D09341FC97" target="_blank" rel="noopener noreferrer">โทรศัพท์หน่วยบริการ</a> · <a href="https://www.railway.co.th/Service/Passenger_detail?value1=0049613716F4864B9ED01F76DB70384102000000237D9F6419475C36576E2CE62A26B19D81B55C18DF69D5BE8FBBA6AB4EC055BC" target="_blank" rel="noopener noreferrer">ส่วนลดค่าโดยสาร</a> · <a href="https://www.railway.co.th/NewsAndEvents/TraveldetailSRT?value1=0049613716F4864B9ED01F76DB70384102000000BE5F41A356A0DBE1593DAF68A79A2D2FA56FE86B34CEE427B4383007D1EABBDD409F110C6FF5492FB73DA01B0AEBEF1B&amp;value2=0049613716F4864B9ED01F76DB70384102000000C93427A21B3E541BB655B39731DCC7CEAB3DC162EE8A0249810C3418E0C1EAB8" target="_blank" rel="noopener noreferrer">ทริปของการรถไฟฯ</a>)</span></p></details>
+  </section>
+
+  <section class="section" id="checklist" aria-labelledby="ckH">
+    <details class="regbox"><summary><h2 id="ckH">รายการตรวจของหัวหน้าคณะ</h2><span class="small muted">ใช้เตรียมการเดินทางตั้งแต่ยื่นหนังสือจนลงรถ พิมพ์ได้</span></summary>
+      <div id="ckDoc"></div>
+      <div class="actions"><button type="button" class="btn line" id="ckPrint"><i data-ic="print"></i> พิมพ์รายการตรวจ</button></div>
+    </details>
+  </section>
 
   <section class="section" id="faq">
     <h2>คำถามพบบ่อย</h2>
@@ -66,28 +152,42 @@
     <h2 id="privacyH">ข้อมูลส่วนบุคคลของคุณ</h2>
     <ul>
       <li><b>ข้อมูลที่จัดเก็บ:</b> ชื่อผู้ติดต่อ หน่วยงาน (หากระบุ) เบอร์โทร และข้อความถึงเจ้าหน้าที่ (หากระบุ) เมื่อส่งคำขอ พร้อมข้อมูลการเดินทาง และคะแนนหรือความเห็นหากคุณประเมินความพึงพอใจ</li>
-      <li><b>แชทกับเจ้าหน้าที่:</b> หากกด "คุยกับเจ้าหน้าที่" ในผู้ช่วยน้องราง ชื่อที่คุณพิมพ์ (ถ้ามี) ข้อความที่ส่ง และเลขอ้างอิงที่พิมพ์ในแชทจะถูกเก็บในฐานข้อมูล เห็นได้เฉพาะเจ้าหน้าที่ที่เข้าสู่ระบบ ผู้ช่วยน้องรางที่ตอบคำถามทั่วไปทำงานในเครื่องของคุณ ไม่ส่งข้อความออกไป โปรดอย่าพิมพ์เลขบัตรประชาชน รหัสผ่าน หรือข้อมูลบัตรเครดิตในแชท</li>
-      <li><b>วัตถุประสงค์:</b> ติดต่อกลับและดำเนินการเรื่องคำขอเช่าของคุณ</li>
-      <li><b>ผู้มีสิทธิ์เข้าถึง:</b> ชื่อ หน่วยงาน เบอร์โทร และข้อความถึงเจ้าหน้าที่ เห็นได้เฉพาะบัญชีเจ้าหน้าที่ของเว็บนี้ที่เข้าสู่ระบบ ส่วนข้อมูลคิว (เลขอ้างอิง รถ สถานี วันเดินทาง จำนวนคน ราคา สถานะ) ไม่มีชื่อหรือเบอร์โทร และระบบเว็บอ่านได้เพื่อแสดงคิวว่าง</li>
-      <li><b>เก็บในเครื่องของคุณ:</b> คำขอที่ส่งและการค้นหาครั้งล่าสุดถูกจำไว้ในเบราว์เซอร์นี้ หากใช้เครื่องร่วมกับผู้อื่น กรุณากด "ล้างรายการจากเครื่องนี้" ที่<a href="track.html">หน้าติดตามสถานะ</a></li>
-      <li><b>บริการภายนอก:</b> หน้าเว็บเรียกใช้ Google Fonts, cdnjs, jsDelivr และ Supabase ซึ่งเห็นที่อยู่ IP ของผู้เข้าชมตามปกติของการโหลดข้อมูลจากบริการเหล่านี้</li>
-      <li><b>สถิติการใช้เว็บ:</b> นับจำนวนครั้งที่เข้าเว็บและตรวจคิวเป็นยอดรวมรายวัน ไม่บันทึกว่าใครเข้าและไม่ใช้คุกกี้ติดตาม</li>
+      <li><b>แชทกับเจ้าหน้าที่:</b> หากกด "คุยกับเจ้าหน้าที่" ในผู้ช่วยน้องราง ชื่อที่คุณพิมพ์ (ถ้ามี) ข้อความที่ส่ง เลขอ้างอิงที่พิมพ์ในแชท และหัวข้อล่าสุดที่ถามน้องรางจะถูกเก็บในฐานข้อมูล เห็นได้เฉพาะเจ้าหน้าที่ที่เข้าสู่ระบบ ผู้ช่วยน้องรางที่ตอบคำถามทั่วไปทำงานในเครื่องของคุณ ไม่ส่งข้อความออกไป โปรดอย่าพิมพ์เลขบัตรประชาชน รหัสผ่าน หรือข้อมูลบัตรเครดิตในแชท</li>
+      <li><b>วัตถุประสงค์:</b> ติดต่อกลับและดำเนินการเรื่องคำขอเช่าของคุณ โดยอาศัยความยินยอมที่คุณให้ไว้ตอนส่งคำขอ</li>
+      <li><b>ระยะเวลาเก็บ:</b> <span id="keepText"></span></li>
+      <li><b>ผู้มีสิทธิ์เข้าถึง:</b> ชื่อ หน่วยงาน เบอร์โทร และข้อความถึงเจ้าหน้าที่ เห็นได้เฉพาะบัญชีเจ้าหน้าที่ของเว็บนี้ที่เข้าสู่ระบบ ส่วนข้อมูลคิว (เลขอ้างอิง รถ สถานี วันเดินทาง จำนวนคน ราคา สถานะ) ไม่มีชื่อหรือเบอร์โทร และทุกคนเปิดอ่านได้ เพราะใช้แสดงคิวว่างบนเว็บ</li>
+      <li><b>เก็บในเครื่องของคุณ:</b> คำขอที่ส่งแล้ว (รวมชื่อ หน่วยงาน เบอร์โทร และข้อความ) การค้นหาครั้งล่าสุด และชื่อกับรหัสสนทนาของแชท ถูกเก็บไว้ในเบราว์เซอร์นี้จนกว่าจะกดล้าง ส่วนข้อมูลที่กำลังกรอกและยังไม่ส่ง เก็บไว้ในแท็บนี้จนกว่าจะปิดแท็บ หากใช้เครื่องร่วมกับผู้อื่น กรุณากดปุ่มนี้เมื่อใช้เสร็จ <button type="button" class="btn line small" id="forgetBtn">ล้างข้อมูลจากเครื่องนี้</button></li>
+      <li><b>บริการภายนอก:</b> หน้าเว็บเรียกใช้ Google Fonts, cdnjs, jsDelivr และ Supabase ซึ่งเห็นที่อยู่ IP ของผู้เข้าชมตามปกติของการโหลดข้อมูลจากบริการเหล่านี้ ฐานข้อมูลอยู่บนเครื่องแม่ข่ายของ Supabase ซึ่งอาจอยู่นอกประเทศไทย</li>
+      <li><b>ป้องกันการใช้งานซ้ำจำนวนมาก:</b> เมื่อเปิดเว็บ ตรวจคิว ส่งคำขอ ประเมิน หรือแชท ระบบแปลงที่อยู่ IP เป็นรหัสด้วยค่าสุ่มที่เปลี่ยนทุกวัน ใช้นับจำนวนครั้งเท่านั้น รหัสที่เกิน 1 วันถูกลบเมื่อมีการใช้งานครั้งถัดไป และย้อนกลับเป็น IP ไม่ได้หลังลบค่าสุ่ม ไม่เก็บที่อยู่ IP จริงในฐานข้อมูลของเว็บนี้</li>
+      <li><b>สถิติการใช้เว็บ:</b> นับจำนวนครั้งที่เข้าเว็บและตรวจคิวเป็นยอดรวมรายวัน ยอดนี้ไม่ระบุว่าใครเข้า และไม่ใช้คุกกี้ติดตาม</li>
       <li><b>กล้องสแกน QR:</b> อ่านภาพในเครื่องของคุณ ไม่ส่งภาพออกไป</li>
-      <li><b>ขอแก้ไขหรือลบข้อมูล:</b> แจ้งผู้จัดทำโครงงาน โรงเรียนวิศวกรรมรถไฟ (ไม่ใช่เบอร์ติดต่อของการรถไฟฯ)</li>
+      <li><b>สิทธิของคุณ:</b> ขอดู ขอสำเนา ขอแก้ไข ขอลบ คัดค้านการใช้ข้อมูล หรือถอนความยินยอมได้ทุกเมื่อ โดยแจ้งเลขอ้างอิงผ่าน <button type="button" class="linkbtn" id="askPrivacy">แชทกับเจ้าหน้าที่ในเว็บนี้</button> หรือติดต่อผู้จัดทำโครงงานที่โรงเรียนวิศวกรรมรถไฟ (ไม่ใช่เบอร์ติดต่อของการรถไฟฯ) หากเห็นว่าไม่ได้รับการดูแลตามกฎหมาย ร้องเรียนได้ที่สำนักงานคณะกรรมการคุ้มครองข้อมูลส่วนบุคคล</li>
+      <li><b>ผู้มีอายุต่ำกว่า 20 ปี:</b> ควรให้ผู้ปกครองหรือครูเป็นผู้ส่งคำขอแทน</li>
     </ul>
     <p class="small muted">เว็บนี้เป็นต้นแบบโครงงานนักเรียน ไม่ใช่เว็บไซต์ของการรถไฟแห่งประเทศไทย และใช้จองจริงไม่ได้ จึงไม่ควรกรอกข้อมูลจริงที่ไม่จำเป็น</p>
+  </section>
+
+  <section class="section card" id="terms" aria-labelledby="termsH">
+    <h2 id="termsH">เงื่อนไขการใช้เว็บไซต์และความปลอดภัย</h2>
+    <ul>
+      <li>เว็บนี้เป็นต้นแบบเพื่อการศึกษา ราคาและวันว่างเป็นการประเมินเบื้องต้น ไม่ใช่สัญญาเช่า ใบเสนอราคาที่มีผลผูกพัน หรือการจองกับการรถไฟแห่งประเทศไทย</li>
+      <li>กรุณาส่งคำขอทดลองเท่าที่จำเป็น และไม่ใช้ชื่อหรือเบอร์โทรของผู้อื่นโดยไม่ได้รับอนุญาต</li>
+      <li>การรับส่งข้อมูลเข้ารหัสด้วย HTTPS ชื่อและเบอร์โทรเปิดอ่านได้เฉพาะเจ้าหน้าที่ที่เข้าสู่ระบบ เจ้าหน้าที่เปิดการยืนยันตัวตนสองขั้นได้ และหน้าเจ้าหน้าที่ออกจากระบบเองเมื่อไม่มีการใช้งาน 30 นาที</li>
+      <li>หากพบช่องโหว่หรือข้อมูลที่ไม่ควรเปิดเผย กรุณาแจ้งผ่านแชทกับเจ้าหน้าที่ และไม่เผยแพร่ต่อ</li>
+      <li>ภาพจาก Wikimedia Commons ใช้ต่อได้ตามสัญญาอนุญาตที่ระบุในเครดิตภาพ ส่วนภาพ ตรา และข้อมูลอื่นเป็นของเจ้าของตามที่ระบุไว้ การนำไปใช้ต่อต้องขออนุญาตเจ้าของ</li>
+    </ul>
   </section>
 
   <section class="section" id="regs">
     <details class="regbox"><summary><h2>อัตราอื่นตามระเบียบการรถไฟฯ</h2><span class="small muted">ค่ารอคอย ค่าเช่าขั้นต่ำ และขบวนพิเศษ</span></summary>
     <div class="split">
       <div class="card">
-        <h3>ค่าเสียประโยชน์ที่รถรอคอย <span class="small muted">(ข้อ 45)</span></h3>
-        <p class="small">เช่าไป-กลับ รถรอรับกลับที่สถานีปลายทางไม่คิดค่าบริการสำหรับช่วงไม่เกิน 24 ชั่วโมง นับจากเวลาที่ขบวนรถถึงตามประกาศเดินรถ เกินจากนั้นคิดตามตาราง เศษของ 24 ชั่วโมงนับเป็น 24 ชั่วโมง</p>
-        <div class="scroll"><table><thead><tr><th>ชนิดรถ</th><th class="num">บาท/คัน/24 ชม.</th></tr></thead><tbody id="waitTable"></tbody></table></div>
-        <h3 style="margin-top:24px">ค่าเช่าขั้นต่ำต่อคันต่อวัน <span class="small muted">(ข้อ 43 ข.)</span></h3>
+        <h3 id="waitH">ค่าเสียประโยชน์ที่รถรอคอย <span class="small muted">(ข้อ 45)</span></h3>
+        <p class="small" data-wait>เช่าไป-กลับ รถรอรับกลับที่สถานีปลายทางไม่คิดค่าบริการสำหรับช่วงไม่เกิน 24 ชั่วโมง นับจากเวลาที่ขบวนรถถึงตามประกาศเดินรถ เกินจากนั้นคิดตามตาราง เศษของ 24 ชั่วโมงนับเป็น 24 ชั่วโมง</p>
+        <div class="scroll"><table aria-labelledby="waitH"><thead><tr><th>ชนิดรถ</th><th class="num">บาท/คัน/24 ชม.</th></tr></thead><tbody id="waitTable"></tbody></table></div>
+        <h3 id="minH" style="margin-top:24px">ค่าเช่าขั้นต่ำต่อคันต่อวัน <span class="small muted">(ข้อ 43 ข.)</span></h3>
         <p class="small">ใช้กับรถที่ไม่อยู่ในตารางอัตราส่งเสริมการขาย ซึ่งคิดค่าเช่าเท่ากับค่าโดยสารผู้ใหญ่เต็มราคาตามระยะทางและชั้นที่นั่ง ตามจำนวนผู้โดยสารจริง (ไม่น้อยกว่าที่ระเบียบกำหนด เช่น บจพ.ป. 20 คน) แต่ไม่ต่ำกว่าตารางนี้ · 24 ชั่วโมง = 1 วัน นับจากเวลารถออกจากสถานีต้นทาง</p>
-        <div class="scroll"><table><thead><tr><th>ชนิดรถ</th><th class="num">บาท/คัน/วัน</th></tr></thead><tbody id="minTable"></tbody></table></div>
+        <div class="scroll"><table aria-labelledby="minH"><thead><tr><th>ชนิดรถ</th><th class="num">บาท/คัน/วัน</th></tr></thead><tbody id="minTable"></tbody></table></div>
       </div>
       <div class="card">
         <h3>เช่าขบวนรถพิเศษ (ทั้งขบวน) <span class="small muted">(ข้อ 46–49)</span></h3>
@@ -102,16 +202,16 @@
     <ol id="refs" class="small"></ol>
   </section>
 </main>
-<script src="js/guard.js?v=20261222f"></script>
-<script src="js/stations.js?v=20261222f"></script>
-<script src="js/data.js?v=20261222f"></script>
-<script src="js/lang-data.js?v=20261222f"></script>
-<script src="js/lang.js?v=20261222f"></script>
-<script src="js/icons.js?v=20261222f"></script>
-<script src="js/core.js?v=20261222f"></script>
-<script src="js/motion.js?v=20261222f"></script>
-<script src="js/helper.js?v=20261222f"></script>
-<script src="js/cloud.js?v=20261222f"></script>
-<script src="js/info.js?v=20261222f"></script>
+<script src="js/guard.js?v=20261224a"></script>
+<script src="js/stations.js?v=20261224a"></script>
+<script src="js/data.js?v=20261224a"></script>
+<script src="js/guide.js?v=20261224a"></script>
+<script src="js/lang.js?v=20261224a"></script>
+<script src="js/icons.js?v=20261224a"></script>
+<script src="js/core.js?v=20261224a"></script>
+<script src="js/motion.js?v=20261224a"></script>
+<script src="js/helper.js?v=20261224a"></script>
+<script src="js/cloud.js?v=20261224a"></script>
+<script src="js/info.js?v=20261224a"></script>
 </body>
 </html>

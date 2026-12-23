@@ -1,7 +1,7 @@
 // ไมโครอินเทอร์แอคชันหน้าลูกค้า: ข้อความลอยขึ้นตามการเลื่อน (scroll reveal) 
 // ปิดเองเมื่อผู้ใช้ตั้ง "ลดการเคลื่อนไหว" · เนื้อหาไม่ถูกซ่อนถ้าสคริปต์ไม่ทำงาน (ซ่อนเฉพาะส่วนที่อยู่ใต้จอ และแสดงเมื่อเลื่อนมาถึง)
 (() => {
-  const still = () => window.NO_ANIM || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = () => window.NO_ANIM || calm();
   const page = (location.pathname.split('/').pop() || 'index.html');
   const TARGETS = 'main .section-head, main .bento > *, main .steps > *, main .grid > *, main .band, main .note, main .place, main .fleet > *';
 
@@ -14,11 +14,11 @@
     const io = new IntersectionObserver(es => es.forEach(en => {
       if (!en.isIntersecting) return;
       const el = en.target; io.unobserve(el); el.classList.add('in');
-      setTimeout(() => { el.classList.remove('rv', 'in'); el.style.removeProperty('--rd'); }, 1100);   // เล่นจบแล้วคืนสไตล์เดิม (hover ของการ์ดทำงานต่อ)
+      setTimeout(() => { el.classList.remove('rv', 'in'); el.style.removeProperty('--rd'); }, 700);   // เล่นจบแล้วคืนสไตล์เดิม (hover ของการ์ดทำงานต่อ)
     }), { threshold: .1, rootMargin: '0px 0px -6% 0px' });
     list.forEach(e => {
       const sib = [...e.parentElement.children].filter(c => list.includes(c)), i = Math.max(0, sib.indexOf(e));
-      e.style.setProperty('--rd', Math.min(i, 5) * 70 + 'ms'); e.classList.add('rv'); io.observe(e);
+      e.style.setProperty('--rd', Math.min(i, 4) * 40 + 'ms'); e.classList.add('rv'); io.observe(e);
     });
     addEventListener('beforeprint', () => list.forEach(e => e.classList.add('in')));
   }
@@ -42,22 +42,26 @@
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'backtop'; b.hidden = true; b.setAttribute('aria-label', 'กลับขึ้นบนสุดของหน้า');
     b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
-    b.onclick = () => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    b.onclick = () => window.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
     document.body.append(b);
     let tick = false;
     const upd = () => { tick = false; b.hidden = !(scrollY > Math.max(700, innerHeight * 1.2)); };
     addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(upd); } }, { passive: true });
   }
 
-  // ---------- เปลี่ยนหน้า: กดย้อนกลับ = เลื่อนกลับทิศตรงข้าม (เบราว์เซอร์ที่ไม่รองรับเปลี่ยนหน้าตามปกติ) ----------
-  addEventListener('pagereveal', e => {
-    const n = window.navigation?.activation; if (!e.viewTransition || !n) return;
-    const from = n.from?.index ?? -1, to = n.entry?.index ?? -1;
-    if (n.navigationType === 'traverse' && to < from) e.viewTransition.types?.add('back');
-    if (n.navigationType === 'reload' || still()) e.viewTransition.skipTransition();
-  });
+  // ---------- โหลดหน้าถัดไปล่วงหน้าเมื่อชี้หรือแตะลิงก์ (เฉพาะไฟล์หน้า ไม่รันสคริปต์ จึงไม่นับผู้เข้าชมเพิ่ม) ----------
+  function prefetch() {
+    if (/staff/.test(page) || navigator.connection?.saveData) return;
+    const done = new Set([page]);
+    const go = e => {
+      const a = e.target.closest?.('a[href]'); if (!a || a.origin !== location.origin) return;
+      const f = a.pathname.split('/').pop(); if (!/^(index|cars|places|info|about|quote|track)\.html$/.test(f) || done.has(f)) return;
+      done.add(f); const l = document.createElement('link'); l.rel = 'prefetch'; l.href = a.pathname; document.head.append(l);
+    };
+    document.addEventListener('pointerover', go, { passive: true }); document.addEventListener('touchstart', go, { passive: true });
+  }
 
   window.Micro = { reveal };   // ให้ชุดทดสอบเรียกเอง
-  const start = () => { setTimeout(reveal, 200); netBar(); backTop(); };
+  const start = () => { setTimeout(reveal, 200); netBar(); backTop(); prefetch(); };
   document.readyState === 'complete' ? start() : addEventListener('load', start);
 })();

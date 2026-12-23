@@ -2,19 +2,22 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/ https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/ https://cdnjs.cloudflare.com/ajax/libs/jsqr/1.4.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' data: blob: https://vrqmzvtslpmfoetushpj.supabase.co wss://vrqmzvtslpmfoetushpj.supabase.co https://api.github.com; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>   <!-- เปลี่ยนหน้าแบบนุ่มนวล: ต้องอยู่ใน head เพื่อให้มีผลก่อนหน้าแรกแสดง -->
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>หลังบ้าน · เช่ารถโดยสารจัดเฉพาะ</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261222f">
+<script src="js/head.js?v=20261224a"></script>
+<link rel="stylesheet" href="css/style.css?v=20261224a">
+<link rel="stylesheet" href="css/staff.css?v=20261224a">
 <link rel="icon" href="img/school-logo.png">
 </head>
 <body>
 <div class="demo">ต้นแบบโครงงานเพื่อการศึกษา ไม่ใช่ระบบของการรถไฟแห่งประเทศไทย</div>
 <!-- ต้องเข้าสู่ระบบก่อนใช้หลังบ้าน (โหมด Supabase) -->
-<div class="gate" id="gate">
+<div class="gate" id="gate" role="main">
   <section class="gate-form">
     <div class="gatebox">
       <div class="loginhead gi" style="--d:0"><img src="img/school-logo.png" alt="ตราโรงเรียนวิศวกรรมรถไฟ" width="64" height="64">
@@ -31,10 +34,18 @@
         <div class="actions gi" style="--d:500"><button class="btn grad"><i data-ic="shield"></i> เข้าสู่ระบบ</button><a class="btn line" href="index.html">กลับหน้าเว็บลูกค้า</a></div>
         <p class="small muted gi" style="margin:20px 0 0;--d:600">ลืมรหัสผ่าน ให้ติดต่อผู้ดูแลระบบเพื่อตั้งรหัสผ่านใหม่</p>
       </form>
+      <form id="mfaGate" hidden novalidate>
+        <p class="muted" style="margin-top:0">บัญชีนี้เปิดการยืนยันตัวตนสองขั้นไว้ เปิดแอปสร้างรหัสในโทรศัพท์ แล้วกรอกรหัส 6 หลัก</p>
+        <label for="mfaCode">รหัส 6 หลัก</label>
+        <input id="mfaCode" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required class="codein">
+        <div id="mfaRes" role="alert"></div>
+        <div class="actions"><button class="btn grad"><i data-ic="shield"></i> ยืนยัน</button><button type="button" class="btn line" id="mfaBack">ใช้บัญชีอื่น</button></div>
+        <p class="small muted" style="margin:20px 0 0">โทรศัพท์หายหรือไม่มีแอปแล้ว ให้ผู้ดูแลระบบอีกคนยกเลิกการยืนยันสองขั้นให้</p>
+      </form>
     </div>
   </section>
   <section class="gate-hero" aria-label="ภาพประกอบ">
-    <div class="hero-img" role="img" aria-label="อุทยานประวัติศาสตร์พระนครศรีอยุธยา"></div>
+    <div class="hero-img" role="img" aria-label="ขบวนรถไฟนำเที่ยวที่เขื่อนป่าสักชลสิทธิ์"></div>
     <a class="hero-credit" href="https://commons.wikimedia.org/wiki/File:Pasak_Jolasit_Dam_Excursion_Train_in_2019_-_%E0%B8%A3%E0%B8%96%E0%B9%84%E0%B8%9F%E0%B8%99%E0%B8%B3%E0%B9%80%E0%B8%97%E0%B8%B5%E0%B9%88%E0%B8%A2%E0%B8%A7%E0%B9%80%E0%B8%82%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%99%E0%B8%9B%E0%B9%88%E0%B8%B2%E0%B8%AA%E0%B8%B1%E0%B8%81%E0%B8%AF.jpg" target="_blank" rel="noopener">ภาพ: Reversemos.sapanaht · CC BY 4.0 · ย่อและตัดภาพ</a>
   </section>
 </div>
@@ -58,7 +69,7 @@
         <button class="si" data-tab="fleet"><i data-ic="train"></i><span class="lbl">จัดการรถ</span></button>
         <button class="si" data-tab="rates"><i data-ic="tag"></i><span class="lbl">อัตราและวันหยุด</span></button>
         <button class="si" data-tab="dests"><i data-ic="pin"></i><span class="lbl">สถานีและหลักกิโล</span></button>
-        <button class="si" data-tab="places"><i data-ic="map"></i><span class="lbl">ที่เที่ยว</span></button>
+        <button class="si" data-tab="places"><i data-ic="camera"></i><span class="lbl">ที่เที่ยว</span></button>
         <button class="si" data-tab="settings"><i data-ic="megaphone"></i><span class="lbl">ประกาศและเงื่อนไข</span></button>
         <button class="si" data-tab="sb" hidden><i data-ic="users"></i><span class="lbl">เจ้าหน้าที่และระบบ</span></button>
         <button class="si" data-tab="github"><i data-ic="github"></i><span class="lbl">เชื่อมต่อ GitHub</span></button>
@@ -107,7 +118,7 @@
         <div class="card" id="wCal">
             <div class="calhead">
               <button class="iconbtn" id="prev" aria-label="เดือนก่อน" style="transform:rotate(180deg)"><i data-ic="chev"></i></button>
-              <h2 id="month" style="margin:0"></h2>
+              <h2 id="month" style="margin:0" aria-live="polite" aria-atomic="true"></h2>
               <button class="iconbtn" id="next" aria-label="เดือนถัดไป"><i data-ic="chev"></i></button>
               <span style="flex:1"></span>
               <button type="button" class="btn small grad" id="addEv"><i data-ic="plus"></i> เพิ่มงาน / ปิดรถ</button>
@@ -116,15 +127,15 @@
             <div class="evtypes" id="evTypes" role="group" aria-label="แสดงประเภทงานในปฏิทิน (กดเพื่อซ่อน/แสดง)"></div>
             <p class="small muted" style="margin:8px 0 0">คลิกวันที่เพื่อดูรถว่างและงานของวันนั้น · แถบทึบ = สำรองรถแล้ว · แถบเส้นประ = รอยืนยัน · แถบลาย = ปิดรถ · ตัวเลขสีแดง = วันหยุด</p>
             <p class="small" id="evWarn" hidden></p>
-            <div class="cal" id="cal" role="status"><span class="sronly" style="grid-column:1/-1">กำลังโหลดปฏิทิน…</span><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i></div>
+            <div class="cal" id="cal" role="group" aria-labelledby="month"><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i></div>
           </div>
         <div class="card" id="wDay"><h3 id="dayTitle"></h3><div class="occ" id="occ"></div>
               <div id="dayEvents"></div>
               <div class="actions" style="margin-top:16px">
-                <button type="button" class="btn small soft" id="addEvDay"><i data-ic="plus"></i> เพิ่มงานวันนี้</button>
-                <button type="button" class="btn small line" id="printDay"><i data-ic="print"></i> พิมพ์รายการเดินทางวันนี้</button></div>
+                <button type="button" class="btn small soft" id="addEvDay"><i data-ic="plus"></i> เพิ่มงาน</button>
+                <button type="button" class="btn small line" id="printDay"><i data-ic="print"></i> พิมพ์รายการเดินทาง</button></div>
               <div id="dayPrint" hidden></div></div>
-        <div class="card" id="wUp"><h3>งานที่จะถึง</h3><div id="upcoming"></div></div>
+        <div class="card" id="wUp"><h3>งานที่จะถึง <span class="small muted" id="upN" style="font-weight:400"></span></h3><div id="upcoming"></div></div>
       </section>
 
       <!-- คำขออนุมัติ -->
@@ -152,7 +163,7 @@
       <!-- รับคำขอแทนผู้เช่า -->
       <section class="tab" id="t-walk" hidden>
         <form id="walkForm" class="card" novalidate autocomplete="off">
-          <p class="muted" style="margin-top:0">ใช้เมื่อผู้เช่าโทรมา ทักไลน์ หรือมาที่เคาน์เตอร์ ระบบคำนวณราคาและตรวจคิวให้ แล้วบันทึกเป็น "รอเจ้าหน้าที่ยืนยัน" · ผู้เช่าติดตามสถานะได้ด้วยเลขอ้างอิง</p>
+          <p class="muted" style="margin-top:0">ใช้เมื่อผู้เช่าติดต่อทางโทรศัพท์ LINE หรือที่เคาน์เตอร์ ระบบคำนวณราคาและตรวจคิวให้ แล้วบันทึกเป็น "รอเจ้าหน้าที่ยืนยัน" · ผู้เช่าติดตามสถานะได้ด้วยเลขอ้างอิง</p>
           <fieldset>
             <legend><span class="ib"><i data-ic="user"></i></span>ผู้ติดต่อ</legend>
             <div class="form">
@@ -193,13 +204,13 @@
           <div class="tabs" id="alertTabs" role="group" aria-label="กรองการแจ้งเตือน" style="flex:1 1 400px"></div>
           <button type="button" class="btn small line" id="alertsRead"><i data-ic="ok"></i> อ่านแล้วทั้งหมด</button>
         </div>
-        <p class="small muted" style="margin-top:0">ระบบตรวจจากคิว ปฏิทิน และผลประเมินให้อัตโนมัติทุกครั้งที่ข้อมูลเปลี่ยน · จุดสีม่วง = ยังไม่ได้อ่าน</p>
+        <p class="small muted" style="margin-top:0">ระบบตรวจจากคิว ปฏิทิน และผลประเมินให้อัตโนมัติทุกครั้งที่ข้อมูลเปลี่ยน · จุดสีน้ำเงิน = ยังไม่ได้อ่าน</p>
         <div id="alertList"></div>
       </section>
 
       <!-- ตรวจใบประเมิน -->
       <section class="tab" id="t-verify" hidden>
-        <div class="actions" style="margin:0 0 16px"><button type="button" class="btn small line" id="verBack">← กลับ</button></div>
+        <div style="margin:0 0 16px"><button type="button" class="btn small line" id="verBack"><i data-ic="left"></i> กลับ</button></div>
         <div id="vres"></div>
         <form class="card toolbar" id="vf" style="margin-top:20px">
           <label>เปิดคำขออื่นด้วยเลขอ้างอิงบนใบประเมิน <input name="ref" placeholder="DEMO-XXXXXX" autocomplete="off"></label>
@@ -221,7 +232,7 @@
 
         <form id="carForm" hidden>
           <div class="toolbar" style="margin-bottom:16px">
-            <button type="button" class="btn line" id="carBack">← กลับไปรายการรถ</button>
+            <button type="button" class="btn line" id="carBack"><i data-ic="left"></i> กลับไปรายการรถ</button>
             <h2 id="carTitle" style="margin:0;flex:1"></h2>
           </div>
           <div class="split">
@@ -270,7 +281,7 @@
 
               <div class="card" style="margin-top:20px">
                 <h3>อัตราค่าเช่า (บาท ต่อหน่วย) <span class="hint" style="font-weight:400">ใส่ 0 = ยังไม่มีอัตรา ลูกค้าจะเห็น "สอบถาม" · ตัวเลขเดียวกับหน้าอัตราและวันหยุด</span></h3>
-                <div class="scroll"><table><thead><tr><th>ระยะทาง</th><th class="num">จ–ศ เที่ยวเดียว</th><th class="num">จ–ศ ไป-กลับ</th><th class="num">ส–อา เที่ยวเดียว</th><th class="num">ส–อา ไป-กลับ</th></tr></thead>
+                <div class="scroll shadow"><table class="ratetable" aria-label="อัตราค่าเช่า"><thead id="carRateHead"></thead>
                   <tbody id="carRates"></tbody></table></div>
                 <h3 style="margin-top:20px">สถานีที่รถนี้ไม่ให้บริการ <span class="hint" style="font-weight:400">ทำเครื่องหมายเฉพาะสถานีที่ไปไม่ได้</span></h3>
                 <div class="dests" id="carDests"></div>
@@ -297,17 +308,17 @@
         <div class="note info"><i data-ic="help"></i><div>แก้ตัวเลขแล้วกด <b>เผยแพร่</b> หน้าเว็บลูกค้าทุกเครื่องจะใช้อัตราใหม่ทันที · จำนวนรถและอัตราเป็นตัวเลขเดียวกับในเมนู <b>จัดการรถ</b> แก้ที่ใดที่หนึ่งก็พอ</div></div>
         <form id="rateForm">
           <div class="card"><label>ชื่อชุดอัตรา (แสดงบนใบประเมิน) <input name="rateVersion"></label></div>
-          <div class="card" style="margin-top:20px"><label>วันหยุดเพิ่มเติม <span class="hint">บรรทัดละ 1 วัน รูปแบบ 2027-02-21 · วันพระ วันชดเชย และวันหยุดพิเศษตามประกาศปี 2569–2570 ระบบใส่ให้แล้ว กรอกเฉพาะที่ประกาศเพิ่ม</span>
+          <div class="card" style="margin-top:20px"><label>วันหยุดเพิ่มเติม <span class="hint">บรรทัดละ 1 วัน รูปแบบ ปี-เดือน-วัน เช่น 2570-02-21 (พ.ศ. หรือ ค.ศ. ก็ได้) · วันสำคัญทางพุทธศาสนา วันชดเชย และวันหยุดพิเศษตามประกาศปี 2569–2570 ระบบใส่ให้แล้ว กรอกเฉพาะที่ประกาศเพิ่ม · 20 ก.ค. 2570 นับเป็นวันหยุดไว้ก่อน ยังไม่พบประกาศยืนยัน</span>
             <textarea name="holidays" rows="5"></textarea></label></div>
           <div id="rateCars"></div>
-          <div class="actions"><button class="btn grad"><i data-ic="cloud"></i> เผยแพร่</button>
-            <button type="button" class="btn line" id="rateReset" title="ยกเลิกสิ่งที่แก้ไว้แล้วโหลดค่าที่ใช้อยู่จริง">โหลดค่าล่าสุด</button></div>
+          <div class="actions savebar"><button class="btn grad"><i data-ic="cloud"></i> เผยแพร่</button>
+            <button type="button" class="btn line" id="rateReset" title="ยกเลิกสิ่งที่แก้ไว้แล้วโหลดค่าที่ใช้อยู่จริง">ยกเลิกการแก้ไข</button></div>
         </form>
       </section>
 
       <!-- สถานีและหลักกิโล -->
       <section class="tab" id="t-dests" hidden>
-        <div class="note info"><i data-ic="help"></i><div>ค่าเช่าคิดตาม <b>หลักกิโล</b> ของสถานี (ระยะจากสถานีกรุงเทพ) 2 ช่วง คือ 1–500 กม. และ 501 กม. ขึ้นไป · เพิ่มหรือแก้แล้ว<b>อัปเดตฐานข้อมูลให้ทันที</b> ไม่ต้องกดเผยแพร่
+        <div class="note info"><i data-ic="help"></i><div>ค่าเช่าคิดตาม <b>หลักกิโล</b> ของสถานี (ระยะจากสถานีกรุงเทพ) 2 ช่วง คือ 1–500 กม. และ 501 กม. ขึ้นไป (สายใต้ตั้งแต่ชุมพรลงไปใช้ช่วงที่สอง · รถกลุ่ม 5–7 นับระยะไป-กลับรวม) · เพิ่มหรือแก้แล้ว<b>อัปเดตฐานข้อมูลให้ทันที</b> ไม่ต้องกดเผยแพร่
           <br><span class="small">รายชื่อ เลขรหัส และหลักกิโลเริ่มต้นมาจาก <b>สมุดเลขรหัสแทนชื่อสถานีและที่หยุดรถ</b> ของการรถไฟฯ (สายใต้เพิ่มระยะทาง 16 กม.) ควรตรวจกับเอกสารต้นฉบับ · เลิกให้บริการให้ทำเครื่องหมาย "ซ่อน" (ลบได้เฉพาะสถานีที่เพิ่มเอง) · ค่าที่แก้เก็บแยก ไม่ทับสมุดรหัส</span></div></div>
         <div id="stnSync" role="status" aria-live="polite"></div>
         <form class="card toolbar" id="stnForm" novalidate>
@@ -324,12 +335,12 @@
 
       <!-- ที่เที่ยว -->
       <section class="tab" id="t-places" hidden>
-        <div class="note info"><i data-ic="help"></i><div>แสดงในหน้าแรกและหน้าที่เที่ยว ผูกกับสถานีเพื่อแสดงระยะทางและราคาเริ่มต้น · 8 แห่งมาตรฐานมีรูปของระบบให้แล้ว แก้เสร็จกด <b>เผยแพร่</b></div></div>
+        <div class="note info"><i data-ic="help"></i><div>หน้าที่เที่ยวแสดงทั้งหมด หน้าแรกแสดง 4 แห่งแรก · ผูกกับสถานีเพื่อแสดงระยะทางและราคาเริ่มต้น · 8 แห่งมาตรฐานมีรูปของระบบให้แล้ว แก้เสร็จกด <b>เผยแพร่</b></div></div>
         <div id="placeList"></div>
         <div class="actions savebar">
           <button type="button" class="btn grad" id="savePlaces"><i data-ic="cloud"></i> เผยแพร่</button>
           <button type="button" class="btn line" id="addPlace"><i data-ic="plus"></i> เพิ่มที่เที่ยว</button>
-          <button type="button" class="btn line" id="resetPlaces" title="ยกเลิกสิ่งที่แก้ไว้แล้วโหลดค่าที่ใช้อยู่จริง">โหลดค่าล่าสุด</button>
+          <button type="button" class="btn line" id="resetPlaces" title="ยกเลิกสิ่งที่แก้ไว้แล้วโหลดค่าที่ใช้อยู่จริง">ยกเลิกการแก้ไข</button>
         </div>
         <div id="placeRes"></div>
       </section>
@@ -338,14 +349,14 @@
       <section class="tab" id="t-settings" hidden>
         <form id="setForm">
           <div class="card">
-            <h3>หัวเว็บหน้าแรก</h3>
+            <h3 aria-level="2">หัวเว็บหน้าแรก</h3>
             <div class="toolbar" style="align-items:flex-start">
               <label style="flex:1 1 220px">หัวข้อบรรทัดที่ 1 <input name="heroT1" maxlength="60"></label>
               <label style="flex:1 1 220px">หัวข้อบรรทัดที่ 2 <span class="hint">เว้นว่างได้</span><input name="heroT2" maxlength="60"></label>
             </div>
             <label style="margin-top:12px">คำอธิบายใต้หัวข้อ <span class="hint" id="heroLeft"></span><textarea name="heroLead" rows="3" maxlength="240"></textarea></label>
             <div class="toolbar" style="margin:16px 0 8px">
-              <h4 style="margin:0;flex:1 1 260px">ตัวอย่างก่อนขึ้นจริง <span class="hint" style="font-weight:400">เปลี่ยนตามที่พิมพ์ ลูกค้ายังไม่เห็นจนกว่าจะกดเผยแพร่</span></h4>
+              <h4 aria-level="3" style="margin:0;flex:1 1 260px">ตัวอย่างก่อนขึ้นจริง <span class="hint" style="font-weight:400">เปลี่ยนตามที่พิมพ์ ลูกค้ายังไม่เห็นจนกว่าจะกดเผยแพร่</span></h4>
               <div class="seg small" role="group" aria-label="ขนาดจอของตัวอย่าง">
                 <button type="button" class="btn small line" data-hv="1280" aria-pressed="true">คอมพิวเตอร์</button>
                 <button type="button" class="btn small line" data-hv="390" aria-pressed="false">มือถือ</button>
@@ -354,7 +365,7 @@
             <div class="heroprev" id="heroPrev"></div>
             <div class="actions" style="margin-bottom:0"><button type="button" class="btn line small" id="heroTextDefault">ใช้ข้อความเดิมของเว็บ</button></div>
           </div>
-          <details class="card setbox"><summary><h3>รูปหัวเว็บหน้าแรก <span class="hint" style="font-weight:400">1 รูป แนวนอน กว้างอย่างน้อย 1280 จุด</span></h3></summary>
+          <details class="card setbox"><summary><h3 aria-level="2">รูปหัวเว็บหน้าแรก <span class="hint" style="font-weight:400">1 รูป แนวนอน กว้างอย่างน้อย 1280 จุด</span></h3></summary>
             <div class="thumbs" id="heroThumbs"></div>
             <div class="toolbar">
               <label>อัปโหลดภาพจากเครื่อง <span class="hint" id="heroHint"></span><input type="file" id="heroFile" accept="image/*"></label>
@@ -366,24 +377,24 @@
           </details>
           <div class="split" style="margin-top:20px">
             <div class="card">
-              <h3>ประกาศบนหน้าเว็บลูกค้า</h3>
+              <h3 aria-level="2">ประกาศบนหน้าเว็บลูกค้า</h3>
               <label class="check"><input type="checkbox" name="noticeOn"> แสดงประกาศ</label>
               <label style="margin-top:12px">ระดับ <select name="noticeLevel"><option value="info">ทั่วไป (สีฟ้าอ่อน)</option><option value="warn">สำคัญ (สีเหลือง)</option></select></label>
               <label style="margin-top:12px">ข้อความ <span class="hint">ไม่เกิน 300 ตัวอักษร เช่น งดรับคำขอช่วงสงกรานต์ 10–16 เม.ย.</span><textarea name="noticeText" rows="3" maxlength="300"></textarea></label>
             </div>
             <div><h3 style="margin-top:0">ตัวอย่าง</h3><div id="noticePrev"></div></div>
           </div>
-          <details class="card setbox"><summary><h3>คำถามที่พบบ่อย <span class="hint" style="font-weight:400">แสดงในหน้าเงื่อนไขและติดต่อ แนะนำ 3 ข้อ (น้องรางช่วยตอบเรื่องอื่นอยู่แล้ว)</span></h3></summary>
+          <details class="card setbox"><summary><h3 aria-level="2">คำถามที่พบบ่อย <span class="hint" style="font-weight:400">แสดงในหน้าเงื่อนไขและติดต่อ แนะนำ 3 ข้อ (น้องรางช่วยตอบเรื่องอื่นอยู่แล้ว)</span></h3></summary>
             <div id="faqRows"></div>
             <div class="actions"><button type="button" class="btn line" id="faqAdd"><i data-ic="plus"></i> เพิ่มคำถาม</button></div>
-            <h4 style="margin:16px 0 8px">ตัวอย่างก่อนขึ้นจริง</h4>
+            <h4 aria-level="3" style="margin:16px 0 8px">ตัวอย่างก่อนขึ้นจริง</h4>
             <div id="faqPrev" class="faqprev"></div>
           </details>
-          <details class="card setbox"><summary><h3>เงื่อนไขการเช่า <span class="hint" style="font-weight:400">ใช้ในหน้าเงื่อนไข ใบประเมิน และการนับวันจอง</span></h3></summary>
+          <details class="card setbox"><summary><h3 aria-level="2">เงื่อนไขการเช่า <span class="hint" style="font-weight:400">ใช้ในหน้าเงื่อนไข ใบประเมิน และการนับวันจอง</span></h3></summary>
             <div class="rulegrid" id="ruleInputs"></div>
           </details>
           <div class="card" style="margin-top:20px">
-            <h3>ข้อมูลติดต่อ</h3>
+            <h3 aria-level="2">ข้อมูลติดต่อ</h3>
             <div class="toolbar">
               <label>เบอร์โทร <input name="phone" type="tel" inputmode="tel" autocomplete="off" maxlength="40" required></label>
               <label style="flex:2 1 360px">สำนักงาน <input name="office" maxlength="200" required></label>
@@ -391,7 +402,7 @@
           </div>
           <div class="actions savebar">
             <button class="btn grad"><i data-ic="cloud"></i> เผยแพร่</button>
-            <button type="button" class="btn line" id="resetSet" title="ยกเลิกสิ่งที่แก้ไว้แล้วโหลดค่าที่ใช้อยู่จริง">โหลดค่าล่าสุด</button>
+            <button type="button" class="btn line" id="resetSet" title="ยกเลิกสิ่งที่แก้ไว้แล้วโหลดค่าที่ใช้อยู่จริง">ยกเลิกการแก้ไข</button>
           </div>
           <div id="setRes"></div>
         </form>
@@ -399,7 +410,7 @@
 
       <!-- รายงาน -->
       <section class="tab" id="t-reports" hidden>
-        <div class="tabs subtabs"><button type="button" class="tabbtn" aria-pressed="true">การเช่ารถ</button><button type="button" class="tabbtn" aria-pressed="false" onclick="show('ratings')">ความพึงพอใจ</button></div>
+        <div class="tabs subtabs"><button type="button" class="tabbtn" aria-pressed="true">การเช่ารถ</button><button type="button" class="tabbtn" aria-pressed="false" data-show="ratings">ความพึงพอใจ</button></div>
         <div id="statNote"></div>
         <form class="reqfilters" id="statForm" aria-label="เลือกข้อมูลที่แสดง">
           <label>ช่วงเวลาที่ส่งคำขอ <select name="days"><option value="30">30 วันล่าสุด</option><option value="90" selected>90 วันล่าสุด</option><option value="365">1 ปีล่าสุด</option><option value="0">ทั้งหมด</option></select></label>
@@ -409,7 +420,7 @@
         <div class="stats" id="rstats"></div>
         <section class="card" aria-labelledby="fcH"><h2 id="fcH">พยากรณ์จำนวนคำขอ</h2><div id="fcBody"></div></section>
         <div class="grid statgrid">
-          <div class="card"><h3>เที่ยวเดินทาง 3 เดือนข้างหน้า</h3><div class="occ" id="byAhead"></div></div>
+          <div class="card"><h3>เที่ยวเดินทางเดือนนี้และอีก 2 เดือน</h3><div class="occ" id="byAhead"></div></div>
           <div class="card"><h3>การใช้รถ 30 วันข้างหน้า</h3><div class="occ" id="byUtil"></div></div>
           <div class="card"><h3>ปลายทางที่ขอมากที่สุด</h3><div class="occ" id="byDest"></div></div>
           <div class="card"><h3>กลุ่มรถที่ขอมากที่สุด</h3><div class="occ" id="byCar"></div></div>
@@ -435,17 +446,17 @@
 
       <!-- ความพึงพอใจ -->
       <section class="tab" id="t-ratings" hidden>
-        <div class="tabs subtabs"><button type="button" class="tabbtn" aria-pressed="false" onclick="show('reports')">การเช่ารถ</button><button type="button" class="tabbtn" aria-pressed="true">ความพึงพอใจ</button></div>
+        <div class="tabs subtabs"><button type="button" class="tabbtn" aria-pressed="false" data-show="reports">การเช่ารถ</button><button type="button" class="tabbtn" aria-pressed="true">ความพึงพอใจ</button></div>
         <div id="rtNote"></div>
         <div id="rtBody">
           <div class="stats" id="rtStats"></div>
-          <div class="grid">
-            <div class="card"><h3>คะแนนเฉลี่ยรายด้าน</h3><div class="occ" id="rtAspects"></div></div>
-            <div class="card"><h3>คะแนนรวมแยกตามกลุ่มรถ</h3><div class="occ" id="rtCars"></div></div>
-            <div class="card"><h3>สัดส่วนคะแนนรวม</h3><div class="occ" id="rtDist"></div></div>
+          <div class="grid" id="rtGrid">
+            <div class="card"><h3 aria-level="2">คะแนนเฉลี่ยรายด้าน</h3><div class="occ" id="rtAspects"></div></div>
+            <div class="card"><h3 aria-level="2">คะแนนรวมแยกตามกลุ่มรถ</h3><div class="occ" id="rtCars"></div></div>
+            <div class="card"><h3 aria-level="2">สัดส่วนคะแนนรวม</h3><div class="occ" id="rtDist"></div></div>
           </div>
           <div class="card" style="margin-top:20px">
-            <div class="toolbar" style="margin-bottom:12px"><h3 style="margin:0;flex:1">ความคิดเห็นล่าสุด</h3>
+            <div class="toolbar" style="margin-bottom:12px"><h3 aria-level="2" style="margin:0;flex:1 1 200px">ความคิดเห็นล่าสุด</h3>
               <button type="button" class="btn small line" id="rtCsv"><i data-ic="download"></i> ดาวน์โหลดเป็น Excel (CSV)</button>
               <button type="button" class="btn small line" id="rtReload"><i data-ic="refresh"></i> โหลดใหม่</button></div>
             <div id="rtList"></div>
@@ -521,6 +532,12 @@
           </div>
           <p class="small muted" id="sbRoleNote" hidden>หากลืมรหัสผ่าน หรือต้องการแก้ชื่อและรหัสพนักงาน ให้ติดต่อผู้ดูแลระบบ</p>
           <p class="small muted" style="margin-bottom:0">ใช้เครื่องสาธารณะ ให้กดออกจากระบบทุกครั้ง</p>
+          <div id="mfaBox" hidden>
+            <h3 aria-level="2" style="margin:24px 0 4px">ยืนยันตัวตนสองขั้น</h3>
+            <p class="muted" style="margin:0 0 12px" id="mfaState"></p>
+            <ul class="people" id="mfaList"></ul>
+            <div class="actions"><button type="button" class="btn line" id="mfaAdd"><i data-ic="shield"></i> <span>เปิดใช้</span></button></div>
+          </div>
         </div>
 
         <div class="card svbox" id="sbTools" data-box="work" hidden>
@@ -558,6 +575,11 @@
               <div class="actions"><button type="button" class="btn grad" id="diagRun"><i data-ic="pulse"></i> เริ่มตรวจ</button>
               <button type="button" class="btn line" id="diagCopy" hidden><i data-ic="copy"></i> คัดลอกผลตรวจ</button></div></div>
             <div id="diagRes"></div>
+          </div>
+          <div class="card" style="margin-top:20px">
+            <div class="cardhead"><div class="grow"><h2>สำรองข้อมูล</h2><p class="muted">ฐานข้อมูลแผนฟรีไม่สำรองให้เอง ควรทำสัปดาห์ละครั้ง และก่อนรันไฟล์ SQL ทุกครั้ง · <span id="backupAt"></span></p></div>
+              <div class="actions"><button type="button" class="btn line" id="backupRun"><i data-ic="download"></i> ดาวน์โหลดไฟล์สำรอง</button></div></div>
+            <div id="backupRes" role="status" aria-live="polite"></div>
           </div>
           <div class="card" style="margin-top:20px" id="migCard" hidden>
             <h3>ย้ายข้อมูลเดิมเข้าฐานข้อมูล (ทำครั้งแรกครั้งเดียว)</h3>
@@ -617,10 +639,10 @@
     <p class="small muted fieldhint" id="sfLoginHint">3–30 ตัว ใช้ตัวอักษรไทย/อังกฤษ ตัวเลข จุด ขีดล่าง ขีดกลาง (ห้ามเว้นวรรค) เช่น <b>SRT001</b> หรือ <b>สมชาย</b></p>
     <label for="sfRole" style="margin-top:16px">ระดับ</label>
     <select id="sfRole" name="role"><option value="staff">เจ้าหน้าที่</option><option value="admin">ผู้ดูแลระบบ</option></select>
-    <p class="small muted fieldhint">ผู้ดูแลระบบเพิ่ม ลบ และตั้งรหัสผ่านให้คนอื่นได้ เจ้าหน้าที่ทำงานอื่นได้ครบเหมือนกัน</p>
+    <p class="small muted fieldhint">ผู้ดูแลระบบจัดการบัญชี ดูประวัติเข้าสู่ระบบ และตรวจระบบได้ ส่วนงานคำขอ แชท และตั้งค่าเว็บทำได้เหมือนกันทั้งสองระดับ</p>
     <p class="small muted fieldhint" id="sfRoleOld" hidden>ยังตั้งระดับไม่ได้ ให้รัน <b>supabase/schema.sql</b> รุ่นล่าสุดใน Supabase ก่อน</p>
     <div id="sfPwBox">
-      <label for="sfPw" style="margin-top:16px">รหัสผ่าน <span class="hint">อย่างน้อย 8 ตัวอักษร</span></label>
+      <label for="sfPw" style="margin-top:16px">รหัสผ่าน <span class="hint">อย่างน้อย 15 ตัวอักษร ใช้วลีที่จำได้ 3–4 คำก็ได้</span></label>
       <div class="pw"><input id="sfPw" data-meter data-code="#sfLogin" name="password" type="password" maxlength="72" autocomplete="new-password">
         <button type="button" class="pwtoggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false"></button></div>
       <label for="sfPw2" style="margin-top:16px">พิมพ์รหัสผ่านอีกครั้ง</label>
@@ -631,12 +653,46 @@
         <button type="button" class="btn small line" data-copypw="sfPw"><i data-ic="copy"></i> คัดลอกรหัสผ่าน</button>
       </div>
     </div>
+    <div class="actions tight">
+      <button type="button" class="btn line" id="sfMfaOff" hidden><i data-ic="shield"></i> ยกเลิกการยืนยันสองขั้น</button>
+      <button type="button" class="btn danger" id="sfRemove" hidden><i data-ic="trash"></i> ลบเจ้าหน้าที่คนนี้</button>
+    </div>
     <div id="sfRes" role="alert"></div>
     <div class="actions">
       <button class="btn grad" id="sfSave" type="submit"><i data-ic="ok"></i> <span id="sfSaveText">เพิ่มเจ้าหน้าที่</span></button>
       <button type="button" class="btn line" id="sfCancel">ยกเลิก</button>
-      <button type="button" class="btn danger" id="sfRemove" hidden><i data-ic="trash"></i> ลบเจ้าหน้าที่คนนี้</button>
     </div>
+  </form>
+</dialog>
+
+<!-- ผูกแอปสร้างรหัส 6 หลัก (ยืนยันตัวตนสองขั้น) -->
+<dialog id="mfaDlg" aria-labelledby="mfaTitle">
+  <form id="mfaForm" autocomplete="off" novalidate>
+    <h2 id="mfaTitle" tabindex="-1" style="margin-top:0;outline:0">เปิดการยืนยันตัวตนสองขั้น</h2>
+    <p class="small muted" style="margin-top:0">เปิดแล้ว แท็บหรือเครื่องอื่นที่เข้าบัญชีนี้ไว้ต้องเข้าสู่ระบบใหม่ ถ้ามีสิ่งที่แก้ค้างไว้ที่นั่น ให้เผยแพร่ก่อน</p>
+    <ol class="small" style="padding-left:1.2em">
+      <li>ติดตั้งแอปสร้างรหัส เช่น Google Authenticator, Microsoft Authenticator หรือแอป "รหัสผ่าน" ใน iPhone</li>
+      <li>ในแอปเลือกเพิ่มบัญชี แล้วสแกน QR นี้</li>
+      <li>กรอกรหัส 6 หลักที่แอปแสดง</li>
+    </ol>
+    <div id="mfaQR" class="mfaqr" role="img" aria-label="QR สำหรับสแกนด้วยแอปสร้างรหัส ถ้าสแกนไม่ได้ให้ใช้กุญแจด้านล่าง"></div>
+    <details><summary>สแกนไม่ได้ พิมพ์กุญแจในแอปแทน</summary><p class="small">กุญแจ (ห้ามส่งให้ผู้อื่น): <b id="mfaKey" class="keytext" translate="no"></b></p></details>
+    <label for="mfaNew" style="margin-top:16px">รหัส 6 หลักจากแอป</label>
+    <input id="mfaNew" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required class="codein">
+    <div id="mfaMsg" role="alert"></div>
+    <div class="actions"><button class="btn grad" id="mfaSave" type="submit"><i data-ic="ok"></i> ยืนยันและเปิดใช้</button><button type="button" class="btn line" id="mfaCancel">ยกเลิก</button></div>
+  </form>
+</dialog>
+
+<!-- ลบเครื่องหนึ่งเมื่อผูกไว้หลายเครื่อง -->
+<dialog id="mfaOffDlg" aria-labelledby="mfaOffTitle">
+  <form id="mfaOffForm" autocomplete="off" novalidate>
+    <h2 id="mfaOffTitle" style="margin-top:0">ลบเครื่องนี้หรือไม่?</h2>
+    <p id="mfaOffWho"></p>
+    <label for="mfaOffCode">รหัส 6 หลักจากเครื่องที่จะเก็บไว้</label>
+    <input id="mfaOffCode" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required class="codein">
+    <div id="mfaOffMsg" role="alert"></div>
+    <div class="actions"><button class="btn danger solid" id="mfaOffSave" type="submit"><i data-ic="trash"></i> ลบเครื่องนี้</button><button type="button" class="btn line" id="mfaOffCancel">ยกเลิก</button></div>
   </form>
 </dialog>
 
@@ -650,7 +706,7 @@
       <div class="pw"><input id="pwCur" name="current" type="password" maxlength="72" autocomplete="current-password">
         <button type="button" class="pwtoggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false"></button></div>
     </div>
-    <label for="pwNew" style="margin-top:16px">รหัสผ่านใหม่ <span class="hint">อย่างน้อย 8 ตัวอักษร</span></label>
+    <label for="pwNew" style="margin-top:16px">รหัสผ่านใหม่ <span class="hint">อย่างน้อย 15 ตัวอักษร ใช้วลีที่จำได้ 3–4 คำก็ได้</span></label>
     <div class="pw"><input id="pwNew" data-meter name="password" type="password" maxlength="72" autocomplete="new-password">
       <button type="button" class="pwtoggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false"></button></div>
     <label for="pwNew2" style="margin-top:16px">พิมพ์อีกครั้ง</label>
@@ -715,7 +771,7 @@
     <p id="pricePrev" class="small muted" aria-live="polite"></p>
     <label for="priceWhy" style="margin-top:12px">เหตุผล <span class="hint">(บันทึกภายใน ผู้เช่าไม่เห็น)</span></label>
     <input id="priceWhy" maxlength="150" required placeholder="เช่น ส่วนลดตามที่ตกลงกับผู้เช่า / เพิ่มค่าบริการพ่วงตู้">
-    <p class="small muted">ผู้เช่าจะเห็นราคาใหม่ในหน้าติดตามสถานะ และเงินมัดจำคิดจากราคาใหม่</p>
+    <p class="small muted">ผู้เช่าจะเห็นราคาใหม่ในหน้าติดตามสถานะ · เงินมัดจำคิดจากราคาใหม่เฉพาะคำขอที่ยังไม่ได้รับมัดจำ</p>
     <div id="priceRes" role="alert"></div>
     <div class="actions"><button class="btn grad" type="submit"><i data-ic="ok"></i> บันทึกราคาใหม่</button><button type="button" class="btn line" id="priceClose">ปิด</button></div>
   </form>
@@ -752,16 +808,16 @@
   <div id="findRes" role="listbox" aria-label="ผลการค้นหา"></div>
   <p class="small muted" style="margin-bottom:0">↑ ↓ เลือก · Enter เปิด · Esc ปิด</p>
 </dialog>
-<script src="js/guard.js?v=20261222f"></script>
-<script src="js/stations.js?v=20261222f"></script>
-<script src="js/data.js?v=20261222f"></script>
-<script src="js/icons.js?v=20261222f"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="js/core.js?v=20261222f"></script>
-<script src="js/picker.js?v=20261222f"></script>
-<script src="js/cloud.js?v=20261222f"></script>
-<script src="js/stats.js?v=20261222f"></script>
-<script src="js/pwmeter.js?v=20261222f"></script>
-<script src="js/staff.js?v=20261222f"></script>
+<script src="js/guard.js?v=20261224a"></script>
+<script src="js/stations.js?v=20261224a"></script>
+<script src="js/data.js?v=20261224a"></script>
+<script src="js/icons.js?v=20261224a"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
+<script src="js/core.js?v=20261224a"></script>
+<script src="js/picker.js?v=20261224a"></script>
+<script src="js/cloud.js?v=20261224a"></script>
+<script src="js/stats.js?v=20261224a"></script>
+<script src="js/pwmeter.js?v=20261224a"></script>
+<script src="js/staff.js?v=20261224a"></script>
 </body>
 </html>

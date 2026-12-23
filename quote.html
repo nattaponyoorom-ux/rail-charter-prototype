@@ -2,6 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/ https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/ https://cdnjs.cloudflare.com/ajax/libs/jsqr/1.4.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' data: blob: https://vrqmzvtslpmfoetushpj.supabase.co wss://vrqmzvtslpmfoetushpj.supabase.co https://api.github.com; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>   <!-- เปลี่ยนหน้าแบบนุ่มนวล: ต้องอยู่ใน head เพื่อให้มีผลก่อนหน้าแรกแสดง -->
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ตรวจคิวและราคา · เช่ารถโดยสารจัดเฉพาะ</title>
@@ -15,16 +16,21 @@
 <meta property="og:description" content="ตรวจวันที่รถว่าง เทียบราคารถทุกแบบ และส่งคำขอเช่ารถโดยสารจัดเฉพาะ">
 <meta property="og:url" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/quote.html">
 <link rel="canonical" href="https://nattaponyoorom-ux.github.io/rail-charter-prototype/quote.html">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:site_name" content="เช่ารถโดยสารจัดเฉพาะ">
 <meta property="og:locale" content="th_TH">
-<meta property="og:image" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/img/school-logo.png">
+<meta property="og:image" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/photos/share-1200x630.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="เช่ารถโดยสารจัดเฉพาะ ตรวจคิวและราคา โครงงานนักเรียน โรงเรียนวิศวกรรมรถไฟ">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261222f">
+<script src="js/head.js?v=20261224a"></script>
+<link rel="stylesheet" href="css/style.css?v=20261224a">
 </head>
 <body>
 <noscript><p style="margin:0;padding:16px;background:#FEF3C7;color:#1F2937;font:500 1rem/1.6 Sarabun,sans-serif;text-align:center">หน้านี้ต้องเปิดใช้ JavaScript ในเบราว์เซอร์จึงจะแสดงผลได้ หากใช้ไม่ได้ โทร Call Center 1690</p></noscript>
+<div id="top"><div class="demo">ต้นแบบโครงงานเพื่อการศึกษา ไม่ใช่เว็บไซต์ของการรถไฟแห่งประเทศไทย ไม่สามารถใช้จองจริงได้</div><div class="nav-wrap"><div class="nav nav-wait"></div></div></div>
 <main id="main" tabindex="-1">
   <div class="page-title">
     <h1>ตรวจคิวและราคา</h1>
@@ -69,12 +75,11 @@
       <span><i class="lg few"></i>เหลือน้อย (ตัวเลขคือจำนวนที่เหลือ)</span>
       <span><i class="lg full"></i>เต็ม</span>
       <span><i class="lg closed"></i>ปิดให้เช่า</span>
-      <span><i class="lg past"></i>จองไม่ทัน</span>
-      <span><u class="lgu">12</u>เสาร์–อาทิตย์ (ใช้อัตราเสาร์–อาทิตย์ วันหยุดนักขัตฤกษ์ใช้อัตราจันทร์–ศุกร์)</span>
+      <span id="weLegend"><u class="lgu">12</u>เสาร์–อาทิตย์ (ใช้อัตราเสาร์–อาทิตย์ · วันหยุดนักขัตฤกษ์ที่ตรงกับวันจันทร์–ศุกร์ใช้อัตราจันทร์–ศุกร์)</span>
     </div>
     <p class="small muted leadnote" id="leadNote"></p>
-    <div class="acal" id="acal" role="status"><span class="sronly">กำลังโหลดปฏิทิน…</span><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i></div>
-        <p class="calpick empty" id="calPick" role="status" aria-live="polite"></p>
+    <div class="acal" id="acal" role="group" aria-labelledby="calTitle calMonth"><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i></div>
+        <p class="calpick empty" id="calPick" role="status" aria-live="polite">กำลังโหลดปฏิทิน…</p>
     <div class="flexbox" id="flexBox" hidden>
       <h3 id="flexTitle">เทียบราคาวันใกล้เคียง</h3>
       <p class="small muted" id="flexSub"></p>
@@ -97,7 +102,7 @@
       </div>
     </fieldset>
     <div class="actions calcbar"><button class="btn grad" id="calc"><span class="cb-txt"><i data-ic="search"></i> ตรวจคิวและราคา <i data-ic="arrow"></i></span><span class="cb-spin" aria-hidden="true"></span><span class="cb-done" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="cb-tick" d="M5 12.5l4.5 4.5L19 7.5"/></svg><b>พบผลแล้ว</b></span></button></div>
-    <p class="small muted helpline">ดูราคาได้โดยไม่จำเป็นต้องกรอกชื่อ · สอบถามเรื่องการเช่ากับการรถไฟฯ โทร <span class="tel"></span></p>
+    <p class="small muted helpline">ดูราคาได้โดยไม่จำเป็นต้องกรอกชื่อ · สอบถามเรื่องการเช่ากับการรถไฟฯ โทร <span class="tel"></span> · <a href="info.html#calendars">ปฏิทินจองของการรถไฟฯ</a></p>
   </form>
 
   <div class="qback" id="qback"><button type="button" class="btn line small" id="qBack"><i data-ic="left"></i> แก้ไขการเดินทาง</button></div>
@@ -112,13 +117,14 @@
         <label>ชื่อผู้ติดต่อ <input name="name" autocomplete="name" maxlength="80" required></label>
         <label>หน่วยงาน / บริษัท <span class="hint">(ถ้ามี)</span><input name="org" autocomplete="organization" maxlength="120"></label>
         <label>เบอร์โทรศัพท์ <input name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="20"></label>
-        <label>ข้อความถึงเจ้าหน้าที่ <span class="hint">(ถ้ามี · ไม่เกิน 500 ตัวอักษร)</span><textarea name="msg" rows="3" maxlength="500" placeholder="เช่น เวลาออกเดินทางที่ต้องการ หรือสิ่งที่อยากสอบถามเพิ่มเติม"></textarea><span class="small muted" id="msgLeft" style="display:block;text-align:right"></span></label>
-        <p class="small muted" style="margin:-4px 0 0">โปรดอย่าใส่เลขบัตรประชาชนหรือข้อมูลการเงิน</p>
+        <label>ข้อความถึงเจ้าหน้าที่ <span class="hint">(ถ้ามี · ไม่เกิน 500 ตัวอักษร)</span><textarea name="msg" rows="3" maxlength="500" placeholder="เช่น วัตถุประสงค์ เวลาที่ต้องการ เครื่องเสียง อาหาร หรือจำนวนผู้ใช้เก้าอี้รถเข็น"></textarea><span class="small muted" id="msgLeft" style="display:block;text-align:right"></span></label>
+        <p class="small muted" style="margin:-4px 0 0">โปรดอย่าใส่เลขบัตรประชาชน ข้อมูลการเงิน หรือข้อมูลสุขภาพ</p>
       </div>
       <div class="checkbox">
-        <label class="check"><input type="checkbox" name="consent"> <span>ยินยอมให้ใช้ชื่อ หน่วยงาน และเบอร์โทร เพื่อติดต่อเรื่องคำขอนี้</span></label>
+        <label class="check"><input type="checkbox" name="consent"> <span>ยินยอมให้ใช้ชื่อ หน่วยงาน เบอร์โทร และข้อความที่กรอก เพื่อติดต่อเรื่องคำขอนี้</span></label>
         <a class="small" href="info.html#privacy" target="_blank" rel="noopener">อ่านนโยบายการใช้ข้อมูล</a>
       </div>
+      <div id="cfMsg"></div>
       <button class="btn grad" id="send"><i data-ic="send"></i> ส่งคำขอให้เจ้าหน้าที่</button>
     </form>
   </div>
@@ -126,27 +132,27 @@
   <section class="card" id="compare" style="margin-top:24px" aria-labelledby="cmpH" hidden>
     <h2 id="cmpH" style="margin:0">เทียบรถทุกแบบสำหรับการเดินทางนี้</h2>
     <p class="small muted" id="cmpSub" style="margin:4px 0 12px"></p>
-    <div class="cmp-box"><table class="cmp" id="cmpTable"></table></div>
+    <div class="cmp-box"><table class="cmp" id="cmpTable" aria-labelledby="cmpH"></table></div>
     <p class="small muted" id="cmpNote"></p>
     <div class="actions"><button type="button" class="btn line small" id="shareTrip">คัดลอกลิงก์การเดินทางนี้</button></div>
   </section>
 
 </main>
-<script src="js/guard.js?v=20261222f"></script>
-<script src="js/stations.js?v=20261222f"></script>
-<script src="js/data.js?v=20261222f"></script>
-<script src="js/lang-data.js?v=20261222f"></script>
-<script src="js/lang.js?v=20261222f"></script>
-<script src="js/icons.js?v=20261222f"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="js/core.js?v=20261222f"></script>
-<script src="js/motion.js?v=20261222f"></script>
-<script src="js/helper.js?v=20261222f"></script>
-<script src="js/picker.js?v=20261222f"></script>
-<script src="js/cloud.js?v=20261222f"></script>
-<script src="js/stepprog.js?v=20261222f"></script>
-<script src="js/calcbtn.js?v=20261222f"></script>
-<script src="js/quote.js?v=20261222f"></script>
-<script src="js/stepper.js?v=20261222f"></script>
+<script src="js/guard.js?v=20261224a"></script>
+<script src="js/stations.js?v=20261224a"></script>
+<script src="js/data.js?v=20261224a"></script>
+<script src="js/guide.js?v=20261224a"></script>
+<script src="js/lang.js?v=20261224a"></script>
+<script src="js/icons.js?v=20261224a"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
+<script src="js/core.js?v=20261224a"></script>
+<script src="js/motion.js?v=20261224a"></script>
+<script src="js/helper.js?v=20261224a"></script>
+<script src="js/picker.js?v=20261224a"></script>
+<script src="js/cloud.js?v=20261224a"></script>
+<script src="js/stepprog.js?v=20261224a"></script>
+<script src="js/calcbtn.js?v=20261224a"></script>
+<script src="js/quote.js?v=20261224a"></script>
+<script src="js/stepper.js?v=20261224a"></script>
 </body>
 </html>

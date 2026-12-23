@@ -6,13 +6,12 @@ window.CalcBtn = (() => {
   const S = (x, k, c) => ({ x, v: 0, t: x, k, c });
   const step = (s, dt) => { const a = -s.k * (s.x - s.t) - s.c * s.v; s.v += a * dt; s.x += s.v * dt; };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = ms => new Promise(r => setTimeout(r, ms));
   let busy = false;
 
   // เล่นภาพเคลื่อนไหวบนปุ่ม แล้วคืนค่าเมื่อจบ (resolve เสมอ ไม่ reject)
   async function play(btn, { load = 900, hold = 850 } = {}) {
-    if (busy || !btn || !btn.offsetParent || window.NO_CALC_ANIM || reduce()) return;
+    if (busy || !btn || !btn.offsetParent || window.NO_CALC_ANIM || calm()) return;
     busy = true;
     const txt = btn.querySelector('.cb-txt'), spin = btn.querySelector('.cb-spin'), done = btn.querySelector('.cb-done'), tick = btn.querySelector('.cb-tick');
     const full = btn.offsetWidth, h = btn.offsetHeight, okW = Math.min(full, 240), r0 = parseFloat(getComputedStyle(btn).borderRadius) || 16;

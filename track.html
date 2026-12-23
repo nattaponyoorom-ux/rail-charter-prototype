@@ -2,6 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/ https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/ https://cdnjs.cloudflare.com/ajax/libs/jsqr/1.4.0/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' data: blob: https://vrqmzvtslpmfoetushpj.supabase.co wss://vrqmzvtslpmfoetushpj.supabase.co https://api.github.com; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>   <!-- เปลี่ยนหน้าแบบนุ่มนวล: ต้องอยู่ใน head เพื่อให้มีผลก่อนหน้าแรกแสดง -->
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ติดตามสถานะ · เช่ารถโดยสารจัดเฉพาะ</title>
@@ -15,16 +16,21 @@
 <meta property="og:description" content="ติดตามสถานะคำขอเช่ารถโดยสารจัดเฉพาะด้วยเลขอ้างอิงหรือ QR">
 <meta property="og:url" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/track.html">
 <link rel="canonical" href="https://nattaponyoorom-ux.github.io/rail-charter-prototype/track.html">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:site_name" content="เช่ารถโดยสารจัดเฉพาะ">
 <meta property="og:locale" content="th_TH">
-<meta property="og:image" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/img/school-logo.png">
+<meta property="og:image" content="https://nattaponyoorom-ux.github.io/rail-charter-prototype/photos/share-1200x630.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="เช่ารถโดยสารจัดเฉพาะ ตรวจคิวและราคา โครงงานนักเรียน โรงเรียนวิศวกรรมรถไฟ">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261222f">
+<script src="js/head.js?v=20261224a"></script>
+<link rel="stylesheet" href="css/style.css?v=20261224a">
 </head>
 <body>
 <noscript><p style="margin:0;padding:16px;background:#FEF3C7;color:#1F2937;font:500 1rem/1.6 Sarabun,sans-serif;text-align:center">หน้านี้ต้องเปิดใช้ JavaScript ในเบราว์เซอร์จึงจะแสดงผลได้ หากใช้ไม่ได้ โทร Call Center 1690</p></noscript>
+<div id="top"><div class="demo">ต้นแบบโครงงานเพื่อการศึกษา ไม่ใช่เว็บไซต์ของการรถไฟแห่งประเทศไทย ไม่สามารถใช้จองจริงได้</div><div class="nav-wrap"><div class="nav nav-wait"></div></div></div>
 <main id="main" tabindex="-1">
   <div class="page-title">
     <h1>ติดตามสถานะคำขอ</h1>
@@ -95,9 +101,9 @@
         <rect class="i-soft" x="44" y="324" width="268" height="20" rx="6"/>
         <rect class="i-brand" x="54" y="330" width="72" height="8" rx="4"/><rect class="i-brand" x="252" y="330" width="50" height="8" rx="4"/>
         <!-- ป้ายบอกจุดสแกน -->
-        <rect class="i-brand" x="200" y="2" width="160" height="36" rx="18"/>
-        <polygon class="i-brand" points="272,36 288,36 280,46"/>
-        <text class="i-chip" x="280" y="28" text-anchor="middle">สแกนตรงนี้</text>
+        <rect class="i-brand" x="200" y="0" width="160" height="40" rx="20"/>
+        <polygon class="i-brand" points="272,39 288,39 280,47"/>
+        <text class="i-chip" x="280" y="30" text-anchor="middle">สแกนตรงนี้</text>
         <!-- ลูกศรชี้ไปที่มือถือ -->
         <path class="i-arrow" d="M326 86C356 86 346 216 360 216"/>
         <polygon class="i-brand" points="372,216 360,209 360,223"/>
@@ -135,18 +141,18 @@
     </div>
   </section>
 </main>
-<script src="js/guard.js?v=20261222f"></script>
-<script src="js/stations.js?v=20261222f"></script>
-<script src="js/data.js?v=20261222f"></script>
-<script src="js/lang-data.js?v=20261222f"></script>
-<script src="js/lang.js?v=20261222f"></script>
-<script src="js/icons.js?v=20261222f"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="js/core.js?v=20261222f"></script>
-<script src="js/motion.js?v=20261222f"></script>
-<script src="js/helper.js?v=20261222f"></script>
-<script src="js/cloud.js?v=20261222f"></script>
-<script src="js/stars.js?v=20261222f"></script>
-<script src="js/track.js?v=20261222f"></script>
+<script src="js/guard.js?v=20261224a"></script>
+<script src="js/stations.js?v=20261224a"></script>
+<script src="js/data.js?v=20261224a"></script>
+<script src="js/guide.js?v=20261224a"></script>
+<script src="js/lang.js?v=20261224a"></script>
+<script src="js/icons.js?v=20261224a"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
+<script src="js/core.js?v=20261224a"></script>
+<script src="js/motion.js?v=20261224a"></script>
+<script src="js/helper.js?v=20261224a"></script>
+<script src="js/cloud.js?v=20261224a"></script>
+<script src="js/stars.js?v=20261224a"></script>
+<script src="js/track.js?v=20261224a"></script>
 </body>
 </html>

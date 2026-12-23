@@ -86,7 +86,7 @@ function stationPicker(host, opts = {}) {
     <input class="pk-in" id="${opts.id || uid + '-in'}" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox"
       aria-controls="${uid}-list" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"
       placeholder="${esc(opts.placeholder || 'พิมพ์รหัสหรือชื่อสถานี หรือเลื่อนเลือกจากรายการ')}">
-    <button type="button" class="pk-x" tabindex="-1" aria-label="ล้างสถานีที่เลือก" title="ล้าง" hidden>×</button>
+    <button type="button" class="pk-x" tabindex="-1" aria-label="ล้างสถานีที่เลือก" title="ล้าง" hidden>${ic('x', 18)}</button>
     <ul class="pk-list" id="${uid}-list" role="listbox" aria-label="รายชื่อสถานี" hidden></ul>
     <span class="pk-need" role="status" hidden></span>
     <span class="sr" role="status" aria-live="polite"></span>`;
@@ -131,11 +131,11 @@ function stationPicker(host, opts = {}) {
   }
   // ให้รายการอยู่ในจอ: มือถือ = ดันช่องขึ้นบนสุด (เผื่อแป้นพิมพ์) · คอม = เลื่อนหน้าเท่าที่จำเป็น และชิดขวาถ้าล้นขอบจอ
   function reveal() {
-    if (innerWidth < 700) return host.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (innerWidth < 700) return host.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
     list.style.left = list.style.right = '';
     if (list.getBoundingClientRect().right > innerWidth - 8) { list.style.left = 'auto'; list.style.right = '0'; }
     const r = list.getBoundingClientRect(), over = r.bottom - ((window.visualViewport?.height || innerHeight) - 12), room = host.getBoundingClientRect().top - 96;
-    if (over > 0 && room > 0) scrollBy({ top: Math.min(over, room), behavior: 'smooth' });
+    if (over > 0 && room > 0) scrollBy({ top: Math.min(over, room), behavior: calm() ? 'auto' : 'smooth' });
   }
   function show() {
     const first = !open;

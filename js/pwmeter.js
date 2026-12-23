@@ -3,7 +3,7 @@
 //   แถบ 4 ช่องเต็มทีละช่องด้วยสปริง 260/24 เริ่มห่างกันช่องละ 0.06 วินาที สีไล่ แดง ส้ม ทอง เขียว
 //   คำบอกระดับเลื่อนขึ้นเล็กน้อย 300/24 · รูปตา: เส้นขีดวาดเข้า-ออกและตาดำหด/ขยาย 300/24
 // ใส่ data-meter ที่ <input> แล้วมาตรวัดขึ้นใต้ช่องเอง · ค่าที่เปลี่ยนด้วยโค้ดให้ส่งเหตุการณ์ input
-// เป็นคำแนะนำเท่านั้น ขั้นต่ำที่บันทึกได้ยังเป็น 8 ตัวอักษร (pwProblem ใน staff.js และฐานข้อมูล)
+// ให้คะแนนจากความยาวเป็นหลัก (แนวทาง NIST SP 800-63B-4) ไม่บังคับตัวใหญ่ ตัวเลข หรือสัญลักษณ์ · ขั้นต่ำที่บันทึกได้ 15 ตัวอักษร (pwProblem ใน staff.js และฐานข้อมูล)
 // ถ้าเปิด "ลดการเคลื่อนไหว" ในเครื่อง สปริงจะหน่วงเต็มที่ (ไม่เด้ง)
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -28,14 +28,16 @@
 
   // ---------- ให้คะแนน 0–4 และบอกสิ่งที่ควรเพิ่ม ----------
   const WORDS = ['สั้นเกินไป', 'เดาง่าย', 'พอใช้', 'ดี', 'แข็งแรง'];
+  const MIN = 15, EASY = /password|passw0rd|qwerty|asdf|zxcv|iloveyou|letmein|welcome|admin|12345|11111|00000|รหัสผ่าน|charter|railway|รถไฟ/gi;
+  // เดาง่าย: ตัดคำที่คนใช้บ่อย ลำดับ และตัวซ้ำออกแล้วเหลือตัวอักษรไม่ซ้ำกันน้อยกว่า 5 ตัว
+  const common = p => /^[\d\s]+$/.test(p) || new Set([...p.replace(EASY, '').toLowerCase()].filter(c => /[\p{L}\p{N}]/u.test(c))).size < 5;
   function rate(p, code = '') {
     const n = [...p].length, id = code.trim().toLowerCase();
-    if (n < 8) return [0, n ? `เพิ่มอีก ${8 - n} ตัวอักษร` : 'อย่างน้อย 8 ตัวอักษร'];
+    if (n < MIN) return [0, n ? `เพิ่มอีก ${MIN - n} ตัวอักษร` : `อย่างน้อย ${MIN} ตัวอักษร ใช้วลีที่จำได้ 3–4 คำ`];
     if (new TextEncoder().encode(p).length > 72) return [1, 'ยาวเกินไป ลดให้สั้นลง'];   // ฐานข้อมูลรับไม่เกิน 72 ไบต์ (อักษรไทยตัวละ 3)
-    if (/^\d+$/.test(p) || /^(.)\1+$/.test(p)) return [1, 'อย่าใช้ตัวเลขล้วนหรือตัวซ้ำ'];
+    if (common(p)) return [1, 'เดาง่าย เปลี่ยนเป็นคำอื่นที่ไม่ใช่ลำดับหรือคำทั่วไป'];
     if (id.length >= 3 && p.toLowerCase().includes(id)) return [1, 'อย่าใช้รหัสพนักงานเป็นรหัสผ่าน'];
-    const mix = /[a-z]/.test(p) && /[A-Z]/.test(p), num = /\d/.test(p), long = n >= 12 || (n >= 10 && /[^\p{L}\p{N}\p{M}]/u.test(p));
-    return [1 + mix + num + long, !num ? 'เพิ่มตัวเลข' : !mix ? 'ใช้ทั้งตัวพิมพ์เล็กและใหญ่' : !long ? 'ทำให้ยาว 12 ตัวขึ้นไป' : 'ใช้รหัสนี้ได้เลย'];
+    return n >= 20 ? [4, 'ใช้รหัสนี้ได้เลย'] : n >= 17 ? [3, 'ใช้ได้ · ยาว 20 ตัวขึ้นไปจะแข็งแรงขึ้น'] : [2, 'ใช้ได้ · เพิ่มอีกหนึ่งคำจะแข็งแรงขึ้น'];
   }
 
   let seq = 0;
@@ -84,5 +86,5 @@
 
   document.querySelectorAll('.pwtoggle').forEach(b => eye(b, false));
   document.querySelectorAll('input[data-meter]').forEach(attach);
-  window.PwMeter = { rate, eye };
+  window.PwMeter = { rate, eye, common };
 })();

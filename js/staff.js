@@ -33,12 +33,19 @@ function show(tab, pop) {
   if (tab === 'reports') openStats();
   if (tab === 'settings') heroPrev();   // วัดความกว้างได้เมื่อแท็บแสดงแล้ว
   if (tab === 'sb') {
-    accountViews(); $('#sbLoadHist').onclick();
+    backupNote();
+    accountViews(); mfaView(); $('#sbLoadHist').onclick();
     $('#migCard').hidden = !(cfgVersion === 0 && lastSync.source !== 'sberr');   // ย้ายข้อมูลครั้งแรก: เฉพาะฐานข้อมูลที่ยังว่าง
   }
   if (tab === 'chat') chatOpen();
 }
 $$('.si[data-tab]').forEach(b => b.onclick = () => show(b.dataset.tab));
+// ปุ่มในข้อความที่วาดด้วยโค้ด: data-show = ไปแท็บนั้น · data-press = กดปุ่มอื่นแทน (ไม่ฝังคำสั่งใน HTML เพราะ CSP ไม่อนุญาต)
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-show]'), p = e.target.closest('[data-press]');
+  if (t) show(t.dataset.show);
+  if (p) $(p.dataset.press)?.click();
+});
 addEventListener('popstate', e => {
   const t = e.state && e.state.staffTab, b = t && $(`.si[data-tab="${t}"]`);
   if ($('.app').hidden) return;
@@ -116,7 +123,7 @@ function cloudCard() {
     : (on ? ['● เชื่อม GitHub แล้ว', 'การยืนยันและแก้อัตราจะอัปเดตขึ้น repo ทันที'] : ['○ ยังไม่เชื่อม GitHub', 'ตอนนี้แก้ได้เฉพาะในเครื่องนี้']);
   $('#ghCard').hidden = on;   // เข้าสู่ระบบแล้วไม่ต้องบอกซ้ำ (ชื่ออยู่แถบบน)
   $('#ghCard').innerHTML = `<b>${title}</b> ${text}
-    <button class="btn small" style="margin-top:10px;background:#fff;color:var(--ink);border-color:#fff" onclick="show('${tab}')">${on ? 'ตั้งค่า' : SB_ON ? 'เข้าสู่ระบบ' : 'เชื่อมต่อ'}</button>`;
+    <button class="btn small" style="margin-top:10px;background:#fff;color:var(--ink);border-color:#fff" data-show="${tab}">${on ? 'ตั้งค่า' : SB_ON ? 'เข้าสู่ระบบ' : 'เชื่อมต่อ'}</button>`;
 }
 
 // ---------- ภาพรวมและปฏิทินงาน ----------
@@ -155,7 +162,7 @@ function dayItems(day, all = load(), withHidden = false) {
   all.forEach(q => {
     if (q.st == null || !carOk(q.car)) return;
     if (q.st >= 0 && q.st < 4 && covers(q, day) && on(q.st === 0 ? 'pending' : 'trip'))
-      out.push({ type: q.st === 0 ? 'pending' : 'trip', ref: q.ref, color: CARS[q.car].color, cls: q.st === 0 ? 'pending' : '',
+      out.push({ type: q.st === 0 ? 'pending' : 'trip', ref: q.ref, color: EV_TYPES[q.st === 0 ? 'pending' : 'trip'].color, cls: q.st === 0 ? 'pending' : '',
         label: `${q.st === 0 ? '…' : '✔'} ${q.date !== day ? '↺ ' : ''}${q.org || q.name || q.ref}` });
     if ((q.st === 0 || q.st === 1) && submitDeadline(q.date) === day && on('due'))
       out.push({ type: 'due', ref: q.ref, color: EV_TYPES.due.color, cls: 'due', label: `ยื่นหนังสือ ${q.ref}` });
@@ -247,7 +254,7 @@ function overview() {
     ['baht', 'ยังรอรับชำระ', baht(owe), false, 'owe'],
     ['baht', 'ค่าเช่าที่สำรองรถแล้ว', baht(a.filter(q => q.st >= 1 && q.st < 4).reduce((s, q) => s + q.price, 0)), false, '1'],
   ].filter((_, j) => !ovPref.statOff.includes(j)).map(([i, t, n, hot, go]) =>
-    `<button type="button" class="card statgo${hot ? ' hot' : ''}" data-go="${go}" aria-label="${t} ${n}${hot ? ' มีเรื่องเลยกำหนดหรือด่วนมาก' : ''} — ${go === 'upcoming' ? 'ดูงานที่จะถึง' : 'ดูรายการคำขอ'}"><span class="ib">${ic(i)}</span><span class="sl">${t}</span><strong>${String(n).replace(/ บาท$/, '<small>บาท</small>')}</strong>${ic('chev', 20)}</button>`).join('');
+    `<button type="button" class="card statgo${hot ? ' hot' : ''}" data-go="${go}" aria-label="${t} ${n}${hot ? ' มีเรื่องเลยกำหนดหรือด่วนมาก' : ''} — ${go === 'upcoming' ? 'ดูงานที่จะถึง' : 'ดูรายการคำขอ'}"><span class="ib">${ic(i)}</span><span class="sl">${t}</span><strong>${String(n).replace(/\sบาท$/, '<small>บาท</small>')}</strong>${ic('chev', 20)}</button>`).join('');
   todayCard(all, now);
   if (!ovDone) { ovDone = true; ovLayout(); }
 
@@ -278,7 +285,7 @@ function overview() {
       (p ? `<p class="small muted" style="margin:0">รอยืนยัน ${p} คำขอ</p>` : '');
   }).join('');
   const todays = dayItems(selDay, all, true).filter(x => !['trip', 'pending'].includes(x.type));
-  $('#dayEvents').innerHTML = todays.length ? `<h4 style="margin:18px 0 8px">งานวันนี้</h4>` + todays.map(x => itemRow(x, false)).join('') : '';
+  $('#dayEvents').innerHTML = todays.length ? `<h4 style="margin:20px 0 8px">งานและนัดหมาย</h4>` + todays.map(x => itemRow(x, false)).join('') : '';
 
   // งานที่จะถึง: เดินทาง กำหนดยื่นหนังสือ ปิดรถ และงานของเจ้าหน้าที่ (เรียงตามวัน)
   const up = [];
@@ -288,18 +295,21 @@ function overview() {
   });
   CLOSURES.forEach(c => { if (carOk(c.car) && c.to >= now) up.push({ day: c.from > now ? c.from : now, type: 'close', closure: c, label: `ปิด ${CARS[c.car].name} ${rangeText(c.from, c.to)}` }); });
   EVENTS.forEach(e => { if (!isNoteEv(e) && carOk(e.car) && e.ends >= now) up.push({ day: e.starts > now ? e.starts : now, type: e.kind, ev: e, label: evLabel(e) }); });
-  const list = up.filter(x => !evHide.has(x.type)).sort((x, y) => x.day.localeCompare(y.day)).slice(0, 12);
+  const due = up.filter(x => !evHide.has(x.type)).sort((x, y) => x.day.localeCompare(y.day)), list = upAll ? due : due.slice(0, 5);
+  $('#upN').textContent = due.length ? `${due.length} งาน` : '';
   // จัดกลุ่มตามวัน: หัววัน (กดเพื่อไปวันนั้นในปฏิทิน) แล้วตามด้วยงานของวันนั้นแบบกะทัดรัด
   const byDay = new Map(); list.forEach(x => byDay.set(x.day, [...(byDay.get(x.day) || []), x]));
-  $('#upcoming').innerHTML = list.length ? [...byDay].map(([day, xs]) => `<div class="upday"><button type="button" class="linkish upday-h" data-goday="${day}"><b>${thShort(day)}</b> <span class="small muted">${whenText(day)}</span><span class="upday-n">${xs.length}</span></button>${xs.map(x => itemRow(x, false)).join('')}</div>`).join('') : '<p class="muted">ยังไม่มี</p>';
+  $('#upcoming').innerHTML = list.length ? [...byDay].map(([day, xs]) => `<div class="upday"><button type="button" class="linkish upday-h" data-goday="${day}"><b>${thShort(day)}</b> <span class="small muted">${whenText(day)}</span><span class="upday-n">${xs.length}</span></button>${xs.map(x => itemRow(x, false)).join('')}</div>`).join('') + (due.length > list.length ? `<button type="button" class="btn small line" data-upall style="margin-top:12px">ดูอีก ${due.length - list.length} งาน</button>` : '') : '<p class="muted">ยังไม่มี</p>';
 }
+let upAll = false;   // กดดูงานที่จะถึงทั้งหมด (จำจนกว่าจะรีเฟรช)
+$('#upcoming').addEventListener('click', e => { if (!e.target.closest('[data-upall]')) return; const n = $$('#upcoming .upday-h').length; upAll = true; overview(); icons(); $$('#upcoming .upday-h')[n - 1]?.focus({ preventScroll: true }); });
 // กล่อง "วันนี้ต้องทำอะไร": วันที่ + เรื่องเร่งด่วนจากระบบแจ้งเตือน (กดแล้วไปทำเรื่องนั้นได้เลย)
 function todayCard(all, now) {
   // ใช้รายการเดียวกับหน้าแจ้งเตือน (alerts() คำนวณแล้วเรียกวาดซ้ำ) · จำนวนที่นั่งที่ยังไม่กรอกไม่ใช่งานของวัน อยู่ในแท็บแจ้งเตือน
   const urgent = a => a.level !== 'info' && !a.id.startsWith('sys:seats');
   const d = today(), todo = ALERTS.filter(urgent), go = all.filter(q => holds(q) && q.st < 4 && covers(q, now)).length;
   $('#todayTitle').textContent = d.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  $('#todaySub').textContent = `${isWorkday(d) ? 'วันทำการ' : 'วันหยุด (ไม่รับหนังสือ)'} · ${go ? `มีขบวนเดินทางวันนี้ ${go} คำขอ` : 'ไม่มีขบวนเดินทางวันนี้'} · ${todo.length ? `มี ${todo.length} เรื่องที่ควรดู` : 'ไม่มีเรื่องค้าง'}`;
+  $('#todaySub').textContent = `${isWorkday(d) ? 'วันทำการ' : 'วันหยุด (ไม่รับหนังสือ)'} · ${go ? `มีขบวนเดินทางวันนี้ ${go} คำขอ` : 'ไม่มีขบวนเดินทางวันนี้'} · ${todo.length ? `มี ${todo.length} เรื่องที่ควรดู` : 'ไม่มีเรื่องเร่งด่วน'}`;
   const shown = ALERTS.map((a, i) => [a, i]).filter(([a]) => urgent(a)).slice(0, 3);
   $('#todayList').innerHTML = shown.length ? `<div style="margin-top:12px">${shown.map(([a, i]) => `<button type="button" class="alert ${a.level}" data-alert="${i}">
       <span class="dot">${ic(a.icon, 18)}</span><span style="flex:1;min-width:0"><b>${esc(a.title)}</b><br><span class="small muted">${esc(a.detail)}</span></span>
@@ -477,7 +487,7 @@ const QUICK = now => {
     ['dl', 'ใกล้ครบกำหนดยื่นหนังสือ', q => (q.st === 0 || q.st === 1) && q.date >= now && submitDeadline(q.date) <= soon3],
     ['late', 'รอเกินกำหนดตอบ', q => replyLate(q)],
     ['fu', 'มีนัดติดตาม', q => followsOf(q.ref).length > 0],
-    ['gone', 'เดินทางแล้ว รอปิดงาน', q => q.st >= 1 && q.st <= 3 && lastDay(q) < now],
+    ['gone', 'เลยวันเดินทาง ยังไม่ปิดงาน', q => q.st >= 1 && q.st <= 3 && lastDay(q) < now],
     ['price', 'ราคาไม่ตรงตาราง', q => q.st === 0 && q.date >= now && priceOf(q) !== q.price && !priceAdj(q)],
     ['held', 'สำรองรถแล้ว (ยังไม่ปิดงาน)', q => q.st >= 1 && q.st < 4],
     ['owe', 'ยังรอรับชำระ', q => q.st === 1 || q.st === 2],
@@ -487,22 +497,35 @@ const QUICK = now => {
 // ความสำคัญของคำขอ (ใช้เรียงและกรอง): รวมคะแนนจากเรื่องที่ต้องรีบ ยิ่งสูงยิ่งต้องทำก่อน
 //   ด่วนมาก ≥ 100 · ด่วน ≥ 70 · ปกติ = ต่ำกว่านั้น · คำขอที่ปิดแล้ว/ปฏิเสธ/ยกเลิก = 0
 const URG = ['ปกติ', 'ด่วน', 'ด่วนมาก'];
+// จำนวนรถที่มีคิวต่อวัน นับครั้งเดียวต่อข้อมูลชุดหนึ่ง (ใช้กับทุกการ์ด จึงไม่อ่านคำขอทั้งหมดซ้ำทุกใบ)
+let heldRaw = null, heldMap = new Map();
+function heldOn(car, day) {
+  let raw = null; try { raw = localStorage.getItem(KEY); } catch {}
+  if (raw === null || raw !== heldRaw) { heldRaw = raw; heldMap = new Map(); load().filter(holds).forEach(q => tripDays(q).forEach(d => { const k = q.car + '|' + d; heldMap.set(k, (heldMap.get(k) || 0) + 1); })); }
+  return heldMap.get(car + '|' + day) || 0;
+}
 function urgency(q) {
   const now = iso(today()), why = [];
+  let red = false;   // เรื่องที่แจ้งเตือนเป็นสีแดง (alertItems) ต้องเป็น "ด่วนมาก" ที่การ์ดและรายละเอียดด้วย
   if (q.st == null || q.st < 0 || q.st >= 4) return { s: 0, lv: 0, why };
   const last = lastDay(q), days = Math.round((toDate(q.date) - today()) / 864e5);   // วันก่อนเดินทาง (ติดลบ = ผ่านแล้ว)
   let s = [40, 30, 25, 20][q.st];   // รอยืนยันต้องตัดสินใจก่อน ขั้นถัดไปรองลงมา
-  if (replyLate(q)) { s += 50; why.push('รอเกินกำหนดตอบ'); }
+  if (replyLate(q)) { red = true; s += 50; why.push('รอเกินกำหนดตอบ'); }
   if ((q.st === 0 || q.st === 1) && q.date >= now) {
     const dl = submitDeadline(q.date);
-    if (dl < now) { s += 45; why.push('เลยกำหนดยื่นหนังสือ'); } else if (dl <= iso(addDays(today(), 3))) { s += 40; why.push('ใกล้ครบกำหนดยื่นหนังสือ'); }
+    if (dl < now) { red = true; s += 45; why.push('เลยกำหนดยื่นหนังสือ'); } else if (dl <= iso(addDays(today(), 3))) { s += 40; why.push('ใกล้ครบกำหนดยื่นหนังสือ'); }
   }
-  if (last < now && q.st >= 1) { s += 60; why.push('เดินทางแล้ว รอปิดงาน'); }
-  else if (q.date < now) { s += 20; why.push('เลยวันเดินทาง'); }
+  if (last < now && q.st >= 1) { s += 60; why.push(q.st === 3 ? 'เดินทางแล้ว รอปิดงาน' : 'เลยวันเดินทาง ยังไม่ปิดงาน'); }
+  else if (q.date < now) { s += 20; why.push(last >= now && q.st ? 'กำลังเดินทาง' : 'เลยวันเดินทาง'); }
   else if (days <= 20) { s += 40 - 2 * days; if (days <= 7) why.push(days === 0 ? 'เดินทางวันนี้' : `เดินทางอีก ${days} วัน`); }
   const fu = followsOf(q.ref)[0];
-  if (fu && fu.starts <= now) { s += 30; why.push('ถึงกำหนดติดตาม'); }
+  if (fu && fu.starts <= now) { s += 30; if (fu.starts < now) red = true; why.push(fu.starts < now ? 'เลยกำหนดติดตาม' : 'ถึงกำหนดติดตาม'); }
   if (q.st === 0 && q.date >= now && priceOf(q) !== q.price && !priceAdj(q)) { s += 10; why.push('ราคาไม่ตรงตาราง'); }
+  if (q.st === 0 && q.date <= now) red = true;
+  if (q.st === 0 && q.date > now && tripDays(q).some(d => heldOn(q.car, d) >= capOn(q.car, d))) { red = true; why.unshift('คิวเต็มหรือปิดรถ'); }
+  if (q.st >= 1 && q.st <= 3 && last >= now && tripDays(q).some(d => heldOn(q.car, d) > capOn(q.car, d))) { red = true; why.unshift('ชนกับวันปิดรถ'); }
+  if ((q.st === 1 || q.st === 2) && last >= now && days <= 3) { red = true; why.push('ยังชำระไม่ครบ'); }
+  if (red) s = Math.max(s, 100);
   return { s, lv: s >= 100 ? 2 : s >= 70 ? 1 : 0, why };
 }
 // ตัวกรองเพิ่มเติมของหน้าคำขอ (ซ้อนกับแท็บสถานะ สาย และกรองด่วน) · ลำดับที่เลือกจำไว้ในเครื่อง
@@ -545,17 +568,21 @@ const REASON_RE = /^เหตุผลที่(ปฏิเสธ|ยกเล�
 const reasonOf = q => { const n = notesOf(q.ref).find(e => REASON_RE.test(e.note)); return n ? n.note.replace(REASON_RE, '') : ''; };
 // ข้อความแจ้งผู้เช่าตามสถานะ เจ้าหน้าที่ส่งเองทาง LINE/SMS (เว็บไม่ส่งให้) · ไม่ใส่ชื่อหรือเบอร์โทรในข้อความ
 function noticeText(q) {
-  const dl = submitDeadline(q.date), { deposit: dep, balance } = termsOf(q), last = lastDay(q);
+  const dl = submitDeadline(q.date), { deposit: dep, balance } = termsOf(q), last = lastDay(q), now = iso(today());
+  const payWhen = q.date <= now ? 'โดยด่วน' : iso(addWorkdays(today(), RULES.payDays)) >= q.date ? 'ก่อนวันเดินทาง' : `ภายใน ${RULES.payDays} วันทำการ`;
   const why = q.st < 0 ? reasonOf(q) : '';
   // ปฏิเสธเพราะวันนั้นเต็ม/ปิดรถ: เสนอวันใกล้เคียงที่ยังว่าง
   const alts = q.st === -1 && freeSpan(q.car, q.date, last, q.ref).left <= 0 ? nearbyFree(q.car, q.date, q.trip ? nights(q) : 0, q.ref) : [];
   const next = q.st === -1 ? `คำขอนี้ไม่ได้รับการยืนยัน${why ? ` เนื่องจาก${why}` : ''} ขออภัยในความไม่สะดวก${alts.length ? `\nวันที่ใกล้เคียงที่ยังว่าง: ${alts.map(d => thDate(d)).join(', ')} (ส่งคำขอใหม่ผ่านเว็บได้)` : ''}`
     : q.st === -2 ? `คิวของคำขอนี้ถูกยกเลิกแล้ว${why ? ` เนื่องจาก${why}` : ''}`
+    : q.st === 0 && q.date < now ? 'เลยวันเดินทางตามคำขอแล้วโดยยังไม่ได้ยืนยันคิว กรุณาติดต่อเจ้าหน้าที่'
     : q.st === 0 ? 'ได้รับคำขอแล้ว อยู่ระหว่างตรวจสอบคิว ยังไม่ใช่การยืนยันคิว'
+    : (q.st === 1 || q.st === 2) && last < iso(today()) ? 'เลยวันเดินทางตามคำขอแล้ว กรุณาแจ้งเจ้าหน้าที่ว่าได้เดินทางหรือไม่'
     : q.st === 1 ? (dl >= iso(today()) ? `ยืนยันคิวแล้ว กรุณายื่นหนังสือขอเช่าพร้อมเงินมัดจำ ${baht(dep)} ภายใน ${thDate(dl)}`
       : `ยืนยันคิวแล้ว แต่เลยกำหนดยื่นหนังสือ (${thDate(dl)}) กรุณาติดต่อเจ้าหน้าที่โดยด่วน`)
-    : q.st === 2 ? `ได้รับหนังสือและเงินมัดจำแล้ว เมื่อได้รับอนุมัติ ${balance > 0 ? `กรุณาชำระค่าเช่าส่วนที่เหลือ ${baht(balance)} ภายใน ${RULES.payDays} วันทำการ` : balance < 0 ? `เจ้าหน้าที่จะติดต่อเรื่องคืนเงินส่วนเกิน ${baht(-balance)}` : 'ไม่มียอดค้างชำระ'}`
-    : q.st === 3 ? 'ได้รับค่าเช่าครบแล้ว เตรียมเดินทางตามวันที่ด้านบน'
+    : q.st === 2 ? `ได้รับหนังสือและเงินมัดจำแล้ว เมื่อได้รับอนุมัติ ${balance > 0 ? `กรุณาชำระค่าเช่าส่วนที่เหลือ ${baht(balance)} ${payWhen}` : balance < 0 ? `เจ้าหน้าที่จะติดต่อเรื่องคืนเงินส่วนเกิน ${baht(-balance)}` : 'ไม่มียอดค้างชำระ'}`
+    : q.st === 3 && q.date < now && last >= now ? 'อยู่ระหว่างการเดินทางตามคำขอ หากมีเหตุขัดข้องกรุณาแจ้งเจ้าหน้าที่'
+    : q.st === 3 ? (last < iso(today()) ? 'การเดินทางผ่านไปแล้ว ขอบคุณที่ใช้บริการ เจ้าหน้าที่จะปิดงานและส่งแบบประเมินให้' : 'ได้รับค่าเช่าครบแล้ว เตรียมเดินทางตามวันที่ด้านบน')
     : 'การเดินทางเสร็จสิ้นแล้ว ขอบคุณที่ใช้บริการ';
   return [`เรื่องคำขอเช่ารถโดยสาร เลขอ้างอิง ${q.ref}`,
     `รถ: ${CARS[q.car].name}`, `เส้นทาง: ${routeName(q)}`,
@@ -563,7 +590,7 @@ function noticeText(q) {
     '', next, '',
     q.st === 4 && SB_ON ? `ช่วยประเมินความพึงพอใจ: ${rateLink(q.ref)}` : `ติดตามสถานะ: ${trackLink(q.ref)}`,
     `สอบถาม โทร ${SITE.phone}`,
-    '(ต้นแบบโครงงานเพื่อการศึกษา)'].join('\n');
+    '(ต้นแบบโครงงานเพื่อการศึกษา)'].map(plain).join('\n');
 }
 let noticePhone = '';
 function openNotice(ref) {
@@ -608,7 +635,7 @@ function reqCard(q) {
   ].filter(Boolean);
   const top = facts.find(x => x[0] === 'bad') || facts.find(x => x[0] === 'warn');
   const tags = (top ? `<span class="badge ${top[0]}">${ic('alert', 14)} ${top[1]}</span>` : '') + facts.filter(x => x !== top).map(([c, t]) => `<span class="fact ${c}">${t}</span>`).join('');
-  const steps = q.st >= 0 ? `<ol class="req-steps" aria-label="ความคืบหน้า">${['ส่งคำขอ', 'ยืนยันคิว', 'หนังสือ+มัดจำ', 'ชำระครบ', 'เสร็จสิ้น']
+  const steps = q.st >= 0 ? `<ol class="req-steps" aria-label="ความคืบหน้า">${['ส่งคำขอ', 'ยืนยันคิว', 'หนังสือและมัดจำ', 'ชำระครบ', 'เสร็จสิ้น']
     .map((t, i) => `<li class="${i <= q.st ? 'done' : i === q.st + 1 ? 'next' : ''}">${i <= q.st ? ic('check', 14) + ' ' : ''}${t}</li>`).join('')}</ol>` : '';
   return `<article class="card req s${q.st < 0 ? 'off' : q.st}${urg.lv === 2 ? ' hot' : ''}${reqDone?.ref === q.ref ? ' flash' : ''}" data-card="${q.ref}">
     <div class="req-head">${badge(q.st)}
@@ -773,11 +800,11 @@ async function applyPrice(ref, price, why) {
   if (q.st < 0 || q.st > 3) throw new Error('ปรับราคาได้เฉพาะคำขอที่ยังดำเนินการอยู่');
   const old = q.price;
   if (old === price) throw new Error('ราคาเท่าเดิม');
-  const msg = `${ref}: ปรับราคา ${baht(old)} → ${baht(price)} — ${why}`.slice(0, 200);
+  const msg = plain(`${ref}: ปรับราคา ${baht(old)} → ${baht(price)} — ${why}`).slice(0, 200);   // ข้อความที่เก็บใช้ช่องว่างธรรมดา ค้นหาได้
   const next = { price, log: [...(q.log || []), { t: nowText(), st: q.st, by: STAFF, adj: [old, price] }] };
   const keep = async () => {   // บันทึกในเครื่อง + เหตุผลเป็นบันทึกภายใน
     const l = load(), x = l.find(r => r.ref === ref); if (x) { Object.assign(x, next); save(l); }
-    try { const d = iso(today()); await saveEvent({ kind: 'other', title: `${NOTE_MARK} ${ref}`, starts: d, ends: d, car: q.car, note: cleanText(`ปรับราคา ${baht(old)} → ${baht(price)}: ${why}`, 400) }); } catch {}
+    try { const d = iso(today()); await saveEvent({ kind: 'other', title: `${NOTE_MARK} ${ref}`, starts: d, ends: d, car: q.car, note: cleanText(plain(`ปรับราคา ${baht(old)} → ${baht(price)}: ${why}`), 400) }); } catch {}
   };
   // อยู่ในฐานข้อมูลแล้ว: ต้องบันทึกขึ้นฐานข้อมูลสำเร็จก่อนจึงเปลี่ยนในเครื่อง (ไม่งั้นการดึงข้อมูลครั้งถัดไปทับราคาใหม่หาย)
   if (q.pub && canWrite()) {
@@ -830,7 +857,7 @@ function handoverHTML(q) {
       <dt>เส้นทาง</dt><dd>สถานี${esc(routeName(q))}</dd>
       <dt>วันเดินทาง</dt><dd>${last !== q.date ? `${thDate(q.date)} – ${thDate(last)}` : thDate(q.date)}${q.people ? ` · ${q.people} คน` : ''}</dd>
     </dl>
-    <table class="lines chk">
+    <table class="lines chk" aria-label="รายการตรวจรถ">
       <thead><tr><th scope="col">รายการตรวจ</th><th scope="col">ก่อนออกเดินทาง</th><th scope="col">หลังส่งคืน</th><th scope="col">หมายเหตุ / ความเสียหาย</th></tr></thead>
       <tbody>${HANDOVER_ITEMS.map(row).join('')}${row('อื่น ๆ ..........................................')}${row('อื่น ๆ ..........................................')}</tbody>
     </table>
@@ -905,7 +932,7 @@ $('#noteList').onclick = async e => {
   noteBusy = true;
   try {
     if (done) {   // ทำแล้ว: เก็บเป็นบันทึกไว้ดูย้อนหลัง แล้วเอานัดออก
-      await saveEvent({ kind: 'other', title: `${NOTE_MARK} ${noteRef}`, starts: iso(today()), ends: iso(today()), car: ev.car, note: cleanText(`ติดตามแล้ว (นัด ${thShort(ev.starts)}): ${ev.note || 'ไม่มีรายละเอียด'}`, 400) });
+      await saveEvent({ kind: 'other', title: `${NOTE_MARK} ${noteRef}`, starts: iso(today()), ends: iso(today()), car: ev.car, note: cleanText(plain(`ติดตามแล้ว (นัด ${thShort(ev.starts)}): ${ev.note || 'ไม่มีรายละเอียด'}`), 400) });
     }
     await deleteEvent(ev);
     res.innerHTML = ''; noteView(); render(); icons();
@@ -939,9 +966,11 @@ function act(ref, kind) {
   const st = kind === 'next' ? q.st + 1 : kind === 'reject' ? -1 : -2, C = CARS[q.car];
   actNow = { ref, from: q.st, st, kind };
   const f = st === 1 ? freeSpan(q.car, q.date, lastDay(q), q.ref) : null, again = st === 1 && !priceAdj(q) ? priceOf(q) : q.price;
-  const blocked = f && f.left <= 0, early = st === 4 && lastDay(q) > iso(today());
+  const blocked = f && f.left <= 0, early = st === 4 && lastDay(q) > iso(today()), now = iso(today()), dl = submitDeadline(q.date);
+  const late = st !== 1 ? '' : q.date <= now ? '<b>ถึงหรือเลยวันเดินทางแล้ว</b> ควรปฏิเสธเพื่อปิดคำขอ' : dl < now ? `<b>เลยกำหนดยื่นหนังสือแล้ว</b> (${thDate(dl)}) ติดต่อผู้เช่าก่อนยืนยันคิว` : '';
   $('#actTitle').textContent = actTitle(q, kind);
-  $('#actBody').innerHTML = `<table class="lines"><tbody>
+  const ackPrice = st === 1 && !blocked && again !== q.price;   // ราคามาจากเครื่องผู้เช่า: ไม่ตรงตารางต้องกดรับทราบก่อนยืนยันคิว
+  $('#actBody').innerHTML = `<table class="lines" aria-label="สรุปคำขอ"><tbody>
       <tr><td>ผู้ติดต่อ</td><td>${q.name ? `${esc(q.name)}${q.org ? ' · ' + esc(q.org) : ''}<br>${esc(q.phone || '')}` : noContact()}</td></tr>
       <tr><td>รถ</td><td>${esc(C.name)}</td></tr>
       <tr><td>เส้นทาง</td><td>${esc(routeName(q))}</td></tr>
@@ -949,19 +978,22 @@ function act(ref, kind) {
       <tr><td>ค่าเช่า</td><td><b>${baht(q.price)}</b></td></tr>
       <tr><td>สถานะใหม่</td><td>${badge(st)}</td></tr></tbody></table>
     ${blocked ? note('bad', 'alert', `<b>ยืนยันไม่ได้:</b> ${esc(C.name)} ${f.closed ? 'ปิดรถ (ซ่อมบำรุง)' : 'เต็มแล้ว'}วันที่ ${thDate(f.day)}`) : ''}
+    ${late ? note('bad', 'alert', late) : ''}
     ${again !== q.price ? note('', 'alert', `ราคาในคำขอไม่ตรงตารางปัจจุบัน (${again == null ? 'ไม่มีอัตรา' : baht(again)}) ตรวจก่อนยืนยัน`) : ''}
+    ${ackPrice ? '<label class="check"><input type="checkbox" id="actPrice"> ตรวจแล้ว ยืนยันคิวด้วยราคาในคำขอนี้</label>' : ''}
     ${early ? note('bad', 'alert', `<b>ยังไม่ถึงวันสิ้นสุดการเดินทาง</b> (${thDate(lastDay(q))}) ปิดงานแล้วผู้เช่าจะประเมินความพึงพอใจได้ทันที`) + '<label class="check"><input type="checkbox" id="actEnded"> ยืนยันว่าการเดินทางสิ้นสุดแล้ว</label>' : ''}
     ${st < 0 ? reasonBlock(kind, kind === 'reject' && freeSpan(q.car, q.date, lastDay(q), q.ref).left <= 0 ? 0 : -1) : ''}
-    <p class="small muted">${st < 0 ? 'คำขอนี้จะไม่สำรองรถ' : st === 1 ? 'ระบบจะสำรองรถให้ทันที' : 'บันทึกความคืบหน้าของคำขอ'} · ผู้เช่าเห็นสถานะใหม่ทันที · <b>เปลี่ยนกลับไม่ได้</b></p>`;
+    <p class="small muted">${st < 0 ? 'คำขอนี้จะไม่สำรองรถ' : st === 1 ? 'ระบบจะสำรองรถให้ทันที' : 'บันทึกความคืบหน้าของคำขอ'} · ผู้เช่าเห็นสถานะใหม่ทันที · ${SB_ON && q.pub ? 'กดผิดแก้ได้โดยผู้ดูแลระบบภายใน 24 ชั่วโมง' : '<b>เปลี่ยนกลับไม่ได้</b>'}</p>`;
   const ok = $('#actOk');
   ok.className = `btn ${st < 0 ? 'danger' : 'grad'}`;
   ok.textContent = st === -1 ? 'ใช่ ปฏิเสธคำขอ' : st === -2 ? 'ใช่ ยกเลิกคิว' : st === 1 ? 'ใช่ ยืนยันคิว' : 'ใช่ บันทึก';
-  ok.disabled = blocked || early; ok.hidden = false;
+  ok.disabled = blocked || early || ackPrice; ok.hidden = false;
   if (early) $('#actEnded').onchange = e => { ok.disabled = !e.target.checked; };
+  if (ackPrice) $('#actPrice').onchange = e => { ok.disabled = !e.target.checked; };
   $('#actNo').disabled = false; $('#actNo').textContent = 'ไม่ใช่ กลับไปก่อน';
   $('#actRes').innerHTML = '';
   $('#actDlg').showModal();
-  (st < 0 || blocked || early ? $('#actNo') : ok).focus();
+  $('#actNo').focus();   // เริ่มที่ปุ่ม "กลับไปก่อน" เสมอ กด Enter พลาดจึงไม่เปลี่ยนสถานะ
 }
 // อัปเดตสถานะจริง (หลังกดยืนยัน) → คืนข้อความผลลัพธ์
 async function applyStatus(ref, from, st, reason = '') {
@@ -1013,6 +1045,21 @@ $('#actOk').onclick = async () => {
   } finally { actBusy = false; }
 };
 $('#actNo').onclick = () => $('#actDlg').close();
+// แก้สถานะที่กดผิด: เฉพาะผู้ดูแลระบบ ภายใน 24 ชั่วโมงหลังเปลี่ยน ถอยได้ 1 ขั้น ต้องระบุเหตุผล (ฐานข้อมูลตรวจซ้ำ)
+const canUndo = q => SB_ON && isAdmin() && q.pub && q.undo && Date.now() - new Date(q.undo.at) < 864e5;
+async function undoStatus(ref) {
+  const q = findRef(ref); if (!q || !canUndo(q)) return;
+  const yes = ask({ title: `แก้สถานะ ${ref} กลับเป็น "${statusName(q.undo.st)}"`, ok: 'แก้สถานะ', no: 'ไม่แก้',
+    body: `ตอนนี้: ${badge(q.st)}<br>ผู้เช่าเห็นสถานะที่แก้ทันที และบันทึกในประวัติพร้อมเหตุผล<label style="display:block;margin-top:12px">เหตุผล <input id="undoWhy" maxlength="120" placeholder="เช่น กดผิดรายการ"></label><p id="undoRes" role="alert"></p>` });
+  const okb = $('#askOk'), why = $('#undoWhy'); okb.disabled = true; why.oninput = () => { okb.disabled = why.value.trim().length < 3; };
+  let reason = ''; why.addEventListener('input', () => { reason = why.value.trim(); });
+  if (!(await yes)) return;
+  try {
+    const r = await sbUndoStatus(ref, cleanText(reason, 120)); mergeQueue([r], SB_MARK);
+    toast(`${ref}: ${statusName(r.st)}`); render(); if (curTab === 'verify') verify(ref); icons(); loadChanges();
+  } catch (e) { toast('แก้สถานะไม่สำเร็จ: ' + e.message, true); showSync(await syncAll()); render(); icons(); }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-undo]'); if (b) undoStatus(b.dataset.undo); });
 $('#actDlg').addEventListener('cancel', e => { if (actBusy) e.preventDefault(); });
 // สัญญาณ close มาช้ากว่าคำสั่งปิด: ถ้าเปิดกล่องใหม่ไปแล้ว ห้ามล้างข้อมูลของกล่องใหม่ (ไม่งั้นปุ่ม "ใช่" กดไม่ติด)
 $('#actDlg').addEventListener('close', () => { if (!$('#actDlg').open) actNow = null; });
@@ -1136,6 +1183,7 @@ $('#walkForm').onsubmit = async e => {
 };
 
 // ---------- ตรวจใบประเมิน ----------
+const checkLine = t => `<p class="vline">${ic('ok', 20)}<span>${t}</span></p>`;   // เรื่องที่ตรวจแล้วผ่าน: ข้อความธรรมดา กล่องสีไว้ให้เรื่องที่ต้องทำ
 let lastVer = '';   // เลขที่ตรวจล่าสุด (อัปเดตสดวาดซ้ำเฉพาะที่กดตรวจแล้ว ไม่ตรวจข้อความที่กำลังพิมพ์)
 function verify(ref) {
   lastVer = String(ref || '');
@@ -1144,19 +1192,20 @@ function verify(ref) {
     $('#vres').innerHTML = note('bad', 'alert', '<b>ไม่พบเลขอ้างอิงนี้ในคิว</b> ใบประเมินอาจไม่ถูกต้อง หรือยังไม่ได้บันทึกเข้าระบบ ห้ามรับเรื่องจนกว่าจะตรวจสอบ');
     return;
   }
-  const tbl = priceOf(q), tblT = tbl == null ? 'ไม่มีอัตรา' : baht(tbl), last = lastDay(q), f = freeSpan(q.car, q.date, last, q.ref);
+  const tbl = priceOf(q), tblT = tbl == null ? 'ไม่มีอัตรา' : baht(tbl), last = lastDay(q), f = freeSpan(q.car, q.date, last, q.ref), u = urgency(q);
   $('#vres').innerHTML =
+    (u.lv ? note(u.lv === 2 ? 'bad' : '', 'alert', `<b>${URG[u.lv]}</b> · ${u.why.join(' · ') || 'ใกล้วันเดินทาง'}`) : '') +
     (q.msg ? note('info', 'edit', `<b>ข้อความจากผู้เช่า:</b> ${esc(q.msg)}`) : '') +
     (priceAdj(q) ? note('ok', 'tag', `<b>พบในคิว · ราคาปรับโดยเจ้าหน้าที่</b> เป็น ${baht(q.price)} (ตารางอัตรา ${tblT})`)
-      : tbl === q.price ? note('ok', 'ok', `<b>พบในคิว และราคาตรงกับตารางอัตรา</b> (${baht(q.price)}) ไม่ต้องคำนวณใหม่`)
+      : tbl === q.price ? checkLine(`<b>พบในคิว และราคาตรงกับตารางอัตรา</b> (${baht(q.price)}) ไม่ต้องคำนวณใหม่`)
       : q.st === 0 ? note('bad', 'alert', `<b>ราคาในคิวไม่ตรงกับตารางอัตราปัจจุบัน</b> คิว ${baht(q.price)} · ตาราง ${tblT} — อาจมีการปรับอัตราหลังออกใบประเมิน`)
       : note('info', 'tag', `<b>พบในคิว</b> · ใช้ราคาที่ตกลงตอนยืนยันคิว ${baht(q.price)} (ตารางอัตราปัจจุบัน ${tblT})`)) +
-    (q.st === 0 ? note(f.left > 0 ? 'info' : 'bad', 'calendar', f.left > 0 ? `${esc(CARS[q.car].name)} ${last !== q.date ? `ช่วง ${thDate(q.date)} – ${thDate(last)}` : `วันที่ ${thDate(q.date)}`}: ว่าง ${f.left} จาก ${capOn(q.car, f.day || q.date)} ${esc(CARS[q.car].unit)}`
+    (q.st === 0 ? (f.left > 0 ? checkLine : t => note('bad', 'calendar', t))(f.left > 0 ? `${esc(CARS[q.car].name)} ${last !== q.date ? `ช่วง ${thDate(q.date)} – ${thDate(last)}` : `วันที่ ${thDate(q.date)}`}: ว่าง ${f.left} จาก ${capOn(q.car, f.day || q.date)} ${esc(CARS[q.car].unit)}`
       : `${esc(CARS[q.car].name)} ${f.closed ? 'ปิดรถ' : 'คิวเต็ม'}วันที่ ${thDate(f.day)}`) : '') +
     (q.pub ? '' : `<p>${unsent(q)}</p>`) +
     `<div class="split"><div>${quoteHTML(q)}</div>
-    <div><div class="card"><h3>ดำเนินการ</h3>${actions(q)}
-      <div class="actions" style="margin:12px 0 0"><button type="button" class="btn small line" data-msg="${q.ref}">${ic('send', 16)} ข้อความแจ้งผู้เช่า</button>${q.st >= 0 && q.st <= 3 ? `<button type="button" class="btn small line" data-price="${q.ref}">${ic('tag', 16)} ปรับราคา</button>` : ''}${q.st >= 1 && q.st <= 3 ? `<button type="button" class="btn small line" data-handover="${q.ref}">${ic('print', 16)} ใบตรวจรับ-ส่งมอบ</button>` : ''}<button type="button" class="btn small line" data-note="${q.ref}">${ic('edit', 16)} บันทึก/นัดติดตาม${notesOf(q.ref).length + followsOf(q.ref).length ? ` (${notesOf(q.ref).length + followsOf(q.ref).length})` : ''}</button></div>
+    <div><div class="card vact"><h3>ดำเนินการ</h3>${actions(q)}
+      <div class="actions" style="margin:12px 0 0"><button type="button" class="btn small line" data-msg="${q.ref}">${ic('send', 16)} ข้อความแจ้งผู้เช่า</button>${q.st >= 0 && q.st <= 3 ? `<button type="button" class="btn small line" data-price="${q.ref}">${ic('tag', 16)} ปรับราคา</button>` : ''}${q.st >= 1 && q.st <= 3 ? `<button type="button" class="btn small line" data-handover="${q.ref}">${ic('print', 16)} ใบตรวจรับ-ส่งมอบ</button>` : ''}${canUndo(q) ? `<button type="button" class="btn small line" data-undo="${q.ref}">${ic('refresh', 16)} แก้สถานะที่กดผิด</button>` : ''}<button type="button" class="btn small line" data-note="${q.ref}">${ic('edit', 16)} บันทึก/นัดติดตาม${notesOf(q.ref).length + followsOf(q.ref).length ? ` (${notesOf(q.ref).length + followsOf(q.ref).length})` : ''}</button></div>
       <h3 style="margin-top:20px">ประวัติ</h3><ul>${(q.log || []).map(l => `<li>${esc(l.t)} · ${logText(l)} <span class="small muted">(${esc(l.by)})</span></li>`).join('')}</ul></div>
       ${q.st === 4 && SB_ON ? rateCard(q) : ''}</div></div>`;
   drawQR($('#vres .qr'), trackLink(q.ref));
@@ -1169,7 +1218,7 @@ function rateCard(q) {
   return `<div class="card" style="margin-top:20px"><h3>${ic('star')} ความพึงพอใจ</h3>
     ${r ? `<p><span class="stars" aria-label="${r.overall} จาก 5">${stars(r.overall)}</span> <b>${r.overall}/5</b> ${RATING_WORDS[r.overall]}</p>${r.comment ? `<p class="small">“${esc(r.comment)}”</p>` : ''}`
       : `<p class="small muted">ยังไม่ได้ประเมิน ส่งลิงก์หรือให้ผู้เช่าสแกน QR เพื่อประเมิน (ประเมินได้ครั้งเดียว)</p>
-      <div class="toolbar" style="align-items:center"><div id="rateQR"></div>
+      <div class="toolbar" style="align-items:center"><div id="rateQR" role="img" aria-label="QR ลิงก์แบบประเมินความพึงพอใจ"></div>
         <button type="button" class="btn small line" data-copy="${esc(rateLink(q.ref))}">${ic('copy', 16)} คัดลอกลิงก์ประเมิน</button></div>`}</div>`;
 }
 const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
@@ -1188,39 +1237,42 @@ function cfgChanged() {
   for (const [id, [btn, fill]] of Object.entries(CFG_FORMS)) {
     if (!cfgDirty.has(id)) { fill(); continue; }
     $(`#${id} .cfgnote`)?.remove();
-    $('#' + id).insertAdjacentHTML('afterbegin', `<div class="note warn cfgnote" role="alert">${ic('alert')}<div><b>เครื่องอื่นเพิ่งแก้ข้อมูลเว็บ</b> ถ้าเผยแพร่ตอนนี้อาจทับค่าที่เพิ่งแก้ แนะนำให้โหลดค่าล่าสุดแล้วแก้ใหม่ <button type="button" class="btn small line" onclick="$('${btn}').click()">โหลดค่าล่าสุด</button></div></div>`);
+    $('#' + id).insertAdjacentHTML('afterbegin', `<div class="note warn cfgnote" role="alert">${ic('alert')}<div><b>เครื่องอื่นเพิ่งแก้ข้อมูลเว็บ</b> ถ้าเผยแพร่ตอนนี้อาจทับค่าที่เพิ่งแก้ แนะนำให้โหลดค่าล่าสุดแล้วแก้ใหม่ <button type="button" class="btn small line" data-press="${btn}">โหลดค่าล่าสุด</button></div></div>`);
   }
 }
 for (const id of Object.keys(CFG_FORMS)) {
   const mark = e => { if (e.type === 'input' || e.type === 'change' || e.target.closest('[data-hero], #heroAddUrl, #heroDefault, #addPlace, #placeList [data-up], #placeList [data-del]')) cfgDirty.add(id); };
   ['input', 'change', 'click'].forEach(t => $('#' + id).addEventListener(t, mark, true));   // ช่วง capture: ก่อนรายการถูกวาดใหม่
 }
+// ปุ่ม "ยกเลิกการแก้ไข" ของฟอร์มตั้งค่า: ถามก่อนเมื่อมีสิ่งที่พิมพ์ค้างไว้
+const dropEdits = async id => !cfgDirty.has(id) || ask({ title: 'ยกเลิกสิ่งที่แก้ไว้หรือไม่?', ok: 'ใช่ ยกเลิกการแก้ไข', body: 'ฟอร์มจะกลับไปเป็นค่าที่ใช้อยู่จริงบนเว็บ' });
+// หัวตารางอัตรา (ใช้ทั้งหน้าอัตราและฟอร์มรถ) · รถเหมารายวันมีช่องเดียว
+const RATE_COLS = ['จ–ศ เที่ยวเดียว', 'จ–ศ ไป-กลับ', 'ส–อา เที่ยวเดียว', 'ส–อา ไป-กลับ'], rateCols = C => C.daily ? ['บาทต่อวัน'] : RATE_COLS;
+const rateHead = C => `<tr><th>${C.daily ? 'ระยะไป-กลับรวม' : 'ระยะทาง'}</th>${rateCols(C).map(t => `<th class="num">${t}</th>`).join('')}</tr>`;
 function rateForm(src) {
   cfgClean('rateForm');
   const f = $('#rateForm');
   f.rateVersion.value = src.rateVersion;
   f.holidays.value = src.holidays.join('\n');
-  const head = '<tr><th>ระยะทาง</th><th class="num">จ–ศ เที่ยวเดียว</th><th class="num">จ–ศ ไป-กลับ</th><th class="num">ส–อา เที่ยวเดียว</th><th class="num">ส–อา ไป-กลับ</th></tr>';
-  const headDay = '<tr><th>ระยะไป-กลับรวม</th><th class="num">บาทต่อวัน</th></tr>';
   $('#rateCars').innerHTML = CARS.map((C, i) => `<div class="card" style="margin-top:20px">
-    <div class="toolbar"><div style="flex:1 1 260px"><span class="chip" style="--c:${C.color}">${C.group}</span> <b>${C.name}</b><br><span class="small muted">${C.code}</span></div>
+    <div class="toolbar"><div style="flex:1 1 260px"><h3 aria-level="2" style="margin:0">${C.name}</h3><span class="small muted">${[C.group, C.code].filter(Boolean).join(' · ')}</span></div>
       <label style="flex:0 1 220px">จำนวนที่ให้เช่าได้ต่อวัน (${C.unit}) <input type="number" min="0" max="99" name="cap${i}" value="${src.cars[i].cap}"></label></div>
-    <div class="scroll shadow" style="margin-top:12px"><table><thead>${C.daily ? headDay : head}</thead><tbody>
-    ${['near', 'far'].map(z => `<tr><td style="white-space:nowrap">${BAND_NAME[z]}</td>${src.cars[i].rates[z].slice(0, C.daily ? 1 : 4).map((n, k) => `<td><input type="number" min="0" step="1" name="r${i}${z}${k}" value="${n}" aria-label="${C.name} ${BAND_NAME[z]} ช่อง ${k + 1}"></td>`).join('')}</tr>`).join('')}
+    <div class="scroll shadow" style="margin-top:12px"><table class="ratetable" aria-label="อัตราค่าเช่า ${esc(C.name)}"><thead>${rateHead(C)}</thead><tbody>
+    ${['near', 'far'].map(z => `<tr><td style="white-space:nowrap">${BAND_NAME[z]}</td>${src.cars[i].rates[z].slice(0, C.daily ? 1 : 4).map((n, k) => `<td data-label="${rateCols(C)[k]}"><input type="number" min="0" step="1" name="r${i}${z}${k}" value="${n}" aria-label="${C.name} ${BAND_NAME[z]} ${rateCols(C)[k]}"></td>`).join('')}</tr>`).join('')}
     </tbody></table></div></div>`).join('');
 }
 const currentRates = () => ({ cars: CARS.map(c => ({ cap: c.cap, rates: c.rates })), holidays: HOLIDAYS.extra, rateVersion: SITE.rateVersion });
-$('#rateReset').onclick = async () => { showSync(await syncAll()); rateForm(currentRates()); toast('โหลดค่าล่าสุดแล้ว'); };
+$('#rateReset').onclick = async () => { if (!(await dropEdits('rateForm'))) return; showSync(await syncAll()); rateForm(currentRates()); toast('โหลดค่าล่าสุดแล้ว'); };
 $('#rateForm').onsubmit = async e => {
   e.preventDefault();
   const f = e.target, num = n => f.elements.namedItem(n) ? Math.max(0, Math.round(+f.elements.namedItem(n).value || 0)) : null;
   const now = (n, cur) => { const el = f.elements.namedItem(n); return el.value === el.defaultValue ? cur : num(n); };   // ช่องที่ไม่ได้แก้ ใช้ค่ากลางล่าสุด ไม่ทับงานคนอื่น
   const okDay = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && iso(toDate(d)) === d;   // ไม่รับวันที่ไม่มีจริง (02-30)
-  const holidaysExtra = f.holidays.value.split(/\s+/).filter(okDay);
-  const bad = f.holidays.value.split(/\s+/).filter(d => d && !okDay(d));
+  const days = f.holidays.value.split(/\s+/).filter(Boolean).map(d => d.replace(/^2[4-6]\d\d(?=-)/, y => y - 543));   // พิมพ์ปี พ.ศ. ได้ เก็บเป็น ค.ศ. เสมอ
+  const holidaysExtra = days.filter(okDay), bad = days.filter(d => !okDay(d));
   const blank = [...f.elements].filter(el => el.type === 'number' && el.value.trim() === '' && !el.disabled);
   if (blank.length) { blank[0].focus(); return toast(`มีช่องตัวเลขที่ยังว่าง ${blank.length} ช่อง กรอกให้ครบก่อนเผยแพร่ (ใส่ 0 ถ้าตั้งใจไม่เปิด)`, true); }
-  if (bad.length) return toast('รูปแบบวันหยุดไม่ถูกต้อง: ' + bad.slice(0, 3).join(', ') + ' (ต้องเป็น 2027-02-21)', true);
+  if (bad.length) return toast('รูปแบบวันหยุดไม่ถูกต้อง: ' + bad.slice(0, 3).join(', ') + ' (ต้องเป็นแบบ 2570-02-21)', true);
   const rateVersion = cleanText(f.rateVersion.value, 120) || DEFAULTS.rateVersion;
   if (!canWrite()) return toast(needLogin(), true);
   try {
@@ -1235,7 +1287,15 @@ $('#rateForm').onsubmit = async e => {
 };
 
 // ---------- จัดการรถ: เพิ่ม/แก้ไข ภาพ สิ่งอำนวยความสะดวก ----------
-let draft = null, draftIdx = -1;
+let draft = null, draftIdx = -1, draftNew = false, draftBase = '';   // draftBase = ค่าตอนเปิดฟอร์ม ใช้ดูว่าฟอร์มนี้แก้อะไรไปบ้าง
+const carEdited = () => !!draft && JSON.stringify(draft) !== draftBase;
+// รวมเฉพาะช่องที่แก้ในฟอร์มนี้เข้ากับค่าล่าสุดของรถ (อัตราหรือจำนวนรถที่เพิ่งเผยแพร่จากหน้าอื่นหรือเครื่องอื่นไม่ถูกทับ)
+function mergeDraft(live) {
+  const b = JSON.parse(draftBase), out = { ...live }, same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  for (const k in draft) if (k !== 'rates' && !same(draft[k], b[k])) out[k] = draft[k];
+  out.rates = Object.fromEntries(['near', 'far'].map(z => [z, draft.rates[z].map((v, i) => v === b.rates[z][i] ? live.rates[z][i] : v)]));
+  return out;
+}
 const localPrev = {};                          // ภาพที่เพิ่งอัปโหลด แสดงจากเครื่องนี้ก่อน
 const prevSrc = f => localPrev[f] || imgUrl(f);
 const CF = k => $('#carForm').elements.namedItem(k);
@@ -1259,7 +1319,7 @@ $('#addCar').onclick = () => {
 
 function editCar(i) {
   const isNew = i >= CARS.length;
-  draftIdx = i;
+  draftIdx = i; draftNew = isNew;
   draft = JSON.parse(JSON.stringify(isNew ? blankCar() : CARS[i]));
   ['name', 'code', 'use', 'unit', 'cap'].forEach(k => CF(k).value = draft[k]);
   CF('seats').value = draft.seats || 0;
@@ -1271,8 +1331,9 @@ function editCar(i) {
   $('#carTitle').textContent = isNew ? 'เพิ่มรถใหม่' : 'แก้ไข: ' + draft.name;
   $('#swatches').innerHTML = [...new Set([...CAR_COLORS, draft.color])].map(c =>
     `<label style="--c:${c}" title="${c}"><input type="radio" name="color" value="${c}" ${c === draft.color ? 'checked' : ''} aria-label="สีป้าย ${c}"></label>`).join('');
-  $('#carRates').innerHTML = ['near', 'far'].map(z => `<tr><td style="white-space:nowrap">${BAND_NAME[z]}</td>${draft.rates[z].map((n, k) =>
-    `<td><input type="number" min="0" step="1" name="cr${z}${k}" value="${n}" ${draft.daily && k ? 'readonly tabindex="-1" style="opacity:.45"' : ''} aria-label="${BAND_NAME[z]} ช่อง ${k + 1}"></td>`).join('')}</tr>`).join('');
+  $('#carRateHead').innerHTML = rateHead(draft);
+  $('#carRates').innerHTML = ['near', 'far'].map(z => `<tr><td style="white-space:nowrap">${BAND_NAME[z]}</td>${rateCols(draft).map((t, k) =>
+    `<td data-label="${t}"><input type="number" min="0" step="1" name="cr${z}${k}" value="${draft.rates[z][k]}" aria-label="${BAND_NAME[z]} ${t}"></td>`).join('')}</tr>`).join('');
   draft.noStn ||= [];
   $('#carDests').innerHTML = LINES.map((line, i) => {
     const st = STATIONS.filter(s => s.line === i).sort(byLine), off = st.filter(s => draft.noStn.includes(s.name)).length;
@@ -1282,7 +1343,7 @@ function editCar(i) {
       ${st.map(s => `<label class="check small"><input type="checkbox" name="nd" value="${esc(s.name)}" ${draft.noStn.includes(s.name) ? 'checked' : ''}> <span class="muted">${s.code ?? '–'}</span> ${esc(s.name)}${s.km == null ? '' : ` <span class="muted">${kmText(s.km)}</span>`}${s.hidden ? ' <span class="muted">(ซ่อนอยู่)</span>' : ''}</label>`).join('')}</details>`;
   }).join('');
   $('#carRes').innerHTML = '';
-  upHint(); thumbs(); preview();
+  upHint(); thumbs(); preview(); draftBase = JSON.stringify(draft);
   $('#fleetList').hidden = true; $('#carForm').hidden = false;
   show('fleet'); window.scrollTo(0, 0);
 }
@@ -1323,7 +1384,7 @@ function thumbs() {
     <img src="${esc(prevSrc(f))}" alt="ภาพที่ ${k + 1}">
     <div class="row">${k ? `<button type="button" class="btn small line" data-img="main" data-k="${k}">${ic('star', 16)} ตั้งเป็นภาพหลัก</button>`
       : `<span class="small" style="padding:4px 6px;font-weight: 600;flex:1">${ic('star', 14)} ภาพหลัก</span>`}
-      <button type="button" class="btn small danger" data-img="del" data-k="${k}" aria-label="เอาภาพที่ ${k + 1} ออก">${ic('x', 16)} เอาออก</button></div></div>`).join('')
+      <button type="button" class="btn small danger" data-img="del" data-k="${k}" aria-label="เอาออก · ภาพที่ ${k + 1}">${ic('x', 16)} เอาออก</button></div></div>`).join('')
     : '<p class="muted" style="margin:0">ยังไม่มีภาพ</p>';
 }
 $('#thumbs').onclick = e => {
@@ -1362,7 +1423,7 @@ $('#carForm').onsubmit = async e => {
   if (!draft.name) return res.innerHTML = note('bad', 'alert', 'กรุณาใส่ชื่อรถ');
   if (CF('srcName').value.trim() && !draft.src) return res.innerHTML = note('bad', 'alert', 'ลิงก์แหล่งอ้างอิงต้องขึ้นต้นด้วย https://');
   if (!canWrite()) return res.innerHTML = note('bad', 'alert', needLogin());
-  const isNew = draftIdx >= CARS.length;
+  const isNew = draftNew;   // จำจากตอนเปิดฟอร์ม: ระหว่างนั้นเครื่องอื่นอาจเพิ่มรถแล้ว
   const btn = e.submitter; if (btn) btn.disabled = true;
   res.innerHTML = note('', 'refresh', 'กำลังเผยแพร่…');
   try {
@@ -1370,11 +1431,11 @@ $('#carForm').onsubmit = async e => {
     showSync(await saveConfig(() => {
       if (isNew && CARS.length >= MAX_CARS) throw new Error(`มีรถครบ ${MAX_CARS} รายการแล้ว`);
       const cars = CARS.slice();
-      cars[isNew ? CARS.length : draftIdx] = draft;
+      if (isNew) cars.push(draft); else cars[draftIdx] = mergeDraft(CARS[draftIdx]);
       return { cars };
     }, `${isNew ? 'เพิ่มรถ' : 'แก้ไขรถ'}: ${draft.name}`));
     toast(`${isNew ? 'เพิ่ม' : 'บันทึก'}รถ "${draft.name}" ขึ้น${CLOUD}แล้ว`);
-    closeCar(); rateForm(currentRates()); render();
+    closeCar(); if (!cfgDirty.has('rateForm')) rateForm(currentRates()); render();   // อัตรา/วันหยุดที่พิมพ์ค้างไว้อีกหน้าไม่หาย
   } catch (err) { res.innerHTML = note('bad', 'alert', 'เผยแพร่ไม่สำเร็จ: ' + esc(err.message)); }
   finally { if (btn) btn.disabled = false; }
 };
@@ -1421,13 +1482,13 @@ function destForm() {
   const keep = inTable && [a.closest('tr[data-s]')?.dataset.s, a.dataset.k];
   const rows = STATIONS.filter(s => stnQuery ? stnMatch(s, stnQuery) : s.line === stnLine).sort(byLine);
   $('#stnCount').textContent = stnQuery ? `พบ ${rows.length} สถานี (ค้นทุกสาย)` : `${rows.length} สถานีในสายนี้`;
-  $('#destList').innerHTML = rows.length ? `<table class="stntable"><thead><tr><th>รหัส</th><th>ชื่อสถานี</th><th>หลักกิโล (กม.)</th><th>สาย</th><th>ช่วงอัตรา</th><th>ซ่อน</th><th></th></tr></thead><tbody>
+  $('#destList').innerHTML = rows.length ? `<table class="stntable" aria-label="รายชื่อสถานี"><thead><tr><th>รหัส</th><th>ชื่อสถานี</th><th>หลักกิโล (กม.)</th><th>สาย</th><th>ช่วงอัตรา (กลุ่ม 1–3)</th><th>ซ่อน</th><th></th></tr></thead><tbody>
     ${rows.map(s => `<tr data-s="${esc(s.name)}" class="${s.hidden ? 'off' : ''}">
       <td class="code">${s.code ?? '–'}</td>
       <td data-label="ชื่อสถานี"><input data-k="name" value="${esc(s.name)}" maxlength="60" aria-label="ชื่อสถานี ${esc(s.name)}"></td>
       <td data-label="หลักกิโล (กม.)"><input data-k="km" type="number" min="0" max="3000" step="0.01" value="${s.km ?? ''}" placeholder="ยังไม่ระบุ" inputmode="decimal" aria-label="หลักกิโลของ ${esc(s.name)}"></td>
       <td data-label="สาย"><select data-k="line" aria-label="สายของ ${esc(s.name)}">${LINES.map((l, i) => `<option value="${i}" ${i === s.line ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
-      <td data-label="ช่วงอัตรา"><span class="badge ${fareBand(null, s) === 'far' ? 'warn' : 'ok'}">${BAND_NAME[fareBand(null, s)]}</span>${s.km == null ? '<br><span class="small" style="color:var(--bad)">กรุณาใส่หลักกิโล</span>' : ''}</td>
+      <td data-label="ช่วงอัตรา (กลุ่ม 1–3)"><span class="nw">${BAND_NAME[fareBand(null, s)]}</span>${s.km == null ? '<br><span class="small" style="color:var(--bad)">กรุณาใส่หลักกิโล</span>' : ''}</td>
       <td class="hide"><label class="hidetog"><input data-k="hidden" type="checkbox" ${s.hidden ? 'checked' : ''} aria-label="ซ่อน ${esc(s.name)}"><span>ซ่อนสถานีนี้</span></label></td>
       <td class="del">${isBook(s) ? '' : `<button type="button" class="btn small danger" data-del aria-label="ลบ ${esc(s.name)}" title="ลบสถานีที่เพิ่มเอง">${ic('trash', 16)}<span class="lbl"> ลบ</span></button>`}</td></tr>`).join('')}
     </tbody></table>` : `<p class="muted">${stnQuery ? 'ไม่พบสถานีที่ค้นหา' : 'ยังไม่มีสถานีในสายนี้ เพิ่มจากฟอร์มด้านบน'}</p>`;
@@ -1501,10 +1562,10 @@ $('#destList').addEventListener('click', async e => {
 });
 
 // ---------- ที่เที่ยว ----------
-let placeDraft = [];
+let placeDraft = [], placeBase = '';   // placeBase = รายการตอนเปิดหน้า ใช้ดูว่าเครื่องอื่นแก้ไปแล้วหรือไม่
 const placeStations = () => STATIONS.slice().sort(byLine);
 function placeForm(reset) {
-  if (reset) { placeDraft = clone(PLACES); cfgClean('t-places'); }
+  if (reset) { placeDraft = clone(PLACES); placeBase = JSON.stringify(PLACES); cfgClean('t-places'); }
   $('#placeList').innerHTML = placeDraft.length ? placeDraft.map((p, i) => `<div class="card prow" data-p="${i}">
     <label>ชื่อสถานที่ <input data-k="name" value="${esc(p.name)}" maxlength="60"></label>
     <div class="lab"><label for="pstn${i}">สถานีปลายทาง</label><div class="pst" data-i="${i}"></div>${stationOf(p.stn) ? '' : `<span class="small" style="color:var(--bad)">สถานี "${esc(p.stn)}" ไม่มีในรายการแล้ว กรุณาเลือกใหม่</span>`}</div>
@@ -1512,9 +1573,8 @@ function placeForm(reset) {
     <div class="pa">
       <button type="button" class="btn small line" data-up="${i}" ${i ? '' : 'disabled'} aria-label="เลื่อนขึ้น">${ic('up', 16)}</button>
       <button type="button" class="btn small danger" data-del="${i}" aria-label="ลบ ${esc(p.name)}">${ic('trash', 16)} ลบ</button></div>
-    <details class="px" ${p.img || p.by || p.link ? 'open' : ''}><summary>ไอคอน รูป และลิงก์ (ไม่บังคับ)</summary>
-    <p class="small muted">ใส่รูปต้องใส่เครดิตผู้ถ่ายด้วย ใช้เฉพาะภาพที่ได้รับอนุญาต · ไอคอนใช้อีโมจิ 1 ตัว แสดงเมื่อยังไม่มีรูป</p>
-    <label>ไอคอน <input data-k="icon" value="${esc(p.icon)}" maxlength="8"></label>
+    <details class="px" ${p.img || p.by || p.link ? 'open' : ''}><summary>รูปและลิงก์ (ไม่บังคับ)</summary>
+    <p class="small muted">ใส่รูปต้องใส่เครดิตผู้ถ่ายด้วย ใช้เฉพาะภาพที่ได้รับอนุญาต</p>
     <label class="pm">รูปภาพ (ลิงก์ https) <input data-k="img" type="url" inputmode="url" value="${esc(p.img || '')}" maxlength="2000" placeholder="${PLACE_EXTRA[p.name] ? 'ว่าง = ใช้รูปมาตรฐานของระบบ' : 'https://…'}"></label>
     <label>เครดิตรูป (ต้องใส่ถ้ามีรูป) <input data-k="by" value="${esc(p.by || '')}" maxlength="80" placeholder="เช่น ชื่อผู้ถ่าย · CC BY 4.0"></label>
     <label class="pl">ลิงก์สถานที่ (ว่าง = เปิด Google Maps ให้เอง) <input data-k="link" type="url" inputmode="url" value="${esc(p.link || '')}" maxlength="2000" placeholder="https://…"></label></details>
@@ -1537,7 +1597,7 @@ $('#addPlace').onclick = () => {
   placeDraft.push({ icon: '📍', name: '', stn: shownStations()[0]?.name || '', desc: '' }); placeForm();
   $(`[data-p="${placeDraft.length - 1}"] [data-k=name]`).focus();
 };
-$('#resetPlaces').onclick = async () => { showSync(await syncAll()); placeForm(true); toast('โหลดค่าล่าสุดแล้ว'); };
+$('#resetPlaces').onclick = async () => { if (!(await dropEdits('t-places'))) return; showSync(await syncAll()); placeForm(true); toast('โหลดค่าล่าสุดแล้ว'); };
 $('#savePlaces').onclick = async () => {
   const res = $('#placeRes'), list = placeDraft.map(cleanPlace);
   const bad = list.findIndex(p => !p);
@@ -1551,7 +1611,15 @@ $('#savePlaces').onclick = async () => {
   }
   res.innerHTML = note('', 'refresh', 'กำลังเผยแพร่…');
   try {
-    showSync(await saveConfig(() => ({ places: list }), 'แก้ไขสถานที่ท่องเที่ยว'));
+    let force = false, info;
+    const send = () => saveConfig(() => { if (!force && JSON.stringify(PLACES) !== placeBase) throw new Error('SAME_PART'); return { places: list }; }, 'แก้ไขสถานที่ท่องเที่ยว');
+    try { info = await send(); }
+    catch (err) {
+      if (err.message !== 'SAME_PART') throw err;
+      if (!(await askOver('ที่เที่ยว'))) return res.innerHTML = note('', 'alert', 'ยังไม่ได้เผยแพร่ รายการที่แก้ไว้ยังอยู่ในหน้านี้');
+      force = true; info = await send();
+    }
+    showSync(info);
     res.innerHTML = note('ok', 'ok', `เผยแพร่ที่เที่ยวขึ้น${CLOUD}แล้ว`); placeForm(true);
   } catch (err) { res.innerHTML = note('bad', 'alert', 'เผยแพร่ไม่สำเร็จ: ' + esc(err.message)); }
 };
@@ -1560,8 +1628,9 @@ $('#savePlaces').onclick = async () => {
 const RULE_LABELS = {
   leadWorkdays: 'ยื่นล่วงหน้าไม่น้อยกว่า (วันทำการ)', depositPct: 'เงินมัดจำ (% ของค่าเช่า)', payDays: 'ชำระค่าเช่าเต็มจำนวนภายใน (วันทำการ)',
   cancelDays: 'ยกเลิกล่วงหน้าอย่างน้อย (วัน)', cancelPct: 'ค่าธรรมเนียมยกเลิก (%)', cancelMin: 'ค่าธรรมเนียมยกเลิกขั้นต่ำ (บาท/คัน)',
-  changeFee: 'ค่าเปลี่ยนแปลงการเดินทาง (บาท/คัน)', soundFee: 'ค่าเจ้าหน้าที่ควบคุมเครื่องเสียง (บาท/เที่ยว)', waitHours: 'รอรับกลับไม่คิดค่าบริการสำหรับช่วงไม่เกิน (ชั่วโมง)',
+  changeFee: 'ค่าเปลี่ยนแปลงการเดินทาง (บาท/คัน)', soundFee: 'ค่าเจ้าหน้าที่ควบคุมเครื่องเสียง (บาท/คัน/เที่ยว)', waitHours: 'รอรับกลับไม่คิดค่าบริการสำหรับช่วงไม่เกิน (ชั่วโมง)',
   replyDays: 'เป้าหมายตอบคำขอภายใน (วันทำการ) · 0 = ปิด',
+  keepDays: 'เก็บชื่อ เบอร์โทร และแชทกี่วันหลังวันเดินทาง (แชทนับจากข้อความล่าสุดหรือวันเดินทาง แล้วแต่วันใดช้ากว่า) แล้วระบบลบเอง · 0 = ไม่ลบเอง',
 };
 const SF = k => $('#setForm').elements.namedItem(k);
 // ---------- รูปหัวเว็บหน้าแรก ----------
@@ -1635,8 +1704,8 @@ function faqRows(list) {
     <label>คำถามข้อ ${i + 1} <input value="${esc(q)}" maxlength="160"></label>
     <label style="margin-top:10px">คำตอบ <textarea rows="3" maxlength="1000">${esc(a)}</textarea></label>
     <div class="actions tight">
-      <button type="button" class="btn small line" data-fup="${i}" ${i ? '' : 'disabled'} aria-label="เลื่อนคำถามข้อ ${i + 1} ขึ้น">${ic('up', 16)} เลื่อนขึ้น</button>
-      <button type="button" class="btn small danger" data-fdel="${i}" ${list.length > 1 ? '' : 'disabled'} aria-label="ลบคำถามข้อ ${i + 1}">${ic('trash', 16)} ลบข้อนี้</button></div></div>`).join('');
+      <button type="button" class="btn small line" data-fup="${i}" ${i ? '' : 'disabled'} aria-label="เลื่อนขึ้น · คำถามข้อ ${i + 1}">${ic('up', 16)} เลื่อนขึ้น</button>
+      <button type="button" class="btn small danger" data-fdel="${i}" ${list.length > 1 ? '' : 'disabled'} aria-label="ลบข้อนี้ · คำถามข้อ ${i + 1}">${ic('trash', 16)} ลบข้อนี้</button></div></div>`).join('');
   $('#faqAdd').disabled = list.length >= MAX_FAQ;
   faqPrev();
 }
@@ -1664,6 +1733,11 @@ function setForm() {
 }
 // ค่าในฟอร์มแยกเป็นส่วน · setBase = ค่าตอนเปิดฟอร์ม ใช้ดูว่าส่วนไหนถูกแก้ (เผยแพร่เฉพาะส่วนนั้น ไม่ทับส่วนที่เครื่องอื่นเพิ่งแก้)
 let setBase = {};
+const PART_NAMES = { notice: 'ประกาศ', rules: 'เงื่อนไขการเช่า', contact: 'ข้อมูลติดต่อ', hero: 'ข้อความหัวเว็บ', faq: 'คำถามที่พบบ่อย', heroes: 'รูปหัวเว็บ' };
+// ค่าที่ใช้อยู่จริงตอนนี้ แยกส่วนและจัดรูปเดียวกับ setParts (ใช้ดูว่าเครื่องอื่นแก้ส่วนเดียวกันไปแล้วหรือไม่)
+const partsNow = () => ({ notice: { on: NOTICE.on, level: NOTICE.level === 'warn' ? 'warn' : 'info', text: cleanText(NOTICE.text, 300) || '' }, rules: { ...RULES }, contact: { phone: cleanText(SITE.phone, 40), office: cleanText(SITE.office, 200) },
+  hero: { t1: HERO.t1, t2: HERO.t2, lead: HERO.lead }, faq: FAQ.map(([q, a]) => [q, a]), heroes: (SITE.heroes || []).filter(okImg).slice(0, 1) });
+const askOver = what => ask({ title: 'เครื่องอื่นเพิ่งแก้ส่วนเดียวกัน', ok: 'ใช้ของฉันแทน', no: 'ยังไม่เผยแพร่', body: `ส่วนที่แก้ชนกัน: <b>${esc(what)}</b><br>ถ้าใช้ของคุณ ค่าที่อีกเครื่องเพิ่งเผยแพร่จะถูกแทนที่ · ถ้าต้องการดูก่อน ให้คัดลอกข้อความของคุณไว้ แล้วกด "ยกเลิกการแก้ไข" เพื่อโหลดค่าล่าสุด` });
 const setParts = () => Object.fromEntries(Object.entries({
   notice: { on: SF('noticeOn').checked, level: SF('noticeLevel').value === 'warn' ? 'warn' : 'info', text: cleanText(SF('noticeText').value, 300) || '' },
   rules: Object.fromEntries(Object.keys(RULES).map(k => [k, Math.max(0, Math.round(+SF('rule_' + k).value || 0))])),
@@ -1678,7 +1752,7 @@ function noticePrev() {
 }
 $('#setForm').addEventListener('input', () => { noticePrev(); heroPrev(); faqPrev(); });
 $('#setForm').addEventListener('invalid', e => { const d = e.target.closest('details'); if (d) d.open = true; }, true);   // ช่องที่ผิดอยู่ในกล่องที่พับ ให้กางก่อน
-$('#resetSet').onclick = async () => { showSync(await syncAll()); setForm(); toast('โหลดค่าล่าสุดแล้ว'); };
+$('#resetSet').onclick = async () => { if (!(await dropEdits('setForm'))) return; showSync(await syncAll()); setForm(); toast('โหลดค่าล่าสุดแล้ว'); };
 $('#setForm').onsubmit = async e => {
   e.preventDefault();
   const res = $('#setRes');
@@ -1697,8 +1771,23 @@ $('#setForm').onsubmit = async e => {
   res.innerHTML = note('', 'refresh', 'กำลังเผยแพร่…');
   try {
     const now = setParts(), part = Object.fromEntries(Object.keys(now).filter(k => now[k] !== setBase[k]).map(k => [k, JSON.parse(now[k])]));
-    if (!Object.keys(part).length) return res.innerHTML = note('', 'help', 'ยังไม่ได้แก้ข้อมูล จึงไม่มีอะไรต้องเผยแพร่');
-    showSync(await saveConfig(() => part, 'แก้ไขข้อความหน้าแรก ประกาศ คำถามที่พบบ่อย เงื่อนไข และข้อมูลติดต่อ'));
+    if (!Object.keys(part).length) { setForm(); return res.innerHTML = note('', 'help', 'ยังไม่ได้แก้ข้อมูล จึงไม่มีอะไรต้องเผยแพร่'); }
+    // เครื่องอื่นเผยแพร่ส่วนเดียวกันระหว่างที่แก้อยู่: ถามก่อนทับ
+    let force = false;
+    const send = () => saveConfig(() => {
+      const live = partsNow(), hit = Object.keys(part).filter(k => JSON.stringify(live[k]) !== setBase[k]);
+      if (hit.length && !force) throw Object.assign(new Error('SAME_PART'), { hit });
+      return part;
+    }, 'แก้ไขข้อความหน้าแรก ประกาศ คำถามที่พบบ่อย เงื่อนไข และข้อมูลติดต่อ');
+    if (part.rules && part.rules.keepDays && (part.rules.keepDays < RULES.keepDays || !RULES.keepDays) && !(await ask({ title: `เก็บข้อมูลผู้เช่าเพียง ${part.rules.keepDays} วันหรือไม่?`, ok: 'ใช่ ใช้ค่านี้',
+      body: 'ชื่อ เบอร์โทร บันทึกภายใน และแชทที่เก่ากว่านี้จะ<b>ถูกลบถาวร</b>ในครั้งถัดไปที่มีผู้เข้าสู่ระบบหรือมีคำขอใหม่ ควรดาวน์โหลดไฟล์สำรองก่อน' }))) return res.innerHTML = note('', 'alert', 'ยังไม่ได้เผยแพร่ ค่าที่แก้ไว้ยังอยู่ในฟอร์มนี้');
+    let info; try { info = await send(); }
+    catch (err) {
+      if (err.message !== 'SAME_PART') throw err;
+      if (!(await askOver(err.hit.map(k => PART_NAMES[k]).join(', ')))) return res.innerHTML = note('', 'alert', 'ยังไม่ได้เผยแพร่ ข้อความที่แก้ไว้ยังอยู่ในฟอร์มนี้');
+      force = true; info = await send();
+    }
+    showSync(info);
     res.innerHTML = note('ok', 'ok', `เผยแพร่ขึ้น${CLOUD}แล้ว`); setForm(); render();
   } catch (err) { res.innerHTML = note('bad', 'alert', 'เผยแพร่ไม่สำเร็จ: ' + esc(err.message)); }
 };
@@ -1727,6 +1816,21 @@ $('#printDay').onclick = () => {
 };
 
 // ---------- รายงาน: หน้า "สถิติและพยากรณ์" อยู่ที่ js/stats.js ----------
+const BACKUP_KEY = 'charterBackupAt';
+const backupNote = () => { let t = ''; try { t = localStorage.getItem(BACKUP_KEY) || ''; } catch {} const n = t ? Math.floor((Date.now() - new Date(t)) / 864e5) : null;
+  $('#backupAt').innerHTML = n === null ? 'ยังไม่เคยสำรองจากเครื่องนี้' : `สำรองจากเครื่องนี้ล่าสุด ${dateTime(t)}${n >= 7 ? ' · <b>เกิน 7 วันแล้ว</b>' : ''}`; };
+$('#backupRun').onclick = async e => {
+  const b = e.currentTarget, res = $('#backupRes'); b.disabled = true; res.innerHTML = note('', 'refresh', 'กำลังอ่านข้อมูลทุกตาราง…');
+  try {
+    // เครื่องหมาย $ เขียนเป็น \u0024 (ค่าเดิมทุกประการ): ข้อความที่คนนอกพิมพ์จึงปิดเครื่องหมายคำพูดของไฟล์กู้คืนแล้วแทรกคำสั่ง SQL ไม่ได้
+    const d = await sbBackup(), a = document.createElement('a'), n = Object.values(d.tables).reduce((s, t) => s + t.length, 0);
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(d).replace(/\$/g, '\\u0024')], { type: 'application/json' })); a.download = `สำรองข้อมูล-${iso(today())}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    try { localStorage.setItem(BACKUP_KEY, d.made); } catch {}
+    res.innerHTML = note('ok', 'ok', `ได้ไฟล์แล้ว ${n.toLocaleString('th-TH')} แถว จาก ${Object.keys(d.tables).length} ตาราง <b>ในไฟล์มีชื่อและเบอร์โทรผู้เช่า</b> เก็บในที่ส่วนตัวและห้ามอัปโหลดขึ้น GitHub`);
+    sbLog('สำรองข้อมูลทั้งหมดเป็นไฟล์'); backupNote();
+  } catch (err) { res.innerHTML = note('bad', 'alert', 'สำรองข้อมูลไม่สำเร็จ: ' + esc(err.message)); }
+  finally { b.disabled = false; icons(res); }
+};
 const csvPhone = p => /^0\d{8,9}$/.test(p || '') ? p.replace(/^(02|0\d\d)(\d{3})(\d+)$/, '$1-$2-$3') : p;   // มีขีด Excel จึงไม่ตัดเลข 0 หน้า
 $('#csv').onclick = () => {
   const head = ['เลขอ้างอิง', 'สถานะ', 'ชื่อ', 'หน่วยงาน', 'โทร', 'รถ', 'ต้นทาง', 'ปลายทาง', 'วันเดินทาง', 'วันกลับ', 'รูปแบบ', 'ผู้เดินทาง', 'ค่าเช่า', 'ออกเมื่อ', `อยู่ใน${CLOUD}`.trim()];
@@ -1769,7 +1873,7 @@ function alertItems() {
     const info = `${C.name} · ${rangeText(q.date, last)}${who(q) ? ' · ' + who(q) : ''}`;
     if (q.st === 0) {
       const f = freeSpan(q.car, q.date, last, ref);
-      if (q.date <= now) add('gone0:' + ref, 'urgent', 'bad', 'alert', `${ref} วันเดินทางผ่านแล้วแต่ยังรอยืนยัน`, `${info} — ควรปฏิเสธเพื่อปิดคำขอ`, go);
+      if (q.date <= now) add('gone0:' + ref, 'urgent', 'bad', 'alert', `${ref} ${q.date === now ? 'ถึงวันเดินทาง' : 'เลยวันเดินทาง'}แล้ว แต่ยังรอยืนยัน`, `${info} — ควรปฏิเสธเพื่อปิดคำขอ`, go);
       else if (dl < now) add('late0:' + ref, 'urgent', 'bad', 'alert', `${ref} เลยกำหนดยื่นหนังสือแล้ว แต่ยังรอยืนยัน`, `${info} · กำหนดยื่น ${thDate(dl)} — ติดต่อผู้เช่าหรือปฏิเสธ`, go);
       else if (f.left <= 0) add('full0:' + ref, 'urgent', 'bad', f.closed ? 'wrench' : 'calendar', `${ref} ยืนยันไม่ได้ เพราะ${f.closed ? 'ปิดรถ' : 'คิวเต็ม'}วันที่ ${thDate(f.day)}`, `${info} — แจ้งผู้เช่าให้เลือกวันอื่น`, go);
       else if (replyLate(q)) add('slow0:' + ref, 'urgent', 'bad', 'clock', `คำขอ ${ref} รอตอบเกินกำหนด`, `${info} · ส่งมาเมื่อ ${thDate(iso(new Date(q.at)))} ควรตอบภายใน ${thDate(iso(replyBy(q)))} · ยื่นหนังสือภายใน ${thDate(dl)}`, go);
@@ -1777,12 +1881,17 @@ function alertItems() {
       if (q.date > now && priceOf(q) !== q.price && !priceAdj(q)) add('price:' + ref, 'request', 'warn', 'tag', `${ref} ราคาไม่ตรงตารางอัตรา`, `ในคำขอ ${baht(q.price)} — ตรวจก่อนยืนยัน`, go);
     }
     if (q.st === 1 && dl < now && q.date >= now) add('late1:' + ref, 'urgent', 'bad', 'file', `${ref} เลยกำหนดยื่นหนังสือและมัดจำ`, `${info} · กำหนด ${thDate(dl)}`, go);
-    if ((q.st === 1 || q.st === 2) && q.date >= now && n <= 3) add('pay:' + ref, 'urgent', 'bad', 'baht', `${ref} เดินทาง${n === 0 ? 'วันนี้' : `ในอีก ${n} วัน`} แต่ยังชำระไม่ครบ`, `${info} · สถานะ: ${statusName(q.st)}`, go);
-    if (q.st >= 1 && q.st <= 3 && last < now) add('done:' + ref, 'request', 'warn', 'ok', `${ref} เดินทางแล้ว รอปิดงาน`, `${info} — เปลี่ยนเป็น "เดินทางเสร็จสิ้น" แล้วส่งแบบประเมินให้ผู้เช่า`, go);
+    if ((q.st === 1 || q.st === 2) && last >= now && n <= 3) add('pay:' + ref, 'urgent', 'bad', 'baht', `${ref} ${n < 0 ? 'กำลังเดินทาง' : n === 0 ? 'เดินทางวันนี้' : `เดินทางในอีก ${n} วัน`} แต่ยังชำระไม่ครบ`, `${info} · สถานะ: ${statusName(q.st)}`, go);
+    if ((q.st === 1 || q.st === 2) && last < now) add('gone1:' + ref, 'request', 'warn', 'alert', `${ref} เลยวันเดินทางแล้ว แต่${q.st === 1 ? 'ยังไม่ได้รับหนังสือและมัดจำ' : 'ยังชำระไม่ครบ'}`, `${info} — ตรวจสอบกับผู้เช่าว่าได้เดินทางหรือไม่ หากไม่ได้เดินทางให้กด "ยกเลิกคิว"`, go);
+    if (q.st === 3 && last < now) add('done:' + ref, 'request', 'warn', 'ok', `${ref} เดินทางแล้ว รอปิดงาน`, `${info} — เปลี่ยนเป็น "เดินทางเสร็จสิ้น" แล้วส่งแบบประเมินให้ผู้เช่า`, go);
     if (q.st >= 1 && q.st <= 3 && last >= now && tripDays(q).some(d => used(q.car, d) > capOn(q.car, d)))
       add('clash:' + ref, 'urgent', 'bad', 'wrench', `${ref} ชนกับวันปิดรถ`, `${info} — รถไม่พอในบางวัน ติดต่อผู้เช่าหรือแก้วันปิดรถ`, go);
     if (q.st >= 1 && q.st <= 3 && q.date >= now && n <= 7) add('trip:' + ref, 'calendar', 'info', 'train', `${ref} ออกเดินทาง${whenText(q.date)}`, info, { day: q.date });
   });
+  if (SB_ON && isAdmin() && sbSchema !== null && sbSchema < SCHEMA_VER)
+    add('schema:' + SCHEMA_VER, 'request', 'warn', 'alert', 'ฐานข้อมูลยังเป็นรุ่นเก่า บางส่วนยังใช้ไม่ได้', 'แก้สถานะที่กดผิด การยืนยันเบอร์ก่อนประเมิน และการลบข้อมูลตามอายุ จะทำงานหลังรัน supabase/schema.sql รุ่นใหม่ (สำรองข้อมูลก่อน)', { tab: 'sb', sv: 'check' });
+  if (SB_ON && isAdmin() && STAFF_LIST.some(x => x.is_me && x.role === 'admin' && x.mfa === false))
+    add('mfa', 'calendar', 'info', 'shield', 'แนะนำให้เปิดการยืนยันตัวตนสองขั้น', 'บัญชีผู้ดูแลระบบเห็นชื่อและเบอร์โทรผู้เช่าทั้งหมด เปิดได้ที่ บัญชีของฉัน ใช้เวลาไม่กี่นาที', { tab: 'sb', sv: 'me' });
   (typeof CHATS !== 'undefined' && CHATS || []).filter(c => !c.closed && chatUnread(c)).forEach(c =>
     add('chat:' + c.id, 'request', 'warn', 'send', `ข้อความใหม่จาก ${c.name || 'ผู้เช่า (ไม่ระบุชื่อ)'}`, `${c.ref ? c.ref + ' · ' : ''}${c.topic || 'แชทกับผู้เช่า'} · ${chatTime(c.last_customer_at)}`, { chat: c.id }));
   const in7 = iso(addDays(today(), 7));
@@ -1806,7 +1915,7 @@ function alertItems() {
   // รายการวันหยุดใกล้หมด: คำขอที่เดินทางอีก 90 วันข้างหน้าตกปีที่ยังไม่มีวันหยุดรายปีเลย = วันทำการและกำหนดยื่นหนังสือจะคลาดเคลื่อน
   const hy = String(addDays(today(), 90).getFullYear());
   if (![...HOLIDAYS.yearly, ...HOLIDAYS.extra].some(d => d.startsWith(hy)))
-    add('sys:holiday:' + hy, 'system', 'warn', 'calendar', `ยังไม่มีวันหยุดของปี ${+hy + 543}`, 'กรอกวันพระ วันชดเชย และวันหยุดพิเศษ ไม่งั้นกำหนดยื่นหนังสือจะคลาดเคลื่อน', { tab: 'rates' });
+    add('sys:holiday:' + hy, 'system', 'warn', 'calendar', `ยังไม่มีวันหยุดของปี ${+hy + 543}`, 'กรอกวันสำคัญทางพุทธศาสนา วันชดเชย และวันหยุดพิเศษ มิฉะนั้นกำหนดยื่นหนังสือจะคลาดเคลื่อน', { tab: 'rates' });
   // รถที่มีอัตราค่าเช่าแล้วแต่ยังไม่ใส่จำนวนที่นั่ง = ระบบเช็กที่นั่งต่อคนและคำนวณราคาต่อคนให้ลูกค้าไม่ได้
   const noSeat = CARS.filter(C => startPrice(C) != null && !C.seats).map(C => C.name);
   if (noSeat.length) add('sys:seats:' + noSeat.join(','), 'system', 'warn', 'train', `ยังไม่ได้ใส่จำนวนที่นั่งของ ${noSeat.length} ชนิดรถ`, `${noSeat.slice(0, 3).join(', ')}${noSeat.length > 3 ? ' ฯลฯ' : ''} — ใส่ช่องจำนวนที่นั่งในหน้า "จัดการรถ" เพื่อให้ลูกค้าเห็นราคาต่อคนและระบบเตือนเมื่อที่นั่งไม่พอ`, { tab: 'fleet' });
@@ -1822,6 +1931,7 @@ function alerts() {
   todayCard(load(), iso(today()));
   const unseen = ALERTS.filter(a => a.level !== 'info' && !seen.has(a.id)).length;
   $('#cAlerts').hidden = !unseen; $('#cAlerts').textContent = unseen;
+  $('#cAlerts').classList.toggle('hot', ALERTS.some(a => a.level === 'bad' && !seen.has(a.id)));   // สีแดงเฉพาะเมื่อมีเรื่องด่วน
   $('#alertTabs').innerHTML = ALERT_CATS.map(([k, t]) => {
     const n = ALERTS.filter(a => !k || a.cat === k).length;
     return `<button type="button" class="tabbtn" data-cat="${k}" aria-pressed="${alertCat === k}">${t}${n ? ` <b>${n}</b>` : ''}</button>`;
@@ -1859,31 +1969,35 @@ async function loadRatings() {
   catch (e) { RATINGS = null; ratingsErr = e.message; }
 }
 const avg = a => a.length ? a.reduce((s, n) => s + n, 0) / a.length : 0;
+const sdOf = a => { const m = avg(a); return a.length > 1 ? Math.sqrt(a.reduce((s, n) => s + (n - m) ** 2, 0) / (a.length - 1)) : null; };   // ส่วนเบี่ยงเบนมาตรฐานของกลุ่มตัวอย่าง (หารด้วย n − 1)
+const fix2 = n => n.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fix1 = n => n.toLocaleString('th-TH', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 function ratingsView() {
   const off = !SB_ON ? 'แบบประเมินความพึงพอใจใช้ได้เมื่อเชื่อมฐานข้อมูล Supabase (ผู้เช่าประเมินในหน้าติดตามสถานะหลังเดินทางเสร็จสิ้น)'
     : !sbStaff ? 'เข้าสู่ระบบเจ้าหน้าที่ (เมนู เจ้าหน้าที่และระบบ) เพื่อดูผลประเมิน' : ratingsErr ? `โหลดผลประเมินไม่ได้: ${ratingsErr} — ถ้าเพิ่งอัปเดตเว็บ ให้รัน supabase/schema.sql ใหม่ทั้งไฟล์` : '';
-  $('#rtNote').innerHTML = off ? note(ratingsErr ? 'bad' : 'info', ratingsErr ? 'alert' : 'help', esc(off)) : '';
+  const few = !off && RATINGS?.length && RATINGS.length < 10, old = off ? 0 : (RATINGS || []).filter(r => r.checked === false).length;
+  $('#rtNote').innerHTML = !off && (few || old) ? note('', 'help', [few ? `มีผู้ตอบ ${RATINGS.length} ราย น้อยกว่า 10 ราย ใช้ดูแนวโน้มได้ แต่ยังไม่ควรสรุปเป็นตัวเลขของผู้เช่าทั้งหมด` : '', old ? `${old} รายการส่งก่อนมีการยืนยันเบอร์โทร จึงไม่ยืนยันว่าเป็นผู้เช่าจริง` : ''].filter(Boolean).join('<br>')) : off ? note(ratingsErr ? 'bad' : 'info', ratingsErr ? 'alert' : 'help', esc(off)) : '';
   $('#rtBody').hidden = !!off || !RATINGS;
   if (off || !RATINGS) return;
   const R = RATINGS, byRef = new Map(load().map(q => [q.ref, q]));
+  $('#rtStats').hidden = $('#rtGrid').hidden = $('#rtCsv').hidden = !R.length;
   const done = load().filter(q => q.st === 4).length;
   $('#rtStats').innerHTML = [
     ['users', 'ผู้ประเมิน', `${R.length} ราย`],
-    ['star', 'คะแนนรวมเฉลี่ย', R.length ? `${fix1(avg(R.map(r => r.overall)))} / 5` : '–'],
-    ['ok', 'พอใจถึงพอใจมาก (4–5)', R.length ? Math.round(R.filter(r => r.overall >= 4).length / R.length * 100) + '%' : '–'],
-    ['inbox', 'อัตราการตอบแบบประเมิน', done ? Math.min(100, Math.round(R.length / done * 100)) + '%' : '–'],
-  ].map(([i, t, n]) => `<div class="card"><span class="ib">${ic(i)}</span><span class="sl">${t}</span><strong>${n}</strong></div>`).join('');
+    ['star', 'คะแนนรวมเฉลี่ย', R.length ? `${fix2(avg(R.map(r => r.overall)))} / 5` : '–', sdOf(R.map(r => r.overall)) == null ? '' : `SD ${fix2(sdOf(R.map(r => r.overall)))}`],
+    ['ok', 'พอใจถึงพอใจมาก (4–5)', R.length ? Math.round(R.filter(r => r.overall >= 4).length / R.length * 100) + '%' : '–', `${R.filter(r => r.overall >= 4).length} จาก ${R.length} ราย`],
+    ['inbox', 'อัตราการตอบแบบประเมิน', done ? Math.min(100, Math.round(R.length / done * 100)) + '%' : '–', done ? `${R.length} จาก ${done} งานที่ปิดแล้ว` : ''],
+  ].map(([i, t, n, d]) => `<div class="card"><span class="ib">${ic(i)}</span><span class="sl">${t}</span><strong>${n}</strong>${d ? `<small class="sd">${d}</small>` : ''}</div>`).join('');
   $('#rtAspects').innerHTML = RATING_ASPECTS.map((a, k) => {
     const s = R.map(r => r.scores?.[k]).filter(n => Number.isInteger(n));
-    return bar(`${esc(a)} <span class="small muted">(${s.length} คน)</span>`, s.length ? +avg(s).toFixed(1) : 0, 5, s.length && avg(s) < 3 ? 'var(--bad)' : 'var(--ok)', ' / 5');
+    return bar(`${esc(a)} <span class="small muted">(${s.length} คน${sdOf(s) == null ? '' : ` · SD ${fix2(sdOf(s))}`})</span>`, s.length ? +avg(s).toFixed(2) : 0, 5, s.length && avg(s) < 3 ? 'var(--bad)' : 'var(--brand)', ' / 5');
   }).join('');
   $('#rtCars').innerHTML = CARS.map((c, i) => {
     const s = R.filter(r => byRef.get(r.ref)?.car === i).map(r => r.overall);
-    return s.length ? bar(`${esc(c.name)} <span class="small muted">(${s.length} คน)</span>`, +avg(s).toFixed(1), 5, c.color, ' / 5') : '';
+    return s.length ? bar(`${esc(c.name)} <span class="small muted">(${s.length} คน)</span>`, +avg(s).toFixed(1), 5, 'var(--brand)', ' / 5') : '';
   }).join('') || '<p class="muted">ยังไม่มีข้อมูล</p>';
   const maxN = Math.max(1, ...[5, 4, 3, 2, 1].map(k => R.filter(r => r.overall === k).length));
-  $('#rtDist').innerHTML = [5, 4, 3, 2, 1].map(k => bar(`${stars(k)} ${RATING_WORDS[k]}`, R.filter(r => r.overall === k).length, maxN, k >= 4 ? 'var(--ok)' : k === 3 ? '#D97706' : 'var(--bad)', ' คน')).join('');
+  $('#rtDist').innerHTML = [5, 4, 3, 2, 1].map(k => bar(`${stars(k)} ${RATING_WORDS[k]}`, R.filter(r => r.overall === k).length, maxN, 'var(--brand)', ' คน')).join('');
   $('#rtList').innerHTML = R.length ? R.slice(0, 50).map(r => {
     const q = byRef.get(r.ref);
     return `<div class="evrow" style="--c:${r.overall >= 4 ? 'var(--ok)' : r.overall === 3 ? '#D97706' : 'var(--bad)'}">
@@ -1891,13 +2005,13 @@ function ratingsView() {
       <div style="flex:1;min-width:0"><b>${r.overall}/5 ${RATING_WORDS[r.overall]}</b> · <span class="small muted">${esc(new Date(r.created_at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }))}${q ? ' · ' + esc(CARS[q.car].name) + ' · เดินทาง ' + thDate(q.date) : ''}</span>
         ${r.comment ? `<br>“${esc(r.comment)}”` : '<br><span class="small muted">ไม่มีความคิดเห็น</span>'}</div>
       <button type="button" class="btn small line" data-rref="${r.ref}">${r.ref}</button></div>`;
-  }).join('') : '<p class="muted">ยังไม่มีผู้ประเมิน · เมื่อเปลี่ยนสถานะเป็น "เดินทางเสร็จสิ้น" ส่งลิงก์ประเมินจากหน้าตรวจใบประเมินให้ผู้เช่าได้</p>';
+  }).join('') : '<p class="muted">ยังไม่มีผู้ประเมิน · เมื่อปิดงานแล้ว กดปุ่ม "ลิงก์แบบประเมิน" ที่คำขอนั้นในหน้าคำขอเช่ารถ แล้วส่งให้ผู้เช่า</p>';
 }
 $('#rtList').onclick = e => { const b = e.target.closest('[data-rref]'); if (b) openRef(b.dataset.rref); };
 $('#rtReload').onclick = async () => { await loadRatings(); ratingsView(); alerts(); toast('โหลดผลประเมินล่าสุดแล้ว'); };
 // ช่องข้อความที่ขึ้นต้นด้วย = + - @ โปรแกรมตารางจะรันเป็นสูตร (ชื่อผู้เช่าเป็นข้อความที่คนนอกส่งมา) → นำหน้าด้วย ' ให้เป็นข้อความ
 const csvCell = c => {
-  const s = typeof c === 'string' && /^\s*[=+\-@＝＋－＠]/.test(c) ? "'" + c : String(c ?? '');
+  const s = typeof c === 'string' && /^[\t\r\n]|^\s*[=+\-@＝＋－＠]/.test(c) ? "'" + c : String(c ?? '');
   return `"${s.replace(/"/g, '""')}"`;
 };
 const csvDownload = (name, head, rows) => {
@@ -1908,8 +2022,8 @@ const csvDownload = (name, head, rows) => {
 $('#rtCsv').onclick = () => {
   if (!RATINGS?.length) return toast('ยังไม่มีผลประเมิน', true);
   const byRef = new Map(load().map(q => [q.ref, q]));
-  csvDownload(`ผลประเมินความพึงพอใจ-${iso(today())}.csv`, ['เลขอ้างอิง', 'ประเมินเมื่อ', 'รถ', 'วันเดินทาง', 'คะแนนรวม', ...RATING_ASPECTS, 'ความคิดเห็น'],
-    RATINGS.map(r => { const q = byRef.get(r.ref); return [r.ref, new Date(r.created_at).toLocaleString('th-TH'), q ? CARS[q.car].name : '', q?.date || '', r.overall, ...RATING_ASPECTS.map((_, k) => r.scores?.[k] ?? ''), r.comment]; }));
+  csvDownload(`ผลประเมินความพึงพอใจ-${iso(today())}.csv`, ['เลขอ้างอิง', 'ประเมินเมื่อ', 'รถ', 'วันเดินทาง', 'คะแนนรวม', ...RATING_ASPECTS, 'ความคิดเห็น', 'ยืนยันเบอร์โทรแล้ว'],
+    RATINGS.map(r => { const q = byRef.get(r.ref); return [r.ref, new Date(r.created_at).toLocaleString('th-TH'), q ? CARS[q.car].name : '', q?.date || '', r.overall, ...RATING_ASPECTS.map((_, k) => r.scores?.[k] ?? ''), r.comment, r.checked ? 'ใช่' : 'ไม่']; }));
 };
 
 // ---------- ค้นหาด่วน (Ctrl+K) ----------
@@ -1979,10 +2093,10 @@ function sbPanel() {
 function showGate(msg) {
   dropContacts(q => q.dbc);
   $('#gate').hidden = false; $('.app').hidden = true;
-  $('#gateWait').hidden = true; $('#gateForm').hidden = false;
-  $('#gateRes').innerHTML = msg ? note('bad', 'alert', esc(msg)) : '';
+  $('#gateWait').hidden = true; $('#gateForm').hidden = sbNeedMfa; $('#mfaGate').hidden = !sbNeedMfa;
+  $('#gateRes').innerHTML = msg ? note('bad', 'alert', esc(msg)) : ''; $('#mfaRes').innerHTML = ''; $('#mfaCode').value = '';
   window.appReady?.();
-  $('#gateId').focus();
+  $(sbNeedMfa ? '#mfaCode' : '#gateId').focus();
 }
 $('#gateForm').onsubmit = async e => {
   e.preventDefault();
@@ -1994,6 +2108,7 @@ $('#gateForm').onsubmit = async e => {
   try {
     const ok = await sbLogin(login, f.password.value);
     f.password.value = '';
+    if (sbNeedMfa) { showGate(); return icons($('#gate')); }   // เปิดยืนยันสองขั้นไว้: ถามรหัส 6 หลักก่อน
     await sbLogLogin('login');   // บัญชีที่ไม่ใช่เจ้าหน้าที่ ฐานข้อมูลบันทึกเป็น "ถูกปฏิเสธ"
     if (!ok) { await sbLogout(); throw new Error('บัญชีนี้ยังไม่ได้รับสิทธิ์เจ้าหน้าที่ กรุณาติดต่อผู้ดูแลระบบ'); }
     $('#gateRes').innerHTML = '';
@@ -2001,37 +2116,145 @@ $('#gateForm').onsubmit = async e => {
   } catch (err) { $('#gateRes').innerHTML = note('bad', 'alert', esc(err.message)); icons($('#gate')); }
   finally { if (btn) btn.disabled = false; }
 };
+// รหัส 6 หลัก: รับเลขไทย เว้นวรรคหรือขีดที่ติดมาจากการวาง
+const codeOf = i => asciiText(i.value).replace(/\D/g, '');
+$('#mfaGate').onsubmit = async e => {
+  e.preventDefault();
+  const i = $('#mfaCode'), code = codeOf(i), btn = $('#mfaGate .btn.grad'), res = $('#mfaRes');
+  if (code.length !== 6) { i.focus(); return res.innerHTML = note('bad', 'alert', 'กรุณากรอกรหัส 6 หลัก'); }
+  btn.disabled = true; res.innerHTML = note('', 'refresh', 'กำลังตรวจรหัส…'); icons(res);
+  try {
+    const ok = await sbMfaVerify(code);
+    await sbLogLogin('login');
+    if (!ok) { await sbLogout(); showGate('บัญชีนี้ยังไม่ได้รับสิทธิ์เจ้าหน้าที่ กรุณาติดต่อผู้ดูแลระบบ'); return; }
+    await startApp();
+  } catch (err) { res.innerHTML = note('bad', 'alert', esc(err.message)); icons(res); i.select(); }
+  finally { btn.disabled = false; }
+};
+$('#mfaBack').onclick = async () => { try { await sbLogout(); } catch {} sbNeedMfa = false; showGate(); };
+
+// ---------- บัญชีของฉัน: เปิด/ปิดการยืนยันตัวตนสองขั้น ----------
+let mfaNew = null;
+async function mfaView() {
+  const box = $('#mfaBox'); box.hidden = !SB_ON || !sbStaff || !(sbSchema >= SCHEMA_VER); if (box.hidden) return;
+  let list; try { list = await withTimeout(sbMfaList(), 12000); } catch (e) { $('#mfaState').textContent = 'ยังตรวจไม่ได้: ' + e.message; return; }
+  const n = list.length;
+  $('#mfaState').textContent = !n ? 'ยังไม่ได้เปิด แนะนำให้ผู้ดูแลระบบเปิดทุกคน แม้รหัสผ่านรั่ว ผู้อื่นก็เข้าไม่ได้ถ้าไม่มีโทรศัพท์ของคุณ'
+    : n === 1 ? 'เปิดใช้แล้ว ครั้งหน้าต้องใช้รหัส 6 หลักจากแอป · แนะนำให้เพิ่มเครื่องสำรองอีก 1 เครื่อง เผื่อโทรศัพท์หาย' : 'เปิดใช้แล้ว และมีเครื่องสำรอง';
+  $('#mfaList').innerHTML = list.map(f => `<li class="person"><div class="who2"><b>${esc(f.friendly_name || 'แอปสร้างรหัส')}</b><div class="small muted">ผูกเมื่อ ${dateTime(f.created_at)}</div></div>
+    <div class="pbtns"><button type="button" class="btn small danger" data-mfaoff="${esc(f.id)}" aria-label="ลบเครื่องนี้ · ${esc(f.friendly_name || '')}">ลบเครื่องนี้</button></div></li>`).join('');
+  $('#mfaAdd span').textContent = n ? 'เพิ่มเครื่องสำรอง' : 'เปิดใช้';
+}
+$('#mfaAdd').onclick = async e => {
+  const b = e.currentTarget; b.disabled = true;
+  try {
+    mfaNew = await withTimeout(sbMfaStart(), 15000);
+    $('#mfaForm').reset(); $('#mfaMsg').innerHTML = ''; $('#mfaKey').textContent = mfaNew.secret.replace(/(.{4})/g, '$1 ').trim();
+    $('#mfaQR').innerHTML = ''; drawQR($('#mfaQR'), mfaNew.uri, 200);
+    $('#mfaDlg').showModal(); icons($('#mfaDlg')); $('#mfaTitle').focus(); $('#mfaDlg').scrollTop = 0;   // เริ่มที่วิธีทำและ QR ไม่ใช่ช่องรหัสด้านล่าง
+  } catch (err) { toast('เปิดไม่สำเร็จ: ' + err.message, true); }
+  finally { b.disabled = false; }
+};
+function mfaClear() { if ($('#mfaDlg').open) return; mfaNew = null; $('#mfaKey').textContent = ''; $('#mfaQR').innerHTML = ''; $('#mfaQR').dataset.qr = ''; $('#mfaForm').reset(); }   // ไม่ทิ้งกุญแจไว้ในหน้า
+$('#mfaCancel').onclick = () => { $('#mfaDlg').close(); mfaClear(); };
+$('#mfaDlg').addEventListener('close', mfaClear);   // ปิดด้วยปุ่ม Esc
+$('#mfaForm').onsubmit = async e => {
+  e.preventDefault();
+  const i = $('#mfaNew'), code = codeOf(i), btn = $('#mfaSave'), res = $('#mfaMsg');
+  if (code.length !== 6 || !mfaNew) { i.focus(); return res.innerHTML = note('bad', 'alert', 'กรุณากรอกรหัส 6 หลักจากแอป'); }
+  btn.disabled = true;
+  try { await sbMfaConfirm(mfaNew.id, code); $('#mfaDlg').close(); mfaClear(); toast('เปิดการยืนยันตัวตนสองขั้นแล้ว'); await mfaView(); await staffView(); icons($('#t-sb')); }
+  catch (err) { res.innerHTML = note('bad', 'alert', esc(err.message)); icons(res); i.select(); }
+  finally { btn.disabled = false; }
+};
+let mfaDel = '';
+$('#mfaList').onclick = async e => {
+  const b = e.target.closest('[data-mfaoff]'); if (!b) return;
+  const rest = $$('#mfaList [data-mfaoff]').filter(x => x !== b).map(x => x.closest('li').querySelector('b').textContent);
+  if (rest.length) {   // ยังมีเครื่องอื่น: ขอรหัสจากเครื่องที่จะเก็บไว้
+    mfaDel = b.dataset.mfaoff; $('#mfaOffForm').reset(); $('#mfaOffMsg').innerHTML = '';
+    $('#mfaOffWho').innerHTML = `จะลบ <b>${esc(b.closest('li').querySelector('b').textContent)}</b> · กรอกรหัส 6 หลักจากเครื่องที่จะเก็บไว้ (${rest.map(esc).join(' หรือ ')}) เพื่อให้แน่ใจว่าเครื่องนั้นยังใช้ได้`;
+    $('#mfaOffDlg').showModal(); icons($('#mfaOffDlg')); return $('#mfaOffCode').focus();
+  }
+  if (await ask({ title: 'ลบเครื่องนี้หรือไม่?', ok: 'ลบเครื่องนี้', body: 'เป็นเครื่องสุดท้าย ลบแล้วบัญชีนี้จะเข้าได้ด้วยรหัสผ่านอย่างเดียว' })) mfaGone(b.dataset.mfaoff).catch(err => toast('ลบไม่สำเร็จ: ' + err.message, true));
+};
+async function mfaGone(id, code) {
+  if (!(await sbMfaOff(id, code))) return location.reload();   // ฐานข้อมูลยังไม่คืนสิทธิ์: เริ่มที่หน้าเข้าสู่ระบบใหม่
+  toast('ลบเครื่องแล้ว'); await mfaView(); await staffView(); icons($('#t-sb'));
+}
+$('#mfaOffCancel').onclick = () => $('#mfaOffDlg').close();
+$('#mfaOffForm').onsubmit = async e => {
+  e.preventDefault();
+  const i = $('#mfaOffCode'), code = codeOf(i), btn = $('#mfaOffSave'), res = $('#mfaOffMsg');
+  if (code.length !== 6) { i.focus(); return res.innerHTML = note('bad', 'alert', 'กรุณากรอกรหัส 6 หลัก'); }
+  btn.disabled = true;
+  try { await mfaGone(mfaDel, code); $('#mfaOffDlg').close(); }
+  catch (err) { res.innerHTML = note('bad', 'alert', esc(err.message)); icons(res); i.select(); }
+  finally { btn.disabled = false; }
+};
+// จอเล็ก: แถบปุ่มติดล่างของกล่องบังข้อความผิดพลาดที่อยู่เหนือปุ่ม → เลื่อนให้เห็นทุกครั้งที่มีข้อความ
+$$('dialog [role="alert"]').forEach(m => new MutationObserver(() => {
+  const d = m.closest('dialog'), bar = m.closest('form')?.querySelector(':scope > .actions:last-child'); if (!d.open || !m.firstElementChild) return;
+  d.style.scrollPaddingBottom = (bar?.offsetHeight || 0) + 8 + 'px'; m.scrollIntoView({ block: 'nearest' });
+}).observe(m, { childList: true }));
+
 let loggingOut = false;
-async function logout() {
+async function logout(force) {
+  if (force !== true && (cfgDirty.size || carEdited()) && !(await ask({ title: 'ออกจากระบบโดยไม่เผยแพร่สิ่งที่แก้ไว้หรือไม่?', ok: 'ออกจากระบบ', body: 'มีข้อมูลที่แก้ไว้และยังไม่ได้เผยแพร่ หากออกจากระบบ ข้อมูลส่วนนี้จะหายไป' }))) return;
   loggingOut = true;
   await sbLogLogin('logout');
   try { await sbLogout(); } catch {}
   location.reload();   // กลับไปหน้าเข้าสู่ระบบ
 }
-$('#logoutBtn').onclick = $('#sbLogout').onclick = logout;
+$('#logoutBtn').onclick = $('#sbLogout').onclick = () => logout();
+// ไม่มีการใช้งาน 30 นาที: ออกจากระบบเอง (หน้านี้มีชื่อและเบอร์โทรผู้เช่า) · เตือนก่อน 1 นาทีพร้อมปุ่ม "ใช้งานต่อ"
+let IDLE_MS = 30 * 6e4, IDLE_WARN = 6e4, lastUse = Date.now(), idleAsk = false;
+['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(t => document.addEventListener(t, () => { if (!idleAsk) markUse(); }, { passive: true, capture: true }));
+// เวลาใช้งานล่าสุดนับรวมทุกแท็บของเครื่องนี้: แท็บที่เปิดทิ้งไว้ไม่ลบข้อมูลผู้ติดต่อขณะที่กำลังทำงานในอีกแท็บ
+const USE_KEY = 'charterUse.v1';
+function markUse() { lastUse = Date.now(); try { if (sbStaff && lastUse - (+localStorage.getItem(USE_KEY) || 0) > 5000) localStorage.setItem(USE_KEY, lastUse); } catch {} }
+const otherUse = () => { try { const n = +localStorage.getItem(USE_KEY) || 0; return n <= Date.now() ? n : 0; } catch { return 0; } };
+async function idleCheck() {
+  if (!SB_ON || !sbStaff || loggingOut) return;
+  lastUse = Math.max(lastUse, otherUse());
+  const left = IDLE_MS - (Date.now() - lastUse);
+  if (idleAsk && left > IDLE_WARN) return $('#askOk').click();   // ใช้งานอยู่ในอีกแท็บ: ปิดคำเตือนให้เอง
+  if (left <= 0) return logout(true);
+  if (left > IDLE_WARN || idleAsk || $('#askDlg').open) return;
+  idleAsk = true;
+  const stay = await ask({ title: 'ไม่มีการใช้งานเกือบ 30 นาที', danger: false, safe: true, ok: 'ใช้งานต่อ', no: 'ออกจากระบบ',
+    body: `ระบบจะออกจากระบบให้เองภายใน 1 นาที เพื่อความปลอดภัยของข้อมูลผู้เช่า${cfgDirty.size || carEdited() ? '<br><b>ข้อมูลที่แก้ไว้และยังไม่ได้เผยแพร่จะหายไป</b>' : ''}` });
+  idleAsk = false;
+  if (stay) markUse(); else logout(true);
+}
+setInterval(idleCheck, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) idleCheck(); });
 
 // ---------- กล่องถามยืนยัน (หน้าตาเหมือนกันทุกเครื่อง ใช้แทน confirm ของเบราว์เซอร์) ----------
 //   ask({ title, body(HTML), ok: ข้อความปุ่มยืนยัน, danger: ปุ่มแดง }) → Promise<true|false> · ปุ่ม "กลับไปก่อน" ได้โฟกัสก่อน กัน Enter พลาด
-function ask({ title, body = '', ok = 'ตกลง', danger = true, no = 'ไม่ใช่ กลับไปก่อน' }) {
+//   safe: true = กล่องที่ปุ่มยืนยันคือทางปลอดภัย (เช่น "ใช้งานต่อ") → โฟกัสปุ่มยืนยัน และปิดด้วย Esc = ยืนยัน
+function ask({ title, body = '', ok = 'ตกลง', danger = true, no = 'ไม่ใช่ กลับไปก่อน', safe = false }) {
   return new Promise(done => {
     const dlg = $('#askDlg'), okb = $('#askOk'), nob = $('#askNo');
     $('#askTitle').textContent = title; $('#askBody').innerHTML = body;
-    okb.className = `btn ${danger ? 'danger solid' : 'grad'}`; okb.textContent = ok; nob.textContent = no;
+    okb.className = `btn ${danger ? 'danger solid' : 'grad'}`; okb.textContent = ok; okb.disabled = false; nob.textContent = no;
     let settled = false;
     const finish = v => { if (settled) return; settled = true; dlg.removeEventListener('close', onClose); if (dlg.open) dlg.close(); done(v); };
-    const onClose = () => { if (!dlg.open) finish(false); };   // กด Esc หรือปิดด้วยวิธีอื่น = ไม่ยืนยัน (สัญญาณจากกล่องก่อนหน้าที่มาช้า ไม่นับ)
+    const onClose = () => { if (!dlg.open) finish(safe); };   // กด Esc หรือปิดด้วยวิธีอื่น = ไม่ยืนยัน (สัญญาณจากกล่องก่อนหน้าที่มาช้า ไม่นับ)
     okb.onclick = () => finish(true);
     nob.onclick = () => finish(false);
     dlg.addEventListener('close', onClose);
-    dlg.showModal(); nob.focus();
+    dlg.showModal(); (safe ? okb : nob).focus();
   });
 }
 
 // ---------- ช่องรหัสผ่าน: แสดง/ซ่อน · สุ่มรหัสผ่าน · คัดลอก (ใช้ร่วมกันทุกกล่อง) ----------
-const pwProblem = (a, b) => a.length < 8 ? 'รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร'
+const PW_MIN = 15;   // ตรงกับ staff_add / staff_set_password ใน schema.sql (แนวทาง NIST SP 800-63B-4: เน้นความยาว ไม่บังคับผสมอักขระ) · รหัสเดิมที่สั้นกว่ายังใช้ได้จนกว่าจะเปลี่ยน
+const pwProblem = (a, b) => [...a].length < PW_MIN ? `รหัสผ่านต้องยาวอย่างน้อย ${PW_MIN} ตัวอักษร ใช้วลีที่จำได้ 3–4 คำก็ได้`
+  : PwMeter.common(a) ? 'รหัสผ่านนี้เดาง่ายเกินไป กรุณาใช้คำอื่น'
   : new TextEncoder().encode(a).length > 72 ? 'รหัสผ่านยาวเกินไป (ไม่เกิน 72 ไบต์ · ตัวอักษรไทยนับตัวละ 3 ไบต์ แนะนำให้ใช้ตัวอักษรอังกฤษกับตัวเลข)'
   : a !== b ? 'รหัสผ่านสองช่องไม่ตรงกัน' : '';
-function genPassword(n = 12) {   // ไม่มีตัวที่อ่านสลับกันง่าย (0 O 1 l I) · มีตัวพิมพ์ใหญ่ ตัวพิมพ์เล็ก และตัวเลขเสมอ
+function genPassword(n = 20) {   // ไม่มีตัวที่อ่านสลับกันง่าย (0 O 1 l I) · มีตัวพิมพ์ใหญ่ ตัวพิมพ์เล็ก และตัวเลขเสมอ
   const set = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
   for (;;) {
     const p = Array.from(crypto.getRandomValues(new Uint32Array(n)), x => set[x % set.length]).join('');
@@ -2068,10 +2291,10 @@ const staffRow = a => {
   const id = esc(a.user_id), name = esc(staffName(a));
   return `<li class="person" data-id="${id}">
     <span class="ava" aria-hidden="true">${esc(initial(staffName(a)))}</span>
-    <div class="who2"><b>${name}</b>${a.role ? ` <span class="badge ${a.role === 'admin' ? 'info' : 'muted'}">${a.role === 'admin' ? 'ผู้ดูแลระบบ' : 'เจ้าหน้าที่'}</span>` : ''}${a.is_me ? ' <span class="badge ok">คุณ</span>' : ''}
+    <div class="who2"><b>${name}</b>${a.role ? ` <span class="badge ${a.role === 'admin' ? 'info' : 'muted'}">${a.role === 'admin' ? 'ผู้ดูแลระบบ' : 'เจ้าหน้าที่'}</span>` : ''}${a.is_me ? ' <span class="badge ok">คุณ</span>' : ''}${a.mfa ? ' <span class="fact">ยืนยันสองขั้น</span>' : ''}
       <div class="small muted">รหัสพนักงาน <span class="idtag">${esc(a.login)}</span> · ${a.last_sign_in_at ? `เข้าล่าสุด ${dateTime(a.last_sign_in_at)}` : 'ยังไม่เคยเข้าสู่ระบบ'}</div></div>
     <div class="pbtns">
-      <button type="button" class="btn small line" data-pw="${id}" aria-label="ตั้งรหัสผ่านใหม่ให้ ${name}">${ic('key', 16)} ตั้งรหัสใหม่</button>
+      <button type="button" class="btn small line" data-pw="${id}" aria-label="ตั้งรหัสใหม่ · ${name}">${ic('key', 16)} ตั้งรหัสใหม่</button>
       <button type="button" class="btn small soft" data-edit="${id}" aria-label="แก้ไข ${name}">${ic('edit', 16)} แก้ไข</button>
     </div></li>`;
 };
@@ -2099,7 +2322,7 @@ const pageMore = (n, show, id) => n > show ? `<button type="button" class="btn s
 const rowFocus = (box, n) => { const r = $$(box + ' tbody tr')[n]; if (r) { r.tabIndex = -1; r.focus({ preventScroll: true }); } };   // หลัง "แสดงเพิ่ม": ไปที่แถวใหม่แถวแรก
 let loginShow = 10;
 function loginDraw() {
-  $('#loginList').innerHTML = LOGINS.length ? `${pageInfo(LOGINS.length, loginShow)}<table class="rt" role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader">เวลา</th><th role="columnheader">ผู้ใช้</th><th role="columnheader">รายการ</th><th role="columnheader">อุปกรณ์</th></tr></thead><tbody role="rowgroup">${LOGINS.slice(0, loginShow).map(l => {
+  $('#loginList').innerHTML = LOGINS.length ? `${pageInfo(LOGINS.length, loginShow)}<table class="rt" role="table" aria-label="ประวัติการเข้าสู่ระบบ"><thead role="rowgroup"><tr role="row"><th role="columnheader">เวลา</th><th role="columnheader">ผู้ใช้</th><th role="columnheader">รายการ</th><th role="columnheader">อุปกรณ์</th></tr></thead><tbody role="rowgroup">${LOGINS.slice(0, loginShow).map(l => {
     const [cls, text] = EVENT_TH[l.event] || ['muted', l.event];
     return `<tr role="row"><td role="cell" class="dt" data-label="เวลา">${dateTime(l.at)}</td><td role="cell" data-label="ผู้ใช้">${esc(l.email)}</td><td role="cell" data-label="รายการ"><span class="badge ${cls}">${esc(text)}</span></td><td role="cell" data-label="อุปกรณ์" class="small">${esc(l.agent)}</td></tr>`;
   }).join('')}</tbody></table>${pageMore(LOGINS.length, loginShow, 'loginMore')}` : '<p class="muted">ยังไม่มีประวัติ</p>';
@@ -2129,7 +2352,7 @@ function openStaffDlg(a = null) {
   $('#staffDlgTitle').textContent = a ? 'แก้ไขเจ้าหน้าที่' : 'เพิ่มเจ้าหน้าที่';
   $('#sfSaveText').textContent = a ? 'บันทึกการแก้ไข' : 'เพิ่มเจ้าหน้าที่';
   $('#sfPwBox').hidden = !!a; $('#sfRole').value = a?.role || (a ? 'admin' : 'staff');
-  $('#sfRemove').hidden = !a || a.is_me;
+  $('#sfRemove').hidden = !a || a.is_me; $('#sfMfaOff').hidden = !a || a.is_me || !a.mfa;
   $('#sfRole').disabled = !sbProfile?.role; $('#sfRoleOld').hidden = !!sbProfile?.role;   // ฐานข้อมูลยังไม่มีระดับ
   $('#sfName').value = a?.name || ''; $('#sfLogin').value = a?.login || '';
   $('#sfLoginHint').innerHTML = !a ? LOGIN_HINT
@@ -2204,6 +2427,14 @@ $('#sfRemove').onclick = async () => {
     catch (err) { toast('ลบไม่สำเร็จ: ' + err.message, true); }
     await accountViews();
 };
+// โทรศัพท์หาย: ผู้ดูแลระบบยกเลิกการยืนยันสองขั้นให้คนอื่น
+$('#sfMfaOff').onclick = async () => {
+  const a = staffEdit; if (!a) return;
+  $('#staffDlg').close();
+  if (!(await ask({ title: 'ยกเลิกการยืนยันสองขั้นหรือไม่?', ok: 'ยกเลิกให้', body: `<p><b>${esc(staffName(a))}</b> จะเข้าได้ด้วยรหัสผ่านอย่างเดียวจนกว่าจะเปิดใหม่ และต้องเข้าสู่ระบบใหม่ทุกเครื่อง</p><p>ตรวจให้แน่ใจว่าเป็นเจ้าของบัญชีที่ขอจริง เช่น โทรคุยหรือพบตัว</p>` }))) return;
+  try { await sbResetMfa(a.user_id); toast(`ยกเลิกการยืนยันสองขั้นของ ${staffName(a)} แล้ว`); } catch (err) { toast('ไม่สำเร็จ: ' + err.message, true); }
+  await accountViews();
+};
 $('#sbMyPw').onclick = async () => {
   if (sbUser) openPwDlg({ user_id: sbUser.id, login: staffLogin(), name: sbProfile?.name || '', is_me: true });
 };
@@ -2231,12 +2462,12 @@ const histType = m => /^(ลบข้อมูลการจอง|ใส่ร
 const histTime = at => new Date(at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
 function histRows() {
   const t = $('#histQ').value.trim().toLowerCase(), ty = $('#histType').value, who = $('#histWho').value;
-  return HIST.filter(c => (!ty || histType(c.message) === ty) && (!who || c.by_email === who) && (!t || `${c.message} ${c.by_email || ''}`.toLowerCase().includes(t)));
+  return HIST.filter(c => (!ty || histType(c.message) === ty) && (!who || c.by_email === who) && (!t || plain(`${c.message} ${c.by_email || ''}`).toLowerCase().includes(t)));
 }
 function histView() {
   const rows = histRows();
   $('#sbHist').innerHTML = rows.length ? `${pageInfo(rows.length, histShow)}
-    <table class="rt" role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader">เวลา</th><th role="columnheader">รายการ</th><th role="columnheader">ผู้ทำรายการ</th></tr></thead><tbody role="rowgroup">${rows.slice(0, histShow).map(c =>
+    <table class="rt" role="table" aria-label="ประวัติการทำงาน"><thead role="rowgroup"><tr role="row"><th role="columnheader">เวลา</th><th role="columnheader">รายการ</th><th role="columnheader">ผู้ทำรายการ</th></tr></thead><tbody role="rowgroup">${rows.slice(0, histShow).map(c =>
       `<tr role="row"><td role="cell" data-label="เวลา">${esc(histTime(c.at))}</td><td role="cell" class="long" data-label="รายการ">${esc(c.message)}<div class="small muted">${esc(histType(c.message))}</div></td><td role="cell" data-label="ผู้ทำรายการ">${esc(c.by_email || '-')}</td></tr>`).join('')}</tbody></table>
     ${pageMore(rows.length, histShow, 'histMore')}`
     : `<p class="muted">${HIST.length ? 'ไม่พบรายการที่ค้นหา' : 'ยังไม่มีประวัติ'}</p>`;
@@ -2335,12 +2566,12 @@ function chatList() {
 }
 function chatPane() {
   const P = $('#chPane'), c = (CHATS || []).find(x => x.id === chatSel);
-  if (!c) { P.innerHTML = '<p class="muted" style="padding:20px">เลือกการสนทนาจากรายการ</p>'; return; }
+  if (!c) { P.innerHTML = `<p class="muted" style="padding:20px">${(CHATS || []).some(x => !!x.closed === (chatFilter === 'closed')) ? 'เลือกการสนทนาจากรายการ' : 'ข้อความของผู้เช่าจะแสดงที่นี่'}</p>`; return; }
   const keep = $('#chText')?.value || '', hadFocus = document.activeElement === $('#chText'), ss = $('#chText')?.selectionStart, se = $('#chText')?.selectionEnd;
   P.innerHTML = `<div class="chat-head"><div style="min-width:0"><b>${esc(c.name || 'ผู้เช่า (ไม่ระบุชื่อ)')}</b><div class="small muted">${esc(c.topic || 'ไม่ระบุหัวข้อ')}${c.ref ? ` · <button type="button" class="linkish" data-chatref="${esc(c.ref)}"><b>${esc(c.ref)}</b></button>` : ''}</div></div>
       <div class="chat-acts"><button type="button" class="btn small line" data-chatclose="${c.closed ? 0 : 1}">${c.closed ? 'เปิดสนทนาใหม่' : 'ปิดสนทนา'}</button>
         <button type="button" class="btn small danger" data-chatdel="${esc(c.id)}">${ic('x', 16)} ลบแชท</button></div></div>
-    <div class="chat-log" id="chLog" role="log" aria-live="polite" tabindex="0">${chatMsgs.map(m => `<div class="chat-m ${m.who}"><span class="chat-by">${m.who === 'staff' ? esc(m.by_name || 'เจ้าหน้าที่') : esc(c.name || 'ผู้เช่า')} · ${chatTime(m.created_at)}</span>${esc(m.body).replace(/\n/g, '<br>')}</div>`).join('') || '<p class="muted">ยังไม่มีข้อความ</p>'}</div>
+    <div class="chat-log" id="chLog" role="log" aria-label="บทสนทนา" aria-live="polite" tabindex="0">${chatMsgs.map(m => `<div class="chat-m ${m.who}"><span class="chat-by">${m.who === 'staff' ? esc(m.by_name || 'เจ้าหน้าที่') : esc(c.name || 'ผู้เช่า')} · ${chatTime(m.created_at)}</span>${esc(m.body).replace(/\n/g, '<br>')}</div>`).join('') || '<p class="muted">ยังไม่มีข้อความ</p>'}</div>
     <form class="chat-form" id="chForm"><label class="sr" for="chText">ข้อความตอบผู้เช่า</label>
       <textarea id="chText" rows="2" maxlength="1000" placeholder="พิมพ์ข้อความตอบ (Enter = ส่ง · Shift+Enter = ขึ้นบรรทัดใหม่)"></textarea>
       <button class="btn grad" type="submit">${ic('send', 16)} ส่ง</button></form>
@@ -2477,13 +2708,14 @@ async function startApp() {
     });
     startStaffLive();
     // session หมดอายุหรือถูกเพิกถอน: กลับไปหน้าเข้าสู่ระบบ
-    sbClient.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && !loggingOut) { dropContacts(q => q.pub || q.dbc); location.reload(); } });
+    sbClient.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && !loggingOut) { loggingOut = true; dropContacts(q => q.pub || q.dbc); location.reload(); } });
   }
   restoreTab();
   autoPush();
 }
 (async () => {
   icons();
+  $$('.side .si').forEach(b => { b.title = $('.lbl', b)?.textContent || ''; });
   zoomControl();
   // เมนูตามที่เก็บข้อมูลที่ใช้ (Supabase หรือ GitHub)
   $('.si[data-tab="github"]').hidden = SB_ON;
@@ -2501,13 +2733,14 @@ async function startApp() {
   await startApp();
 })();
 
-// เตือนก่อนออก/รีเฟรชเมื่อมีฟอร์มที่แก้ค้างยังไม่เผยแพร่ (ฟอร์มรถ อัตรา ตั้งค่า)
+// เตือนก่อนออก/รีเฟรชเมื่อมีฟอร์มที่แก้ค้างยังไม่เผยแพร่ (ฟอร์มรถ อัตรา ที่เที่ยว ตั้งค่า)
 {
-  const FORMS = '#carForm, #rateForm, #setForm, #ghForm';
+  const FORMS = '#ghForm';   // อัตรา ที่เที่ยว ตั้งค่า ใช้ cfgDirty (ล้างเมื่อเผยแพร่สำเร็จหรือยกเลิกการแก้ไขเท่านั้น) · ฟอร์มรถใช้ carEdited()
   let dirty = false;
   document.addEventListener('input', e => { if (e.target.closest && e.target.closest(FORMS)) dirty = true; });
   document.addEventListener('submit', e => { if (e.target.closest && e.target.closest(FORMS)) dirty = false; });
   addEventListener('beforeunload', e => {
-    if (dirty && [...document.querySelectorAll(FORMS)].some(f => !f.hidden && f.offsetParent)) { e.preventDefault(); e.returnValue = ''; }
+    if (loggingOut) return;   // ถามไปแล้วก่อนออกจากระบบ
+    if (cfgDirty.size || carEdited() || (dirty && [...document.querySelectorAll(FORMS)].some(f => !f.hidden && f.offsetParent))) { e.preventDefault(); e.returnValue = ''; }
   });
 }

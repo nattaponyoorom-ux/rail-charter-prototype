@@ -24,10 +24,10 @@
     { id: 'steps', label: 'ขั้นตอนการเช่า', keys: ['howto', 'step', 'book', '流程', '预订', '怎么租', 'ขั้นตอน', 'เช่ารถ', 'เช่ายังไง', 'วิธีเช่า', 'วิธีจอง', 'จองยังไง', 'เริ่ม', 'ต้องทำอะไร'],
       html: () => `<ol class="bot-ol"><li>ตรวจคิวและราคา แล้วส่งคำขอในเว็บ</li><li>เจ้าหน้าที่ยืนยันคิว${reply() ? ' (' + reply() + ')' : ''}</li><li>ยื่นหนังสือขอเช่าฉบับจริงพร้อมเงินมัดจำ ล่วงหน้าไม่น้อยกว่า ${RULES.leadWorkdays} วันทำการก่อนเดินทาง</li><li>ชำระค่าเช่าเต็มจำนวนภายใน ${RULES.payDays} วันทำการหลังอนุมัติ</li></ol>การส่งคำขอในเว็บ <b>ยังไม่ถือว่าจอง</b> จนกว่าเจ้าหน้าที่จะยืนยัน`,
       links: [L('quote.html', 'เริ่มตรวจคิว'), L('track.html', 'ติดตามสถานะ')] },
-    { id: 'pay', label: 'มัดจำและการชำระเงิน', keys: ['deposit', 'payment', '订金', '付款', 'มัดจำ', 'ชำระ', 'จ่ายเงิน', 'โอน', 'ประกัน', 'วางเงิน'],
-      html: () => `เงินมัดจำ <b>${RULES.depositPct}%</b> ของค่าเช่า ชำระค่าเช่าเต็มจำนวนภายใน <b>${RULES.payDays} วันทำการ</b> หลังอนุมัติ<br>เรื่องเงินประกันความเสียหาย กรุณายืนยันกับเจ้าหน้าที่ เพราะเอกสารของการรถไฟฯ ยังระบุไม่ตรงกัน`,
+    { id: 'pay', label: 'มัดจำและการชำระเงิน', keys: ['deposit', 'howmuchisthedeposit', 'howmuchdeposit', 'deposithowmuch', '订金多少', '多少订金', 'payment', '订金', '付款', 'มัดจำ', 'มัดจำเท่า', 'ชำระ', 'จ่ายเงิน', 'โอน', 'ประกัน', 'วางเงิน'],
+      html: () => `เงินมัดจำ <b>${RULES.depositPct}%</b> ของค่าเช่า ชำระค่าเช่าเต็มจำนวนภายใน <b>${RULES.payDays} วันทำการ</b> หลังอนุมัติ<br>หน่วยงานราชการและรัฐวิสาหกิจที่มีหนังสือเป็นทางการ ไม่ต้องวางเงินมัดจำ<br>เรื่องเงินประกันความเสียหาย กรุณายืนยันกับเจ้าหน้าที่ เพราะเอกสารของการรถไฟฯ ยังระบุไม่ตรงกัน`,
       links: [L('info.html#rules', 'ดูเงื่อนไขทั้งหมด')] },
-    { id: 'cancel', label: 'ยกเลิกหรือเปลี่ยนวัน', keys: ['cancel', 'postpone', 'refund', '取消', '改期', '退款', 'ยกเลิก', 'เลื่อน', 'เปลี่ยนวัน', 'เปลี่ยนแปลง', 'คืนเงิน'],
+    { id: 'cancel', label: 'ยกเลิกหรือเปลี่ยนวัน', keys: ['cancel', 'postpone', 'refund', '取消', '改期', '退款', 'ยกเลิก', 'ค่าธรรมเนียม', 'เลื่อน', 'เปลี่ยนวัน', 'เปลี่ยนแปลง', 'คืนเงิน'],
       html: () => `ยกเลิกก่อนวันเดินทางตั้งแต่ <b>${RULES.cancelDays} วัน</b> ขึ้นไป ค่าธรรมเนียม ${RULES.cancelPct}% ของค่าเช่า (ไม่ต่ำกว่าคันละ ${baht(RULES.cancelMin)})<br>เปลี่ยนแปลงการเดินทางได้ 1 ครั้ง ค่าธรรมเนียมคันละ ${baht(RULES.changeFee)} ต้องแจ้งเป็นลายลักษณ์อักษรล่วงหน้าอย่างน้อย ${RULES.cancelDays} วัน`,
       links: [L('info.html#rules', 'ดูเงื่อนไขทั้งหมด')] },
     { id: 'wait', label: 'รถรอรับกลับ', keys: ['waiting', 'roundtrip', '等候', '往返', 'รอรับ', 'รถรอ', 'จอดรอ', 'จอดกี่', 'รอที่ปลายทาง', 'ไป-กลับ', 'ไปกลับ', 'ค้างคืน'],
@@ -39,6 +39,9 @@
     { id: 'cars', label: 'มีรถแบบไหนบ้าง', keys: ['seat', 'toilet', 'meeting', 'sleeper', 'whatcar', '车型', '座位', 'รถอะไร', 'รถแบบ', 'มีรถ', 'ประเภทรถ', 'รถนอน', 'รถประชุม', 'ตู้', 'ประชุม', 'กี่แบบ', 'ห้องน้ำ', 'แอร์', 'ปรับอากาศ', 'ที่นั่ง', 'กี่คน', 'โอทอป', 'ดีเซลราง', 'royal', 'kiha'],
       html: () => `มีรถหลายประเภท เช่น ${(typeof CARS !== 'undefined' ? CARS.filter(c => !c.hidden).slice(0, 7).map(c => esc(c.name)).join(' · ') : '')}<br>หน้าประเภทรถมีภาพตู้ สิ่งอำนวยความสะดวก และอัตราค่าเช่าของแต่ละประเภท`,
       links: [L('cars.html', 'ดูประเภทรถ')] },
+    { id: 'lost', label: 'ลืมเลขอ้างอิง', keys: ['forgotmyreference', 'forgottenmyreference', 'forgotthereference', 'forgotreference', 'forgetmyreference', 'lostmyreference', 'lostthereference', 'lostreference', "don'trememberthereference", '忘记参考编号', '忘了参考编号', '找不到参考编号', '丢失参考编号', 'ลืมเลขอ้างอิง', 'จำเลขอ้างอิง', 'หาเลขอ้างอิง', 'เลขอ้างอิงหาย', 'ลืมเลข', 'จำเลข'],
+      html: () => esc(faqAll().find(([q]) => q.includes('ลืมเลขอ้างอิง'))[1]),
+      links: [L('track.html', 'ติดตามสถานะ')], staff: true },
     { id: 'track', label: 'ติดตามสถานะคำขอ', keys: ['status', 'track', 'reference', '状态', '参考编号', 'สถานะ', 'ติดตาม', 'เลขอ้างอิง', 'ตรวจสอบคำขอ', 'ส่งไปแล้ว'],
       html: () => `ติดตามได้ที่หน้า <b>ติดตามสถานะ</b> กรอกเลขอ้างอิงที่ได้ตอนส่งคำขอ (ขึ้นต้นด้วย DEMO-) หรือสแกน QR จากใบประเมิน`,
       links: [L('track.html', 'ติดตามสถานะ')] },
@@ -46,7 +49,7 @@
       html: () => `ติดต่อเจ้าหน้าที่ได้ที่ <b>${phoneLink()}</b><br>จันทร์–ศุกร์ 08.30–16.30 น. ยกเว้นวันหยุดนักขัตฤกษ์<br><span class="small muted">${esc(SITE.office)}</span>`,
       links: [], staff: true },
     { id: 'discount', label: 'ส่วนลด', keys: ['discount', 'student', '折扣', 'ส่วนลด', 'ลดราคา', 'นักศึกษา', 'ราชการ', 'ผ่อน', 'ยกเว้น'],
-      html: () => `ในเว็บ <b>ไม่มีส่วนลด</b> ทุกคนจองได้ในราคาเดียวกัน หากต้องการส่วนลด ขอยกเว้นค่าเช่า หรือขอผ่อนผันเงินมัดจำ กรุณาติดต่อการรถไฟฯ โดยตรง`,
+      html: () => `ในเว็บ <b>ไม่มีส่วนลด</b> ทุกคนจองได้ในราคาเดียวกัน หากต้องการส่วนลด ขอยกเว้นค่าเช่า หรือขอผ่อนผันเงินมัดจำ กรุณาติดต่อการรถไฟฯ โดยตรง<br>หน่วยงานราชการและรัฐวิสาหกิจที่มีหนังสือเป็นทางการ ไม่ต้องวางเงินมัดจำ`,
       links: [], staff: true },
   ];
 
@@ -54,8 +57,26 @@
   const byId = id => TOPICS.find(t => t.id === id);
 
   const norm = s => String(s || '').toLowerCase().replace(/\s+/g, '');
+  const ASK = [
+    [/เบียร์|เหล้า|สุรา|ไวน์|แอลกอฮอล์|alcohol|beer|wine|drinking|喝酒|饮酒|啤酒/, 'ดื่มเหล้า'],
+    [/บุหรี่|smok|吸烟|抽烟/, 'สูบบุหรี่'],
+    [/สัตว์|หมา|สุนัข|แมว|สัมภาระ|กระเป๋า|\bpet|dog|cat(?!er)|luggage|baggage|宠物|行李/, 'นำสัตว์เลี้ยง'],
+    [/รถเข็น|วีลแชร์|พิการ|ผู้สูงอายุ|wheelchair|disab|accessib|轮椅|残疾|残障/, 'ผู้ใช้เก้าอี้รถเข็น'],
+    [/อาหาร|จัดเลี้ยง|ครัว|ข้าวกล่อง|food|cater|kitchen|餐|食物/, 'นำอาหาร'],
+    [/หัวลำโพง|อภิวัฒน์|hualamphong|aphiwat|华南蓬/, 'หัวลำโพงหรือ'],
+    [/ล่าช้า|ดีเลย์|รถเสีย|รถไฟเสีย|การรถไฟฯ?ยกเลิก|รฟท\.?ยกเลิก|delay|breakdown|breaksdown|晚点|故障/, 'ถ้ารถไฟล่าช้า'],
+    [/ประกันอุบัติเหตุ|ประกันผู้โดยสาร|ประกันการเดินทาง|ประกันภัย|insurance|保险/, 'ประกันอุบัติเหตุ'],
+    [/ใบเสนอราคา|ใบกำกับ|ใบเสร็จ|quotation|taxinvoice|receipt|发票|报价单|收据/, 'ขอใบเสนอราคา'],
+    [/พานักเรียน|โรงเรียน|ทัศนศึกษา|school|fieldtrip|学校|研学/, 'โรงเรียนพานักเรียน'],
+    [/คณะเล็ก|กลุ่มเล็ก|ตั๋วหมู่คณะ|smallgroup|groupticket|小团|团体票/, 'คณะเล็กควร'],
+  ];
   function findTopic(text) {
     const t = norm(text); if (t.length < 2) return null;
+    // ลืม/หา + เลขอ้างอิง ในประโยคเดียวกัน (ลืมของไว้บนรถไม่เข้าข้อนี้)
+    if (/forg[eo]t|lost|remember|ลืม|หาย|จำไม่|หาไม่|忘|丢|找不到/.test(t) && /reference|booking(number|code|id)|requestnumber|เลขอ้างอิง|เลขคำขอ|รหัสคำขอ|รหัสอ้างอิง|编号/.test(t)) return { topic: byId('lost') };
+    // คำถามเฉพาะเรื่อง: ตรวจก่อนหัวข้อทั่วไป (คำว่า ราคา ยกเลิก ประกัน อยู่ในหัวข้ออื่นด้วย) · ค่าที่สอง = คำในคำถามของ FAQ_BOT
+    const hit = ASK.find(([re]) => re.test(t)), f0 = faqAll().find(([q]) => norm(q) === t) || hit && faqAll().find(([q]) => q.includes(hit[1]));
+    if (f0) return { faq: f0 };
     let best = null, score = 0;
     TOPICS.forEach(tp => { const sc = tp.keys.reduce((n, k) => n + (t.includes(norm(k)) ? Math.max(1, k.length / 2) : 0), 0); if (sc > score) { best = { topic: tp }; score = sc; } });
     if (best) return best;
@@ -83,7 +104,7 @@
         <header class="bot-head">${AVATAR(40)}<div><b>น้องราง</b><span class="small">ผู้ช่วยตอบคำถามของเว็บ</span></div>
           <button type="button" class="bot-x" id="botX" aria-label="ปิดผู้ช่วย">${ic('x')}</button></header>
         <div class="bot-mode" id="botMode" hidden><span>${ic('user', 16)} กำลังคุยกับเจ้าหน้าที่</span><button type="button" class="bot-link" id="botBack">กลับไปคุยกับน้องราง</button></div>
-        <div class="bot-log" id="botLog" role="log" aria-live="polite" tabindex="0"></div>
+        <div class="bot-log" id="botLog" role="log" aria-label="บทสนทนา" aria-live="polite" tabindex="0"></div>
         <form class="bot-in" id="botForm" autocomplete="off">
           <input id="botText" type="text" maxlength="120" placeholder="พิมพ์คำถามสั้น ๆ หรือกดปุ่มด้านบน" enterkeyhint="send" aria-label="พิมพ์คำถาม">
           <button class="btn grad" type="submit" aria-label="ส่งคำถาม">${ic('send')}</button>
@@ -136,7 +157,7 @@
   const links = ls => ls?.length ? `<div class="bot-btns">${ls.map(l => `<a class="bot-b go" href="${l.href}">${esc(l.text)} ${ic('arrow')}</a>`).join('')}</div>` : '';
   // หน่วงสั้น ๆ ให้ดูเหมือนกำลังพิมพ์ (ผู้ใช้ลดการเคลื่อนไหวจะไม่หน่วง)
   function botSay(html, after) {
-    const slow = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const slow = !calm();
     if (!slow) { say(html); icons(log()); after?.(); return; }
     const t = say('<span class="bot-dots" aria-label="กำลังพิมพ์"><i></i><i></i><i></i></span>'); busy = true;
     setTimeout(() => { t.innerHTML = html; busy = false; icons(log()); log().scrollTop = log().scrollHeight; after?.(); }, 380);
@@ -204,6 +225,12 @@
     seen = new Set(); mine.clear(); pending = []; cursor = 0; loaded = false; wasClosed = false; unread = 0; badge();
     keep({ id: newId(), ref: '' }); log().innerHTML = ''; hist = []; setLocked(false); setMode('bot'); enterStaff(false);
   }
+  // กด "ล้างข้อมูลจากเครื่องนี้": รหัสสนทนาถูกลบแล้ว แผงที่เปิดอยู่ต้องเริ่มใหม่ ไม่ค้างชื่อและข้อความเดิม
+  window.helperForget = () => {
+    seen = new Set(); mine.clear(); pending = []; cursor = 0; loaded = false; wasClosed = false; unread = 0;
+    if (!built) return;
+    badge(); log().innerHTML = ''; hist = []; setLocked(false); setMode('bot'); menu();
+  };
   function setMode(m) {
     if (m !== 'staff' && locked) setLocked(false);
     mode = m; $q('#botMode').hidden = m !== 'staff';
@@ -224,10 +251,12 @@
     sending = true; input.value = ''; const el = say(v, 'me'); el.classList.add('wait');
     try {
       const id = await withTimeout(sbChatSend(st.id, v, { name: st.name, topic: lastTopic, ref: mineRef(v) }), 12000);
+      if (store().id !== st.id) return;   // ล้างข้อมูลจากเครื่องระหว่างส่ง: ไม่เขียนอะไรกลับลงเครื่อง
       seen.add(id); el.dataset.sent = Date.now(); mine.set(id, el); el.classList.remove('wait'); el.insertAdjacentHTML('beforeend', `<span class="bot-t">${clock(Date.now())}</span>`);
       if (!/^DEMO-/.test(st.ref || '') && mineRef(v)) keep({ ref: mineRef(v) });
       wasClosed = false;
     } catch (e) {
+      if (store().id !== st.id) return;
       el.remove(); input.value = v;
       if (/CLOSED/.test(e.message)) { wasClosed = true; input.value = ''; closedNotice(); return; }
       const busy = /BUSY|มีคำขอเข้ามาเป็นจำนวนมาก/.test(e.message), miss = /could not find|does not exist|schema cache|ยังไม่ได้สร้างตารางในฐานข้อมูล/i.test(e.message);
@@ -255,7 +284,7 @@
     const st = store(); if (!st.id || !chatCapable() || chatBroken || polling || sending) return; polling = 1;
     try {
       const rows = await withTimeout(sbChatFetch(st.id, cursor), 10000);
-      if (sending) return;   // กำลังส่งข้อความของเราเอง: รอบหน้าค่อยดึง ไม่ให้แสดงข้อความซ้ำ
+      if (sending || store().id !== st.id) return;   // กดล้างข้อมูลระหว่างดึง: ทิ้งผลของสนทนาเดิม · กำลังส่งข้อความของเราเอง: รอบหน้าค่อยดึง ไม่ให้แสดงข้อความซ้ำ
       markRead(rows);
       const fresh = rows.filter(r => r.id != null && !seen.has(r.id) && !pending.some(x => x.id === r.id));
       fresh.forEach(r => { cursor = Math.max(cursor, r.id); });
