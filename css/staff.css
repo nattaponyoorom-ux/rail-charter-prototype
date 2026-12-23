@@ -25,7 +25,8 @@
 .handover .chk th { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: middle; }
 .handover .chk td:nth-child(2), .handover .chk td:nth-child(3) { white-space: nowrap; }
 .handover .sign > div { border-top: 1px solid #000; padding-top: 6px; margin-top: 36px; }
-.stntable select { min-width: 160px; min-height: 44px; }
+.stntable select { min-width: 216px; min-height: 44px; }
+@supports not (appearance: base-select) { .stntable select { min-width: 224px; padding-right: 36px; } }   /* เว้นที่ให้ลูกศร */
 /* ตารางแก้สถานี: จอแคบ (วัดจากกล่องรายการ) → แต่ละแถวเป็นแผงเล็ก ไม่ต้องเลื่อนซ้าย-ขวา */
 #destList { container-type: inline-size; }
 @container (max-width: 839px) {
@@ -34,6 +35,7 @@
   .stntable td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 4px; color: var(--muted); font-size: .78rem; font-weight: 600; }
   .stntable td:nth-child(5)::before { display: inline; margin: 0 8px 0 0; }
   .stntable input[data-k=name], .stntable input[data-k=km], .stntable select { width: 100%; min-width: 0; height: 48px; padding-top: 0; padding-bottom: 0; }
+  .stntable select { height: auto; min-height: 48px; padding-block: 4px; }   /* ชื่อสายยาว: กล่องสูงขึ้นเอง */
   .stntable input[type=checkbox] { width: 24px; height: 24px; }
   .stntable .hidetog span { white-space: nowrap; }
 }
@@ -116,7 +118,7 @@
 .ovrow label, .ovsub label { display: flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; }
 .ovrow input, .ovsub input { width: 18px; height: 18px; flex: none; }
 .reqfilters label { display: flex; flex-direction: column; gap: 4px; flex: 1 1 130px; min-width: 120px; font-size: .85rem; font-weight: 500; color: var(--muted); }
-.reqfilters select { width: 100%; min-height: 44px; }
+.reqfilters select { flex: 1 0 auto; width: 100%; min-height: 44px; }
 .skel.line.s2 { width: 72%; } .skel.line.s3 { width: 48%; }
 /* สวิตช์เปิด/ปิด: ช่องเลือกในแผง "ปรับหน้านี้" ของหลังบ้าน */
 .ovrow input[type=checkbox], .ovsub input[type=checkbox] { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 44px; height: 26px; margin: 0; padding: 0; border: 0; border-radius: 999px; background: var(--line-strong); cursor: pointer; transition: background-color .25s; }
@@ -130,7 +132,8 @@
 @media (prefers-reduced-motion: reduce) {
   #askDlg, #actDlg { animation: none !important; } }
 .reqtop input { margin: 0; }
-.reqsort select { margin: 0; width: auto; min-width: 0; max-width: 100%; }
+.reqsort select { margin: 0; width: 12rem; min-width: 0; max-width: 100%; font-size: .95rem; white-space: normal; }   /* กว้างคงที่: เปลี่ยนตัวเลือกแล้วแถวไม่ขยับ */
+#evForm .toolbar { align-items: start; }
 .prow .px > summary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; color: var(--brand); }
 .req-foot > .req-more { flex: 1 1 100%; }
 .setbox > summary { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-height: 44px; }
@@ -221,7 +224,8 @@
 
 /* ---------- หลังบ้าน: รอบ 20261223a ---------- */
 /* ช่องกรอก กล่องเลือก และปุ่มในแถวเดียวกันสูงเท่ากัน */
-.app .tab :is(input:not([type=radio], [type=checkbox], [type=file]), select):not(td *) { height: max(48px, calc(1.3rem + 20px)); min-height: 0; padding-block: 0; }   /* เท่าความสูงปุ่ม แม้ขยายตัวอักษร */
+.app .tab input:not([type=radio], [type=checkbox], [type=file]):not(td *) { height: max(48px, calc(1.3rem + 20px)); min-height: 0; padding-block: 0; }   /* เท่าความสูงปุ่ม แม้ขยายตัวอักษร */
+.app .tab select:not(td *) { min-height: max(48px, calc(1.3rem + 20px)); padding-block: 4px; }   /* ค่าที่เลือกยาวจนขึ้นบรรทัดใหม่: ช่องสูงขึ้นเอง */
 .vline { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 8px; } .vline .ic { flex: none; margin-top: 4px; color: var(--ok); }
 #rtList .evrow { flex-wrap: wrap; } #rtList .evrow > div { flex: 1 1 12em !important; }   /* จอแคบ: ความคิดเห็นได้ความกว้างเต็มแถว */
 #noteDlg .badge { white-space: normal; }

@@ -237,6 +237,30 @@ label .hint, h3 .hint { font-weight: 400; color: var(--muted); font-size: .85rem
 input, select, textarea { display: block; width: 100%; margin-top: 6px; padding: 12px 12px; border: 1px solid var(--field); border-radius: 8px; background: #fff; font-weight: 400; }
 :where(select) { min-height: 56px; }   /* สูงเท่าช่องกรอก (:where = กฎเฉพาะที่ทับได้เสมอ) */
 input:focus, select:focus, textarea:focus { border-color: var(--brand); }
+:is(input, select, textarea):focus-visible { outline: 3px solid var(--brand); outline-offset: 1px; }
+/* ---------- กล่องเลือก (select) ----------
+   ช่องที่ปิดอยู่หน้าตาเดียวกันทุกเบราว์เซอร์ · รายการที่เปิดออกมาตกแต่งได้ใน Chrome/Edge รุ่น 135 ขึ้นไป (appearance: base-select)
+   เบราว์เซอร์อื่นรวมถึง iPhone ใช้รายการของเครื่องตามเดิม · แป้นพิมพ์และโปรแกรมอ่านหน้าจอเป็นของเบราว์เซอร์ทั้งหมด ไม่มีสคริปต์ */
+select { appearance: none; -webkit-appearance: none; padding-right: 40px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%2346525E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 7.5 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center; text-overflow: ellipsis; cursor: pointer; }
+select:disabled { background-color: var(--bg); color: var(--muted); cursor: not-allowed; opacity: 1; }
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select { display: flex; align-items: center; gap: 0; padding-right: 12px; background-image: none; line-height: 1.4; }
+  select::picker-icon { content: ""; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%2346525E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 7.5 5 5 5-5'/%3E%3C/svg%3E") no-repeat center / 20px; flex: none; width: 20px; height: 20px; margin-left: auto; transition: rotate .15s; }
+  select:open { border-color: var(--brand); }
+  select:open::picker-icon { rotate: 180deg; }
+  ::picker(select) { box-sizing: border-box; width: max-content; min-width: anchor-size(self-inline); max-width: max(anchor-size(self-inline), min(480px, 100vw - 32px)); max-height: min(52vh, 380px); overflow-y: auto; overscroll-behavior: contain; margin: 4px 0; padding: 4px;
+    border: 1px solid var(--field); border-radius: 10px; background: #fff; color: var(--ink); box-shadow: 0 18px 44px #16212D33; font-size: max(1em, .95rem); font-weight: 400; position-try-order: normal; }   /* เปิดลงล่างก่อน ที่ไม่พอจึงเปิดขึ้น */
+  option { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px; border-radius: 8px; line-height: 1.4; white-space: normal; cursor: pointer; }
+  option::checkmark { content: ""; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%2317497D' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 10.5 4 4 8-9'/%3E%3C/svg%3E") no-repeat center / 20px; order: 1; flex: none; width: 20px; height: 20px; margin-left: auto; }
+  option:checked { color: var(--brand); font-weight: 600; }
+  option:hover, option:focus { background: var(--soft); }
+  option:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+  option:disabled { color: var(--muted); cursor: not-allowed; }
+}
+@media (prefers-reduced-motion: reduce) { select::picker-icon { transition: none; } }
+@media (forced-colors: active) { select { appearance: auto; padding-right: 12px; background-image: none; } }   /* โหมดสีคอนทราสต์สูงของเครื่อง: ใช้ของเครื่อง ลูกศรจึงเห็นชัด */
+input::-webkit-calendar-picker-indicator { width: 20px; height: 20px; padding: 4px; margin: -4px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='%2346525E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'/%3E%3C/svg%3E") no-repeat center / 20px; cursor: pointer; }   /* ไอคอนปฏิทินชุดเดียวกับเว็บ (ตัวปฏิทินเป็นของเบราว์เซอร์) */
 .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
 .form .full { grid-column: 1 / -1; }
 fieldset { border: 0; padding: 0; margin: 0 0 20px; }
@@ -1003,6 +1027,7 @@ html.easy input:not([type=checkbox]):not([type=radio]), html.easy select, html.e
 html.easy *, html.easy *::before, html.easy *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 html.easy::view-transition-old(root), html.easy::view-transition-new(root) { animation: none; }
 html.easy :focus-visible { outline: 4px solid var(--brand) !important; outline-offset: 3px !important; box-shadow: 0 0 0 3px #fff !important; }   /* วงขาวชั้นใน: เห็นชัดแม้อยู่บนพื้นเข้ม (น้ำเงินบนแถบ .band ต่างกันเพียง 1.7:1) */
+html.easy option:focus-visible { outline-width: 3px !important; outline-offset: -3px !important; box-shadow: none !important; }   /* ในรายการ: เส้นอยู่ด้านใน ไม่ทับตัวเลือกข้างเคียง */
 
 /* ---------- พิมพ์: เฉพาะกระดาษ (ใบประเมิน · ร่างหนังสือ · ใบงานหลังบ้าน) ----------
    printEl (js/core.js) ทำสำเนากระดาษไปไว้ใน #printRoot ที่เป็นลูกของ body แล้วใส่ class "printing" ให้ body

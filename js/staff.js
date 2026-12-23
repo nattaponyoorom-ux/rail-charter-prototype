@@ -671,7 +671,8 @@ function requests() {
   const all = load().filter(q => q.st != null), text = $('#q').value.trim().toLowerCase();
   $('#reqTabs').innerHTML = REQ_TABS.map(([k, label, f]) => `<button type="button" class="tabbtn" data-req="${k}" aria-pressed="${!text && reqTab === k}">${label}${all.filter(f).length ? ` <b>${all.filter(f).length}</b>` : ''}</button>`).join('');
   const U = new Map(all.map(q => [q.ref, urgency(q)]));
-  $('#reqCar').innerHTML = '<option value="">ทุกกลุ่ม</option>' + CARS.map((c, i) => `<option value="${i}">${esc(c.name)}</option>`).join('');
+  if ([...$('#reqCar').options].slice(1).map(o => o.textContent).join('|') !== CARS.map(c => c.name).join('|'))   // เขียนใหม่เฉพาะเมื่อรายการเปลี่ยน: ข้อมูลเข้ามาระหว่างเปิดรายการแล้วแป้นพิมพ์ยังใช้ได้
+    $('#reqCar').innerHTML = '<option value="">ทุกกลุ่ม</option>' + CARS.map((c, i) => `<option value="${i}">${esc(c.name)}</option>`).join('');
   if (reqCar !== '' && !CARS[+reqCar]) reqCar = '';
   $('#reqSort').value = reqSort; $('#reqUrg').value = reqUrg; $('#reqCar').value = reqCar; $('#reqWin').value = reqWin; $('#reqTrip').value = reqTrip;
   const nowS = iso(today()), isRound = q => !!q.trip && q.trip !== '0';
@@ -1475,7 +1476,7 @@ function destForm() {
   if (!f.line.options.length) f.line.innerHTML = LINES.map((l, i) => `<option value="${i}">${l}</option>`).join('');
   stnSyncView();
   $('#lineTabs').innerHTML = LINES.map((l, i) => `<button type="button" class="tabbtn" data-line="${i}" aria-pressed="${!stnQuery && i === stnLine}">${l} <b>${STATIONS.filter(s => s.line === i).length}</b></button>`).join('');
-  const a = document.activeElement, inTable = $('#destList').contains(a);
+  const a = document.activeElement?.closest('select') || document.activeElement, inTable = $('#destList').contains(a);
   // ไม่วาดทับช่องที่กำลังพิมพ์ค้างอยู่ (จะวาดเมื่อออกจากตาราง)
   if (inTable && a.matches('input[type=number], input[data-k=name]') && a.value !== a.defaultValue) { stnStale = true; return; }
   stnStale = false;
