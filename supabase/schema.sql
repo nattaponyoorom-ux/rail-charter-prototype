@@ -11,6 +11,8 @@
 --    changes           ประวัติการแก้ไข (ใคร ทำอะไร เมื่อไร) · เฉพาะเจ้าหน้าที่
 --    staff_events      ปฏิทินงานของเจ้าหน้าที่ (นัดหมาย ประชุม) · เฉพาะเจ้าหน้าที่
 --    ratings           ผลประเมินความพึงพอใจหลังเดินทาง · เฉพาะเจ้าหน้าที่อ่านได้
+--    booking_payments  สมุดรับเงินรายคำขอ · เฉพาะเจ้าหน้าที่ · เขียนผ่าน add_payment / void_payment
+--    survey_responses  คำตอบแบบประเมินโครงงาน (ไม่ระบุตัวตน) · อ่านได้เฉพาะเจ้าหน้าที่ · เขียนผ่าน submit_survey / survey_skip
 --    chat_threads / chat_messages  แชทผู้เช่ากับเจ้าหน้าที่ (ผู้เช่าเข้าผ่าน chat_send / chat_fetch เท่านั้น)
 --    login_log         ใครเข้า/ออกระบบหลังบ้านเมื่อไร (ชื่อ + รหัสพนักงาน) · เฉพาะผู้ดูแลระบบอ่านได้ เขียนผ่าน log_login
 --  ผู้ดูแลระบบ (staff.role = admin) เพิ่ม/แก้/ลบบัญชี เปลี่ยนระดับ และตั้งรหัสผ่านจากหน้าเว็บผ่าน staff_add / staff_update / staff_set_role / staff_remove / staff_set_password
@@ -58,6 +60,8 @@ alter table public.bookings add column if not exists ori text not null default '
 -- สถานะก่อนหน้าและเวลาที่เปลี่ยน: ใช้ให้ผู้ดูแลระบบแก้สถานะที่กดผิดภายใน 24 ชั่วโมง (undo_booking_status)
 alter table public.bookings add column if not exists st_prev int check (st_prev between -2 and 4);
 alter table public.bookings add column if not exists st_at timestamptz;
+-- วันเดินทางเดิมก่อนเลื่อน (move_booking) · มีค่า = ใช้สิทธิ์เลื่อน 1 ครั้งแล้ว
+alter table public.bookings add column if not exists moved_from date;
 
 create table if not exists public.booking_contacts (
   ref   text primary key references public.bookings (ref) on delete cascade,
@@ -493,7 +497,7 @@ begin
     end if;
     return;
   end if;
-  foreach k in array array['ref', 'st', 'car', 'dest', 'stn', 'ori', 'trip', 'date', 'back', 'created_at', 'st_prev', 'st_at'] loop
+  foreach k in array array['ref', 'st', 'car', 'dest', 'stn', 'ori', 'trip', 'date', 'back', 'created_at', 'st_prev', 'st_at', 'moved_from'] loop
     if (o -> k) is distinct from (n -> k) then raise exception 'USE_FUNCTION %', k using errcode = '42501'; end if;
   end loop;
   if (o ->> 'price') is distinct from (n ->> 'price') then
@@ -505,7 +509,7 @@ language plpgsql set search_path = '' as $$
 begin
   if current_user in ('anon', 'authenticated') then
     if tg_op = 'INSERT' then
-      new.created_at := now(); new.st_prev := null; new.st_at := null;
+      new.created_at := now(); new.st_prev := null; new.st_at := null; new.moved_from := null;
       perform public.bookings_guard_check(null, to_jsonb(new));
     else
       perform public.bookings_guard_check(to_jsonb(old), to_jsonb(new));
@@ -539,7 +543,8 @@ begin
     exception when others then raise exception 'BAD_CONFIG closures' using errcode = '22023';
     end;
   end if;
-  update public.site_config set data = p_data, version = version + 1, updated_at = now()
+  -- หน้าเว็บรุ่นก่อน 20261224e ไม่รู้จักแบบประเมิน: บันทึกจากแท็บเก่าต้องไม่ลบข้อคำถามและสถานะเปิดรับ
+  update public.site_config set data = case when p_data ? 'survey' or not (data ? 'survey') then p_data else p_data || jsonb_build_object('survey', data -> 'survey') end, version = version + 1, updated_at = now()
    where id = 1 and version = p_version
   returning version into v;
   if v is null then raise exception 'CONFLICT 409' using errcode = '40001'; end if;
@@ -1070,9 +1075,207 @@ end $$;
 revoke all on function public.bump_stat(text) from public;
 grant execute on function public.bump_stat(text) to anon, authenticated;
 
+-- ---------- สมุดรับเงินรายคำขอ (เฉพาะเจ้าหน้าที่) ----------
+--   ห้ามเก็บใน bookings.log เพราะทุกคนอ่านคิวได้ · ไม่มีการลบ: ลงผิดให้ยกเลิกรายการพร้อมเหตุผล · ไม่เก็บเลขบัญชีหรือข้อมูลบัตร
+create table if not exists public.booking_payments (
+  id         bigint generated always as identity primary key,
+  ref        text not null references public.bookings (ref) on delete cascade,
+  kind       text not null check (kind in ('deposit', 'balance', 'refund')),   -- มัดจำ · ส่วนที่เหลือ · คืนเงิน
+  amount     int  not null check (amount between 1 and 99999999),
+  paid_on    date not null,
+  doc_no     text not null default '' check (length(doc_no) <= 40),            -- เลขที่ใบเสร็จที่หน่วยงานการเงินออก
+  note       text not null default '' check (length(note) <= 120),
+  by_name    text not null default public.staff_label(),
+  created_at timestamptz not null default now(),
+  void_at    timestamptz,                                                      -- ยกเลิกรายการเมื่อ (ว่าง = ใช้อยู่)
+  void_note  text not null default '' check (length(void_note) <= 160)
+);
+create index if not exists booking_payments_ref on public.booking_payments (ref);
+alter table public.booking_payments enable row level security;
+revoke all on public.booking_payments from public, anon, authenticated;
+grant select on public.booking_payments to authenticated;
+drop policy if exists "staff reads payments" on public.booking_payments;
+create policy "staff reads payments" on public.booking_payments for select to authenticated using ((select public.is_staff()));
+
+create or replace function public.add_payment(p_ref text, p_kind text, p_amount int, p_on date, p_doc text default '', p_note text default '') returns bigint
+language plpgsql security definer set search_path = '' as $$
+declare v_id bigint; v_net bigint; v_doc text := left(btrim(regexp_replace(coalesce(p_doc, ''), '[<>"`]', '', 'g')), 40);
+  v_note text := left(btrim(regexp_replace(coalesce(p_note, ''), '[<>"`]', '', 'g')), 120); v_day date := (now() at time zone 'Asia/Bangkok')::date;
+begin
+  if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
+  perform 1 from public.bookings b where b.ref = p_ref for update;   -- ล็อกคำขอ: กดพร้อมกัน 2 เครื่องไม่ลงซ้ำ
+  if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
+  if p_kind is null or p_kind not in ('deposit', 'balance', 'refund') or p_amount is null or p_amount not between 1 and 99999999
+     or p_on is null or p_on > v_day or p_on < v_day - 730 then raise exception 'BAD_PAYMENT' using errcode = '22023'; end if;
+  if exists (select 1 from public.booking_payments x where x.ref = p_ref and x.kind = p_kind and x.amount = p_amount and x.paid_on = p_on and x.doc_no = v_doc
+             and x.void_at is null and x.created_at > now() - interval '1 minute') then raise exception 'DUP_PAYMENT' using errcode = '23505'; end if;
+  if p_kind = 'refund' then
+    select coalesce(sum(case x.kind when 'refund' then -x.amount else x.amount end), 0) into v_net from public.booking_payments x where x.ref = p_ref and x.void_at is null;
+    if p_amount > v_net then raise exception 'BAD_REFUND' using errcode = '22023'; end if;   -- คืนเกินยอดที่รับไว้ไม่ได้
+  end if;
+  insert into public.booking_payments (ref, kind, amount, paid_on, doc_no, note) values (p_ref, p_kind, p_amount, p_on, v_doc, v_note) returning id into v_id;
+  insert into public.changes (message) values (left(p_ref || case p_kind when 'deposit' then ' รับมัดจำ ' when 'balance' then ' รับส่วนที่เหลือ ' else ' คืนเงิน ' end || p_amount || ' บาท' || case when v_doc <> '' then ' เลขที่ ' || v_doc else '' end, 200));
+  return v_id;
+end $$;
+create or replace function public.void_payment(p_id bigint, p_note text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare x public.booking_payments%rowtype; v_ref text; v_net bigint; v_note text := left(btrim(regexp_replace(coalesce(p_note, ''), '[<>"`]', '', 'g')), 160);
+begin
+  if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
+  if length(v_note) < 3 then raise exception 'BAD_REASON' using errcode = '22023'; end if;
+  select p.ref into v_ref from public.booking_payments p where p.id = p_id;
+  perform 1 from public.bookings b where b.ref = v_ref for update;   -- ล็อกคำขอเหมือน add_payment
+  update public.booking_payments p set void_at = now(), void_note = v_note where p.id = p_id and p.void_at is null returning * into x;
+  if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
+  select coalesce(sum(case p.kind when 'refund' then -p.amount else p.amount end), 0) into v_net from public.booking_payments p where p.ref = v_ref and p.void_at is null;
+  if x.kind <> 'refund' and v_net < 0 then raise exception 'BAD_VOID' using errcode = '22023'; end if;   -- เงินก้อนนี้คืนผู้เช่าไปแล้ว ต้องยกเลิกรายการคืนก่อน
+  insert into public.changes (message) values (left(x.ref || ' ยกเลิกรายการเงิน ' || x.amount || ' บาท เหตุผล: ' || v_note, 200));
+end $$;
+revoke all on function public.add_payment(text, text, int, date, text, text) from public, anon;
+revoke all on function public.void_payment(bigint, text) from public, anon;
+grant execute on function public.add_payment(text, text, int, date, text, text) to authenticated;
+grant execute on function public.void_payment(bigint, text) to authenticated;
+
+-- ---------- เลื่อนวันเดินทางหลังยืนยันคิว (ระเบียบให้เลื่อนได้ 1 ครั้ง · รถและเส้นทางเดิม) ----------
+create or replace function public.move_booking(p_ref text, p_date date, p_back date, p_price int, p_reason text, p_t text default '', p_cap int default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare b public.bookings%rowtype; o public.bookings%rowtype; v_reason text := left(btrim(regexp_replace(coalesce(p_reason, ''), '[<>"`]', '', 'g')), 100);
+begin
+  if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
+  if length(v_reason) < 3 then raise exception 'BAD_REASON' using errcode = '22023'; end if;
+  select * into o from public.bookings x where x.ref = p_ref for update;
+  if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
+  if o.st not between 1 and 3 then raise exception 'BAD_STEP' using errcode = '22023'; end if;
+  if o.moved_from is not null then raise exception 'MOVED_ONCE' using errcode = '22023'; end if;
+  if p_date is null or p_date <= (now() at time zone 'Asia/Bangkok')::date or p_date > current_date + 730
+     or (p_date = o.date and p_back is not distinct from o.back) then raise exception 'BAD_DATE' using errcode = '22023'; end if;
+  if p_back is not null and (o.trip <> 1 or p_back <= p_date or p_back > p_date + 30) then raise exception 'BAD_BACK' using errcode = '22023'; end if;
+  if p_price is null or p_price not between 0 and 99999999 then raise exception 'BAD_INPUT' using errcode = '22023'; end if;
+  perform public.check_room(o.ref, o.car, p_date, coalesce(p_back, p_date), p_cap);
+  update public.bookings x
+     set date = p_date, back = p_back, price = p_price, moved_from = o.date,
+         log = x.log || jsonb_build_array(jsonb_build_object('t', left(coalesce(p_t, ''), 40), 'st', o.st, 'by', 'เจ้าหน้าที่', 'move', jsonb_build_array(o.date, p_date))
+           || case when p_price <> o.price then jsonb_build_object('adj', jsonb_build_array(o.price, p_price)) else '{}'::jsonb end)
+   where x.ref = p_ref
+  returning * into b;
+  insert into public.changes (message) values (left(p_ref || ' เลื่อนวันเดินทาง ' || o.date || ' → ' || p_date || case when p_price <> o.price then ' ราคา ' || o.price || ' → ' || p_price else '' end || ' เหตุผล: ' || v_reason, 200));
+  return to_jsonb(b);
+end $$;
+revoke all on function public.move_booking(text, date, date, int, text, text, int) from public, anon;
+grant execute on function public.move_booking(text, date, date, int, text, text, int) to authenticated;
+
+-- ---------- แบบประเมินโครงงาน (หน้า survey.html · ผลในหลังบ้าน สถิติ → ประเมินโครงงาน) ----------
+--   ไม่เก็บชื่อ เบอร์โทร หรือ IP · อ่านได้เฉพาะเจ้าหน้าที่ · ไม่มีการลบ: คำตอบที่ใช้ไม่ได้ให้ทำเครื่องหมายไม่นำมาคำนวณพร้อมเหตุผล
+--   ข้อคำถามอยู่ใน site_config.data.survey (แก้จากหลังบ้าน) · จำนวนข้อและตัวเลือกตรวจกับค่านั้นทุกครั้ง
+create table if not exists public.survey_responses (
+  id          uuid primary key,                      -- รหัสสุ่มจากเครื่องผู้ตอบ: ส่งซ้ำกี่ครั้งก็นับหนึ่ง
+  kind        text not null check (kind in ('user', 'expert')),
+  ver         int  not null,                         -- รุ่นของข้อคำถาม (survey.ver · ผู้เชี่ยวชาญ survey.verx)
+  grp         int  not null default 0,               -- กลุ่มผู้ตอบ ลำดับเริ่มที่ 1 · 0 = ไม่ระบุ
+  facts       int[] not null default '{}',           -- ข้อมูลพื้นฐาน: ลำดับตัวเลือกเริ่มที่ 1 · 0 = ไม่ตอบ
+  scores      int[] not null,                        -- คะแนน 1–5 เรียงตามข้อ · 0 = ไม่ตอบ (เฉพาะกระดาษ)
+  comment     text not null default '' check (length(comment) <= 1000),
+  expert      int  not null default 0,               -- ผู้เชี่ยวชาญคนที่
+  round       int  not null default 0,               -- รอบที่ 1 หรือ 2
+  paper_no    text not null default '',              -- เลขชุดบนกระดาษ
+  src         text not null check (src in ('web', 'paper')),
+  answered_on date not null,
+  secs        int  not null default 0,               -- เวลาที่ใช้ตอบบนเว็บ (วินาที)
+  site_ver    text not null default '' check (length(site_ver) <= 20),   -- รุ่นของเว็บที่ผู้ตอบใช้
+  skip_reason text not null default '' check (length(skip_reason) <= 120),   -- ไม่นำมาคำนวณเพราะ ('' = นำมาคำนวณ)
+  created_at  timestamptz not null default now()
+);
+drop index if exists public.survey_paper_once;   -- ชุดที่คีย์ผิดและตัดออกแล้ว ต้องคีย์เลขเดิมใหม่ได้
+create unique index survey_paper_once on public.survey_responses (ver, paper_no) where paper_no <> '' and skip_reason = '';
+create unique index if not exists survey_expert_once on public.survey_responses (ver, expert, round) where kind = 'expert' and skip_reason = '';
+alter table public.survey_responses enable row level security;
+revoke all on public.survey_responses from public, anon, authenticated;
+grant select on public.survey_responses to authenticated;
+drop policy if exists "staff reads survey" on public.survey_responses;
+create policy "staff reads survey" on public.survey_responses for select to authenticated using ((select public.is_staff()));
+
+-- ส่งคำตอบ 1 ชุด · src = web: ใครก็ส่งได้เมื่อเปิดรับ ต้องตอบครบ · src = paper: เจ้าหน้าที่คีย์จากกระดาษ ข้อที่ไม่ตอบเป็น 0 ได้ (ผู้เชี่ยวชาญใช้ทางนี้)
+create or replace function public.submit_survey(p jsonb) returns text
+language plpgsql security definer set search_path = '' as $$
+declare c jsonb; f jsonb; v_kind text; v_src text; v_paper boolean; v_id uuid; v_ver int; v_pver int; v_n int; v_low int; v_scores int[]; v_facts int[];
+  v_grp int := 0; v_on date; v_secs int := 0; v_expert int := 0; v_round int := 0; v_no text := ''; v_first date; v_day date := (now() at time zone 'Asia/Bangkok')::date;
+begin
+  if jsonb_typeof(p) is distinct from 'object' or pg_column_size(p) > 12000 then raise exception 'BAD_SURVEY' using errcode = '22023'; end if;
+  v_kind := coalesce(p ->> 'kind', ''); v_src := coalesce(p ->> 'src', ''); v_paper := v_src = 'paper'; v_low := case when v_paper then 0 else 1 end;
+  if v_kind not in ('user', 'expert') or v_src not in ('web', 'paper') or (v_kind = 'expert' and not v_paper) then raise exception 'BAD_SURVEY kind' using errcode = '22023'; end if;
+  if v_paper and not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
+  select s.data -> 'survey' into c from public.site_config s where s.id = 1;
+  if c is null or (not v_paper and (c ->> 'open') is distinct from 'true') then raise exception 'SURVEY_OFF' using errcode = '22023'; end if;
+  if not v_paper and (public.too_many('survey', public.client_hash(), 300, 60)   -- ทั้งโรงเรียนหรือทั้งสถานีใช้เลขเครือข่ายเดียวกันได้
+     or (select count(*) from public.survey_responses r where r.created_at > now() - interval '10 minutes') >= 400
+     or (select count(*) from public.survey_responses) >= 5000) then raise exception 'BUSY' using errcode = '53400'; end if;
+  begin
+    v_id := (p ->> 'id')::uuid; v_pver := (p ->> 'ver')::int;
+    v_ver := (c ->> case v_kind when 'expert' then 'verx' else 'ver' end)::int;
+    f := c -> case v_kind when 'expert' then 'expert' else 'parts' end;
+    select coalesce(sum(jsonb_array_length(x -> 1)), 0) into v_n from jsonb_array_elements(f) x;
+    select coalesce(array_agg(e::int order by o), '{}') into v_scores from jsonb_array_elements_text(p -> 'scores') with ordinality t(e, o);
+    v_on := case when v_paper then (p ->> 'on')::date else v_day end;
+    if v_kind = 'expert' then v_expert := (p ->> 'expert')::int; v_round := (p ->> 'round')::int; v_facts := '{}';
+    else
+      v_grp := coalesce((p ->> 'grp')::int, 0); v_secs := least(greatest(coalesce((p ->> 'secs')::int, 0), 0), 86400);
+      select coalesce(array_agg(e::int order by o), '{}') into v_facts from jsonb_array_elements_text(p -> 'facts') with ordinality t(e, o);
+    end if;
+  exception when others then raise exception 'BAD_SURVEY format' using errcode = '22023';
+  end;
+  if v_ver is distinct from v_pver then raise exception 'SURVEY_OLD' using errcode = '22023'; end if;   -- ข้อคำถามถูกแก้ระหว่างที่ตอบ
+  if v_id is null or v_n = 0 or cardinality(v_scores) <> v_n or exists (select 1 from unnest(v_scores) s where s is null or s not between v_low and 5)
+     or v_on is null or v_on > v_day or v_on < v_day - 400 or length(coalesce(p ->> 'comment', '')) > 1000 then raise exception 'BAD_SURVEY value' using errcode = '22023'; end if;
+  if v_kind = 'user' then
+    if cardinality(v_facts) <> jsonb_array_length(c -> 'facts') or v_grp not between (case when jsonb_array_length(c -> 'groups') = 0 then 0 else v_low end) and jsonb_array_length(c -> 'groups')
+       or exists (select 1 from unnest(v_facts) with ordinality t(v, i) where v is null or v not between v_low and jsonb_array_length(c #> array['facts', (i - 1)::text, '1'])) then
+      raise exception 'BAD_SURVEY facts' using errcode = '22023';
+    end if;
+    if v_paper then
+      v_no := upper(left(regexp_replace(coalesce(p ->> 'paper', ''), '[^0-9A-Za-z-]', '', 'g'), 12));
+      if v_no = '' then raise exception 'BAD_SURVEY paper' using errcode = '22023'; end if;
+    end if;
+  else
+    if v_expert is null or v_round is null or v_expert not between 1 and 9 or v_round not between 1 and 2 then raise exception 'BAD_SURVEY expert' using errcode = '22023'; end if;
+    if v_round = 2 then   -- แบบเสนอโครงงานกำหนดให้ 2 รอบห่างกันไม่น้อยกว่า 2 สัปดาห์
+      select r.answered_on into v_first from public.survey_responses r where r.kind = 'expert' and r.ver = v_ver and r.expert = v_expert and r.round = 1 and r.skip_reason = '';
+      if v_first is null then raise exception 'SURVEY_ROUND1' using errcode = '22023'; end if;
+      if v_on - v_first < 14 then raise exception 'SURVEY_SOON' using errcode = '22023'; end if;
+    elsif exists (select 1 from public.survey_responses r where r.kind = 'expert' and r.ver = v_ver and r.expert = v_expert and r.round = 2 and r.skip_reason = '' and r.answered_on - v_on < 14) then
+      raise exception 'SURVEY_SOON' using errcode = '22023';   -- คีย์รอบที่ 1 ใหม่ ต้องไม่ทำให้ระยะห่างเหลือน้อยกว่ากำหนด
+    end if;
+  end if;
+  begin
+    insert into public.survey_responses (id, kind, ver, grp, facts, scores, comment, expert, round, paper_no, src, answered_on, secs, site_ver)
+    values (v_id, v_kind, v_ver, v_grp, v_facts, v_scores, btrim(coalesce(p ->> 'comment', '')), v_expert, v_round, v_no, v_src, v_on, v_secs, left(regexp_replace(coalesce(p ->> 'site', ''), '[^0-9a-z]', '', 'g'), 20))
+    on conflict (id) do nothing;
+  exception when unique_violation then raise exception 'SURVEY_DUP' using errcode = '23505';
+  end;
+  if v_paper then insert into public.changes (message) values ('คีย์แบบประเมินโครงงาน ' || case v_kind when 'expert' then 'ผู้เชี่ยวชาญคนที่ ' || v_expert || ' รอบที่ ' || v_round else 'ชุดที่ ' || v_no end); end if;
+  return 'OK';
+end $$;
+-- ไม่นำคำตอบชุดนี้มาคำนวณ (ต้องมีเหตุผล) · เหตุผลว่าง = นำกลับมาคำนวณ
+create or replace function public.survey_skip(p_id uuid, p_reason text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_reason text := left(btrim(regexp_replace(coalesce(p_reason, ''), '[<>"`]', '', 'g')), 120); x public.survey_responses%rowtype;
+begin
+  if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
+  if v_reason <> '' and length(v_reason) < 3 then raise exception 'BAD_REASON' using errcode = '22023'; end if;
+  begin update public.survey_responses r set skip_reason = v_reason where r.id = p_id returning * into x;
+  exception when unique_violation then raise exception 'SURVEY_DUP' using errcode = '23505'; end;
+  if x.id is null then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
+  if v_reason = '' and x.kind = 'expert' and exists (select 1 from public.survey_responses r where r.kind = 'expert' and r.ver = x.ver and r.expert = x.expert and r.skip_reason = ''
+     and r.round <> x.round and (r.answered_on - x.answered_on) * (r.round - x.round) < 14) then raise exception 'SURVEY_SOON' using errcode = '22023'; end if;
+  insert into public.changes (message) values (left(case when v_reason = '' then 'นำคำตอบแบบประเมินกลับมาคำนวณ ' else 'ไม่นำคำตอบแบบประเมินมาคำนวณ ' end || left(p_id::text, 8) || case when v_reason = '' then '' else ' เหตุผล: ' || v_reason end, 200));
+end $$;
+revoke all on function public.submit_survey(jsonb) from public;
+revoke all on function public.survey_skip(uuid, text) from public, anon;
+grant execute on function public.submit_survey(jsonb) to anon, authenticated;
+grant execute on function public.survey_skip(uuid, text) to authenticated;
+
 -- ---------- เลขรุ่นของโครงสร้างฐานข้อมูล (แก้ไฟล์นี้ให้เพิ่มเลข และแก้ SCHEMA_VER ใน js/cloud.js ให้ตรงกัน) ----------
 create or replace function public.schema_version() returns int
-language sql immutable set search_path = '' as $$ select 20261224 $$;
+language sql immutable set search_path = '' as $$ select 20261225 $$;
 revoke all on function public.schema_version() from public;
 grant execute on function public.schema_version() to anon, authenticated;
 

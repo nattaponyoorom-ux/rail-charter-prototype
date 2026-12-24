@@ -63,7 +63,7 @@ $('#list').innerHTML = cars.map(([C, i]) => `
         ${CAR_TIPS[i] ? `<ul class="tips">${CAR_TIPS[i].map(t => `<li>${ic('alert', 18)}<span>${t}</span></li>`).join('')}</ul>` : ''}
         ${C.about ? `<details class="about"><summary><b>ข้อมูลและแหล่งอ้างอิง</b></summary><p>${esc(C.about)}</p>
           ${C.src ? `<p class="small muted">ที่มา: <a href="${esc(C.src[1])}" target="_blank" rel="noopener">${esc(C.src[0])}</a></p>` : ''}</details>` : ''}
-        <div class="actions"><a class="btn grad" href="quote.html?car=${i}" aria-label="ดูวันว่างของรถนี้ · ${esc(C.name)}">ดูวันว่างของรถนี้ ${ic('arrow')}</a></div>
+        <div class="actions"><a class="btn grad" href="quote.html?car=${i}" aria-label="ดูวันว่างของรถนี้ · ${esc(C.name)}">ดูวันว่างของรถนี้ ${ic('arrow')}</a>${i === 4 ? '<button type="button" class="btn line" data-open3d>ดูแบบ 3 มิติ</button>' : ''}</div>
       </div>
       <div>${slider(C.imgs, C.name, { cls: 'tall' })}
         ${C.imgs.length > 1 ? `<div class="gthumbs" data-for="car${i}">${C.imgs.map((f, n) =>

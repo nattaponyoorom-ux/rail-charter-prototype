@@ -129,7 +129,8 @@ function cleanRecord(b) {
     ...(at ? { at } : {}), people: isInt(b.people, 0, 99999) ? b.people : 0,
     made: String(b.made || '').slice(0, 40), rateVersion: String(b.rateVersion || '').slice(0, 120),
     log: Array.isArray(b.log) ? b.log.slice(0, 50).map(l => ({ t: String(l.t || '').slice(0, 40), st: isInt(l.st, -2, 9) ? l.st : 0, by: String(l.by || '').slice(0, 60),
-      ...(Array.isArray(l.adj) && l.adj.length === 2 && l.adj.every(n => Number.isInteger(n) && n >= 0 && n < 1e8) ? { adj: [l.adj[0], l.adj[1]] } : {}) })) : [],
+      ...(Array.isArray(l.adj) && l.adj.length === 2 && l.adj.every(n => Number.isInteger(n) && n >= 0 && n < 1e8) ? { adj: [l.adj[0], l.adj[1]] } : {}),
+      ...(Array.isArray(l.move) && l.move.length === 2 && l.move.every(d => /^\d{4}-\d{2}-\d{2}$/.test(d)) ? { move: [l.move[0], l.move[1]] } : {}) })) : [],
   };
 }
 // ข้อมูลที่เผยแพร่ได้ (ไม่มีชื่อ หน่วยงาน เบอร์โทร)
@@ -147,7 +148,7 @@ const okSrc = s => Array.isArray(s) && s.length === 2 && cleanText(s[0], 120) &&
 const MAX_DESTS = 40, MAX_PLACES = 40, MAX_STATIONS = 1500;
 // เพดานของเงื่อนไข (กันพิมพ์ผิดจนระบบนับวันไม่จบ เช่น ยื่นล่วงหน้า 1,000,000 วัน)
 const RULE_MAX = { leadWorkdays: 120, depositPct: 100, payDays: 60, cancelDays: 120, cancelPct: 100, cancelMin: 1e6, changeFee: 1e6, soundFee: 1e6, waitHours: 240, replyDays: 30, keepDays: 3650 };
-const SCHEMA_VER = 20261224;   // รุ่นของ supabase/schema.sql ที่หน้าเว็บรุ่นนี้ต้องการ (ฟังก์ชัน schema_version ในฐานข้อมูลต้องไม่ต่ำกว่านี้)
+const SCHEMA_VER = 20261225;   // รุ่นของ supabase/schema.sql ที่หน้าเว็บรุ่นนี้ต้องการ (ฟังก์ชัน schema_version ในฐานข้อมูลต้องไม่ต่ำกว่านี้)
 
 const cleanNames = a => [...new Set(a.map(n => cleanText(n, 60)).filter(Boolean))].slice(0, MAX_STATIONS);
 // ชื่อสถานีที่ใช้อยู่ตอนนี้ (ชื่อเดิม aka → ชื่อปัจจุบัน) เช่น หาดใหญ่ → ชุมทางหาดใหญ่
@@ -274,6 +275,14 @@ function cleanClosure(c) {
 const cleanHero = h => { const t1 = cleanText(h?.t1, 60), lead = cleanText(h?.lead, 240); return t1 ? { t1, t2: cleanText(h.t2, 60) || '', lead: lead || '' } : null; };
 const MAX_FAQ = 10;
 const cleanFaq = list => (Array.isArray(list) ? list : []).slice(0, MAX_FAQ).map(x => Array.isArray(x) ? [cleanText(x[0], 160), cleanText(x[1], 1000)] : []).filter(([q, a]) => q && a);
+// แบบประเมินโครงงาน: [[ชื่อด้านหรือคำถาม, [ข้อ/ตัวเลือก…]]…] · รูปแบบผิด = ใช้ค่าเดิมในไฟล์
+const cleanParts = (l, max, n) => (Array.isArray(l) ? l : []).slice(0, max).map(x => Array.isArray(x) && Array.isArray(x[1]) ? [cleanText(x[0], 120), x[1].slice(0, n).map(t => cleanText(t, 240)).filter(Boolean)] : []).filter(([t, i]) => t && i?.length);
+function cleanSurvey(s) {
+  const parts = cleanParts(s?.parts, 12, 12); if (!parts.length) return null;
+  return { open: s.open === true, ver: isInt(s.ver, 1, 9999) ? s.ver : 1, verx: isInt(s.verx, 1, 9999) ? s.verx : 1, target: isInt(s.target, 1, 5000) ? s.target : 100, minAge: isInt(s.minAge, 0, 99) ? s.minAge : 18,
+    intro: cleanText(s.intro, 1200) || '', groups: (Array.isArray(s.groups) ? s.groups : []).slice(0, 5).map(t => cleanText(t, 60)).filter(Boolean),
+    facts: cleanParts(s.facts, 8, 12), parts, expert: cleanParts(s.expert, 12, 12) };
+}
 function applyConfig(cfg) {
   if (!cfg || typeof cfg !== 'object') return;
   if (typeof cfg.rateVersion === 'string' && cfg.rateVersion) SITE.rateVersion = cleanText(cfg.rateVersion, 120);
@@ -290,11 +299,13 @@ function applyConfig(cfg) {
     if (CARS[i]) CARS[i] = mergeCar(CARS[i], c, CAR_BASE[i]);
     else if (i === CARS.length && cleanText(c.name, 80)) CARS.push(mergeCar(blankCar(), c));   // รถที่เพิ่มจากหลังบ้าน
   });
+  if (Array.isArray(cfg.cars) && cfg.cars.length < CARS.length) CARS.length = Math.max(CAR_BASE.length, cfg.cars.length);   // รถที่ลบจากเครื่องอื่นแล้ว
   if (isInt(cfg.heroSec, 0, 60)) SITE.heroSec = cfg.heroSec;
   if (Array.isArray(cfg.heroes)) SITE.heroes = cfg.heroes.filter(okImg).slice(0, 8);
   const hero = cleanHero(cfg.hero), faq = cleanFaq(cfg.faq);
   if (hero) Object.assign(HERO, hero);
   if (faq.length) FAQ.splice(0, FAQ.length, ...faq.map(([q, a]) => [q, FAQ_WAS.get(a) || a]));
+  const sv = cleanSurvey(cfg.survey); if (sv) Object.assign(SURVEY, sv);
   if (Array.isArray(cfg.holidaysExtra)) HOLIDAYS.extra = cfg.holidaysExtra.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d));
   if (Array.isArray(cfg.closures)) CLOSURES.splice(0, CLOSURES.length, ...cfg.closures.slice(0, MAX_CLOSURES).map(cleanClosure).filter(Boolean));
   if (Array.isArray(cfg.places)) PLACES.splice(0, PLACES.length, ...cfg.places.slice(0, MAX_PLACES).map(cleanPlace).filter(Boolean));
@@ -323,7 +334,7 @@ function buildConfig(over = {}) {
   const cfg = {
     updated: new Date().toISOString(), rateVersion: SITE.rateVersion,
     cars: CARS, stations: STATIONS, places: PLACES, holidaysExtra: HOLIDAYS.extra, closures: CLOSURES,
-    notice: NOTICE, rules: RULES, contact: { phone: SITE.phone, office: SITE.office }, heroes: SITE.heroes || [], heroSec: SITE.heroSec, hero: HERO, faq: FAQ, ...over,
+    notice: NOTICE, rules: RULES, contact: { phone: SITE.phone, office: SITE.office }, heroes: SITE.heroes || [], heroSec: SITE.heroSec, hero: HERO, faq: FAQ, survey: SURVEY, ...over,
   };
   const full = cfg.stations.map(cleanStation).filter(Boolean);   // รายชื่อสถานีทั้งหมดตอนนี้
   cfg.dests = groupsOf(full);
@@ -442,6 +453,17 @@ const SB_ERR = [
   [/TOO_LATE/, 'แก้สถานะย้อนหลังไม่ได้แล้ว (เกิน 24 ชั่วโมง แก้ไปแล้ว 1 ครั้ง หรือผู้เช่าประเมินแล้ว)'],
   [/BAD_REASON/, 'กรุณาระบุเหตุผลอย่างน้อย 3 ตัวอักษร'],
   [/NEED_PHONE/, 'กรุณากรอกเบอร์โทร 4 ตัวท้ายที่ใช้ส่งคำขอ'],
+  [/SURVEY_OFF/, 'ขณะนี้ยังไม่เปิดรับแบบประเมิน'],
+  [/SURVEY_OLD/, 'ข้อคำถามเพิ่งถูกแก้ไข กรุณาโหลดหน้านี้ใหม่'],
+  [/SURVEY_DUP/, 'มีชุดนี้ในระบบแล้ว (เลขชุดหรือผู้เชี่ยวชาญและรอบซ้ำกัน)'],
+  [/SURVEY_ROUND1/, 'ยังไม่มีผลรอบที่ 1 ของผู้เชี่ยวชาญคนนี้'],
+  [/SURVEY_SOON/, 'รอบที่ 2 ต้องห่างจากรอบที่ 1 ไม่น้อยกว่า 14 วัน'],
+  [/BAD_SURVEY/, 'คำตอบไม่ครบหรือรูปแบบไม่ถูกต้อง'],
+  [/BAD_REFUND/, 'ยอดคืนเกินกว่ายอดที่บันทึกรับไว้ในสมุดรับเงิน'],
+  [/BAD_VOID/, 'เงินก้อนนี้มีรายการคืนผู้เช่าแล้ว กรุณายกเลิกรายการคืนเงินก่อน'],
+  [/DUP_PAYMENT/, 'รายการนี้เพิ่งบันทึกไปแล้ว'],
+  [/BAD_PAYMENT/, 'จำนวนเงินหรือวันที่ไม่ถูกต้อง (วันที่ต้องไม่เกินวันนี้)'],
+  [/MOVED_ONCE/, 'คำขอนี้เลื่อนวันเดินทางไปแล้ว 1 ครั้งตามระเบียบ'],
   [/BAD_CONFIG closures/, 'วันปิดรถบางรายการมีรูปแบบไม่ถูกต้อง'],
   [/DUP_LOGIN|DUP_STAFF|staff_login_key/, 'รหัสพนักงานหรือชื่อผู้ใช้นี้มีคนใช้แล้ว'],
   [/DEL_SELF/, 'ลบบัญชีที่กำลังใช้อยู่ไม่ได้'],
@@ -806,11 +828,12 @@ async function sbSetPrice(q, price, log, message) {
 }
 function sbLog(message) { sbInit().then(sb => sb.rpc('log_change', { p_message: message })).then(() => {}, () => {}); }
 // สำรองข้อมูลทั้งหมดเป็นไฟล์เดียว (ผู้ดูแลระบบ) · ไม่รวมบัญชีเจ้าหน้าที่และรหัสผ่าน · วิธีนำกลับดูคู่มือดูแลระบบ
-const BACKUP = { site_config: 'id', bookings: 'ref', booking_contacts: 'ref', ratings: 'ref', staff_events: 'id', chat_threads: 'id', chat_messages: 'id', changes: 'id', login_log: 'id', site_stats: 'day' };
+const BACKUP = { site_config: 'id', bookings: 'ref', booking_contacts: 'ref', ratings: 'ref', staff_events: 'id', chat_threads: 'id', chat_messages: 'id', changes: 'id', login_log: 'id', site_stats: 'day', booking_payments: 'id', survey_responses: 'id' };
 async function sbBackup() {
   const sb = await sbInit(), out = {};
   for (const [t, key] of Object.entries(BACKUP)) {
     out[t] = [];
+    if (sbSchema !== null && sbSchema < 20261225 && ['booking_payments', 'survey_responses'].includes(t)) continue;   // ฐานข้อมูลยังไม่มีตารางนี้ ต้องสำรองส่วนอื่นได้ก่อนรัน SQL
     for (let i = 0; i < 100; i++) {
       let q = sb.from(t).select('*').order(key); if (t === 'site_stats') q = q.order('k');
       const part = sbData(await withTimeout(q.range(i * 1000, i * 1000 + 999), 20000)) || [];
@@ -900,6 +923,25 @@ async function sbRate(ref, scores, overall, comment, phone) {
 async function sbRatings() {
   const sb = await sbInit();
   return sbData(await sb.from('ratings').select('*').order('created_at', { ascending: false }).limit(2000));
+}
+
+// ---------- แบบประเมินโครงงาน (ตาราง survey_responses) ----------
+async function sbSurveySend(p) { const sb = await sbInit(); return sbData(await sb.rpc('submit_survey', { p })); }
+async function sbPages(table) {   // อ่านทั้งตาราง ทีละ 1,000 แถว เรียงตาม id
+  const sb = await sbInit(), out = [];
+  for (let i = 0; i < 20; i++) { const rows = sbData(await sb.from(table).select('*').order('id').range(i * 1000, i * 1000 + 999)) || []; out.push(...rows); if (rows.length < 1000) break; }
+  return out;
+}
+const sbSurveyList = async () => (await sbPages('survey_responses')).sort((a, b) => a.created_at.localeCompare(b.created_at));
+async function sbSurveySkip(id, reason) { const sb = await sbInit(); return sbData(await sb.rpc('survey_skip', { p_id: id, p_reason: reason })); }
+
+// ---------- สมุดรับเงินและเลื่อนวันเดินทาง (เจ้าหน้าที่) ----------
+const sbPayments = () => sbPages('booking_payments');
+async function sbPayAdd(ref, kind, amount, on, doc, note) { const sb = await sbInit(); return sbData(await sb.rpc('add_payment', { p_ref: ref, p_kind: kind, p_amount: amount, p_on: on, p_doc: doc, p_note: note })); }
+async function sbPayVoid(id, note) { const sb = await sbInit(); return sbData(await sb.rpc('void_payment', { p_id: id, p_note: note })); }
+async function sbMove(q, date, back, price, reason) {
+  const sb = await sbInit();
+  return fromRow(sbData(await sb.rpc('move_booking', { p_ref: q.ref, p_date: date, p_back: back || null, p_price: price, p_reason: reason, p_t: nowText(), p_cap: CARS[q.car].cap })));
 }
 
 // ---------- ตรวจการเชื่อมต่อ (อ่านอย่างเดียว ไม่แก้ข้อมูล) → [{ ok: true/false/null, name, detail }] ----------

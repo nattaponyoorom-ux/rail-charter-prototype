@@ -163,7 +163,7 @@ function submitDeadline(s) { let d = addDays(toDate(s), -1); while (workdaysBetw
 function paidDeposit(q) {
   if (!(q.st >= 2)) return null;
   const L = q.log || []; let at = -1;
-  L.forEach((l, i) => { if (l.st === 2 && !l.adj) at = i; });
+  L.forEach((l, i) => { if (l.st === 2 && !l.adj && !l.move) at = i; });
   if (at < 0) return null;
   const adj = L.slice(at + 1).find(l => l.adj);
   return Math.round((adj ? adj.adj[0] : q.price) * RULES.depositPct / 100);
@@ -204,7 +204,7 @@ function priceAdj(q) {
   return a && a.adj[1] === q.price && q.price !== priceOf(q) ? { from: a.adj[0], to: a.adj[1] } : null;
 }
 // ข้อความรายการในประวัติ (สถานะ หรือการปรับราคา)
-const logText = l => l.adj ? `เจ้าหน้าที่ปรับราคา ${baht(l.adj[0])} → ${baht(l.adj[1])}` : statusName(l.st);
+const logText = l => l.move ? `เลื่อนวันเดินทาง ${thShort(l.move[0])} → ${thShort(l.move[1])}${l.adj ? ` ค่าเช่า ${baht(l.adj[0])} → ${baht(l.adj[1])}` : ''}` : l.adj ? `เจ้าหน้าที่ปรับราคา ${baht(l.adj[0])} → ${baht(l.adj[1])}` : statusName(l.st);
 function priceOf(q) {
   const l = legsOf(q);
   return l ? l.reduce((s, n) => s + n, 0) : null;
@@ -578,7 +578,7 @@ function layout(active) {
       <a class="school" href="about.html">${MARK(44, 'ตรา' + SITE.school)}<span>โครงงานนักเรียน<br><b>${esc(SITE.school)}</b></span></a>
       <div>${easyBtn}</div></div>
     <div><h2>บริการ</h2>${[...MENU.service, MENU.plan[0]].map(([h, , t]) => `<a href="${h}">${t}</a>`).join('')}</div>
-    <div><h2>ข้อมูล</h2>${[...MENU.plan.slice(1), ...MENU.info].map(([h, , t]) => `<a href="${h}">${t}</a>`).join('')}</div>
+    <div><h2>ข้อมูล</h2>${[...MENU.plan.slice(1), ...MENU.info].map(([h, , t]) => `<a href="${h}">${t}</a>`).join('')}<a href="survey.html" data-survey hidden>ประเมินเว็บไซต์นี้</a></div>
   </div></footer>`);
 
   // เปิด/ปิดเมกะเมนูด้วยการคลิก (สำหรับจอสัมผัสและคีย์บอร์ด)
@@ -660,6 +660,7 @@ function siteBits() {
   }
   const fc = $('#footContact'); if (fc) fc.innerHTML = `${esc(SITE.office)}<br>โทร ${officeTel()}`;
   $$('.tel').forEach(e => e.innerHTML = officeTel());
+  $$('[data-survey]').forEach(e => e.hidden = !SURVEY.open);   // แสดงเมื่อหลังบ้านเปิดรับแบบประเมิน
   $$('.discount').forEach(e => e.textContent = `${DISCOUNT_NOTE} โทร ${telText()}`);   // หมายเหตุส่วนลด (ทุกหน้าที่มี)
 }
 

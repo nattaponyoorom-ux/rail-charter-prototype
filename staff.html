@@ -9,9 +9,9 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="js/head.js?v=20261224d"></script>
-<link rel="stylesheet" href="css/style.css?v=20261224d">
-<link rel="stylesheet" href="css/staff.css?v=20261224d">
+<script src="js/head.js?v=20261224f"></script>
+<link rel="stylesheet" href="css/style.css?v=20261224f">
+<link rel="stylesheet" href="css/staff.css?v=20261224f">
 <link rel="icon" href="img/school-logo.png">
 </head>
 <body>
@@ -79,6 +79,7 @@
     <button class="si off" data-tab="verify" data-in="requests"><i data-ic="file"></i><span class="lbl">รายละเอียดคำขอ</span></button>
     <button class="si off" data-tab="walk" data-in="requests"><i data-ic="phone"></i><span class="lbl">รับคำขอแทนผู้เช่า</span></button>
     <button class="si off" data-tab="ratings" data-in="reports"><i data-ic="star"></i><span class="lbl">ความพึงพอใจ</span></button>
+    <button class="si off" data-tab="survey" data-in="reports"><i data-ic="edit"></i><span class="lbl">ประเมินโครงงาน</span></button>
     <a class="si" href="index.html"><i data-ic="home"></i><span class="lbl">กลับหน้าเว็บลูกค้า</span></a>
     <div class="side-card" id="ghCard"></div>
   </aside>
@@ -115,6 +116,9 @@
           <div id="todayList"></div>
         </section>
         <div class="stats" id="stats"></div>
+        <section class="card" id="freeCard" aria-labelledby="freeH"><h3 id="freeH" aria-level="2">ค้นหารถว่างตามวัน</h3>
+          <div class="frform"><label>ตั้งแต่วันที่ <input type="date" id="frFrom"></label><label>ถึงวันที่ <input type="date" id="frTo"></label></div>
+          <div id="frOut" aria-live="polite"></div></section>
         <div class="card" id="wCal">
             <div class="calhead">
               <button class="iconbtn" id="prev" aria-label="เดือนก่อน" style="transform:rotate(180deg)"><i data-ic="chev"></i></button>
@@ -292,6 +296,7 @@
                 <div class="actions">
                   <button class="btn grad"><i data-ic="cloud"></i> บันทึกและเผยแพร่</button>
                   <button type="button" class="btn line" id="carCancel">ยกเลิก</button>
+                  <button type="button" class="btn danger" id="carDel" hidden><i data-ic="trash"></i> ลบประเภทรถ</button>
                 </div>
                 <div id="carRes"></div>
               </div>
@@ -410,7 +415,7 @@
 
       <!-- รายงาน -->
       <section class="tab" id="t-reports" hidden>
-        <div class="tabs subtabs"><button type="button" class="tabbtn" aria-pressed="true">การเช่ารถ</button><button type="button" class="tabbtn" aria-pressed="false" data-show="ratings">ความพึงพอใจ</button></div>
+        <div class="tabs subtabs"><button type="button" class="tabbtn" aria-pressed="true">การเช่ารถ</button><button type="button" class="tabbtn" aria-pressed="false" data-show="ratings">ความพึงพอใจ</button><button type="button" class="tabbtn" aria-pressed="false" data-show="survey">ประเมินโครงงาน</button></div>
         <div id="statNote"></div>
         <form class="reqfilters" id="statForm" aria-label="เลือกข้อมูลที่แสดง">
           <label>ช่วงที่ส่งคำขอ <select name="days"><option value="30">30 วันล่าสุด</option><option value="90" selected>90 วันล่าสุด</option><option value="365">1 ปีล่าสุด</option><option value="0">ทั้งหมด</option></select></label>
@@ -427,6 +432,7 @@
           <div class="card"><h3>วันที่นิยมเดินทาง</h3><div class="occ" id="byDow"></div></div>
           <div class="card"><h3>จากเข้าเว็บจนถึงยืนยันคิว</h3><div class="occ" id="byFunnel"></div></div>
         </div>
+        <div class="card mrcard"><label>รายงานประจำเดือน (A4) <select id="mrMonth"></select></label><button type="button" class="btn line" id="mrPrint"><i data-ic="print"></i> พิมพ์รายงาน</button></div>
         <div class="actions">
           <button class="btn line" id="csv"><i data-ic="download"></i> ดาวน์โหลดคำขอเป็น Excel (CSV)</button>
           <button type="button" class="btn line" id="demoBtn" data-demo>ดูตัวอย่างด้วยข้อมูลจำลอง</button>
@@ -446,7 +452,7 @@
 
       <!-- ความพึงพอใจ -->
       <section class="tab" id="t-ratings" hidden>
-        <div class="tabs subtabs"><button type="button" class="tabbtn" aria-pressed="false" data-show="reports">การเช่ารถ</button><button type="button" class="tabbtn" aria-pressed="true">ความพึงพอใจ</button></div>
+        <div class="tabs subtabs"><button type="button" class="tabbtn" aria-pressed="false" data-show="reports">การเช่ารถ</button><button type="button" class="tabbtn" aria-pressed="true">ความพึงพอใจ</button><button type="button" class="tabbtn" aria-pressed="false" data-show="survey">ประเมินโครงงาน</button></div>
         <div id="rtNote"></div>
         <div id="rtBody">
           <div class="stats" id="rtStats"></div>
@@ -461,6 +467,34 @@
               <button type="button" class="btn small line" id="rtReload"><i data-ic="refresh"></i> โหลดใหม่</button></div>
             <div id="rtList"></div>
           </div>
+        </div>
+      </section>
+
+      <!-- แบบประเมินโครงงาน (js/evaluate.js) -->
+      <section class="tab" id="t-survey" hidden>
+        <div class="tabs subtabs"><button type="button" class="tabbtn" aria-pressed="false" data-show="reports">การเช่ารถ</button><button type="button" class="tabbtn" aria-pressed="false" data-show="ratings">ความพึงพอใจ</button><button type="button" class="tabbtn" aria-pressed="true">ประเมินโครงงาน</button></div>
+        <div id="pjNote"></div>
+        <div id="pjBody" hidden>
+          <div class="grid pjtop">
+            <div class="card">
+              <div class="pjhead"><h3 aria-level="2">การเก็บข้อมูลผู้ใช้งาน</h3><span id="pjState"></span></div>
+              <div class="occ" id="pjProg"></div>
+              <div class="actions"><button type="button" class="btn small line" id="pjToggle">เปิดรับคำตอบ</button><button type="button" class="btn small line" data-pjkey="user"><i data-ic="edit"></i> คีย์จากกระดาษ</button><button type="button" class="btn small line" id="pjLink"><i data-ic="qr"></i> ลิงก์และ QR</button><button type="button" class="btn small line" data-pjprint="user"><i data-ic="print"></i> พิมพ์แบบเปล่า</button></div>
+            </div>
+            <div class="card">
+              <div class="pjhead"><h3 aria-level="2">ผู้เชี่ยวชาญประเมินระบบ</h3></div>
+              <div id="pjExp"></div>
+              <div class="actions"><button type="button" class="btn small line" data-pjkey="expert"><i data-ic="edit"></i> บันทึกผลผู้เชี่ยวชาญ</button><button type="button" class="btn small line" data-pjprint="expert"><i data-ic="print"></i> พิมพ์แบบเปล่า</button></div>
+            </div>
+          </div>
+          <div class="toolbar pjbar">
+            <div class="tabs" id="pjTabs" role="group" aria-label="เลือกผลที่แสดง"><button type="button" class="tabbtn" data-pjv="user" aria-pressed="true">ผู้ใช้งาน</button><button type="button" class="tabbtn" data-pjv="expert" aria-pressed="false">ผู้เชี่ยวชาญ</button><button type="button" class="tabbtn" data-pjv="text" aria-pressed="false">ข้อเสนอแนะ</button><button type="button" class="tabbtn" data-pjv="check" aria-pressed="false">ตรวจคำตอบ</button></div>
+            <span class="pjside"><button type="button" class="btn small line" id="pjEditBtn"><i data-ic="sliders"></i> แก้ข้อคำถาม</button><button type="button" class="btn small line" id="pjReload"><i data-ic="refresh"></i> โหลดใหม่</button></span>
+          </div>
+          <div class="reqfilters" id="pjFilter"><label>กลุ่มผู้ใช้บริการ <select id="pjGrp"></select></label><label>ช่องทาง <select id="pjSrc"><option value="">ทุกช่องทาง</option><option value="web">ตอบในเว็บ</option><option value="paper">แบบกระดาษ</option></select></label></div>
+          <div id="pjWarn"></div>
+          <div class="actions" id="pjOut"><button type="button" class="btn small line" id="pjCopy"><i data-ic="copy"></i> คัดลอกตารางไปวางใน Word</button><button type="button" class="btn small line" id="pjCsvBtn"><i data-ic="download"></i> ดาวน์โหลดคำตอบ (CSV)</button></div>
+          <div id="pjRes"></div>
         </div>
       </section>
 
@@ -781,7 +815,7 @@
   <form id="delForm" autocomplete="off" novalidate>
     <h2 id="delTitle" style="margin-top:0">ต้องการลบข้อมูลการจองนี้หรือไม่</h2>
     <p id="delInfo" style="margin-top:0"></p>
-    <p class="small muted">ลบถาวร กู้คืนไม่ได้ ข้อมูลที่ลบ: คำขอ ข้อมูลผู้ติดต่อ ผลประเมิน และบันทึก/นัดติดตามของคำขอนี้ ระบบจะบันทึกประวัติว่าใครลบรายการใด (ไม่เก็บชื่อผู้เช่า)</p>
+    <p class="small muted">ลบถาวร กู้คืนไม่ได้ ข้อมูลที่ลบ: คำขอ ข้อมูลผู้ติดต่อ ผลประเมิน สมุดรับเงิน และบันทึก/นัดติดตามของคำขอนี้ ระบบจะบันทึกประวัติว่าใครลบรายการใด (ไม่เก็บชื่อผู้เช่า)</p>
     <div id="delPwBox">
       <label for="delPw">ใส่รหัสผ่านของคุณเพื่อยืนยัน</label>
       <div class="pw"><input id="delPw" name="password" type="password" maxlength="72" autocomplete="current-password">
@@ -790,6 +824,70 @@
     <div id="delRes" role="alert"></div>
     <div class="actions"><button class="btn danger solid" id="delOk" type="submit"><i data-ic="trash"></i> ลบข้อมูลการจอง</button><button type="button" class="btn line" id="delNo">ไม่ใช่ กลับไปก่อน</button></div>
   </form>
+</dialog>
+
+<dialog id="payDlg" class="pjdlg" aria-labelledby="payTitle">
+  <h2 id="payTitle" style="margin-top:0">สมุดรับเงินของคำขอ</h2>
+  <p id="payInfo"></p>
+  <div id="payList"></div>
+  <form id="payForm" autocomplete="off" novalidate>
+    <h3>เพิ่มรายการ</h3>
+    <div class="pjgrid"><label>ประเภท <select name="kind"><option value="deposit">รับมัดจำ</option><option value="balance">รับส่วนที่เหลือ</option><option value="refund">คืนเงินผู้เช่า</option></select></label>
+      <label>จำนวนเงิน (บาท) <input type="number" name="amount" min="1" step="1" inputmode="numeric"></label><label>วันที่รับหรือคืนเงิน <input type="date" name="on"></label>
+      <label>เลขที่ใบเสร็จหรือเลขอ้างอิงการโอน <span class="hint">(ถ้ามี)</span> <input name="doc" maxlength="40"></label></div>
+    <label>หมายเหตุ <span class="hint">(ถ้ามี)</span> <input name="note" maxlength="120"></label>
+    <p class="small muted">ใช้จดบันทึกเท่านั้น ไม่ใช่ใบเสร็จรับเงิน และผู้เช่าไม่เห็นรายการนี้</p>
+    <div id="payRes" role="alert"></div>
+    <div class="actions"><button class="btn grad" id="paySave" type="submit"><i data-ic="ok"></i> บันทึกรายการ</button><button type="button" class="btn line" id="payClose">ปิด</button></div>
+  </form>
+</dialog>
+
+<dialog id="moveDlg" aria-labelledby="moveTitle">
+  <h2 id="moveTitle" style="margin-top:0">เลื่อนวันเดินทาง</h2>
+  <p id="moveInfo"></p>
+  <div id="moveWarn"></div>
+  <form id="moveForm" autocomplete="off" novalidate>
+    <div class="pjgrid"><label>วันเดินทางใหม่ <input type="date" name="date"></label><label id="moveBack">วันกลับใหม่ <input type="date" name="back"></label></div>
+    <div id="movePrev" aria-live="polite"></div>
+    <label>เหตุผลหรือเลขที่หนังสือขอเปลี่ยน <span class="hint">(ผู้เช่าไม่เห็น)</span> <input name="why" maxlength="150"></label>
+    <p class="small muted">เลื่อนได้ 1 ครั้งต่อคำขอ ผู้เช่าเห็นวันใหม่และค่าเช่าใหม่ในหน้าติดตามสถานะทันที</p>
+    <div id="moveRes" role="alert"></div>
+    <div class="actions"><button class="btn grad" id="moveSave" type="submit"><i data-ic="ok"></i> เลื่อนวันเดินทาง</button><button type="button" class="btn line" id="moveClose">ปิด</button></div>
+  </form>
+</dialog>
+
+<dialog id="pjKeyDlg" class="pjdlg" aria-labelledby="pjKeyTitle">
+  <h2 id="pjKeyTitle" style="margin-top:0">คีย์แบบประเมินจากกระดาษ</h2>
+  <form id="pjForm" autocomplete="off" novalidate>
+    <div id="pjKeyRes" role="alert"></div>
+    <div id="pjKeyBody"></div>
+    <div class="actions"><button class="btn grad" id="pjKeySave" type="submit"><i data-ic="ok"></i> บันทึกชุดนี้</button><button type="button" class="btn line" id="pjKeyClose">ปิด</button></div>
+  </form>
+</dialog>
+
+<dialog id="pjEditDlg" class="pjdlg" aria-labelledby="pjEditTitle">
+  <h2 id="pjEditTitle" style="margin-top:0">แก้ข้อคำถามแบบประเมิน</h2>
+  <p class="small muted">ข้อคำถามที่ให้มาเป็นฉบับร่าง ต้องให้ครูที่ปรึกษาและผู้เชี่ยวชาญตรวจก่อนเปิดรับ · <a href="survey.html?preview" target="_blank" rel="noopener">ดูหน้าที่ผู้ตอบเห็น</a></p>
+  <form id="pjEdit" novalidate>
+    <div class="pjgrid"><label>จำนวนผู้ตอบเป้าหมาย (คน) <input type="number" name="target" min="1" max="5000" inputmode="numeric"></label><label>อายุขั้นต่ำของผู้ตอบ (ปี) <input type="number" name="minAge" min="0" max="99" inputmode="numeric"></label></div>
+    <label>คำชี้แจงก่อนเริ่มตอบ <textarea name="intro" rows="4" maxlength="1200"></textarea></label>
+    <label>กลุ่มผู้ใช้บริการ <span class="hint">(บรรทัดละ 1 กลุ่ม)</span> <textarea name="groups" rows="2"></textarea></label>
+    <label>ข้อมูลพื้นฐาน <span class="hint">(บรรทัดละ 1 คำถาม เขียนเป็น คำถาม: ตัวเลือก, ตัวเลือก)</span> <textarea name="facts" rows="5"></textarea></label>
+    <label>ข้อคำถามผู้ใช้งาน <span class="hint">(ชื่อด้านขึ้นต้นด้วย # แล้วตามด้วยบรรทัดละ 1 ข้อ)</span> <textarea name="parts" rows="12"></textarea></label>
+    <label>ข้อคำถามผู้เชี่ยวชาญ <span class="hint">(รูปแบบเดียวกัน)</span> <textarea name="expert" rows="10"></textarea></label>
+    <label class="check"><input type="checkbox" name="typo"> <span>แก้คำผิดเท่านั้น ความหมายเดิม (คำตอบที่มีอยู่ยังใช้รวมกันได้)</span></label>
+    <div id="pjEditRes" role="alert"></div>
+    <div class="actions"><button class="btn grad" type="submit"><i data-ic="ok"></i> บันทึกข้อคำถาม</button><button type="button" class="btn line" id="pjEditClose">ปิด</button></div>
+  </form>
+</dialog>
+
+<dialog id="pjLinkDlg" aria-labelledby="pjLinkTitle">
+  <h2 id="pjLinkTitle" style="margin-top:0">ลิงก์และ QR ของแบบประเมิน</h2>
+  <div id="pjLinkNote"></div>
+  <div class="qr" id="pjQr"></div>
+  <label>ลิงก์สำหรับส่งให้ผู้ตอบ <input id="pjLinkUrl" readonly></label>
+  <p class="small muted">ให้หลายคนตอบต่อกันในเครื่องเดียว ใช้ <a id="pjKiosk" href="survey.html?kiosk" target="_blank" rel="noopener">หน้าสำหรับเครื่องร่วม</a> ระบบเริ่มชุดใหม่ให้หลังส่งแต่ละครั้ง</p>
+  <div class="actions"><button type="button" class="btn grad" id="pjLinkCopy"><i data-ic="copy"></i> คัดลอกลิงก์</button><button type="button" class="btn line" id="pjPoster"><i data-ic="print"></i> พิมพ์ป้าย QR</button><button type="button" class="btn line" id="pjLinkClose">ปิด</button></div>
 </dialog>
 
 <dialog id="askDlg" aria-labelledby="askTitle">
@@ -808,16 +906,18 @@
   <div id="findRes" role="listbox" aria-label="ผลการค้นหา"></div>
   <p class="small muted" style="margin-bottom:0">↑ ↓ เลือก · Enter เปิด · Esc ปิด</p>
 </dialog>
-<script src="js/guard.js?v=20261224d"></script>
-<script src="js/stations.js?v=20261224d"></script>
-<script src="js/data.js?v=20261224d"></script>
-<script src="js/icons.js?v=20261224d"></script>
+<script src="js/guard.js?v=20261224f"></script>
+<script src="js/stations.js?v=20261224f"></script>
+<script src="js/data.js?v=20261224f"></script>
+<script src="js/icons.js?v=20261224f"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-<script src="js/core.js?v=20261224d"></script>
-<script src="js/picker.js?v=20261224d"></script>
-<script src="js/cloud.js?v=20261224d"></script>
-<script src="js/stats.js?v=20261224d"></script>
-<script src="js/pwmeter.js?v=20261224d"></script>
-<script src="js/staff.js?v=20261224d"></script>
+<script src="js/core.js?v=20261224f"></script>
+<script src="js/picker.js?v=20261224f"></script>
+<script src="js/cloud.js?v=20261224f"></script>
+<script src="js/stats.js?v=20261224f"></script>
+<script src="js/evaluate.js?v=20261224f"></script>
+<script src="js/desk.js?v=20261224f"></script>
+<script src="js/pwmeter.js?v=20261224f"></script>
+<script src="js/staff.js?v=20261224f"></script>
 </body>
 </html>
