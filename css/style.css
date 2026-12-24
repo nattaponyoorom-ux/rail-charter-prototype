@@ -35,7 +35,7 @@ a { color: var(--brand); }
 h1, h2, h3 { line-height: 1.3; margin: 0 0 8px; }
 h1 { margin-bottom: 16px; }
 h2 { margin-bottom: 12px; }
-:where(h2) { font-size: 1.5rem; } :where(h3) { font-size: 1.15rem; }
+:where(h2) { font-size: 1.5rem; } :where(h3) { font-size: 1.15rem; } :where(small) { font-size: .875rem; }
 p { margin: 0 0 16px; }
 .wrap, main { max-width: 1180px; margin: auto; padding: 0 16px; }
 main { padding-top: 24px; padding-bottom: 48px; }
@@ -159,6 +159,7 @@ html:lang(zh-CN) body { font-family: Sarabun, "PingFang SC", "Hiragino Sans GB",
 @media (max-width: 1220px) { .nav .sync { display: none; } }
 /* ภาษาอังกฤษข้อความยาวกว่า: ย่อช่องไฟในแถบเมนู และซ่อนป้าย Live ให้พอดีกรอบ 1180px */
 html:lang(en) .nav { gap: 6px; }
+@media (max-width: 374px) { .nav, html:lang(en) .nav { gap: 4px; padding-left: 12px; } }   /* ชื่อเว็บอยู่บรรทัดเดียวตั้งแต่จอกว้าง 344px */
 html:lang(en) .links > a, html:lang(en) .links .link { padding: 8px 8px; }
 html:lang(en) .nav .sync, html:lang(en) .nav .cta .ic { display: none; }
 /* เมนูบนจอใหญ่ไม่พอที่ → core.js (fitNav) ใส่ nav-tight ให้ใช้เมนูแบบมือถือ (ชุดเดียวกับ ≤1000px ด้านล่าง) */
@@ -1036,7 +1037,7 @@ dialog::backdrop { background: #16212D66; }
 /* ---------- โหมดอ่านง่าย (ปุ่มท้ายหน้า/ในเมนูมือถือ จำค่าไว้ในเครื่อง) ---------- */
 .easytoggle { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; padding: 8px 16px; min-height: 44px; border: 2px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
 .easytoggle small { display: block; font-size: .8rem; font-weight: 400; color: var(--muted); }
-.easytoggle .st { padding: 2px 8px; border-radius: 6px; background: var(--soft); color: var(--brand); font-size: .9em; }
+.easytoggle .st { padding: 2px 8px; border-radius: 6px; background: var(--soft); color: var(--brand); font-size: .875rem; }
 .easytoggle[aria-pressed="true"] { border-color: var(--brand); }
 .easytoggle[aria-pressed="true"] .st { background: var(--brand); color: #fff; }
 .drawer .easytoggle { margin: 4px 0 12px; flex: none; }
@@ -1376,6 +1377,10 @@ details[hidden] { display: none; }
 #cf .hint { font-size: .8rem; }
 @media (min-width: 641px) and (max-width: 900px) { #samples .small { font-size: .8rem; } }
 @media (min-width: 641px) { .progress li { width: 160px; margin-left: -80px; } }
+@media (max-width: 560px) and (max-height: 600px) {   /* โทรศัพท์จอเตี้ย: เหลือแต่ตัวน้องราง ไม่บังปุ่ม */
+  .bot-fab { padding: 4px; }
+  .bot-fab-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 @media (max-width: 1439px) {   /* หน้าที่มีฟอร์ม: เหลือแต่ตัวน้องราง ไม่บังปุ่มในฟอร์ม (โปรแกรมอ่านหน้าจอยังอ่านชื่อปุ่ม) */
   .formpage .bot-fab { padding: 4px; }
   .formpage .bot-fab-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -1729,13 +1734,24 @@ main[data-sent] #compare { display: none; }
 @media (hover: hover) { .hero .btn.grad:hover, .band .btn:hover { background: #D3E1EE; } .hero .btn.line:hover { background: #0E1C2CB3; border-color: #fff; } }
 @media (max-width: 900px) {
   .hero::after { height: 130px; }
-  .hero { min-height: 0; padding-top: 330px; padding-bottom: 140px; background: #0E1C2C; }
+  .hero { --ph: 330px; min-height: 0; padding-top: var(--ph); padding-bottom: 140px; background: #0E1C2C; }   /* --ph = ความสูงของรูปเหนือหัวข้อ */
+  @supports (height: 1svh) { .hero { --ph: clamp(112px, 100svh - 484px, 330px); } }   /* จอเตี้ย: รูปสั้นลง หัวข้อ คำอธิบาย และปุ่มหลักจึงอยู่ในจอแรก */
   .hero h1 { font-size: 2.1rem; }
-  .herobg { height: 400px; object-position: 72% 100%; }
-  .hero::before { height: 401px; background: linear-gradient(0deg, #0E1C2C 0%, #0E1C2C99 30%, #0E1C2C26 70%); }
+  .herobg { height: calc(var(--ph) + 70px); object-position: 72% 100%; }
+  .hero::before { height: calc(var(--ph) + 71px); background: linear-gradient(0deg, #0E1C2C 0%, #0E1C2C99 30%, #0E1C2C26 70%); }
   .hero-stats { gap: 12px 24px; }
 }
-@media (max-width: 560px) { .hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; font-size: .875rem; text-wrap: balance; } }
+@media (max-width: 560px) {
+  @supports (height: 1svh) { .hero { --ph: clamp(112px, 100svh - 484px, 232px); } }   /* 484 = หัวข้อ+คำอธิบาย+ปุ่ม (276) + แถบบน (56) + ปุ่มน้องรางและแถบล่าง (152) */
+  @supports (height: 1svh) { html:lang(en) .hero { --ph: clamp(96px, 100svh - 540px, 232px); } }   /* อังกฤษ: แถบบนและคำอธิบายยาวกว่าอย่างละ 1 บรรทัด */
+  .hero h1 { font-size: min(2.1rem, 9.6vw); }   /* 2 บรรทัดได้ตั้งแต่จอกว้าง 320px */
+  html:lang(en) .hero h1 { font-size: min(2.1rem, 8.8vw); }   /* หัวข้ออังกฤษยาวกว่า */
+  .hero-cap { font-size: .8rem; }
+  .hero .btn { padding-inline: 12px; }   /* 2 ปุ่มอยู่แถวเดียวกันตั้งแต่จอกว้าง 360px */
+  .hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; font-size: .875rem; text-wrap: balance; }
+}
+@media (max-width: 374px) { @supports (height: 1svh) { html:not(:lang(en)) .hero { --ph: clamp(112px, 100svh - 508px, 232px); } } }
+@media (max-width: 359px) { .hero .btn { padding-inline: 8px; } }
 @media (forced-colors: active) { .hero { color: CanvasText; } .herobg { display: none; } }
 @media (prefers-reduced-motion: no-preference) { .herobg { animation: heroIn .6s cubic-bezier(.2, .7, .2, 1); } .hero-in > * { animation: riseIn .6s cubic-bezier(.2, .7, .2, 1) backwards; } .hero-in > :nth-child(2) { animation-delay: .07s; } .hero-in > :nth-child(3) { animation-delay: .14s; } .hero-in > :nth-child(4) { animation-delay: .21s; } .hero-in > :nth-child(5) { animation-delay: .28s; } }
 @keyframes heroIn { from { transform: scale(1.02); } }
@@ -1860,6 +1876,7 @@ main { overflow-x: clip; overflow-clip-margin: 24px; }
 .cktitle { display: none; font-size: 1.15rem; }   /* บนจอมีชื่อที่หัวกล่องแล้ว แสดงเฉพาะตอนพิมพ์ */
 #printRoot .cktitle { display: block; }
 .checkdoc h3 { margin: 16px 0 4px; font-size: 1rem; overflow-wrap: anywhere; }
+@media (max-width: 350px) { .checkdoc h3 { font-size: min(1rem, 7vw); } }
 .ticks { margin: 0; padding: 0; list-style: none; }
 .ticks li { position: relative; padding-left: 28px; margin-bottom: 6px; }
 .ticks li::before { content: ""; position: absolute; left: 0; top: .35em; width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 3px; }
