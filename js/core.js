@@ -44,8 +44,8 @@ const thDate = s => nbsp(toDate(s).toLocaleDateString(LOC(), { dateStyle: 'long'
 const thShort = s => nbsp(toDate(s).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: '2-digit' }));   // 11 ธ.ค. 69
 const nowText = () => new Date().toLocaleString(LOC(), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' });
 // ภาพ: ลิงก์เต็ม / ภาพที่มากับเว็บ (img/...) / ภาพที่อัปโหลดจากหลังบ้าน (images/...) อ่านตรงจาก repo จึงขึ้นทันที / ชื่อไฟล์บนเว็บการรถไฟฯ
-// รูปรถใน photos/cars มีรุ่นเล็กกว้าง 640px (ชื่อเดียวกันลงท้าย -640) ให้มือถือและรูปย่อเลือกใช้ · รูปอื่นใช้ไฟล์เดียว
-const smallImg = f => /^photos\/cars\/[\w-]+\.jpg$/.test(f) ? f.replace(/\.jpg$/, '-640.jpg') : '';
+// รูปรถมีรุ่นเล็กกว้าง 640px ใน photos/cars (img/cars/ชุด/1.jpg → photos/cars/ชุด-1-640.jpg) ให้การ์ด มือถือ และรูปย่อใช้ · รูปอื่นใช้ไฟล์เดียว
+const smallImg = f => /^photos\/cars\/[\w-]+\.jpg$/.test(f) ? f.replace(/\.jpg$/, '-640.jpg') : f.replace(/^img\/cars\/([a-z-]+)\/(\d+)\.jpg$|^.*$/s, (_, d, n) => d ? `photos/cars/${d}-${n}-640.jpg` : '');
 const imgSet = (f, sizes) => smallImg(f) ? ` srcset="${smallImg(f)} 640w, ${f} 1280w" sizes="${sizes}"` : '';
 const imgUrl = f => /^(https?:|data:|img\/|photos\/)/.test(f) ? f
   : f.includes('/') ?`https://raw.githubusercontent.com/${GITHUB.owner}/${GITHUB.repo}/${GITHUB.branch}/${f}`
@@ -393,7 +393,7 @@ function quoteHTML(q) {
       <tr class="total"><th scope="row">ค่าเช่า (ต่อ${C.unit})</th><td>${baht(q.price)}</td></tr>
       ${q.people > 1 && C.seats && q.people <= C.seats ? `<tr><th scope="row">เฉลี่ยต่อคน (${q.people} คน)</th><td>ประมาณ ${baht(Math.ceil(q.price / q.people))}</td></tr>` : ''}
       <tr><th scope="row">${paidDeposit(q) == null ? `เงินมัดจำ ${RULES.depositPct}% (หักเป็นส่วนหนึ่งของค่าเช่า)` : 'เงินมัดจำที่รับแล้ว (หักเป็นส่วนหนึ่งของค่าเช่า)'}</th><td>${deposit}</td></tr>
-      ${w && !C.daily ? `<tr><th scope="row">รถรอที่ปลายทาง ${w.n} คืน (ไม่คิดค่าบริการ ${RULES.waitHours} ชม. แรก)</th><td>${w.fee && !w.hi ? 'ไม่คิดค่ารอคอย' : w.fee ? `ค่ารอคอยประมาณ ${w.lo ? w.lo.toLocaleString('th-TH') + '–' : 'ไม่เกิน '}${baht(w.hi)}<br><span class="small muted">${C.unit}ละ ${baht(w.fee)} ต่อ 24 ชม. คิดตามเวลาจริง</span>` : 'เจ้าหน้าที่ประเมินค่ารอคอย'}</td></tr>` : ''}
+      ${w && !C.daily ? `<tr><th scope="row">รถรอที่ปลายทาง ${w.n} คืน (ไม่คิดค่าบริการ ${RULES.waitHours} ชม. แรก)</th><td>${w.fee && !w.hi ? 'ไม่คิดค่ารอคอย' : w.fee ? `ค่ารอคอยประมาณ ${w.lo ? w.lo.toLocaleString('th-TH') + '–' : 'ไม่เกิน '}${baht(w.hi)}<br><span class="small muted">${C.unit.replace(/\s*\(.*\)$/, '')}ละ ${baht(w.fee)} ต่อ 24 ชม. คิดตามเวลาจริง</span>` : 'เจ้าหน้าที่ประเมินค่ารอคอย'}</td></tr>` : ''}
     </table>
     <p class="small muted" style="margin-top:12px">${C.daily ? 'ค่าเจ้าหน้าที่ควบคุมเครื่องเสียง (ถ้ามี) กรุณาสอบถามเจ้าหน้าที่' : `ยังไม่รวมค่าเจ้าหน้าที่ควบคุมเครื่องเสียง ${baht(RULES.soundFee)} ต่อคันต่อเที่ยว`}${w || C.daily ? '' : ` และค่าเสียประโยชน์รอคอยกรณีรอเกิน ${RULES.waitHours} ชั่วโมง`} ·
     ${C.daily ? '' : esc(q.rateVersion || SITE.rateVersion) + ' · '}${C.daily ? 'ราคาเหมาทั้งขบวนตามประกาศของการรถไฟฯ กรณีค้างคืนเจ้าหน้าที่จะยืนยันราคาอีกครั้ง' : 'ขบวนพิเศษต้องให้เจ้าหน้าที่ประเมิน'}<br>
@@ -411,7 +411,7 @@ function letterHTML(q) {
     <p class="r">เขียนที่ ${q.org ? esc(q.org) : blank}<br>วันที่ ${blank}</p>
     <p><b>เรื่อง</b> ขอเช่าเหมาคันรถโดยสาร<br><b>เรียน</b> ผู้อำนวยการฝ่ายบริการโดยสาร การรถไฟแห่งประเทศไทย<br>
     <b>สิ่งที่ส่งมาด้วย</b> ใบประเมินราคาเบื้องต้น เลขอ้างอิง ${q.ref}</p>
-    <p class="indent">ด้วย ${who} มีความประสงค์ขอเช่า${C.name}${C.group && C.group !== C.name ? ` (${C.group})` : ''} จำนวน 1 ${C.unit}
+    <p class="indent">ด้วย ${who} มีความประสงค์ขอเช่า${/^[A-Za-z]/.test(C.name) ? ' ' : ''}${C.name}${C.group && C.group !== C.name ? ` (${C.group})` : ''} จำนวน 1 ${C.unit}
     เดินทาง${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'} จาก${esc(sName(oriName(q)))} ถึง ${q.stn ? esc(sName(destName(q))) : esc(destName(q))}
     ${q.trip ? `ไปวันที่ ${thDate(q.date)} กลับวันที่ ${thDate(lastDay(q))}` : `ในวันที่ ${thDate(q.date)}`}${q.people ? ` ผู้เดินทางประมาณ ${q.people} คน` : ''}
     ค่าเช่าตามใบประเมิน ${baht(q.price)} พร้อมนี้ได้วางเงินมัดจำร้อยละ ${RULES.depositPct} จำนวน ${baht(termsOf(q).deposit)}</p>
@@ -450,7 +450,7 @@ function amendHTML(q, kind, to = {}) {   // to = { date, back } วันให�
     <p class="r">เขียนที่ ${q.org ? esc(q.org) : blank}<br>วันที่ ${blank}</p>
     <p><b>เรื่อง</b> ${change ? 'ขอเปลี่ยนแปลงการเดินทาง' : 'ขอยกเลิกการเช่ารถโดยสาร'}<br><b>เรียน</b> ผู้อำนวยการฝ่ายบริการโดยสาร การรถไฟแห่งประเทศไทย<br>
     <b>อ้างถึง</b> คำขอเช่าตามใบประเมินราคาเบื้องต้น เลขอ้างอิง ${q.ref}</p>
-    <p class="indent">ตามที่ ${who} ได้ยื่นคำขอเช่า${C.name}${C.group && C.group !== C.name ? ` (${C.group})` : ''} จำนวน 1 ${C.unit}
+    <p class="indent">ตามที่ ${who} ได้ยื่นคำขอเช่า${/^[A-Za-z]/.test(C.name) ? ' ' : ''}${C.name}${C.group && C.group !== C.name ? ` (${C.group})` : ''} จำนวน 1 ${C.unit}
     เดินทาง${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'} จาก${esc(sName(oriName(q)))} ถึง ${q.stn ? esc(sName(destName(q))) : esc(destName(q))}
     ${q.trip ? `ไปวันที่ ${thDate(q.date)} กลับวันที่ ${thDate(lastDay(q))}` : `ในวันที่ ${thDate(q.date)}`} ค่าเช่า ${baht(q.price)} นั้น</p>
     ${change ? `<p class="indent">เนื่องจาก ${blank}${blank} จึงขอเปลี่ยนแปลงการเดินทางเป็น</p>
@@ -727,9 +727,9 @@ const amenList = (list, cls = 'amen', max = 99) => list.length
 // ---------- สไลด์ภาพ (เลื่อนด้วยนิ้ว ลูกศร จุด หรือปุ่มคีย์บอร์ด · กดภาพเพื่อดูเต็มจอ) ----------
 function slider(imgs, name, opt = {}) {
   if (!imgs.length) return `<div class="noimg ${opt.cls || ''}">${ic('train', 40)}<span class="small">ยังไม่มีภาพ</span></div>`;
-  const n = imgs.length, srcs = imgs.map(f => esc(imgUrl(f))), sets = imgs.map(f => imgSet(f, opt.sizes || '(min-width: 900px) 50vw, 100vw'));
+  const n = imgs.length, srcs = imgs.map(f => esc(imgUrl(f))), sets = imgs.map(f => imgSet(f, opt.sizes || '(min-width: 900px) 50vw, (min-width: 500px) 100vw, 210px'));
   return `<div class="slider ${opt.cls || ''}" data-name="${esc(name)}" tabindex="0" role="region" aria-roledescription="สไลด์ภาพ" aria-label="ภาพ${esc(name)} ${n} ภาพ ใช้ปุ่มลูกศรซ้ายขวาเพื่อเลื่อน">
-    <div class="track" tabindex="-1">${srcs.map((s, k) => `<img src="${s}"${sets[k]} alt="${esc(name)} ภาพที่ ${k + 1} จาก ${n}" ${opt.eager && k === 0 ? 'loading="eager" fetchpriority="high" decoding="async"' : 'loading="lazy"'} data-k="${k}" draggable="false">`).join('')}</div>
+    <div class="track" tabindex="-1">${srcs.map((s, k) => `<img src="${s}"${sets[k]} alt="${esc(name)} ภาพที่ ${k + 1} จาก ${n}" ${opt.eager && k === 0 ? 'loading="eager" fetchpriority="high" decoding="async"' : `loading="lazy"${k ? ' fetchpriority="low"' : ''}`} data-k="${k}" draggable="false">`).join('')}</div>
     ${n > 1 ? `<button type="button" class="sbtn prev" aria-label="ภาพก่อนหน้า">${ic('left')}</button>
       <button type="button" class="sbtn next" aria-label="ภาพถัดไป">${ic('right')}</button>
       <div class="dots">${srcs.map((s, k) => `<button type="button" tabindex="-1" data-go="${k}" aria-label="ไปภาพที่ ${k + 1}" aria-current="${!k}"></button>`).join('')}</div>` : ''}
@@ -780,7 +780,7 @@ document.addEventListener('scroll', e => { const s = e.target.closest?.('.slider
 function carCard(C, i) {
   const from = startPrice(C);
   return `<article class="card car">
-    ${slider(C.imgs, C.name)}
+    ${slider(C.imgs, C.name, { sizes: '210px' })}
     <div class="pad">
       <h3>${esc(C.name)}</h3>
       <p class="muted">${esc(C.use)}</p>
@@ -844,5 +844,6 @@ function creditList(list) {
   }).join('');
 }
 // รูปที่เที่ยวโหลดไม่ขึ้น (ออฟไลน์ ไฟล์หาย) → ซ่อนรูปกับเครดิต เหลือพื้นอ่อนและอีโมจิของการ์ด
-document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.hasAttribute('data-ph')) t.closest('.ph')?.classList.add('off'); }, true);
+document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.srcset) return t.removeAttribute('srcset');   // ไม่มีรุ่นเล็ก: ใช้รูปเต็ม
+  if (t && t.tagName === 'IMG' && t.hasAttribute('data-ph')) t.closest('.ph')?.classList.add('off'); }, true);
 const shownPlaces = () => PLACES.filter(p => { const st = stationOf(p.stn); return st && !st.hidden; });

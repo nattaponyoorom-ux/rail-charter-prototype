@@ -79,6 +79,8 @@
     if (f0) return { faq: f0 };
     let best = null, score = 0;
     TOPICS.forEach(tp => { const sc = tp.keys.reduce((n, k) => n + (t.includes(norm(k)) ? Math.max(1, k.length / 2) : 0), 0); if (sc > score) { best = { topic: tp }; score = sc; } });
+    if (!best && /กี่บาท/.test(t)) best = { topic: byId('price') };
+    if (!best && /ล่วงหน้า/.test(t)) best = { topic: byId('steps') };
     if (best) return best;
     // ไม่ตรงหัวข้อ → ลองหาในคำถามพบบ่อย (นับคำที่ซ้ำกัน)
     const words = [...new Set(String(text).split(/[\s,.?]+/).filter(w => w.length >= 3))];

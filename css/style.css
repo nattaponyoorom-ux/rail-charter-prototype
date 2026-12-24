@@ -107,6 +107,7 @@ dialog .actions #evDel { margin-left: auto; }   /* กล่องแก้ง�
 .feat > * { position: relative; }
 .feat .tag { color: var(--brand); font-weight: 600; font-size: .8rem; }
 .iconbtn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink); }
+#zoom { font-size: 18px; }   /* ก++ ต้องไม่ล้นปุ่ม 44px */
 /* ปุ่มเลือกภาษา (ไทย / English / 中文) — js/lang.js */
 .langpick { position: relative; flex: none; }
 .langbtn, .langopt { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--field); background: #fff; color: var(--ink); font-weight: 500; white-space: nowrap; }
@@ -1252,7 +1253,9 @@ table.rt td.dt { white-space: nowrap; }
 .stpnum input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 8px; background: transparent; text-align: center; font: inherit; font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); -moz-appearance: textfield; appearance: textfield; }
 .stpnum input::-webkit-outer-spin-button, .stpnum input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .stpnum input::placeholder { color: #8E98A2; font-weight: 500; }
-.stpnum input:focus-visible { outline: 2px solid var(--brand); }
+.stpnum input { min-height: 0 !important; }
+.stpnum:has(input:focus-visible) { outline: 2px solid var(--brand); border-radius: 8px; }
+.stpnum input:focus-visible { outline: none !important; box-shadow: none !important; }   /* วาดเส้นที่กรอบนอก เพราะกรอบนอกตัดส่วนเกิน */
 .stpnum span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); visibility: hidden; pointer-events: none; will-change: transform, opacity; }
 .stpnum.rolling span { visibility: visible; }
 .stpnum.rolling input { color: transparent; }
@@ -1719,7 +1722,8 @@ main[data-sent] #compare { display: none; }
    ===================================================================== */
 .home { overflow-x: clip; }
 .home .nav-wrap { background: none; }
-.hero { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: min(800px, 100vh); margin: -112px calc(50% - 50vw) 0; padding: 150px max(16px, calc(50vw - 574px)) 190px; color: #fff; overflow: hidden; }
+.home .demo { z-index: 1; }   /* แถบประกาศอยู่เหนือรูป รูปสอดใต้แถบเผื่อเมนูสูงขึ้นเมื่อขยายตัวอักษร */
+.hero { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: min(832px, calc(100vh + 32px)); margin: -144px calc(50% - 50vw) 0; padding: 182px max(16px, calc(50vw - 574px)) 190px; color: #fff; overflow: hidden; }
 .hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #0E1C2CE6 0%, #0E1C2CB8 42%, #0E1C2C33 78%), linear-gradient(0deg, #0E1C2C99 0%, #0E1C2C00 45%); }
 /* ขอบล่างค่อย ๆ จางเข้าหาสีพื้นหน้าเว็บ (หลายจุดเพื่อไม่ให้เห็นเส้นตัด) */
 .hero::after { content: ""; position: absolute; z-index: -1; left: 0; right: 0; bottom: -2px; height: 202px; background: linear-gradient(0deg, var(--bg) 1%, #F4F5F3F0 12%, #F4F5F3C2 32%, #F4F5F370 56%, #F4F5F32B 78%, #F4F5F300 100%); }
@@ -1749,11 +1753,11 @@ main[data-sent] #compare { display: none; }
 @media (hover: hover) { .hero .btn.grad:hover, .band .btn:hover { background: #D3E1EE; } .hero .btn.line:hover { background: #0E1C2CB3; border-color: #fff; } }
 @media (max-width: 900px) {
   .hero::after { height: 130px; }
-  .hero { --ph: 330px; min-height: 0; padding-top: var(--ph); padding-bottom: 140px; background: #0E1C2C; }   /* --ph = ความสูงของรูปเหนือหัวข้อ */
+  .hero { --ph: 330px; min-height: 0; padding-top: calc(var(--ph) + 32px); padding-bottom: 140px; background: #0E1C2C; }   /* --ph = ความสูงของรูปเหนือหัวข้อ */
   @supports (height: 1svh) { .hero { --ph: clamp(112px, 100svh - 484px, 330px); } }   /* จอเตี้ย: รูปสั้นลง หัวข้อ คำอธิบาย และปุ่มหลักจึงอยู่ในจอแรก */
   .hero h1 { font-size: 2.1rem; }
-  .herobg { height: calc(var(--ph) + 70px); object-position: 72% 100%; }
-  .hero::before { height: calc(var(--ph) + 71px); background: linear-gradient(0deg, #0E1C2C 0%, #0E1C2C99 30%, #0E1C2C26 70%); }
+  .herobg { height: calc(var(--ph) + 102px); object-position: 72% 100%; }
+  .hero::before { height: calc(var(--ph) + 103px); background: linear-gradient(0deg, #0E1C2C 0%, #0E1C2C99 30%, #0E1C2C26 70%); }
   .hero-stats { gap: 12px 24px; }
 }
 @media (max-width: 560px) {

@@ -67,13 +67,13 @@ $('#list').innerHTML = cars.map(([C, i]) => `
       </div>
       <div>${slider(C.imgs, C.name, { cls: 'tall' })}
         ${C.imgs.length > 1 ? `<div class="gthumbs" data-for="car${i}">${C.imgs.map((f, n) =>
-          `<button type="button" data-go="${n}" aria-label="ดูภาพที่ ${n + 1}" aria-current="${!n}"><img src="${esc(imgUrl(f))}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
+          `<button type="button" data-go="${n}" aria-label="ดูภาพที่ ${n + 1}" aria-current="${!n}"><img src="${esc(smallImg(f) || imgUrl(f))}" alt="" loading="lazy" fetchpriority="low"></button>`).join('')}</div>` : ''}
       </div>
     </div>
     <h3 style="margin-top:24px">อัตราค่าเช่า (บาท ต่อ${esc(C.unit)}) ต้นทางกรุงเทพ</h3>
     ${startPrice(C) ? `<div class="scroll"><table class="ratetable" aria-label="อัตราค่าเช่า ${esc(C.name)}"><thead>${C.daily ? '<tr><th>ระยะทาง</th><th class="num">บาทต่อวัน</th></tr>' : RATE_HEAD}</thead><tbody>${rateRows(C)}</tbody></table></div>
       ${stnLists(C, i)}
-      ${C.daily ? '<p class="small muted">เหมาทั้งขบวนเป็นรายวัน ราคาเท่ากันทุกวันในสัปดาห์ · นับระยะไปและกลับรวมกันจากสถานีกรุงเทพ · ตามประกาศของการรถไฟฯ</p>' : `<p class="small muted">${C.wait ? `<span>รอที่ปลายทางเกิน ${RULES.waitHours} ชม. ${C.unit}ละ ${baht(C.wait)} ต่อ 24 ชม.</span> · ` : ''}<a href="#rateNote">วิธีคิดระยะทางและวัน</a></p>`}`
+      ${C.daily ? '<p class="small muted">เหมาทั้งขบวนเป็นรายวัน ราคาเท่ากันทุกวันในสัปดาห์ · นับระยะไปและกลับรวมกันจากสถานีกรุงเทพ · ตามประกาศของการรถไฟฯ</p>' : `<p class="small muted">${C.wait ? `<span>รอที่ปลายทางเกิน ${RULES.waitHours} ชม. ${C.unit.replace(/\s*\(.*\)$/, '')}ละ ${baht(C.wait)} ต่อ 24 ชม.</span> · ` : ''}<a href="#rateNote">วิธีคิดระยะทางและวัน</a></p>`}`
       : `<div class="note info">${ic('phone')}<div>ยังไม่มีตารางอัตราของรถประเภทนี้ในเว็บ กรุณาสอบถามราคาและวันว่างจากเจ้าหน้าที่ โทร ${esc(telText())}</div></div>`}
   </section>`).join('') + `<p class="small muted" style="margin-top:24px">${esc(SITE.photoCredit || '')}</p>`;
 
