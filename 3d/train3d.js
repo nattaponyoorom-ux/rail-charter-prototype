@@ -5,24 +5,34 @@
 (function () {
   'use strict';
   const here = document.currentScript.src, at = name => new URL(name, here).href + new URL(here).search;      // ไฟล์ข้างเคียง ใช้เลขรุ่น ?v= เดียวกับไฟล์นี้
-  const NAME = { car1: 'ตู้ 1 Leisure', car2: 'ตู้ 2 เบาะแดง', car3: 'ตู้ 3 เบาะเขียว', car4: 'ตู้ 4 เบาะน้ำเงิน', car5: 'ตู้ 5 Group' };
+  const MARKS = true;                                       // false = ซ่อนตราและตัวอักษรของการรถไฟฯ ทั้งขบวน (ระหว่างรออนุญาต)
+  const NAME = { loco: 'QSY หัวรถจักร', car1: 'ตู้ 1 Leisure', car2: 'ตู้ 2 เบาะแดง', car3: 'ตู้ 3 เบาะเขียว', car4: 'ตู้ 4 เบาะน้ำเงิน', car5: 'ตู้ 5 Group' };
   const ABOUT = {
-    all: 'ขบวน 5\u00a0คัน ยาวรวมประมาณ 107\u00a0เมตร เลือกตู้ที่อยากดู หรือกด “เดินในรถ” เพื่อเดินดูภายในได้ทั้งขบวน',
+    all: 'ขบวน 5\u00a0คัน ยาวรวมประมาณ 107\u00a0เมตร เลือกวิธีดูและตู้ที่อยากดูได้เลย',
+    run: 'ขบวนวิ่งผ่านทุ่งนา เลือกมุมกล้องได้ใต้ภาพ หรือกด “เดินในรถ” แล้วนั่งชมวิวข้างทาง',
+    loco: 'หัวรถจักรดีเซลไฟฟ้า QSY (CRRC CDA5B1) ยาว 20.8\u00a0เมตร กำลัง 3,218\u00a0แรงม้า ความเร็วสูงสุด 120\u00a0กม./ชม.',
+    seat: 'นั่งอยู่ ลากภาพเพื่อชมวิว กด “ลุก” หรือเดินต่อเพื่อลุกจากเก้าอี้',
     leisure: 'Leisure Car: โต๊ะอาหาร เคาน์เตอร์บาร์ และมุมชมวิวปลายตู้',
     passenger: 'Passenger Car: 52\u00a0ที่นั่ง พร้อมเคาน์เตอร์ริมหน้าต่างและโซนเก้าอี้เดี่ยว VVIP',
     group: 'Group Car: ห้องส่วนตัว 4\u00a0ห้อง ห้องน้ำสำหรับผู้พิการ และมุมชมวิวปลายตู้'
   };
-  const MODE = { out: 'ดูรอบคัน', roof: 'เปิดหลังคา', walk: 'เดินในรถ' };
+  const MODE = { out: 'ดูรอบคัน', run: 'รถวิ่ง', roof: 'เปิดหลังคา', walk: 'เดินในรถ' };
+  const SIGN = {                                                           // รูปบนปุ่มวิธีดู: ลูกศรวน รถไฟ กล่องเปิดฝา คนเดิน
+    out: 'M20.5 12a8.5 8.5 0 1 1-2.6-6.1M20.5 3v5h-5', run: 'M8 3.5h8a3 3 0 0 1 3 3V14a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6.5a3 3 0 0 1 3-3zM5 10.5h14M9 13.8h.01M15 13.8h.01M8.5 17L6 20.5M15.5 17l2.5 3.5',
+    roof: 'M4 11.5V20h16v-8.5zM3.5 8L19 3.5', walk: 'M13 3.3a1.3 1.3 0 1 0 .01 0M8.5 20.5l2.5-5.5 1.5-6-3.5 2v3M12.5 9l2 2.8 3 .7M11 15l3.5 2 .5 3.5' };
+  const SHOT = ['ด้านข้าง', 'เฉียงหน้า', 'ทั้งขบวน', 'ท้ายขบวน'], COUPLE = { loco_a: 'ต่อฝั่งตู้ 1', loco_b: 'ต่อฝั่งตู้ 5' };
   const STICK = { out: ['ขยับมุมมองขึ้น', 'หมุนไปทางขวา', 'ขยับมุมมองลง', 'หมุนไปทางซ้าย'], walk: ['เดินหน้า', 'หันขวา', 'ถอยหลัง', 'หันซ้าย'] };
-  const HINT = { out: 'ลากภาพ หรือดันวงกลม เพื่อหมุนดู', walk: 'ดันวงกลมเพื่อเดิน ลากภาพเพื่อมอง', keys: 'กดลูกศรหรือ W\u00a0A\u00a0S\u00a0D เพื่อเดิน ลากภาพเพื่อมอง' };
+  const HINT = { out: 'ลากภาพ หรือดันวงกลม เพื่อหมุนดู', walk: 'ดันวงกลมเพื่อเดิน แตะเก้าอี้เพื่อนั่ง', keys: 'กดลูกศรหรือ W\u00a0A\u00a0S\u00a0D เพื่อเดิน คลิกเก้าอี้เพื่อนั่ง' };
   const HOW = [                                                             // เครื่องที่ไม่มีเมาส์หรือจอสัมผัส ซ่อนบรรทัดที่ไม่เกี่ยว (train3d.css)
     ['', 'วงกลมมุมซ้ายล่าง: ดันไปทางที่ต้องการแล้วค้างไว้ หรือแตะลูกศรทีละครั้ง นอกรถใช้หมุนดูรอบคัน ในรถใช้เดินและหันซ้ายขวา'],
-    ['', 'ในรถเดินทะลุถึงกันได้ทั้ง 5\u00a0ตู้ ประตูเชื่อมตู้เปิดเองเมื่อเดินเข้าใกล้'],
+    ['', 'ในรถเดินทะลุถึงกันได้ทั้ง 5\u00a0ตู้ ประตูเชื่อมตู้เปิดเองเมื่อเดินเข้าใกล้ กด “วิ่ง” เพื่อไปเร็วขึ้น “ย่อตัว” เพื่อมองจากระดับต่ำ และแตะเก้าอี้หรือกด “นั่ง” เพื่อนั่ง'],
+    ['', 'ปุ่ม “ให้รถวิ่ง” มุมขวาบนของภาพ: กดเพื่อให้ขบวนวิ่งหรือหยุด ใช้ได้ทั้งนอกรถและตอนนั่งอยู่ในรถ'],
+    ['', 'หัวรถจักร QSY เลือกต่อได้ทั้งฝั่งตู้ 1 และฝั่งตู้ 5 ขบวนวิ่งไปทางฝั่งที่ต่อหัวไว้'],
     ['t3-mouse', 'เมาส์: ลากภาพเพื่อหมุนหรือหันมอง คลิกที่ภาพแล้วเลื่อนล้อเพื่อซูม'],
     ['t3-touch', 'จอสัมผัส: ลากภาพเพื่อหมุนหรือหันมอง ถ่างหรือหุบสองนิ้วเพื่อซูม'],
-    ['t3-keys', 'แป้นพิมพ์ในรถ: ลูกศรขึ้นลงหรือ W\u00a0S เพื่อเดิน ลูกศรซ้ายขวาเพื่อหัน A\u00a0D เพื่อก้าวข้าง Shift เพื่อเดินเร็ว Page\u00a0Up และ Page\u00a0Down เพื่อเงยและก้ม Esc เพื่อออกจากรถ'],
+    ['t3-keys', 'แป้นพิมพ์ในรถ: ลูกศรขึ้นลงหรือ W\u00a0S เพื่อเดิน ลูกศรซ้ายขวาเพื่อหัน A\u00a0D เพื่อก้าวข้าง Shift เพื่อวิ่ง C เพื่อย่อตัว E เพื่อนั่งหรือลุก Page\u00a0Up และ Page\u00a0Down เพื่อเงยและก้ม Esc เพื่อออกจากรถ'],
     ['t3-keys', 'แป้นพิมพ์นอกรถ (กด Tab ไปที่ภาพก่อน): ลูกศรเพื่อหมุน บวกหรือลบเพื่อซูม Shift กับลูกศรเพื่อเลื่อนไปตามขบวน เลข 0 เพื่อกลับมุมเริ่มต้น']];
-  const NOTE = 'โมเดลนี้นักเรียนจัดทำขึ้นเพื่อโครงงาน ไม่ใช่ภาพทางการของการรถไฟฯ ส่วนที่รถจริงมีตราหรือตัวอักษร ในโมเดลเว้นว่างไว้';
+  const NOTE = 'โมเดลนี้นักเรียนจัดทำขึ้นเพื่อโครงงาน ไม่ใช่ภาพทางการของการรถไฟฯ ' + (MARKS ? 'ตราและชื่อบนตัวรถเป็นเครื่องหมายของการรถไฟแห่งประเทศไทย' : 'ส่วนที่รถจริงมีตราหรือตัวอักษร ในโมเดลเว้นว่างไว้');
   const NO3D = 'เครื่องนี้แสดงภาพ 3 มิติไม่ได้ จึงแสดงเป็นภาพนิ่งแทน', NET = 'โหลดโมเดลไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่';
 
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
@@ -40,12 +50,14 @@
     const ids = [null].concat(Object.keys(NAME)), modes = Object.keys(MODE), used = {};
     let v = null, big = false, shut = [];
     const about = el('p', 't3-about'), canvas = el('canvas'), still = el('img', 't3-still'), how = el('details', 't3-how');
-    const mode = group('t3-row t3-modes', 'วิธีดู', modes.map(m => button(MODE[m], () => { v.view(m); seek(); })));
+    const mode = group('t3-row t3-modes', 'วิธีดู', modes.map(m => { const b = icon(SIGN[m], 0, () => { v.view(m); seek(); }); b.append(el('span', '', MODE[m])); return b; }));
     const cars = group('t3-row t3-cars', 'เลือกตู้ที่จะดู', ids.map(id => {
-      const b = button('', () => { v.select(id); seek(); }), [, n, sub] = id ? NAME[id].match(/^(\S+ \d) (.+)$/) : [0, 'ทั้งขบวน', '5\u00a0คัน'];
+      const b = button('', () => { v.select(id); seek(); }), [, n, sub] = id ? NAME[id].match(/^(\S+ \d|\S+) (.+)$/) : [0, 'ทั้งขบวน', '5\u00a0คัน'];
       b.append(el('span', '', n), ' ', el('small', '', sub)); return b;
     }));
-    const nod = group('t3-row t3-nod', 'เงยและก้ม', [['มองขึ้น', -12], ['มองลง', 12]].map(([s, n]) => button(s, () => v.turn(0, n))));
+    const nod = group('t3-row t3-nod', 'มองและซูม', [['มองขึ้น', () => v.turn(0, -12)], ['มองลง', () => v.turn(0, 12)], ['ซูมเข้า', () => v.zoom(1.25)], ['ซูมออก', () => v.zoom(1 / 1.25)]].map(([s, f]) => button(s, f)));
+    const shots = group('t3-row t3-shots', 'มุมกล้อง', [el('span', '', 'มุมกล้อง'), ...SHOT.map((s, i) => button(s, () => { v.shot(i); seek(); }))]);
+    const locos = group('t3-row t3-locos', 'หัวรถจักร QSY เลือกต่อได้ทั้งสองฝั่ง', [el('span', '', 'หัวรถจักร QSY'), ...Object.keys(COUPLE).map(id => button(COUPLE[id], () => { v.couple(id, !v.hitched[id]); seek(); }))]);
     const spots = group('t3-row t3-spots', 'ไปที่จุดอื่นในตู้นี้', []), again = button('ลองใหม่', start), stage = el('div', 't3-stage'), root = el('div', 't3');
 
     /* จอยสติ๊ก: ดันค้างไว้ = เคลื่อนต่อเนื่อง · แตะลูกศรหรือกด Enter = ทีละจังหวะ */
@@ -73,6 +85,10 @@
     const side = group('t3-side', 'ซูมและมุมเริ่มต้น', [
       icon(MINUS + 'M12 5v14', 0, () => v.zoom(1.25), 'ซูมเข้า'), icon(MINUS, 0, () => v.zoom(1 / 1.25), 'ซูมออก'), icon('M4 4v6h6M4.6 10A8 8 0 1 1 4 13.5', 0, () => v.reset(), 'กลับมุมเริ่มต้น')]);
     const wide = icon(GROW, 0, () => fill(!big), 'ขยายเต็มจอ');
+    /* ในรถ: วิ่ง ย่อ นั่ง · ให้ขบวนวิ่งหรือหยุด */
+    const run = button('วิ่ง', () => { v.quick = !v.quick; v.tell(); }), duck = button('ย่อตัว', () => v.crouch(!v.low)), seat = button('นั่ง', () => { if (v.seat === null) v.sit(); else v.rise(); });
+    const acts = group('t3-acts', 'ท่าทาง', [run, duck, seat]), PLAY = 'M8 5l11 7-11 7z', PAUSE = 'M8.5 5v14M15.5 5v14', go = icon(PLAY, 0, () => { v.travel(!v.going); done(); }, 'ให้รถวิ่ง'), top = el('div', 't3-top');
+    seat.classList.add('t3-main'); go.classList.add('t3-go'); go.append(el('span', '', 'ให้รถวิ่ง')); top.append(go, wide);
     wide.classList.add('t3-wide'); wide.append(el('span', '', 'เต็มจอ')); side.querySelectorAll('button').forEach(b => { b.title = b.getAttribute('aria-label'); });
 
     /* ป้ายมุมซ้ายบน: ชื่อตู้ แผนที่ และคำแนะนำสั้น ๆ ที่หายไปเมื่อเริ่มใช้ */
@@ -81,10 +97,10 @@
     const done = () => { used[v && v.inside ? 'walk' : 'out'] = true; hint.hidden = true; hud.hidden = !(v && v.inside); };
     on(canvas, 'pointerdown', () => { if (v) done(); });
 
-    how.append(el('summary', '', 'วิธีควบคุม'), ...HOW.map(h => el('p', h[0], h[1]))); how.lastChild.id = 't3-keys'; spots.hidden = nod.hidden = again.hidden = true;
+    how.append(el('summary', '', 'วิธีควบคุม'), ...HOW.map(h => el('p', h[0], h[1]))); how.lastChild.id = 't3-keys'; spots.hidden = nod.hidden = shots.hidden = acts.hidden = go.hidden = again.hidden = true;
     about.setAttribute('role', 'status'); canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-describedby', 't3-keys'); canvas.setAttribute('aria-label', 'โมเดล 3 มิติ');
-    still.alt = 'ภาพนิ่งโมเดลขบวน SRT Royal Blossom 5 คัน สีแดงคาดทอง มองเฉียงจากปลายขบวน'; still.loading = 'lazy'; still.src = at('royal-blossom.jpg');
-    stage.append(still, canvas, hud, pad, side, wide); root.append(about, mode, cars, stage, spots, nod, again, how, el('p', 't3-note', NOTE));
+    still.alt = 'ภาพนิ่งโมเดลขบวน SRT Royal Blossom 5 คัน สีแดงคาดทอง พร้อมหัวรถจักร QSY มองเฉียงจากปลายขบวน'; still.loading = 'lazy'; still.src = at('royal-blossom.jpg');
+    stage.append(still, canvas, hud, pad, acts, side, top); root.append(about, mode, cars, stage, shots, locos, spots, nod, again, how, el('p', 't3-note', NOTE));
 
     /* แป้นพิมพ์ขณะเดิน: ใช้ตำแหน่งปุ่ม จึงกดได้แม้ตั้งแป้นเป็นภาษาไทย · ฟังทั้งหน้า เพราะ Safari ไม่ย้ายโฟกัสมาที่ปุ่มที่คลิก */
     const down = new Set(), WALK = { ArrowUp: [1, 0, 0], KeyW: [1, 0, 0], ArrowDown: [-1, 0, 0], KeyS: [-1, 0, 0], ArrowLeft: [0, -1, 0], ArrowRight: [0, 1, 0], KeyA: [0, 0, -1], KeyD: [0, 0, 1] };
@@ -99,6 +115,7 @@
       if (e.metaKey) halt();                                              // Mac ไม่แจ้งการปล่อยปุ่มระหว่างกด Cmd ค้าง
       if (!v.inside || e.target.isContentEditable || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
       if (e.key === 'PageUp' || e.key === 'PageDown') { e.preventDefault(); v.turn(0, e.key === 'PageUp' ? -10 : 10); return; }
+      if (e.code === 'KeyC' || e.code === 'KeyE') { e.preventDefault(); if (!e.repeat) (e.code === 'KeyC' ? duck : seat).click(); return; }
       if (WALK[e.code]) { e.preventDefault(); down.add(e.code); done(); }
       if (down.size) steer(e.shiftKey);
     }, { capture: true });
@@ -117,14 +134,14 @@
       const now = document.activeElement;
       big = yes; stage.classList.toggle('t3-big', big); if (v) v.full(big);
       if (big && stage.showPopover) { stage.popover = 'manual'; stage.showPopover(); } else if (!big) stage.removeAttribute('popover');      // ชั้นบนสุดของหน้า จึงเต็มจอจริงแม้อยู่ในกล่อง dialog ที่เลื่อนได้
-      wide.querySelector('path').setAttribute('d', big ? SHRINK : GROW); wide.lastChild.textContent = big ? 'ย่อ' : 'เต็มจอ'; wide.setAttribute('aria-label', big ? 'ย่อกลับขนาดเดิม' : 'ขยายเต็มจอ');
+      wide.querySelector('path').setAttribute('d', big ? SHRINK : GROW); wide.lastChild.textContent = big ? 'เล็กลง' : 'เต็มจอ'; wide.setAttribute('aria-label', big ? 'ทำให้ภาพเล็กลงเท่าเดิม' : 'ขยายเต็มจอ');
       if (big) for (let n = stage; n.parentElement && n !== document.body && n.tagName !== 'DIALOG'; n = n.parentElement) for (const s of n.parentElement.children) if (s !== n && !s.inert && s.tagName !== 'SCRIPT') { s.inert = true; shut.push(s); }
       if (!big) { shut.forEach(s => { s.inert = false; }); shut = []; stage.scrollIntoView({ block: 'nearest' }); }
       if (stage.contains(now)) now.focus({ preventScroll: true });
     }
     function ready(ok) { canvas.hidden = !ok; still.hidden = ok; root.querySelectorAll('.t3-row button, .t3-stage button').forEach(b => { b.disabled = !ok; }); hud.hidden = !ok; }
-    function tuck(yes) { mode.hidden = cars.hidden = pad.hidden = side.hidden = wide.hidden = how.hidden = yes; }
-    function fail(text, retry) { fill(false); ready(false); tuck(true); spots.hidden = nod.hidden = true; again.hidden = !retry; about.textContent = text; }
+    function tuck(yes) { mode.hidden = cars.hidden = pad.hidden = side.hidden = top.hidden = locos.hidden = how.hidden = yes; }
+    function fail(text, retry) { fill(false); ready(false); tuck(true); spots.hidden = nod.hidden = shots.hidden = acts.hidden = true; again.hidden = !retry; about.textContent = text; }
 
     async function start() {
       if (document.activeElement === again) { about.tabIndex = -1; about.focus(); }      // ปุ่มลองใหม่กำลังจะหายไป ย้ายโฟกัสไปที่ข้อความสถานะ
@@ -139,16 +156,22 @@
         let buf = model;
         if (!buf) { const r = await fetch(at('royal-blossom.glb'), { signal: stop.signal }); if (!r.ok) throw new Error(r.status); buf = await r.arrayBuffer(); }
         if (stop.signal.aborted) return;
-        ready(true); v.load(buf);
+        ready(true); v.load(buf); if (!MARKS) v.names.forEach(n => { if (/_marks/.test(n)) v.show(n, false); });
         const r = stage.getBoundingClientRect(), seen = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!seen || !stage.contains(seen)) seek();      // จอเตี้ยหรืออักษรใหญ่: เลื่อนให้เห็นภาพเมื่อโหลดเสร็จ
       } catch (e) { if (!stop.signal.aborted) fail(NET, true); }
     }
 
+    function spare() { const twice = getComputedStyle(side).display !== 'none'; nod.children[2].hidden = nod.children[3].hidden = twice; }      // ปุ่มซูมอยู่ในภาพแล้ว ไม่ต้องซ้ำใต้ภาพ
+    const sized = new ResizeObserver(spare); sized.observe(stage);
     function show(s) {
-      const c = v.car, now = s.inside ? 'walk' : s.roof ? 'roof' : 'out', kind = s.inside ? 'walk' : 'out';
+      const c = v.car, move = s.run >= 0, now = s.inside ? 'walk' : move ? 'run' : s.roof ? 'roof' : 'out', kind = s.inside ? 'walk' : 'out';
       modes.forEach((m, i) => mode.children[i].setAttribute('aria-pressed', String(m === now)));
       [...cars.children].forEach((b, i) => b.setAttribute('aria-pressed', String(ids[i] === s.car)));
-      spots.hidden = nod.hidden = !s.inside;
+      spots.hidden = nod.hidden = acts.hidden = !s.inside; shots.hidden = !move; locos.hidden = s.inside || !!c; go.hidden = !s.inside && !move; stage.classList.toggle('t3-in', s.inside); spare();
+      SHOT.forEach((t, i) => shots.children[i + 1].setAttribute('aria-pressed', String(i === s.run && !v.turned)));
+      Object.keys(COUPLE).forEach((id, i) => locos.children[i + 1].setAttribute('aria-pressed', String(!!v.hitched[id])));
+      run.setAttribute('aria-pressed', String(s.quick)); duck.setAttribute('aria-pressed', String(s.low)); seat.textContent = s.seated ? 'ลุก' : 'นั่ง'; seat.setAttribute('aria-label', s.seated ? 'ลุกจากเก้าอี้' : 'นั่งเก้าอี้ที่ใกล้ที่สุด');
+      go.querySelector('path').setAttribute('d', s.going ? PAUSE : PLAY); go.lastChild.textContent = s.going ? 'หยุดรถ' : 'ให้รถวิ่ง'; go.setAttribute('aria-label', go.lastChild.textContent);
       if (s.inside) {
         if (spots.dataset.car !== c.id) { const lost = spots.contains(document.activeElement); spots.dataset.car = c.id; spots.replaceChildren(el('span', '', 'ไปที่'), ...c.views.map((w, i) => button(w.name, () => { v.stand(i); seek(); }))); if (lost) canvas.focus(); draw(c); }
         spots.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === s.spot)));
@@ -157,8 +180,8 @@
       arrows.forEach((b, i) => b.setAttribute('aria-label', STICK[kind][i])); pad.setAttribute('aria-label', s.inside ? 'เดินและหัน' : 'หมุนดู');
       where.hidden = map.hidden = !s.inside; hint.hidden = !!used[kind]; hud.hidden = !s.inside && hint.hidden;
       hint.textContent = s.inside ? matchMedia('(hover: hover)').matches ? HINT.keys : HINT.walk : HINT.out;
-      const t = (c ? NAME[c.id] + ' · ' : '') + ABOUT[c ? c.kind : 'all']; if (about.textContent !== t) about.textContent = t;
-      canvas.setAttribute('aria-label', 'โมเดล 3 มิติ ' + (c ? NAME[c.id] : 'ทั้งขบวน') + (s.inside ? ' มองจากในตู้' + (s.spot < 0 ? '' : ' บริเวณ' + c.views[s.spot].name) : s.roof ? ' เปิดหลังคาให้เห็นภายใน' : ''));
+      const name = c ? NAME[s.car] : '', t = (c && c.kind !== 'loco' ? name + ' · ' : '') + ABOUT[s.seated ? 'seat' : c ? c.kind : move ? 'run' : 'all']; if (about.textContent !== t) about.textContent = t;
+      canvas.setAttribute('aria-label', 'โมเดล 3 มิติ ' + (name || 'ทั้งขบวน') + (move ? (s.going ? ' กำลังวิ่งผ่านทุ่งนา' : ' จอดอยู่กลางทุ่งนา') : '') + (s.seated ? ' นั่งบนเก้าอี้ มองจากในตู้' : s.inside ? ' มองจากในตู้' + (s.spot < 0 ? '' : ' บริเวณ' + c.views[s.spot].name) : s.roof ? ' เปิดหลังคาให้เห็นภายใน' : ''));
     }
     function draw(c) {                                                    // แผนที่พื้นที่เดินได้ของตู้ มองจากด้านบน
       const W = v.walk, g = plan.getContext('2d'); if (!W) return;
@@ -172,6 +195,6 @@
     }
 
     start();
-    return { get viewer() { return v; }, close() { fill(false); clearTimeout(wait); stop.abort(); if (v) v.destroy(); box.replaceChildren(); } };
+    return { get viewer() { return v; }, close() { fill(false); clearTimeout(wait); sized.disconnect(); stop.abort(); if (v) v.destroy(); box.replaceChildren(); } };
   };
 })();

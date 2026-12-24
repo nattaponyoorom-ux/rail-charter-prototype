@@ -3,6 +3,8 @@
      const v = new TrainViewer(canvas, { page: true });      // page: true = อยู่ในหน้าเว็บที่เลื่อนได้
      v.load(await (await fetch('royal-blossom.glb')).arrayBuffer());
      v.select('car5')  เลือกตู้ (null = ทั้งขบวน) · v.roof(true)  เปิดหลังคา · v.stand(0)  ยืนในตู้ที่จุด 0 · v.leave()  ออกจากตู้
+     v.view('run')  รถวิ่งผ่านทุ่งนา · v.shot(0)  มุมกล้องตอนวิ่ง · v.travel(true)  ให้รถวิ่งหรือหยุด · v.couple('loco_a', true)  ต่อหัวรถจักร (a = ฝั่งตู้ 1, b = ฝั่งตู้ 5)
+     v.quick = true  เดินเร็ว · v.crouch(true)  ย่อตัว · v.sit()  นั่งเก้าอี้ใกล้ที่สุด · v.rise()  ลุก
      v.zoom(1.25) · v.turn(15, 0) · v.home() · v.destroy() · v.onchange = state => {}
    ถ้าเครื่องแสดง 3 มิติไม่ได้ constructor จะ throw ให้แสดงภาพนิ่งแทน */
 (function () {
@@ -35,11 +37,11 @@
   const VS = 'attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;attribute vec4 aM;uniform mat4 uV;uniform mat4 uW;varying vec3 vP;varying vec3 vN;varying vec4 vC;varying vec4 vM;' +
     'void main(){vec4 p=uW*vec4(aP,1.);vP=p.xyz;vN=mat3(uW)*aN;vC=vec4(aC.rgb*aC.rgb,aC.a);vM=aM;gl_Position=uV*p;}';
   // uK = (ภายในตู้, แรงแดด, ความเข้มกระจก, ความสว่างภายใน) · uB = กรอบเงาขบวนบนพื้น (กลาง x, กลาง z, ครึ่งยาว, ครึ่งกว้าง)
-  const LIT = 'precision highp float;varying vec3 vP;varying vec3 vN;varying vec4 vC;varying vec4 vM;uniform vec3 uE;uniform vec3 uL;uniform vec4 uK;uniform vec4 uB;' +
+  const LIT = 'precision highp float;varying vec3 vP;varying vec3 vN;varying vec4 vC;varying vec4 vM;uniform vec3 uE;uniform vec3 uL;uniform vec4 uK;uniform vec4 uB;uniform float uG;' +
     // ฉากสมมติรอบรถสำหรับแสงสะท้อน เป็นกล่องห่างตัวรถ 9 ม.: พื้นมีแถบสว่าง-มืดขนานราง ผนังไกลมืด ขอบบนหยักแบบแนวอาคารและต้นไม้ แล้วเป็นฟ้าสว่าง
     'vec3 env(vec3 r,float k,float fw){vec2 c=vP.xz-uB.xy,a=max(abs(r.xz),vec2(.002)),w=(uB.zw+vec2(9.)-sign(r.xz)*c)/a;float t=min(w.x,w.y),g=(vP.y+.3)/max(-r.y,.0001);' +
     'if(g<t){vec2 q=abs(c+r.xz*g)-uB.zw;float d=max(q.x,q.y),e=.10+k*2.5+fw*(1.+g*.6);return vec3(.06)+vec3(2.5,2.45,2.35)*smoothstep(1.6-e,1.6+e,d)*(1.-smoothstep(1.6,3.4+k*4.,d))+vec3(2.1,2.06,1.98)*smoothstep(4.5-e,4.5+e,d)*(1.-smoothstep(4.5,8.8+k*4.,d))+vec3(.16)*smoothstep(6.,9.,d);}' +
-    'float h=vP.y+r.y*t,x=w.x<w.y?uB.x+sign(r.x)*(uB.z+uB.w+18.-abs(c.y+r.z*t)):vP.x+r.x*t,j=1./(1.+2.*fw*fw*t*t+t*t*.0022),b=6.2+.9*sin(x*.31)*sqrt(j)+(.55*sin(x*.83+1.3)+.35*sin(x*2.1+.5))*j*j,e=.12+k*(4.+t*.6)+fw*t;' +
+    'float h=vP.y+r.y*t,x=w.x<w.y?uB.x+sign(r.x)*(uB.z+uB.w+18.-abs(c.y+r.z*t)):vP.x+r.x*t+uG,j=1./(1.+2.*fw*fw*t*t+t*t*.0022),b=6.2+.9*sin(x*.31)*sqrt(j)+(.55*sin(x*.83+1.3)+.35*sin(x*2.1+.5))*j*j,e=.12+k*(4.+t*.6)+fw*t;' +
     'return mix(mix(vec3(.20,.20,.20),vec3(.07,.075,.08),smoothstep(-.3,1.6,h)),mix(vec3(2.6,2.62,2.65),vec3(1.0,1.1,1.25),smoothstep(6.,40.,h)),smoothstep(b-e,b+e,h));}' +
     // ในตู้: เพดานมีไฟ ผนังข้างมีแสงจากหน้าต่าง
     'vec3 room(vec3 r){float w=smoothstep(-.02,.08,r.y)*smoothstep(.55,.32,r.y)*smoothstep(.35,.75,abs(r.z));return vec3(.40,.37,.33)+vec3(1.1)*w+vec3(.7,.64,.54)*smoothstep(.75,.97,r.y);}' +
@@ -63,6 +65,93 @@
   const VG = 'attribute vec2 aP;uniform mat4 uV;uniform vec4 uB;uniform float uY;varying vec2 vP;void main(){vP=aP*(uB.zw+vec2(6.));gl_Position=uV*vec4(uB.x+vP.x,uY,uB.y+vP.y,1.);}';
   const FG = 'precision highp float;varying vec2 vP;uniform vec4 uB;void main(){vec2 q=abs(vP)-uB.zw;float d=length(max(q,0.))+min(max(q.x,q.y),0.);' +
     'float a=(.62*(1.-smoothstep(-1.1,.35,d))+.20*(1.-smoothstep(0.,2.6,d)))*.8;gl_FragColor=vec4(vec3(.10,.105,.11)*a,a);}';
+
+  /* ฉากข้างทาง: ฟ้า เมฆ ภูเขา และแนวไม้ไกลคำนวณในโปรแกรมลงสี · พื้น ราง และต้นไม้ใกล้เลื่อนผ่านตามระยะที่รถวิ่ง จึงไม่มีไฟล์เพิ่ม */
+  const HAZE = 'const vec3 H=vec3(.875,.915,.93);float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}',
+    NOISE = HAZE + 'float ns(vec2 p,float w){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=mod(i.x,w),b=mod(i.x+1.,w);return mix(mix(h2(vec2(a,i.y)),h2(vec2(b,i.y)),f.x),mix(h2(vec2(a,i.y+1.)),h2(vec2(b,i.y+1.)),f.x),f.y);}';
+  const VD = 'attribute vec2 aP;uniform vec3 uF;uniform vec3 uR;uniform vec3 uU;varying vec3 vD;void main(){vD=uF+uR*aP.x+uU*aP.y;gl_Position=vec4(aP,1.,1.);}';
+  const FD = 'precision highp float;varying vec3 vD;uniform vec3 uO;' + NOISE +
+    'void main(){vec3 d=normalize(vD);float l=max(length(d.xz),.001),e=d.y/l;vec2 q=d.xz/l+9.;vec3 c=mix(H,vec3(.47,.67,.87),smoothstep(-.02,.65,e));' +
+    'if(d.y>0.){vec2 p=d.xz/(d.y+.12)*1.1+vec2(uO.z+90.,70.);float n=ns(p,1e4)*.5+ns(p*2.1,1e4)*.3+ns(p*4.3,1e4)*.2;c=mix(c,vec3(.985),smoothstep(.46,.76,n)*smoothstep(.02,.18,d.y)*.85);}' +
+    'float a=.012+.075*pow(ns(q*3.1+vec2(uO.y,0.),1e4)*.6+ns(q*7.3+vec2(uO.y*2.35,0.),1e4)*.4,1.5),b=.006+.012*ns(q*42.+vec2(uO.x,0.),1e4)+.006*ns(q*130.+vec2(uO.x*3.1,0.),1e4);' +
+    'c=mix(c,vec3(.69,.79,.84),1.-smoothstep(a-.0015,a+.0015,e));c=mix(c,vec3(.60,.71,.60),1.-smoothstep(b-.002,b+.002,e));gl_FragColor=vec4(mix(c,H,1.-smoothstep(-.004,.006,e)),1.);}';
+  const VT = 'attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;uniform mat4 uV;uniform vec3 uT;varying vec3 vP;varying vec3 vN;varying vec4 vC;' +
+    'void main(){vP=aP*uT.z;vP.y=vP.y>-.5?-.5+(vP.y+.5)*uT.y:vP.y;vP.x+=uT.x;vN=aN;vC=aC;gl_Position=uV*vec4(vP,1.);}';
+  // uO = (ระยะที่วิ่ง, ระยะต่อ 1 ภาพ, ระยะหมอก) · สีที่ alpha 0 = พื้นดิน ลายคำนวณจากระยะจริง
+  const FT = 'precision highp float;varying vec3 vP;varying vec3 vN;varying vec4 vC;uniform vec3 uE;uniform vec3 uO;uniform vec4 uB;' + NOISE +
+    'float bar(float x,float p,float w){return floor(x/p)*w+min(mod(x,p),w);}' +
+    'void main(){float far=length(uE-vP),X=vP.x+uO.x,z=vP.z,a=abs(z),nr=1./(1.+far*far*.0016),mv=max(uO.y,far*.0012);vec3 c;' +
+    'if(vC.a>.5){vec3 n=normalize(vN);c=vC.rgb*(.66+.16*n.y+.34*max(dot(n,vec3(.42,.78,.46)),0.));}' +
+    'else{' +
+    // ทุ่งนาเป็นแปลง มีคันนา
+    'float s=z>0.?0.:50.,r=floor((a-9.)/27.),o=h2(vec2(r,s+3.))*40.,u=mod(X+o,2400.)/40.,k=h2(vec2(floor(u),r+s)),w=.35+far*.004;vec2 g=vec2(min(fract(u),1.-fract(u))*40.,min(fract((a-9.)/27.),1.-fract((a-9.)/27.))*27.);' +
+    'c=mix(vec3(.50,.63,.31),vec3(.70,.71,.37),k*k);c=mix(c,vec3(.41,.56,.31),step(.72,fract(k*7.3)));c*=.93+.14*ns(vec2(X*.18,z*.18),432.);c*=1.+(ns(vec2(X*2.,z*5.),4800.)-.5)*.22*nr;' +
+    'c=mix(vec3(.46,.55,.30),c,smoothstep(w*.4,w*1.5,min(g.x,g.y)));' +
+    // หญ้าริมทาง
+    'vec3 v=vec3(.47,.56,.30)*(.84+.32*ns(vec2(X*.7,z*.7),1680.))*(1.+(ns(vec2(X*6.,z*9.),14400.)-.5)*.35*nr/(1.+mv*mv*20.));c=mix(v,c,smoothstep(8.,10.,a+ns(vec2(X*.3,s),720.)*2.));' +
+    // หินโรยทางและหมอนคอนกรีต: เบลอตามความเร็ว ลายจึงไม่กะพริบ
+    'float st=1./(1.+mv*mv*260.);vec3 b=vec3(.56,.545,.52)*(1.+(ns(vec2(X*15.,z*15.),36000.)-.5)*.75*st*nr+(ns(vec2(X*.25,z*24.),600.)-.5)*.16*nr);' +
+    'float e=(bar(X+mv*.5,.665557,.25)-bar(X-mv*.5,.665557,.25))/mv;b=mix(b,vec3(.70,.685,.65),clamp(e,0.,1.)*(1.-smoothstep(1.,1.04+far*.002,a)));c=mix(b,c,smoothstep(2.55,2.95,a+ns(vec2(X*1.1,z),2640.)*.25));' +
+    'vec2 q=abs(vP.xz-uB.xy)-uB.zw;float d=length(max(q,0.))+min(max(q.x,q.y),0.);c*=1.-.55*(1.-smoothstep(-1.1,.5,d))-.16*(1.-smoothstep(0.,2.6,d));}' +
+    'gl_FragColor=vec4(mix(H,c,exp(-far*far/(uO.z*uO.z))),1.);}';
+
+  /* ปั้นของข้างทาง 1 ช่วงยาว 240 ม. (วางซ้ำต่อกัน) คืนชุดจุดและสามเหลี่ยม หน่วยเซนติเมตร */
+  function roadside() {
+    const P = [], I = [], SPAN = 240;
+    let seed = 11;
+    const rnd = (a, b) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * (seed / 2147483647); };
+    const put = (p, n, c, a) => P.push([p, n, c, a === undefined ? 255 : a]) - 1;
+    const quad = (a, b, c, d, n, col, al) => { const i = P.length; for (const p of [a, b, c, d]) put(p, n, col, al); I.push(i, i + 1, i + 2, i, i + 2, i + 3); };
+    const box = (x0, x1, y0, y1, z0, z1, c, up) => {
+      quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], c); quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], c);
+      quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0], c); quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], c); quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0], up || c);
+    };
+    const t = (1 + Math.sqrt(5)) / 2, V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(v => v.map(x => x / Math.hypot(1, t)));
+    let F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+    const mids = {}, mid = (a, b) => { const k = Math.min(a, b) + '_' + Math.max(a, b); if (!(k in mids)) { const m = V[a].map((x, i) => x + V[b][i]), l = Math.hypot(...m); mids[k] = V.push(m.map(x => x / l)) - 1; } return mids[k]; };
+    F = F.flatMap(([a, b, c]) => { const x = mid(a, b), y = mid(b, c), z = mid(c, a); return [[a, x, z], [b, y, x], [c, z, y], [x, y, z]]; });
+    const blob = (x, y, z, r, h, c, rough) => {                 // พุ่มใบ: ทรงกลมผิวขรุขระ ล่างมืดบนสว่าง
+      const i = P.length;
+      for (const v of V) { const k = 1 + rnd(-rough, rough); put([x + v[0] * r * k, y + v[1] * h * k, z + v[2] * r * k], v, c.map(q => q * (.80 + .26 * v[1] + rnd(-.05, .05)))); }
+      for (const f of F) I.push(i + f[0], i + f[1], i + f[2]);
+    };
+    const trunk = (x, z, h, r, c, lean) => { for (let k = 0; k < 5; k++) { const a = k * 1.2566, b = a + 1.2566, p = (q, y, s) => [x + Math.sin(q) * r * s + (lean || 0) * (y > 0 ? 1 : 0), y, z + Math.cos(q) * r * s]; quad(p(a, -.6, 1.25), p(b, -.6, 1.25), p(b, h, .7), p(a, h, .7), [Math.sin(a + .63), 0, Math.cos(a + .63)], c); } };
+    const G = [[104, 138, 70], [122, 150, 74], [90, 126, 72], [136, 156, 82]], parts = [];
+    const cut = () => { const s = parts.reduce((a, p) => a + p.n, 0); parts.push({ at: s, n: I.length - s }); };
+    // 0: คันทาง (ลายหินคำนวณในโปรแกรม) และราง
+    for (const s of [1, -1]) { quad([-120, -.55, s * 2.95], [120, -.55, s * 2.95], [120, -.165, s * 1.75], [-120, -.165, s * 1.75], [0, .95, s * .3], [0, 0, 0], 0); }
+    quad([-120, -.165, 1.75], [120, -.165, 1.75], [120, -.165, -1.75], [-120, -.165, -1.75], [0, 1, 0], [0, 0, 0], 0);
+    for (const s of [1, -1]) { box(-120, 120, -.17, -.12, s * .533 - .07, s * .533 + .07, [112, 92, 80]); box(-120, 120, -.12, 0, s * .533 - .035, s * .533 + .035, [104, 84, 72], [196, 198, 200]); }
+    cut();
+    for (const s of [1, -1]) {                                  // 1: ฝั่ง +z, 2: ฝั่ง -z
+      for (let i = 0; i < 6; i++) {                             // เสาไฟฟ้าคอนกรีตและสายไฟ
+        const x = -100 + i * 40, z = s * 9.2, top = 7.2;
+        box(x - .13, x + .13, -.6, top + .3, z - .11, z + .11, [186, 183, 176]); box(x - .06, x + .06, top - .5, top - .38, z - .9, z + .9, [160, 150, 138]);
+        for (const w of [-.8, 0, .8]) for (let k = 0; k < 6; k++) { const y = q => top - .32 - 1.1 * (1 - Math.pow(q / 3 - 1, 2)), a = x + k * 40 / 6, b = a + 40 / 6; quad([a, y(k), z + w], [b, y(k + 1), z + w], [b, y(k + 1) + .035, z + w], [a, y(k) + .035, z + w], [0, 1, 0], [128, 136, 142]); }
+      }
+      box(-61.1, -60.9, -.6, .55, s * 3.5 - .1, s * 3.5 + .1, [240, 240, 236]); box(58.9, 59.1, -.6, .55, s * 3.5 - .1, s * 3.5 + .1, [240, 240, 236]);      // หลักบอกระยะ
+      for (let i = 0; i < 15; i++) { const r = rnd(.5, 1.3); blob(rnd(-119, 119), -.55 + r * .45, s * rnd(11, 17), r, r * .75, G[i % 4], .16); }      // พุ่มไม้ริมทาง
+      for (let i = 0; i < 13; i++) {                            // ต้นไม้ใหญ่ริมคันนา
+        const x = -115 + i * 18.4 + rnd(-6, 6), z = s * (i % 3 ? rnd(36, 90) : rnd(22, 30)), h = rnd(2.4, 4), r = rnd(1.8, 3), c = G[Math.floor(rnd(0, 4))];
+        trunk(x, z, h, .22, [118, 100, 82]); blob(x, h + r * .5, z, r, r * .8, c, .14); blob(x + r * .8, h + r * .2, z + rnd(-1, 1), r * .68, r * .55, c, .14); blob(x - r * .7, h + r * .35, z + rnd(-1, 1), r * .72, r * .6, c, .14);
+      }
+      for (let i = 0; i < 9; i++) {                             // ต้นตาล
+        const x = rnd(-118, 118), z = s * rnd(28, 75), h = rnd(8.5, 12);
+        trunk(x, z, h, .20, [122, 112, 100], rnd(-.4, .4)); blob(x, h + .5, z, 1.75, 1.5, [98, 128, 76], .34);
+      }
+      for (const [x, z] of [[-34, 58], [71, 46]]) {             // บ้านกลางนา
+        const q = s * (z + 3), w = s * (z - 3);
+        box(x - 4, x + 4, .9, 3.6, Math.min(q, w), Math.max(q, w), [214, 200, 176]); for (const a of [-3.6, 3.6]) for (const b of [q - s * .3, w + s * .3]) box(x + a - .12, x + a + .12, -.6, .9, b - .12, b + .12, [150, 138, 122]);
+        for (const k of [q + s * .7, w - s * .7]) quad([x - 4.7, 3.4, k], [x + 4.7, 3.4, k], [x + 4.7, 5.6, s * z], [x - 4.7, 5.6, s * z], [0, .8, k > s * z ? .6 : -.6], [178, 92, 74]);
+        for (const e of [-4, 4]) { const i = P.length; put([x + e, 3.6, q], [Math.sign(e), 0, 0], [204, 190, 166]); put([x + e, 3.6, w], [Math.sign(e), 0, 0], [204, 190, 166]); put([x + e, 5.5, s * z], [Math.sign(e), 0, 0], [204, 190, 166]); I.push(i, i + 1, i + 2); }
+      }
+      cut();
+    }
+    quad([-300, -.055, 300], [300, -.055, 300], [300, -.055, -300], [-300, -.055, -300], [0, 1, 0], [0, 0, 0], 0); cut();      // 3: พื้นดิน (ขยาย 10 เท่าตอนวาด)
+    const raw = new ArrayBuffer(P.length * 16), s16 = new Int16Array(raw), s8 = new Int8Array(raw), u8 = new Uint8Array(raw);
+    P.forEach(([p, n, c, a], i) => { for (let r = 0; r < 3; r++) { s16[i * 8 + r] = Math.round(p[r] * 100); s8[i * 16 + 8 + r] = Math.round(n[r] * 127); u8[i * 16 + 12 + r] = Math.max(0, Math.min(255, c[r])); } u8[i * 16 + 15] = a; });
+    return { raw, ix: new Uint16Array(I), parts, span: SPAN };
+  }
 
   function program(gl, vs, fs, names) {
     const p = gl.createProgram();
@@ -108,6 +197,7 @@
       this.v = { yaw: -135, pitch: 10, dist: 30, target: [0, 1.8, 0], fov: 26, eye: null };
       this.goal = JSON.parse(JSON.stringify(this.v));
       this.hidden = {}; this.rest = [0, 0, 0, 0]; this.car = null; this.spot = -1; this.inside = false; this.drive = null; this.open = false; this.cap = 2; this.off = [];
+      this.run = -1; this.going = false; this.speed = 0; this.trip = 0; this.hitched = { loco_a: true, loco_b: false }; this.quick = false; this.low = false; this.seat = null; this.onscreen = true;
       const mq = matchMedia('(prefers-reduced-motion: reduce)');
       const calm = () => { this.still = this.o.still || mq.matches; };
       calm(); this.on(mq, 'change', calm);
@@ -117,10 +207,11 @@
       this.size = new ResizeObserver(() => {                      // หมุนจอหรือย่อหน้าต่าง: จัดให้พอดีกรอบใหม่ แต่คงมุมที่ผู้ใช้หมุนไว้
         const g = this.goal, k = this.wide(62);
         if (!canvas.clientWidth || !this.items) return;
-        if (g.eye) this.look({ fov: g.fov * k / (this.lens || k) }, true); else if (this.auto && this.turned) this.look(this.fit(g.yaw, g.pitch, g.fov), true); else if (this.auto) this.home(true); else this.draw();
+        if (g.eye) this.look({ fov: g.fov * k / (this.lens || k) }, true); else if (this.run >= 0 && !this.turned) this.shot(this.run, true); else if (this.auto && this.turned) this.look(this.fit(g.yaw, g.pitch, g.fov), true); else if (this.auto) this.home(true); else this.draw();
         this.lens = k;
       });
       this.size.observe(canvas);
+      if (window.IntersectionObserver) { const io = new IntersectionObserver(e => { this.onscreen = e[e.length - 1].isIntersecting; if (this.onscreen && (this.going || this.speed)) this.tick(); }); io.observe(canvas); this.off.push(() => io.disconnect()); }      // เลื่อนพ้นจอ: พักการวาด
       let res = null;
       const sharp = () => {                                       // ย้ายหน้าต่างไปจอที่ละเอียดต่างกัน: วาดใหม่ให้คมทันที
         if (res) { res.removeEventListener('change', sharp); this.draw(); }
@@ -143,7 +234,7 @@
       gl.getExtension('OES_element_index_uint');
       const dx = gl.getExtension('OES_standard_derivatives');
       this.lit = program(gl, VS, dx ? '#extension GL_OES_standard_derivatives : enable\n' + LIT : LIT.replace('fwidth(R)', 'R*.02'), ['aP', 'aN', 'aC', 'aM']);
-      this.gnd = program(gl, VG, FG, ['aP']);
+      this.gnd = program(gl, VG, FG, ['aP']); this.sky = program(gl, VD, FD, ['aP']); this.way = program(gl, VT, FT, ['aP', 'aN', 'aC']); this.land = null;
       this.quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     }
@@ -178,9 +269,12 @@
       J.scenes[J.scene || 0].nodes.forEach(n => walk(n, I, []));
       this.tris = tris; this.bound();
       const W = J.asset.extras && J.asset.extras.walk;          // แผนที่ทางเดิน: 1 บิตต่อช่อง เรียงตามขวางก่อน
-      this.walk = W ? Object.assign({}, W, { free: Object.fromEntries(Object.entries(W.free).map(([k, s]) => [k, Uint8Array.from(atob(s), c => c.charCodeAt(0))])) }) : null;
+      const bits = m => Object.fromEntries(Object.entries(m || {}).map(([k, s]) => [k, Uint8Array.from(atob(s), c => c.charCodeAt(0))]));
+      this.walk = W ? Object.assign({}, W, { free: bits(W.free), see: bits(W.see) }) : null;      // free = เดินได้ · see = ไม่มีผนังบังที่ระดับสายตา
       this.cars = J.nodes.filter(n => n.extras && n.extras.kind).map(n => ({ id: n.name, title: n.extras.title, kind: n.extras.kind, x: (n.translation || [0])[0], back: !!n.rotation, views: n.extras.views || [] }));
-      if (this.car) this.car = this.cars.find(c => c.id === this.car.id) || null;
+      this.engines = J.nodes.filter(n => n.extras && n.extras.engine).map(n => ({ id: n.name, kind: 'loco', x: n.translation[0], back: !!n.rotation, views: [] }));
+      this.seats = (J.asset.extras && J.asset.extras.seats) || {};
+      if (this.car) this.car = this.cars.concat(this.engines).find(c => c.id === this.car.id) || null;
       gl.bindBuffer(gl.ARRAY_BUFFER, null);
     }
 
@@ -218,44 +312,114 @@
 
     /* ---------- เลือกตู้ เปิดหลังคา ยืนในตู้ ---------- */
     select(id) {
-      this.car = this.cars.find(c => c.id === id) || null; this.spot = -1; this.drive = null;
-      if (this.inside && this.car) { this.stand(0); return; }   // กำลังเดินอยู่ = ย้ายไปเดินในตู้นั้น
-      this.inside = false; this.apply(); this.home(true);
+      const loco = id === 'loco' ? this.engines.find(e => this.hitched[e.id]) || this.engines[0] : null;
+      this.car = loco || this.cars.find(c => c.id === id) || null; this.spot = -1; this.drive = null;
+      if (this.inside && this.car && !loco) { this.stand(0); return; }      // กำลังเดินอยู่ = ย้ายไปเดินในตู้นั้น
+      if (this.run >= 0 && !this.car) { this.shot(2); return; }
+      this.inside = false; if (loco) this.open = false; this.halt(); this.apply(); this.home(true);
     }
-    roof(on) { this.open = !!on; this.spot = -1; this.inside = false; this.drive = null; this.apply(); this.home(); }
-    view(mode) {                                                // out ดูรอบคัน · roof เปิดหลังคา · walk เดินในรถ
-      if (mode === 'walk') { if (!this.inside) { this.car = this.car || this.cars[0]; this.stand(0); } return; }
+    halt() { this.run = -1; this.going = false; this.speed = 0; this.seat = null; this.low = false; }
+    roof(on) { this.open = !!on; if (on && this.car && this.car.kind === 'loco') this.car = null; this.spot = -1; this.inside = false; this.drive = null; this.halt(); this.apply(); this.home(); }
+    view(mode) {                                                // out ดูรอบคัน · roof เปิดหลังคา · walk เดินในรถ · run รถวิ่ง
+      if (mode === 'walk') { if (!this.inside) { this.car = this.cars.includes(this.car) ? this.car : this.cars[0]; this.run = -1; this.stand(0); } return; }
+      if (mode === 'run') { if (this.run >= 0) return; this.car = null; this.open = this.inside = false; this.drive = this.seat = null; this.low = false; this.spot = -1; this.run = 0; this.apply(); if (!this.still) this.going = true; this.shot(0, true); return; }
       if (this.inside) { this.open = mode === 'roof'; this.leave(); } else this.roof(mode === 'roof');
+    }
+    couple(id, on) {                                            // ต่อหรือปลดหัวรถจักรทีละฝั่ง รถวิ่งไปทางฝั่งที่มีหัว
+      const was = this.dir;
+      this.hitched[id] = !!on; this.apply();
+      if (this.run >= 0) this.shot(this.run, was !== this.dir); else if (!this.inside) this.home();
+      this.tell();
+    }
+    get dir() { return this.hitched.loco_b && !this.hitched.loco_a ? -1 : 1; }
+    travel(on) { this.going = !!on; this.tell(); this.tick(); }
+    shot(i, now) {                                              // มุมกล้องตอนรถวิ่ง: 0 ข้าง · 1 เฉียงหน้า · 2 ทั้งขบวน · 3 ท้ายขบวน (ปลายที่อยู่ใกล้อยู่ขวาของภาพเสมอ วงกลมหมุนดูจึงไม่บัง)
+      const s = this.dir, a = this.c.clientWidth / Math.max(1, this.c.clientHeight), b = this.box, nose = s > 0 ? b.hi[0] : b.lo[0], tail = s > 0 ? b.lo[0] : b.hi[0], ty = Math.tan(13 * Math.PI / 180), w = 15 + 14 * a;
+      this.run = i; this.turned = false; this.auto = i === 2;
+      const g = [() => ({ yaw: 0, pitch: 4, dist: w / 2 / ty / a, target: [nose - s * w * .39, a < 1.2 ? .8 : 1.9, 0] }), () => ({ yaw: s > 0 ? 62 : -118, pitch: 6, dist: a < 1 ? 34 : 27, target: [nose - s * 5, 2.2, 0] }),
+        () => { const q = a < 1.15 ? 74 : 52, y = s > 0 ? q : q - 180; return Object.assign({ yaw: y, pitch: 9 }, this.fit(y, 9, 26)); }, () => ({ yaw: s > 0 ? -120 : 60, pitch: 6, dist: a < 1 ? 32 : 26, target: [tail + s * 5, 2.2, 0] })][i]();
+      g.yaw += 360 * Math.round((this.goal.yaw - g.yaw) / 360);
+      this.max = this.fit(90, 9, 26).dist * .4 + this.fit(0, 9, 26).dist; this.rest = [0, 0, 0, 0];
+      if (this.auto) { const z = this.fit(this.v.yaw, this.v.pitch, this.v.fov); this.rest = [this.v.dist - z.dist].concat(this.v.target.map((q, k) => q - z.target[k])); }
+      this.look(Object.assign({ fov: 26, eye: null }, g), now);
+      this.tell();
     }
     stand(i) {
       const c = this.car, w = c && c.views[i];
       if (!w) return;
       const s = c.back ? -1 : 1;
-      this.spot = i; this.inside = true; this.auto = false; this.lens = this.wide(62); this.apply();
+      this.spot = i; this.inside = true; this.run = -1; this.seat = null; this.low = false; this.auto = false; this.lens = this.wide(62); this.apply();
       this.look({ eye: [c.x + s * w.eye[0], w.eye[1], s * w.eye[2]], yaw: w.yaw + (c.back ? 180 : 0), pitch: w.pitch, fov: this.lens, dist: 1 }, true);
       this.tell();
     }
-    leave() { if (!this.inside) return; this.spot = -1; this.inside = false; this.drive = null; this.apply(); this.home(true); }
+    leave() { if (!this.inside) return; this.spot = -1; this.inside = false; this.drive = null; this.halt(); this.apply(); this.home(true); }
+
+    /* ---------- ย่อตัวและนั่งเก้าอี้ ---------- */
+    height() { return this.low ? 2.02 : 2.74; }                 // ระดับสายตาจากหัวราง (พื้นรถ 1.22): ยืน 1.52 ม. ย่อ 0.80 ม.
+    crouch(on) { if (!this.inside) return; if (this.seat !== null) this.rise(); this.low = !!on; const e = this.goal.eye; this.look({ eye: [e[0], this.height(), e[2]] }); this.tell(); }
+    chairs() {                                                  // ที่นั่งของตู้ที่ยืนอยู่ ในพิกัดขบวน
+      const c = this.car, s = c.back ? -1 : 1;
+      return (this.seats[c.kind] || []).map(q => ({ q, p: [c.x + s * q[0], q[1], s * q[2]], yaw: q[3] + (c.back ? 180 : 0) }));
+    }
+    exit(c) {                                                   // จุดยืนข้างเก้าอี้: ทางเดินที่ใกล้ที่สุดในฝั่งเดียวกันของผนัง (คำนวณครั้งแรกแล้วจำไว้ในพิกัดของตู้)
+      const s = this.car.back ? -1 : 1, x = this.car.x;
+      if (!c.q.exit) { const n = this.near2(c.p[0], c.p[2], 40, true) || [c.p[0], c.p[2]]; c.q.exit = [(n[0] - x) * s, n[1] * s]; }
+      return [x + c.q.exit[0] * s, c.q.exit[1] * s];
+    }
+    sit(i) {                                                    // ไม่ระบุ = เก้าอี้ใกล้ที่สุดที่เดินไปถึงได้ โดยให้ที่อยู่ตรงหน้าก่อน
+      if (!this.inside) return;
+      const g = this.goal, all = this.chairs(), [x, , z] = g.eye, r = Math.PI / 180;
+      if (!all.length) return;
+      if (i === undefined) {
+        const far = this.reach(...(this.near2(x, z, 40, true) || [x, z]));
+        i = all.map((c, k) => {
+          const dx = c.p[0] - x, dz = c.p[2] - z, d = Math.hypot(dx, dz) || .01, n = this.exit(c);
+          return [(far(...n) + Math.hypot(c.p[0] - n[0], c.p[2] - n[1])) * (1.5 - .5 * (-dx * Math.sin(g.yaw * r) - dz * Math.cos(g.yaw * r)) / d), k];
+        }).reduce((a, b) => b[0] < a[0] ? b : a)[1];
+      }
+      const c = all[i], w = c.yaw * r, open = this.line(x, z, c.p[0], c.p[2], 'see');
+      this.low = false; this.seat = i; this.spot = -1; this.auto = false; this.drive = null;
+      this.look({ eye: [c.p[0] - Math.sin(w) * .05, c.p[1] + .74, c.p[2] - Math.cos(w) * .05], yaw: c.yaw + 360 * Math.round((g.yaw - c.yaw) / 360), pitch: 5 }, !open);      // มีผนังคั่น: ตัดภาพไปที่เก้าอี้เลย ไม่ลอยทะลุผนัง
+      this.tell();
+    }
+    rise() { if (this.seat === null) return; const to = this.exit(this.chairs()[this.seat]); this.seat = null; this.look({ eye: [to[0], this.height(), to[1]] }); this.tell(); }
+    ray(px, py) {                                               // ทิศจากตาผ่านจุดบนจอ
+      const c = this.c, v = this.v, r = Math.PI / 180, ty = Math.tan(v.fov * r / 2), a = (px / c.clientWidth * 2 - 1) * ty * c.clientWidth / c.clientHeight, b = (1 - py / c.clientHeight * 2) * ty, cp = Math.cos(v.pitch * r), sp = Math.sin(v.pitch * r), sy = Math.sin(v.yaw * r), cy = Math.cos(v.yaw * r);
+      const d = [-cp * sy + cy * a - sp * sy * b, -sp + cp * b, -cp * cy - sy * a - sp * cy * b], l = Math.hypot(...d);
+      return d.map(q => q / l);
+    }
+    pick(px, py) {                                              // เก้าอี้ที่อยู่ตรงจุดที่แตะ (-1 = ไม่มี)
+      if (!this.inside || !this.v.eye || !this.car) return -1;
+      const d = this.ray(px, py), e = this.v.eye;
+      let best = 1, hit = -1;
+      this.chairs().forEach((c, i) => {
+        if (i === this.seat) return;
+        const q = [c.p[0] - e[0], c.p[1] + .18 - e[1], c.p[2] - e[2]], t = q[0] * d[0] + q[1] * d[1] + q[2] * d[2], off = Math.hypot(...q.map((v, k) => v - d[k] * t)) / .34;
+        if (t > .3 && t < 7 && off < 1 && off * .5 + t / 14 < best && this.line(e[0], e[2], c.p[0], c.p[2], 'see')) { best = off * .5 + t / 14; hit = i; }
+      });
+      return hit;
+    }
     wide(f) { const a = this.c.clientWidth / Math.max(1, this.c.clientHeight); return a >= 1.2 ? f : Math.min(84, f * (1 + (1.2 - a) * .5)); }     // จอแนวตั้งเปิดมุมให้กว้างขึ้น
     apply() {
       for (const c of this.cars) {
         this.hidden[c.id] = !!this.car && this.car !== c;
         this.hidden[c.id + '_roof'] = this.open && !this.inside;
       }
+      for (const e of this.engines) this.hidden[e.id] = this.inside ? !(this.hitched[e.id] && Math.abs(e.x - this.car.x) < 22) : this.car ? this.car !== e : !this.hitched[e.id];      // เดินอยู่: เห็นหัวรถจักรจากตู้ที่ติดกันเท่านั้น
       this.bound(); this.near = null;
     }
     tell() {
-      if (this.onchange) this.onchange({ car: this.car ? this.car.id : null, roof: this.open, spot: this.spot, inside: this.inside });
+      if (this.onchange) this.onchange({ car: this.car ? (this.car.kind === 'loco' ? 'loco' : this.car.id) : null, roof: this.open, spot: this.spot, inside: this.inside, run: this.run, going: this.going, seated: this.seat !== null, low: this.low, quick: this.quick });
     }
 
     /* ---------- เดินในรถ ---------- */
-    free(x, z) {                                                // จุดนี้ของขบวนเดินได้หรือไม่
+    free(x, z, map) {                                           // จุดนี้ของขบวนเดินได้หรือไม่ (map 'see' = มองผ่านได้หรือไม่)
       const W = this.walk, c = this.cars.find(k => Math.abs(x - k.x) <= W.nx * W.size / 2);
       if (!c) return false;
       const s = c.back ? -1 : 1, i = Math.floor((x - c.x) * s / W.size + W.nx / 2), j = Math.floor(z * s / W.size + W.nz / 2);
       if (i < 0 || j < 0 || i >= W.nx || j >= W.nz) return false;
       const n = i * W.nz + j;
-      return !!(W.free[c.kind][n >> 3] >> (n & 7) & 1);
+      return !!(W[map || 'free'][c.kind][n >> 3] >> (n & 7) & 1);
     }
     push(f, t, side, fast) {                                    // กดค้าง: f เดินหน้า t หันขวา side ก้าวขวา (-1 ถึง 1) · push(0, 0) = หยุด · นอกรถ = หมุนรอบคัน
       this.drive = f || t || side ? { f, t, side: side || 0, fast } : null;
@@ -265,40 +429,56 @@
       const g = this.goal;
       if (!this.inside) { this.turn(-25 * t, 12 * f); return; }
       if (t) { g.yaw -= 30 * t; }
-      for (let i = 0; i < 16 && f; i++) this.go(f, 0, .04);
+      for (let i = 0; i < (this.quick ? 32 : 16) && f; i++) this.go(f, 0, .04);
       this.look({});
     }
     move(dt) {
       const d = this.drive, g = this.goal;
       if (!this.inside) { this.turn(-75 * d.t * dt, 40 * d.f * dt); return; }
       g.yaw -= 100 * d.t * dt;
-      let far = Math.min(1, Math.hypot(d.f, d.side)) * (d.fast ? 2.8 : 1.6) * dt;
+      let far = Math.min(1, Math.hypot(d.f, d.side)) * (d.fast || this.quick ? 3.4 : 1.6) * (this.low ? .55 : 1) * dt;
       for (; far > 0; far -= .04) this.go(d.f, d.side, Math.min(far, .04));
     }
     go(f, side, len) {                                          // ก้าวสั้น ๆ มีของขวางก็เลี่ยงไปตามทางเดินที่ใกล้ทิศที่หันที่สุด
       const g = this.goal, W = this.walk;
       if (!W || !g.eye) return;
       let [x, y, z] = g.eye;
-      if (!this.free(x, z)) {                                   // จุดยืนชมบางจุดอยู่ชิดของ ออกมาที่ทางเดินที่ใกล้ที่สุดก่อน
-        let best = 9, to = null;
-        for (let i = -40; i <= 40; i++) for (let j = -40; j <= 40; j++) { const a = x + i * W.size, b = z + j * W.size, q = Math.hypot(a - x, b - z); if (q < best && this.free(a, b)) { best = q; to = [a, b]; } }
-        if (to) [x, z] = to;
-      }
+      if (this.seat !== null) { [x, z] = this.exit(this.chairs()[this.seat]); this.seat = null; this.tell(); }      // นั่งอยู่แล้วกดเดิน = ลุกเอง
+      if (!this.free(x, z)) { const to = this.near2(x, z, 40, true); if (to) [x, z] = to; }      // จุดยืนชมบางจุดอยู่ชิดของ ออกมาที่ทางเดินที่ใกล้ที่สุดก่อน
       const a0 = g.yaw * Math.PI / 180 - Math.atan2(side, f), dx = -Math.sin(a0), dz = -Math.cos(a0);      // ทิศเดิน: yaw 0 = -z
       const wide = Math.abs(dx) > .85, clear = n => this.line(x, z, x + dx * n, z + dz * n);      // เดินตามยาวขบวน: มองไกลขึ้น จึงอ้อมบาร์หรือผนังกลางตู้ได้ก่อนชน
       const to = clear(wide ? 1.2 : .35) ? null : this.around(x, z, dx, dz, wide ? 44 : 14);
       if (to) { const a = to[0] - x, b = to[1] - z, r = Math.hypot(a, b), k = Math.min(1, len * Math.max(.5, (a * dx + b * dz) / r) / r); x += a * k; z += b * k; }
       else if (clear(.35)) { x += dx * len; z += dz * len; }
-      g.eye = [x, y + (2.74 - y) * .08, z];
+      g.eye = [x, y + (this.height() - y) * .08, z];
       const c = this.cars.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a), moved = this.spot >= 0;
       this.spot = -1;
       if (c !== this.car) { this.car = c; this.apply(); this.tell(); } else if (moved) this.tell();
     }
-    line(x, z, p, q) {                                          // เส้นตรงระหว่างสองจุดเดินได้ตลอดหรือไม่
+    near2(x, z, R, see) {                                       // จุดเดินได้ที่ใกล้ที่สุดในรัศมี R ช่อง · see = ต้องไม่มีผนังคั่น
+      const s = this.walk.size;
+      let best = 9, to = null;
+      for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) { const q = Math.hypot(i, j) * s; if (q < best && this.free(x + i * s, z + j * s) && (!see || this.line(x, z, x + i * s, z + j * s, 'see'))) { best = q; to = [x + i * s, z + j * s]; } }
+      return to;
+    }
+    reach(x, z) {                                               // ระยะเดินจริง (อ้อมผนัง) จากจุดนี้ไปยังจุดใดก็ได้ในตู้ คืนฟังก์ชัน (x, z) -> เมตร
+      const { size: s, nx, nz } = this.walk, x0 = this.car.x - nx * s / 2, z0 = -nz * s / 2, d = new Float32Array(nx * nz).fill(1e9), at = (p, q) => Math.max(0, Math.min(nx - 1, Math.floor((p - x0) / s))) * nz + Math.max(0, Math.min(nz - 1, Math.floor((q - z0) / s)));
+      const list = [at(x, z)];
+      d[list[0]] = 0;
+      for (let n = 0; n < list.length; n++) {
+        const c = list[n], i = Math.floor(c / nz), j = c % nz;
+        for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) {
+          const p = i + a, q = j + b, k = p * nz + q, w = d[c] + Math.hypot(a, b) * s;
+          if (p >= 0 && q >= 0 && p < nx && q < nz && w < d[k] - 1e-4 && this.free(x0 + (p + .5) * s, z0 + (q + .5) * s)) { d[k] = w; list.push(k); }
+        }
+      }
+      return (p, q) => Math.min(...[-s, 0, s].flatMap(a => [-s, 0, s].map(b => d[at(p + a, q + b)])));      // เผื่อจุดที่ตกบนเส้นตารางพอดี
+    }
+    line(x, z, p, q, map) {                                     // เส้นตรงระหว่างสองจุดเดินได้ (หรือมองผ่านได้) ตลอดหรือไม่
       const s = this.walk.size, cut = [0, 1];                   // แบ่งเส้นตรงเส้นตารางทุกเส้น จึงตรวจครบทุกช่องที่ผ่าน
       for (const [a, b] of [[x, p], [z, q]]) for (let k = Math.ceil(Math.min(a, b) / s); k * s < Math.max(a, b); k++) cut.push((k * s - a) / (b - a));
       cut.sort((a, b) => a - b);
-      return cut.every((t, i) => { const m = i ? (t + cut[i - 1]) / 2 : 1; return i && t - cut[i - 1] < 1e-9 || this.free(x + (p - x) * m, z + (q - z) * m); });
+      return cut.every((t, i) => { const m = i ? (t + cut[i - 1]) / 2 : 1; return i && t - cut[i - 1] < 1e-9 || this.free(x + (p - x) * m, z + (q - z) * m, map); });
     }
     around(x, z, dx, dz, R) {                                   // หาทางในรัศมี R ช่อง (0.7 หรือ 2.2 ม.) ที่พาไปทางทิศที่หันมากที่สุด คืนจุดที่เดินตรงไปได้เลย
       const s = this.walk.size, X = Math.floor(x / s), Z = Math.floor(z / s), M = 2 * R + 1, at = (i, j) => [(X + i + .5) * s, (Z + j + .5) * s];
@@ -332,8 +512,10 @@
     /* ---------- มุมกล้อง ---------- */
     home(now) {                                                 // มุมเริ่มต้นของสิ่งที่กำลังแสดง จัดให้พอดีกรอบทุกขนาดจอ
       if (!this.items) return;
+      if (this.run >= 0) { this.shot(this.run, now); return; }
       const tall = this.c.clientWidth < this.c.clientHeight * 1.15, one = !!this.car;
       let yaw = one ? -138 : tall ? -112 : -125;
+      if (!one && this.hitched.loco_a) yaw += 180;              // ให้หัวรถจักรอยู่ด้านใกล้
       const pitch = this.open ? (one ? 50 : 21) : one ? 11 : 9, fov = 26;
       if (one && this.open) yaw = [-140, -152, -164].reduce((a, b) => this.fit(b, pitch, fov).dist < this.fit(a, pitch, fov).dist ? b : a);     // เปิดหลังคา: มุมที่เห็นรถใหญ่ที่สุดในกรอบนี้
       if (one && this.car.back) yaw += 180;
@@ -350,7 +532,7 @@
       const { lo, hi } = this.box, r = Math.PI / 180, cp = Math.cos(pitch * r), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
       const f = [-cp * Math.sin(yaw * r), -Math.sin(pitch * r), -cp * Math.cos(yaw * r)], R = [Math.cos(yaw * r), 0, -Math.sin(yaw * r)];
       const U = [R[1] * f[2] - R[2] * f[1], R[2] * f[0] - R[0] * f[2], R[0] * f[1] - R[1] * f[0]];
-      const ty = Math.tan(fov * r / 2), tx = ty * Math.max(1, this.c.clientWidth) / Math.max(1, this.c.clientHeight) * .93, tv = ty * .86, m = [-1e9, -1e9, -1e9, -1e9], pts = [];
+      const ty = Math.tan(fov * r / 2), tx = ty * Math.max(1, this.c.clientWidth) / Math.max(1, this.c.clientHeight) * (this.c.clientHeight < 360 ? 1 - 152 / Math.max(400, this.c.clientWidth) : .93), up = this.c.clientWidth < this.c.clientHeight * 1.15 && !this.open ? .2 : 0, tv = ty * (.86 - up), m = [-1e9, -1e9, -1e9, -1e9], pts = [];
       for (let k = 0; k < 8; k++) {
         const p = [k & 1 ? hi[0] : lo[0], k & 2 ? hi[1] : lo[1], k & 4 ? hi[2] : lo[2]], x = dot(p, R), y = dot(p, U), z = dot(p, f);
         pts.push([x, y, z]);
@@ -362,7 +544,7 @@
         const b = [1e9, -1e9, 1e9, -1e9];
         for (const [x, y, z] of pts) { const w = z - cf, p = (x - cr) / w, q = (y - cu) / w; b[0] = Math.min(b[0], p); b[1] = Math.max(b[1], p); b[2] = Math.min(b[2], q); b[3] = Math.max(b[3], q); }
         const near = Math.min(...pts.map(p => p[2])) - cf;
-        cr += (b[0] + b[1]) / 2 * near; cu += (b[2] + b[3]) / 2 * near;
+        cr += (b[0] + b[1]) / 2 * near; cu += ((b[2] + b[3]) / 2 - up * ty) * near;      // กรอบแนวตั้ง: ยกรถขึ้นเหนือปุ่มมุมล่าง
       }
       const eye = lo.map((v, i) => R[i] * cr + U[i] * cu + f[i] * cf), mid = lo.map((v, i) => (v + hi[i]) / 2 - eye[i]);
       const d = Math.abs(f[2]) > .3 ? -eye[2] / f[2] : Math.abs(f[0]) > .5 ? ((f[0] > 0 ? lo[0] : hi[0]) - eye[0]) / f[0] : dot(mid, f);     // จุดหมุนอยู่บนแนวกลางขบวน ถ้ามองจากหัวท้ายอยู่ที่ปลายด้านใกล้
@@ -371,27 +553,34 @@
     look(v, now) {
       Object.assign(this.goal, v);
       const g = this.goal, m = (x, a, b) => Math.max(a, Math.min(b, x));
-      if (g.eye) { g.pitch = m(g.pitch, -60, 70); g.fov = m(g.fov, 26, 88); } else { g.pitch = m(g.pitch, 1, 86); this.max = Math.max(this.max || 0, this.fit(g.yaw, g.pitch, g.fov).dist * 1.15); g.dist = m(g.dist, this.clear(g), this.max); }
+      if (g.eye) { g.pitch = m(g.pitch, -60, 70); g.fov = m(g.fov, 26, 88); } else { g.pitch = m(g.pitch, this.least(), 86); this.max = Math.max(this.max || 0, this.fit(g.yaw, g.pitch, g.fov).dist * 1.15); g.dist = m(g.dist, this.clear(g), this.max); }
       if (this.busy) return this;
-      if (now || this.still || !!g.eye !== !!this.v.eye) { cancelAnimationFrame(this.raf); this.raf = 0; this.rest = [0, 0, 0, 0]; this.v = JSON.parse(JSON.stringify(g)); this.draw(); if (this.drive) this.tick(); } else this.tick();
+      if (now || this.still || !!g.eye !== !!this.v.eye) { cancelAnimationFrame(this.raf); this.raf = 0; this.rest = [0, 0, 0, 0]; this.v = JSON.parse(JSON.stringify(g)); this.draw(); if (this.drive || this.going || this.speed) this.tick(); } else this.tick();
       return this;
     }
+    least() { return this.c.clientWidth < this.c.clientHeight * 1.15 && this.box.hi[0] - this.box.lo[0] > 60 ? 3 : 1; }      // มุมก้มต่ำสุด: จอแนวตั้งดูทั้งขบวนจากไกลมาก ต่ำกว่านี้กล้องจะอยู่ใต้ราง
     clear(g) {                                                  // ใกล้ได้แค่ 0.8 ม. จากผิวตัวรถ กล้องจึงไม่ทะลุเข้าไปข้างใน
       const r = Math.PI / 180, c = Math.cos(g.pitch * r), b = this.box;
       return Math.max(5, Math.min(...[c * Math.sin(g.yaw * r), Math.sin(g.pitch * r), c * Math.cos(g.yaw * r)].map((k, i) => Math.abs(k) < 1e-6 ? 1e9 : Math.max(0, ((k > 0 ? b.hi[i] + .8 : b.lo[i] - .8) - g.target[i]) / k))));
     }
     turn(dx, dy) {                                              // ยังไม่ได้ซูมหรือเลื่อนเอง = จัดให้เห็นครบไปตลอดที่หมุน
-      const g = this.goal, w = { yaw: g.yaw + dx, pitch: g.eye ? g.pitch + dy : Math.max(1, Math.min(86, g.pitch + dy)) };
+      const g = this.goal, w = { yaw: g.yaw + dx, pitch: g.eye ? g.pitch + dy : Math.max(this.least(), Math.min(86, g.pitch + dy)) };
       this.turned = true;
       if (this.auto && !g.eye) Object.assign(w, this.fit(w.yaw, w.pitch, g.fov));
       this.look(w);
     }
-    zoom(k) { this.auto = false; if (this.goal.eye) this.look({ fov: this.goal.fov / k }); else this.look({ dist: this.goal.dist / k }); }
+    zoom(k) {
+      const g = this.goal, d = g.dist;
+      this.auto = false; this.turned = true;
+      if (g.eye) { this.look({ fov: g.fov / k }); return; }
+      this.look({ dist: d / k });
+      this.look({ target: [g.target[0], 2 + (g.target[1] - 2) * g.dist / d, g.target[2]] });      // จอแนวตั้งวางจุดหมุนไว้ใต้ราง: ยิ่งใกล้ยิ่งเลื่อนขึ้นมาที่ตัวรถ
+    }
     slide(px) {                                                 // เลื่อนไปตามแนวขบวน (จุดภาพบนจอ)
       const g = this.goal, r = Math.PI / 180;
       if (g.eye) return;
       const s = Math.cos(g.yaw * r), k = px * g.dist * Math.tan(g.fov * r / 2) * 2 / Math.max(1, this.c.clientHeight);
-      this.auto = false;
+      this.auto = false; this.turned = true;
       const x = Math.max(this.box.lo[0], Math.min(this.box.hi[0], g.target[0] - k * (Math.abs(s) > .35 ? 1 / s : Math.sign(s || 1) / .35)));
       this.look({ target: [x, g.target[1], g.target[2] * .9] });
     }
@@ -401,15 +590,18 @@
       const c = this.c, P = new Map();
       if (!c.hasAttribute('tabindex')) c.tabIndex = 0;
       this.full(false); c.style.cursor = 'grab';
-      let pinch = 0, mid = 0;
+      let pinch = 0, mid = 0, tap = null;
+      const at = e => { const r = c.getBoundingClientRect(); return this.pick(e.clientX - r.left, e.clientY - r.top); };
       this.on(c, 'pointerdown', e => {
         if (e.button > 0 && e.pointerType === 'mouse' && e.button !== 2) return;
         P.set(e.pointerId, [e.clientX, e.clientY, e.clientX]); try { c.setPointerCapture(e.pointerId); } catch (x) { } c.style.cursor = 'grabbing';
+        tap = P.size === 1 && e.button < 1 ? [e.clientX, e.clientY, Date.now()] : null;
         if (P.size === 2) { const [a, b] = [...P.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); mid = (a[0] + b[0]) / 2; }
       });
       this.on(c, 'pointermove', e => {
         const p = P.get(e.pointerId);
-        if (!p) return;
+        if (!p) { if (this.inside && !P.size) c.style.cursor = at(e) < 0 ? 'grab' : 'pointer'; return; }
+        if (tap && Math.hypot(e.clientX - tap[0], e.clientY - tap[1]) > 8) tap = null;
         const dx = e.clientX - p[0];
         if (Math.abs(e.clientX - p[2]) > 10) p[2] = 1e6;           // นิ้วเริ่มไปทางข้างแล้ว จึงให้เงยหรือก้มตามได้
         const dy = e.pointerType === 'touch' && p[2] < 1e6 && !this.big ? 0 : e.clientY - p[1];
@@ -425,7 +617,7 @@
         }
       });
       const up = e => { P.delete(e.pointerId); pinch = 0; if (!P.size) c.style.cursor = 'grab'; };
-      this.on(c, 'pointerup', up); this.on(c, 'pointercancel', up);
+      this.on(c, 'pointerup', e => { if (tap && P.has(e.pointerId) && Date.now() - tap[2] < 500) { const i = at(e); if (i >= 0) this.sit(i); } tap = null; up(e); }); this.on(c, 'pointercancel', e => { tap = null; up(e); });
       this.on(c, 'contextmenu', e => e.preventDefault());
       this.on(c, 'wheel', e => {                                // ในหน้าที่เลื่อนได้ ล้อเมาส์ซูมเฉพาะเมื่อคลิกที่ภาพก่อน หรือกด Ctrl ค้าง
         if (this.o.page && !this.big && document.activeElement !== c && !e.ctrlKey) return;
@@ -444,6 +636,14 @@
 
     full(on) { this.big = !!on; this.c.style.touchAction = on ? 'none' : 'pan-y'; }     // ในหน้าปกติ นิ้วปัดขึ้นลงบนภาพเป็นการเลื่อนหน้า ไม่กักผู้ใช้ไว้กับภาพ
     reset() { if (this.inside) this.stand(Math.max(0, this.spot)); else this.home(); }
+    scenery() { return this.run >= 0 || this.inside; }
+    roll(dt) {                                                  // ความเร็วรถ: ค่อย ๆ ออกตัวและค่อย ๆ หยุด คืนค่าว่ายังเคลื่อนที่อยู่หรือไม่
+      const to = this.going && this.scenery() ? 16 : 0;
+      this.speed += (to - this.speed) * (1 - Math.exp(-dt / (to ? 1.5 : .8)));
+      if (!to && this.speed < .12) this.speed = 0;
+      this.blur = this.speed * dt; this.trip += this.speed * dt * this.dir;
+      return this.speed > 0 && this.onscreen;
+    }
 
     tick() {
       if (this.raf) return;
@@ -452,7 +652,8 @@
         this.raf = 0;
         const gap = last ? t - last : 16, dt = Math.min(120, gap), k = this.still ? 1 : 1 - Math.exp(-dt / 85), v = this.v, g = this.goal;
         if (this.drive) { this.busy = true; this.move(dt / 1000); this.busy = false; }
-        if (last && ++n > 6) { slow += gap; if (n === 18) { if (slow / 12 > 36 && this.cap > 1) this.cap = Math.max(1, this.cap * .75); slow = 0; n = 6; } }     // เครื่องช้าลดความละเอียดให้เอง
+        const moving = this.roll(dt / 1000);
+        if (gap > 250) { slow = 0; n = 0; } else if (last && ++n > 6) { slow += gap; if (n === 18) { if (slow / 12 > 36 && this.cap > 1) this.cap = Math.max(1, this.cap * .75); slow = 0; n = 6; } }     // เครื่องช้าลดความละเอียดให้เอง (ช่วงที่สลับไปแท็บอื่นไม่นับ)
         last = t;
         let far = 0;
         const go = (a, b, s) => { const d = b - a; far = Math.max(far, Math.abs(d) / s); return a + d * k; };
@@ -464,6 +665,7 @@
         } else { v.dist = go(v.dist, g.dist, v.dist * .02); v.target = v.target.map((a, i) => go(a, g.target[i], .02)); if (!g.eye) v.dist = Math.max(v.dist, this.clear(v)); }
         if (v.eye && g.eye) v.eye = v.eye.map((a, i) => go(a, g.eye[i], .02));
         if (far < .02 && !this.drive) this.v = JSON.parse(JSON.stringify(g)); else this.raf = requestAnimationFrame(step);
+        if (moving && !this.raf) this.raf = requestAnimationFrame(step);
         this.draw();
       };
       this.raf = requestAnimationFrame(step);
@@ -484,29 +686,30 @@
       const dpr = Math.min(window.devicePixelRatio || 1, this.cap), w = Math.max(1, Math.round(c.clientWidth * dpr)), h = Math.max(1, Math.round(c.clientHeight * dpr));
       if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
       const v = this.v, r = Math.PI / 180, cp = Math.cos(v.pitch * r), aim = v.eye && !v.fixed ? [v.eye[0] - cp * Math.sin(v.yaw * r), v.eye[1] - Math.sin(v.pitch * r), v.eye[2] - cp * Math.cos(v.yaw * r)] : v.target, eye = v.eye || [v.target[0] + v.dist * cp * Math.sin(v.yaw * r), v.target[1] + v.dist * Math.sin(v.pitch * r), v.target[2] + v.dist * cp * Math.cos(v.yaw * r)];
-      const asp = w / h, near = v.eye ? .06 : Math.max(.1, .5 * Math.hypot(...eye.map((x, i) => Math.max(0, this.box.lo[i] - x, x - this.box.hi[i])))), P = perspective(v.fov * r, asp, near, v.dist + 260), VP = mul(P, lookAt(eye, aim));
+      const scene = this.scenery() && !v.fixed, asp = w / h, near = v.eye ? .06 : Math.max(.1, .5 * Math.hypot(...eye.map((x, i) => Math.max(0, this.box.lo[i] - x, x - this.box.hi[i])))), P = perspective(v.fov * r, asp, scene && !v.eye ? Math.max(.1, Math.min(near, .5 * (eye[1] + .55) / Math.sin(Math.min(1.5, (v.pitch + v.fov / 2) * r)))) : near, scene ? 4200 : v.dist + 260), VP = mul(P, lookAt(eye, aim));
       const bg = [1, 3, 5].map(i => parseInt(this.o.background.slice(i, i + 2), 16) / 255);
       gl.viewport(0, 0, w, h); gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       // เงานุ่มใต้ขบวน
-      const b = this.box;
+      const b = this.box, B = [(b.lo[0] + b.hi[0]) / 2, 0, (b.hi[0] - b.lo[0]) / 2 - .3, 1.25];
+      if (!scene) {
       gl.useProgram(this.gnd.p); gl.enable(gl.BLEND); gl.depthMask(false);
       gl.uniformMatrix4fv(this.gnd.u.uV, false, VP); gl.uniform1f(this.gnd.u.uY, -.302);
-      const B = [(b.lo[0] + b.hi[0]) / 2, 0, (b.hi[0] - b.lo[0]) / 2 - .3, 1.25];
       gl.uniform4f(this.gnd.u.uB, B[0], B[1], B[2], B[3]);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.quad); gl.enableVertexAttribArray(0); for (let i = 1; i < 4; i++) gl.disableVertexAttribArray(i);
       gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.depthMask(true); gl.disable(gl.BLEND);
+      }
       // ตัวรถ: ของทึบก่อน แล้วจึงกระจก
       const s = this.lit; gl.useProgram(s.p);
       const ly = (v.yaw + 38) * r, L = [Math.sin(ly) * .62, .72, Math.cos(ly) * .62], ll = Math.hypot(L[0], L[1], L[2]);
-      gl.uniformMatrix4fv(s.u.uV, false, VP); gl.uniform3f(s.u.uE, eye[0], eye[1], eye[2]); gl.uniform3f(s.u.uL, L[0] / ll, L[1] / ll, L[2] / ll); gl.uniform4f(s.u.uB, B[0], B[1], B[2], B[3]);
+      gl.uniformMatrix4fv(s.u.uV, false, VP); gl.uniform3f(s.u.uE, eye[0], eye[1], eye[2]); gl.uniform3f(s.u.uL, L[0] / ll, L[1] / ll, L[2] / ll); gl.uniform4f(s.u.uB, B[0], B[1], B[2], B[3]); gl.uniform1f(s.u.uG, scene ? this.trip % 628.3185307 : 0);
       const inside = !!v.eye && !v.outside, open = Object.keys(this.hidden).some(k => this.hidden[k] && /_roof$/.test(k));
       for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i);
       for (const blend of [false, true]) {
-        if (blend) { gl.enable(gl.BLEND); gl.depthMask(false); }
+        if (blend) { if (scene) { this.outdoors(VP, eye, aim, v.fov * r, asp, B); gl.useProgram(s.p); for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i); } gl.enable(gl.BLEND); gl.depthMask(false); }
         for (const it of blend && !inside ? this.items.slice().sort((a, b) => b.indoor - a.indoor) : this.items) {     // มองจากนอกรถ กระจกในตู้อยู่หลังกระจกหน้าต่าง
-          if (it.b.blend !== blend || !this.seen(it)) continue;
+          if (it.b.blend !== blend || !this.seen(it) || scene && /_track$/.test(it.name)) continue;
           let m = it.m;
           if (it.slide) {                                       // บานเลื่อน: เปิดตามระยะที่เดินเข้าใกล้ · ดูทั้งขบวนจากนอกรถมองไม่เห็น ไม่ต้องวาด
             if (!this.inside && !this.open && !this.car) continue;
@@ -523,6 +726,36 @@
       }
       gl.depthMask(true); gl.disable(gl.BLEND);
       if (this.onframe) this.onframe();
+    }
+
+    outdoors(VP, eye, aim, fov, asp, B) {                       // ฟ้าและข้างทาง วาดหลังตัวรถ เฉพาะส่วนที่รถไม่บัง
+      const gl = this.gl, mod = (a, n) => ((a % n) + n) % n;
+      if (!this.land) {                                         // สร้างครั้งแรกที่ใช้
+        const L = this.land = roadside();
+        L.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, L.vb); gl.bufferData(gl.ARRAY_BUFFER, L.raw, gl.STATIC_DRAW);
+        L.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, L.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, L.ix, gl.STATIC_DRAW);
+      }
+      const L = this.land, s = this.way, far = Math.hypot(eye[0] - Math.max(this.box.lo[0], Math.min(this.box.hi[0], eye[0])), eye[2]), fog = Math.max(430, far * 2.4), reach = Math.max(2, Math.ceil((Math.abs(eye[0]) + fog * 1.7) / L.span));
+      gl.useProgram(s.p); gl.disableVertexAttribArray(3);
+      gl.uniformMatrix4fv(s.u.uV, false, VP); gl.uniform3f(s.u.uE, eye[0], eye[1], eye[2]); gl.uniform3f(s.u.uO, mod(this.trip, 2400), Math.max(.004, this.blur || 0), fog); gl.uniform4f(s.u.uB, B[0], B[1], B[2], B[3]);
+      gl.bindBuffer(gl.ARRAY_BUFFER, L.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, L.ib);
+      gl.vertexAttribPointer(0, 3, gl.SHORT, false, 16, 0); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 16, 8); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 16, 12);
+      const part = (i, x, grow, k) => { gl.uniform3f(s.u.uT, x, grow, k); gl.drawElements(gl.TRIANGLES, L.parts[i].n, gl.UNSIGNED_SHORT, L.parts[i].at * 2); };
+      const shift = mod(this.trip, L.span), side = q => { const t = Math.max(0, Math.min(1, (eye[2] * q - 3.5) / 4)); return 1 - t * t * (3 - 2 * t); };      // กล้องอยู่ฝั่งไหน ของฝั่งนั้นยุบลง ไม่บังรถ
+      const up = [0, side(1), side(-1)];
+      for (let k = -reach; k <= reach; k++) {
+        const x = k * L.span - shift;
+        if (Math.abs(x - eye[0]) - L.span / 2 > fog * 1.8) continue;
+        part(0, k * L.span, 1, .01);                            // คันทางและรางยาวเท่ากันตลอด ไม่ต้องเลื่อน
+        for (const i of [1, 2]) if (up[i] > .01) part(i, x, up[i], .01);
+      }
+      gl.uniform3f(s.u.uT, 0, 1, .1); gl.drawElements(gl.TRIANGLES, L.parts[3].n, gl.UNSIGNED_SHORT, L.parts[3].at * 2);
+      const f = aim.map((q, i) => q - eye[i]), l = Math.hypot(...f), F = f.map(q => q / l), h = Math.hypot(F[0], F[2]) || 1, R = [-F[2] / h, 0, F[0] / h], U = [-R[2] * F[1], R[2] * F[0] - R[0] * F[2], R[0] * F[1]], t = Math.tan(fov / 2);
+      const y = this.sky; gl.useProgram(y.p); gl.depthFunc(gl.LEQUAL);
+      gl.uniform3f(y.u.uF, F[0], F[1], F[2]); gl.uniform3f(y.u.uR, R[0] * t * asp, 0, R[2] * t * asp); gl.uniform3f(y.u.uU, U[0] * t, U[1] * t, U[2] * t); gl.uniform3f(y.u.uO, this.trip * .042, this.trip * .0006, this.trip * .0008);
+      for (let i = 1; i < 3; i++) gl.disableVertexAttribArray(i);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.quad); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.depthFunc(gl.LESS);
     }
   }
   window.TrainViewer = TrainViewer;

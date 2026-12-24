@@ -553,7 +553,7 @@ function layout(active) {
     <span class="sync" id="sync"${sbScope === 'config' && SB_ON ? ' hidden' : ''}>กำลังโหลดคิว…</span>
     ${window.I18N ? I18N.switcher() : ''}
     <button class="iconbtn" id="zoom" aria-label="ขยายตัวอักษร" title="ขยายตัวอักษร">ก+</button>
-    <a class="btn cta" href="quote.html">ขอเช่ารถ ${ic('arrow')}</a>
+    <a class="btn ${cur('quote.html') ? 'line' : 'grad'} cta" href="quote.html">ขอเช่ารถ ${ic('arrow')}</a>
     <button class="iconbtn burger" aria-label="เปิดเมนู" aria-expanded="false" aria-controls="drawer">${ic('menu')}</button>
   </header></div>
   <div class="drawer" id="drawer"><div class="scrim"></div>
@@ -571,7 +571,7 @@ function layout(active) {
 
   document.body.insertAdjacentHTML('beforeend', `
   <nav class="pillbar" aria-label="เมนูลัด">${PILLBAR.map(([h, i, t]) =>
-    `<a href="${h}"${cur(h)}${i === 'plus' ? ` class="fab" aria-label="${t}"` : ''}>${ic(i)}${i === 'plus' ? '' : t}</a>`).join('')}</nav>
+    `<a href="${h}"${cur(h)}${i === 'plus' ? ' class="fab"' : ''}>${i === 'plus' ? `<span class="dot">${ic(i)}</span>` : ic(i)}${t}</a>`).join('')}</nav>
   <footer class="foot"><div class="wrap">
     <div><a class="logo" href="index.html" style="color:var(--ink)">${MARK()}<b>${SITE.brand}</b></a>
       <p class="muted small" style="margin-top:10px"><span id="footContact">${esc(SITE.office)}<br>โทร ${officeTel()}</span><br>ข้อมูลอัตราและเงื่อนไขสรุปจาก railway.co.th · ${esc(SITE.photoCredit)}</p>
@@ -612,8 +612,10 @@ function layout(active) {
 function fitNav() {
   const nav = $('.nav'); if (!nav) return;
   const root = document.documentElement;
-  root.classList.toggle('nav-tight', false);
-  if (nav.scrollWidth > nav.clientWidth + 1) root.classList.toggle('nav-tight', true);
+  const over = () => nav.scrollWidth > nav.clientWidth + 1;
+  root.classList.remove('nav-snug', 'nav-tight');
+  if (over()) root.classList.add('nav-snug');        // ขั้นแรก: ซ่อนชื่อภาษาและลูกศรบนปุ่ม
+  if (over()) root.classList.add('nav-tight');       // ยังไม่พอ: ยุบเมนูเป็นปุ่มสามขีด
 }
 
 // โหมดอ่านง่าย: เส้นขอบเข้ม ลิงก์ขีดเส้นใต้ ปุ่มและช่องกรอกใหญ่ขึ้น ปิดภาพเคลื่อนไหว (จำค่าไว้ในเครื่อง) — ปุ่มอยู่ท้ายหน้าและในเมนูมือถือ
@@ -786,7 +788,7 @@ function carCard(C, i) {
       <p class="muted">${esc(C.use)}</p>
       ${amenList(C.features, 'amen', 4)}
       <p class="pfrom">${from ? `เริ่มต้น <b class="price">${baht(from)}</b> / ${esc(C.unit)}${C.daily ? '<span> ต่อวัน</span>' : ''}` : '<b>สอบถามราคาจากเจ้าหน้าที่</b>'}${C.seats ? ` <span class="small muted">· ${C.seats} ที่นั่ง</span>` : ''}</p>
-      <div class="actions" style="margin:12px 0 0"><a class="btn soft" href="quote.html?car=${i}" aria-label="ดูวันว่าง · ${esc(C.name)}">ดูวันว่าง ${ic('arrow')}</a>
+      <div class="actions" style="margin:12px 0 0"><a class="btn grad" href="quote.html?car=${i}" aria-label="ดูวันว่าง · ${esc(C.name)}">ดูวันว่าง ${ic('arrow')}</a>
         <a class="btn line" href="cars.html#car${i}" aria-label="รายละเอียด ${esc(C.name)}">รายละเอียด</a></div>
     </div>
   </article>`;
@@ -816,7 +818,7 @@ function placeCard(p) {
       ${prices.length ? `<p class="small pfrom">เริ่มต้น <b class="price">${baht(Math.min(...prices))}</b></p>` : ''}
       ${typeof placeTrip === 'function' ? placeTrip(p.name) : ''}
       <div class="actions">
-        <a class="btn soft small" href="quote.html?stn=${encodeURIComponent(st?.name || p.stn)}" aria-label="ดูวันว่าง · ${name}">ดูวันว่าง ${ic('arrow', 16)}</a>
+        <a class="btn grad small" href="quote.html?stn=${encodeURIComponent(st?.name || p.stn)}" aria-label="ดูวันว่าง · ${name}">ดูวันว่าง ${ic('arrow', 16)}</a>
         <a class="btn line small" href="${url}" ${out} aria-label="${more} ${name} (เปิดแท็บใหม่)">${more} ${ic('ext', 16)}</a>
       </div>
     </div>

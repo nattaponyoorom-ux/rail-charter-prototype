@@ -123,7 +123,7 @@ boot('quote.html', () => {
         <td data-label="คิว"><span class="avail ${cls}">${esc(txt)}</span></td>
         <td class="num sum" data-label="รวมประมาณ"><b class="total">${priced ? baht(r.total) : 'สอบถามราคา'}</b>${per}${priced && r.seatsOk && people > 1 ? `<span class="small muted">คนละประมาณ ${baht(Math.ceil(r.total / people))}</span>` : ''}</td>
         <td class="act">${priced
-          ? `<button type="button" class="btn small ${cur ? 'grad' : 'soft'}" data-car="${r.i}" aria-pressed="${cur}" aria-label="${cur ? 'เลือกอยู่' : 'เลือกรถนี้'} · ${esc(r.C.name)}">${cur ? ic('ok', 16) + ' เลือกอยู่' : 'เลือกรถนี้'}</button>`
+          ? `<button type="button" class="btn small ${cur ? 'line' : 'soft'}" data-car="${r.i}" aria-pressed="${cur}" aria-label="${cur ? 'เลือกอยู่' : 'เลือกรถนี้'} · ${esc(r.C.name)}">${cur ? ic('ok', 16) + ' เลือกอยู่' : 'เลือกรถนี้'}</button>`
           : `<a class="btn small line" href="cars.html#car${r.i}" aria-label="รายละเอียด ${esc(r.C.name)}">รายละเอียด</a>`}</td></tr>`;
     }).join('')}</tbody>`;
     if (html !== cmpDrawn) $('#cmpTable').innerHTML = cmpDrawn = html;

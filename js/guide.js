@@ -115,6 +115,6 @@ function samplesHTML() {
     const p = priceOf({ car: i, stn, date: '2001-01-01', back: '2001-01-01', trip: 1 }); if (!p) return '';
     return `<li class="card sample"><b>${t}</b><span class="small">${esc(C.name)}</span><span class="small muted">กรุงเทพ–${esc(stn)} · ${n} คน</span>
       <span class="price">${baht(p)}</span><span class="small muted">เฉลี่ยคนละประมาณ ${baht(Math.ceil(p / n))}</span>
-      <a class="btn line small" href="quote.html?car=${i}&stn=${encodeURIComponent(stn)}&trip=1&people=${n}" aria-label="ดูวันว่าง · ${t}">ดูวันว่าง ${ic('arrow', 16)}</a></li>`;
+      <a class="btn grad small" href="quote.html?car=${i}&stn=${encodeURIComponent(stn)}&trip=1&people=${n}" aria-label="ดูวันว่าง · ${t}">ดูวันว่าง ${ic('arrow', 16)}</a></li>`;
   }).join('');
 }
