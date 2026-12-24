@@ -1730,6 +1730,21 @@ main[data-sent] #compare { display: none; }
 .hero .btn.grad { background: #fff; color: var(--ink); }
 .hero .btn.line { background: #0E1C2C66; color: #fff; border-color: #FFFFFFB3; }
 .hero-stats { gap: 32px; margin-top: 28px; }
+/* ปุ่มดูรถ 3 มิติ: จอกว้าง = การ์ดลอยมุมขวาล่างของภาพ · จอแคบ = แถวใต้ปุ่มหลัก */
+.look3d { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 440px; margin-top: 16px; padding: 8px 16px 8px 8px; border: 1px solid #fff; border-radius: 14px; background: #fff; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: background-color .15s, border-color .15s; }
+.look3d img { flex: none; width: 112px; height: 64px; object-fit: cover; object-position: 100% 50%; border-radius: 8px; }
+.look3d span { flex: 1; min-width: 0; }
+.look3d b { display: block; font-weight: 600; }
+.look3d small { display: block; color: var(--muted); font-size: .875rem; line-height: 1.45; }
+.look3d svg { flex: none; }
+@media (hover: hover) { .look3d:hover { background: #E8EEF4; border-color: #17497D; } }
+.hero .look3d:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@media (min-width: 1000px) {
+  .look3d { position: absolute; right: max(16px, calc(50vw - 574px)); bottom: 190px; flex-wrap: wrap; gap: 0 8px; width: 232px; margin: 0; padding: 8px; }
+  .look3d img { width: 100%; height: auto; aspect-ratio: 640 / 280; margin-bottom: 8px; }
+  .look3d span { padding-left: 4px; }
+  .look3d svg { margin-right: 4px; }
+}
 .hero-cap { margin: 24px 0 0; color: #D5DEE7; }
 @media (hover: hover) { .hero .btn.grad:hover, .band .btn:hover { background: #D3E1EE; } .hero .btn.line:hover { background: #0E1C2CB3; border-color: #fff; } }
 @media (max-width: 900px) {
@@ -1753,7 +1768,7 @@ main[data-sent] #compare { display: none; }
 @media (max-width: 374px) { @supports (height: 1svh) { html:not(:lang(en)) .hero { --ph: clamp(112px, 100svh - 508px, 232px); } } }
 @media (max-width: 359px) { .hero .btn { padding-inline: 8px; } }
 @media (forced-colors: active) { .hero { color: CanvasText; } .herobg { display: none; } }
-@media (prefers-reduced-motion: no-preference) { .herobg { animation: heroIn .6s cubic-bezier(.2, .7, .2, 1); } .hero-in > * { animation: riseIn .6s cubic-bezier(.2, .7, .2, 1) backwards; } .hero-in > :nth-child(2) { animation-delay: .07s; } .hero-in > :nth-child(3) { animation-delay: .14s; } .hero-in > :nth-child(4) { animation-delay: .21s; } .hero-in > :nth-child(5) { animation-delay: .28s; } }
+@media (prefers-reduced-motion: no-preference) { .herobg { animation: heroIn .6s cubic-bezier(.2, .7, .2, 1); } .hero-in > * { animation: riseIn .6s cubic-bezier(.2, .7, .2, 1) backwards; } .hero-in > :nth-child(2) { animation-delay: .07s; } .hero-in > :nth-child(3) { animation-delay: .14s; } .hero-in > :nth-child(4) { animation-delay: .21s; } .hero-in > :nth-child(5) { animation-delay: .28s; } .hero-in > :nth-child(6) { animation-delay: .35s; } }
 @keyframes heroIn { from { transform: scale(1.02); } }
 @keyframes riseIn { from { opacity: 0; transform: translateY(14px); } }
 /* เครดิตภาพ: อยู่ล่างสุดของหน้า กดเปิดดู */
