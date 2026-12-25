@@ -66,7 +66,7 @@ html.easy .t3 { --t3-b: 52px; }      /* โหมดอ่านง่ายข�
 .t3-big .t3-top { right: calc(16px + env(safe-area-inset-right, 0px)); top: calc(16px + env(safe-area-inset-top, 0px)); }
 .t3-big .t3-hud { left: calc(16px + env(safe-area-inset-left, 0px)); top: calc(16px + env(safe-area-inset-top, 0px)); }
 .t3-how, .t3-note { margin-top: 12px !important; font-size: .875rem; color: var(--muted, #46525E); }
-.t3-how summary { padding-top: 10px; padding-bottom: 10px; font-weight: 600; color: var(--brand, #17497D); cursor: pointer; }      /* ลูกศรของ summary ใช้แบบของหน้าเว็บ */
+.t3-how summary { padding-top: 12px; padding-bottom: 12px; font-weight: 600; color: var(--brand, #17497D); cursor: pointer; }      /* ลูกศรของ summary ใช้แบบของหน้าเว็บ */
 .t3-how p + p { margin-top: 4px; }
 html.easy .t3-how, html.easy .t3-note, html.easy .t3-hud, html.easy .t3-cars small { font-size: 1rem; }
 .t3 .t3-about:focus { outline: none; }

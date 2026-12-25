@@ -116,9 +116,11 @@
     </aside>`);
     icons($q('#bot'));
     place(); addEventListener('resize', place);
+    const cap = document.querySelector('.hero-stats');   // หน้าแรกบนมือถือ: รอให้ตัวเลขสรุปพ้นปุ่มก่อนจึงแสดง (ดู .bot.wait ใน style.css)
+    if (cap && window.IntersectionObserver) new IntersectionObserver(([e]) => $q('#bot').classList.toggle('wait', e.intersectionRatio < 1), { rootMargin: '99999px 0px -160px', threshold: [0, 1] }).observe(cap);
     $q('#botFab').onclick = () => toggle();
     $q('#botX').onclick = () => toggle(false);
-    $q('#botPanel').addEventListener('keydown', e => { if (e.key === 'Escape') { toggle(false); $q('#botFab').focus(); } });
+    $q('#botPanel').addEventListener('keydown', e => { if (e.key === 'Escape') { const b = $q('#bot'), w = b.classList.contains('wait'); b.classList.toggle('wait', false); toggle(false); $q('#botFab').focus(); b.classList.toggle('wait', w); } });
     $q('#botBack').onclick = () => { setMode('bot'); botSay('กลับมาสนทนากับน้องรางแล้วครับ ข้อความที่ส่งถึงเจ้าหน้าที่ยังคงอยู่ครบถ้วน เมื่อเจ้าหน้าที่ตอบกลับ ระบบจะแจ้งเตือนที่ปุ่มน้องราง' , () => menu(false, true)); };
     $q('#botForm').onsubmit = e => {
       e.preventDefault(); const i = $q('#botText'), v = i.value.trim(); if (!v || sending) return;

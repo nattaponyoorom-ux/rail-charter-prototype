@@ -73,21 +73,14 @@ function dashTop(all) {
     ${R.length > 1 ? `<ol class="toplist" start="2">${R.slice(1).map((r, k) => `<li><span class="no">${k + 2}</span><span class="tpic">${pic(r.c)}</span><div><span class="tl"><span>${esc(r.c.name)}</span><b>${baht(r.v)}</b></span><span class="track" aria-hidden="true"><i style="width:${dhPct(r.v, R[0].v)}"></i></span></div></li>`).join('')}</ol>` : ''}`;
 }
 
-// ---------- กราฟจิ๋วและคำอธิบายในการ์ดตัวเลข (ลำดับตาม OV_STATS) ----------
-function dashMini(j, a, now, owe) {
-  const dots = (n, on) => `<span class="mini dots">${Array.from({ length: Math.min(n, 24) }, (_, i) => `<i${i < (n > 24 ? Math.floor(on / n * 24) : on) ? ' class="on"' : ''}></i>`).join('')}</span>`;
-  if (j === 0) {
-    const c = Array.from({ length: 14 }, (_, k) => { const d = iso(addDays(today(), k - 13)); return a.filter(q => madeOn(q) === d).length; }), m = Math.max(1, ...c);
-    return [`<span class="mini cols">${c.map((n, i) => `<i style="height:${n ? dhPct(n, m) : '3px'}"${i === 13 ? ' class="on"' : ''}></i>`).join('')}</span>`, 'คำขอใหม่ 14 วันล่าสุด'];
-  }
-  if (j === 1) { const l = a.filter(q => q.st >= 1 && q.st < 4), p = l.filter(q => q.st === 3).length; return [l.length ? dots(l.length, p) : '', `ชำระครบแล้ว ${p} คำขอ`]; }
-  if (j === 2) {
-    const c = Array.from({ length: 8 }, (_, k) => { const d = iso(addDays(today(), k)); return a.filter(q => holds(q) && q.st < 4 && q.date === d).length; });
-    return [`<span class="mini week">${c.map(n => `<i class="${n ? 'on' : ''}"></i>`).join('')}</span>`, 'วันนี้และอีก 7 วัน'];
-  }
-  if (j === 3) { const got = Math.max(0, dhSum(a.filter(q => q.st >= 1 && q.st < 4)) - owe); return [got + owe ? `<span class="mini track"><i style="width:${dhPct(got, got + owe)}"></i></span>` : '', `รับแล้วตามสถานะ ${baht(got)}`]; }   // คิดฐานเดียวกับยอดรอรับ รวมกันต้องเท่าค่าเช่าที่สำรองแล้ว
-  if (j === 5) { const F = freeSum(now, now); return [dots(F.cap, F.left), `จาก ${shownCars().length} ประเภท`]; }
-  return ['', ''];
+// ---------- คำอธิบายใต้ตัวเลขในการ์ดสรุป (ลำดับตาม OV_STATS) ----------
+function dashCap(j, a, now, owe) {
+  if (j === 0) { const from = iso(addDays(today(), -13)); return `คำขอใหม่ ${a.filter(q => { const d = madeOn(q); return d >= from && d <= now; }).length} รายการใน 14 วัน`; }
+  if (j === 1) return `ชำระครบแล้ว ${a.filter(q => q.st === 3).length} คำขอ`;
+  if (j === 2) return 'วันนี้และอีก 7 วัน';
+  if (j === 3) return `รับแล้วตามสถานะ ${baht(Math.max(0, dhSum(a.filter(q => q.st >= 1 && q.st < 4)) - owe))}`;   // คิดฐานเดียวกับยอดรอรับ รวมกันต้องเท่าค่าเช่าที่สำรองแล้ว
+  if (j === 5) return `จาก ${shownCars().length} ประเภท`;
+  return '';
 }
 
 function dashboard(all, a, now, owe) {

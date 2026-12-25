@@ -200,8 +200,8 @@ function overview() {
     ['train', 'รถว่างวันนี้', (F => `${F.left} จาก ${F.cap}`)(freeSum(now, now)), false, 'free'],
   ].map((x, j) => [...x, j]);
   const sum = ovNums(), sf = document.activeElement?.closest?.('#stats .wdb'), sfoc = sf && [sf.dataset.wd, sf.dataset.of];
-  $('#stats').innerHTML = sum.map(j => nums[j]).map(([i, t, n, hot, go, j]) => { const [mini, cap] = dashMini(j, live, now, owe); const b =
-    `<button type="button" class="card statgo${hot ? ' hot' : ''}" ${ovEd ? 'inert ' : ''}data-go="${go}" aria-label="${t} ${n}${hot ? ' มีเรื่องพ้นกำหนดหรือด่วนมาก' : ''} — ${go === 'upcoming' ? 'ดูงานที่จะถึง' : go === 'free' ? 'ค้นหารถว่างตามวัน' : 'ดูรายการคำขอ'}"><span class="ib">${ic(i, 18)}</span><span class="sl">${t}</span><strong>${String(n).replace(/\sบาท$/, ' <small>บาท</small>')}</strong>${mini ? mini.replace('<span', '<span aria-hidden="true"') : ''}${cap ? `<span class="sc">${cap}</span>` : ''}</button>`;
+  $('#stats').innerHTML = sum.map(j => nums[j]).map(([i, t, n, hot, go, j]) => { const cap = dashCap(j, live, now, owe), b =
+    `<button type="button" class="card statgo${hot ? ' hot' : ''}" ${ovEd ? 'inert ' : ''}data-go="${go}" aria-label="${t} ${n}${hot ? ' มีเรื่องพ้นกำหนดหรือด่วนมาก' : ''} — ${go === 'upcoming' ? 'ดูงานที่จะถึง' : go === 'free' ? 'ค้นหารถว่างตามวัน' : 'ดูรายการคำขอ'}"><span class="ib">${ic(i, 18)}</span><span class="sl">${t}</span><strong>${String(n).replace(/\sบาท$/, ' <small>บาท</small>')}</strong>${cap ? `<span class="sc">${cap}</span>` : ''}</button>`;
     if (!ovEd) return b;
     const i2 = sum.indexOf(j);   // กำลังจัดหน้า: แต่ละตัวเลขมีปุ่มนำออกและเลื่อนลำดับ
     return `<div class="sw${sum.length % 2 && i2 === sum.length - 1 ? ' odd' : ''}" data-k="${j}">${b}${ovBtn('del', j, `นำตัวเลข ${t} ออก`, 'minus')}<span class="wdm">${ovBtn('prev', j, `เลื่อน ${t} ไปก่อนหน้า`, 'left', !i2)}${ovBtn('next', j, `เลื่อน ${t} ไปถัดไป`, 'right', i2 === sum.length - 1)}</span></div>`; }).join('');
