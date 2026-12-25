@@ -22,8 +22,8 @@ const svAsk = (name, no, text, opts, cur, cls = '') => `<fieldset class="lk" id=
 function svIntro() {
   const done = svStore(localStorage, SV_DONE) === SURVEY.ver && !svKiosk, n = SURVEY.facts.length + svCount();
   return `<h2 id="svH" tabindex="-1">ก่อนเริ่มตอบ</h2><p>${esc(SURVEY.intro)}</p>
-    <ul class="svnote"><li>มี ${n} ข้อ แบ่งเป็น ${SURVEY.parts.length + 1} ส่วน และช่องข้อเสนอแนะ</li><li>หากยังไม่ได้ลองใช้เว็บ กรุณาลอง <a href="quote.html">ตรวจคิวและราคา</a> ก่อนตอบ</li><li>โปรดอย่าใส่ชื่อ เบอร์โทร หรือข้อมูลส่วนตัวในช่องข้อเสนอแนะ</li></ul>
-    ${done ? note('info', 'help', 'เครื่องนี้เคยส่งคำตอบแล้ว ถ้าเป็นคนเดิมไม่ต้องตอบซ้ำ') : ''}
+    <ul class="svnote"><li>มี ${n} ข้อ แบ่งเป็น ${SURVEY.parts.length + 1} ส่วน และช่องข้อเสนอแนะ</li><li>หากยังไม่ได้ทดลองใช้เว็บไซต์ กรุณาทดลอง <a href="quote.html">ตรวจคิวและราคา</a> ก่อนตอบ</li><li>โปรดอย่าระบุชื่อ หมายเลขโทรศัพท์ หรือข้อมูลส่วนบุคคลในช่องข้อเสนอแนะ</li></ul>
+    ${done ? note('info', 'help', 'เครื่องนี้เคยส่งคำตอบแล้ว หากเป็นผู้ตอบคนเดิม ไม่ต้องตอบซ้ำ') : ''}
     ${SURVEY.groups.length ? svAsk('grp', 0, 'ท่านเป็นผู้ใช้บริการกลุ่มใด', SURVEY.groups.map((g, i) => [i + 1, esc(g)]), sv.grp) : ''}
     <label class="check"><input type="checkbox" id="svOk"${sv.t0 ? ' checked' : ''}> <span>${SURVEY.minAge ? `ข้าพเจ้าอายุ ${SURVEY.minAge} ปีขึ้นไป ` : ''}รับทราบข้อมูลข้างต้น และยินดีตอบแบบประเมิน</span></label>`;
 }
@@ -37,13 +37,13 @@ function svStep() {
     ${P[k - 2][1].map((t, i) => svAsk('s' + (at + i), at + i + 1, t, SV_SCALE.map(v => [v, `<b>${v}</b> <small>${SV_WRAP[v]}</small>`]), sv.scores[at + i], 'lk-row')).join('')}`;
 }
 const svWait = () => (svStore(localStorage, SV_OUT) || []);
-const svPending = () => { const w = svWait(), bad = w.find(x => x.err); return w.length ? note(bad ? 'bad' : '', bad ? 'alert' : 'clock', `ยังไม่ได้ส่ง ${w.length} ชุด เก็บไว้ในเครื่องนี้${bad ? ` · ${esc(bad.err)} กรุณาแจ้งผู้จัดทำโครงงาน` : ' ระบบจะลองส่งใหม่เมื่อเปิดหน้านี้ไว้ กรุณาอย่าล้างข้อมูลเบราว์เซอร์'}`) : ''; };
+const svPending = () => { const w = svWait(), bad = w.find(x => x.err); return w.length ? note(bad ? 'bad' : '', bad ? 'alert' : 'clock', `ยังไม่ได้ส่ง ${w.length} ชุด เก็บไว้ในเครื่องนี้${bad ? ` · ${esc(bad.err)} กรุณาแจ้งผู้จัดทำโครงงาน` : ' ระบบจะส่งอีกครั้งโดยอัตโนมัติเมื่อเปิดหน้านี้ไว้ กรุณาอย่าล้างข้อมูลเบราว์เซอร์'}`) : ''; };
 
 function svView(focus) {
   const box = $('#sv'), off = !SURVEY.open && !svPreview, last = SURVEY.parts.length + 2, held = svState === 'done' && svWait().some(x => x.id === sv.id), pend = `<div id="svPend">${svPending()}</div>`;
-  if (svState === 'done') box.innerHTML = `<div class="card svcard" role="status">${held ? '' : `<div class="okwrap">${okBurst(!calm())}</div>`}<h2 id="svH" tabindex="-1">${svPreview ? 'จบแบบประเมิน (ตัวอย่าง ไม่ได้บันทึก)' : held ? 'ยังส่งคำตอบไม่สำเร็จ' : 'ได้รับคำตอบแล้ว ขอบคุณที่ร่วมประเมิน'}</h2>${held ? '<p>คำตอบเก็บไว้ในเครื่องนี้แล้ว กรุณาเปิดหน้านี้ค้างไว้จนกว่าจะส่งสำเร็จ หรือกดส่งอีกครั้ง</p>' : ''}${pend}
-    <div class="actions">${held ? '<button type="button" class="btn grad" data-sv="flush">ส่งอีกครั้ง</button>' : ''}${svKiosk ? `<button type="button" class="btn grad" data-sv="new">เริ่มชุดใหม่สำหรับคนถัดไป</button>` : `<a class="btn grad" href="index.html">กลับหน้าแรก</a><button type="button" class="btn line" data-sv="new">มีคนอื่นใช้เครื่องนี้ตอบต่อ</button>`}</div></div>`;
-  else if (off) box.innerHTML = `<div class="card svcard"><h2 id="svH" tabindex="-1">ยังไม่เปิดรับแบบประเมิน</h2><p>${lastSync?.source === 'sberr' ? 'ติดต่อฐานข้อมูลไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วโหลดหน้านี้ใหม่' : 'ผู้จัดทำโครงงานจะเปิดรับเมื่อแบบประเมินผ่านการตรวจแล้ว'}</p>${pend}<div class="actions"><a class="btn line" href="index.html">กลับหน้าแรก</a></div></div>`;
+  if (svState === 'done') box.innerHTML = `<div class="card svcard" role="status">${held ? '' : `<div class="okwrap">${okBurst(!calm())}</div>`}<h2 id="svH" tabindex="-1">${svPreview ? 'จบแบบประเมิน (ตัวอย่าง ไม่ได้บันทึก)' : held ? 'ยังส่งคำตอบไม่สำเร็จ' : 'ได้รับคำตอบแล้ว ขอขอบคุณที่ร่วมประเมิน'}</h2>${held ? '<p>คำตอบเก็บไว้ในเครื่องนี้แล้ว กรุณาเปิดหน้านี้ไว้จนกว่าจะส่งสำเร็จ หรือกดส่งอีกครั้ง</p>' : ''}${pend}
+    <div class="actions">${held ? '<button type="button" class="btn grad" data-sv="flush">ส่งอีกครั้ง</button>' : ''}${svKiosk ? `<button type="button" class="btn grad" data-sv="new">เริ่มชุดใหม่สำหรับผู้ตอบถัดไป</button>` : `<a class="btn grad" href="index.html">กลับหน้าแรก</a><button type="button" class="btn line" data-sv="new">ให้ผู้อื่นใช้เครื่องนี้ตอบต่อ</button>`}</div></div>`;
+  else if (off) box.innerHTML = `<div class="card svcard"><h2 id="svH" tabindex="-1">ยังไม่เปิดรับแบบประเมิน</h2><p>${lastSync?.source === 'sberr' ? 'ติดต่อฐานข้อมูลไม่ได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วโหลดหน้านี้ใหม่' : 'ผู้จัดทำโครงงานจะเปิดรับเมื่อแบบประเมินผ่านการตรวจแล้ว'}</p>${pend}<div class="actions"><a class="btn line" href="index.html">กลับหน้าแรก</a></div></div>`;
   else box.innerHTML = `${svPreview ? note('info', 'eye', 'ตัวอย่างแบบประเมินสำหรับตรวจข้อคำถาม คำตอบไม่ถูกบันทึก') : ''}${pend}
     <form class="card svcard" id="svForm" novalidate>
       <p class="small muted" id="svAt">ส่วนที่ ${sv.step + 1} จาก ${last + 1}</p><div class="bar" aria-hidden="true"><span style="width:${(sv.step + 1) / (last + 1) * 100}%"></span></div>

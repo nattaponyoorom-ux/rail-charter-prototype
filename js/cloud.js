@@ -51,7 +51,7 @@ async function ghPutRaw(path, content, sha, message, auth = ghToken()) {
 }
 const GH_ERR = {
   401: 'token ไม่ถูกต้องหรือหมดอายุ', 403: 'token ไม่มีสิทธิ์เขียน หรือถูกจำกัดการใช้งานชั่วคราว', 404: 'ไม่พบ repo หรือ token ไม่มีสิทธิ์เข้าถึง',
-  409: 'มีการแก้ไฟล์พร้อมกัน', 422: 'ไฟล์ถูกแก้ไปก่อนแล้ว',
+  409: 'มีการแก้ไขไฟล์พร้อมกัน', 422: 'ไฟล์ถูกแก้ไขไปก่อนแล้ว',
 };
 const ghPut = (path, obj, sha, message, auth) => ghPutRaw(path, b64enc(JSON.stringify(obj, null, 1) + '\n'), sha, message, auth);
 
@@ -59,7 +59,7 @@ const ghPut = (path, obj, sha, message, auth) => ghPutRaw(path, b64enc(JSON.stri
 async function shrinkImage(file, max = 1600) {
   const url = URL.createObjectURL(file);
   try {
-    const img = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('เปิดไฟล์ภาพไม่ได้')); im.src = url; });
+    const img = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('ไม่สามารถเปิดไฟล์ภาพได้')); im.src = url; });
     const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
     const c = document.createElement('canvas');
     c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
@@ -72,8 +72,8 @@ async function shrinkImage(file, max = 1600) {
 // อัปโหลดภาพรถ → คืนค่าที่ใส่ใน imgs ได้เลย
 //   Supabase: ลิงก์เต็มของภาพในที่เก็บไฟล์ car-images · GitHub: path ใน repo เช่น images/cars/2026-12-08-ab12cd.jpg
 async function uploadCarImage(file) {
-  if (!/^image\//.test(file.type)) throw new Error('ไฟล์นี้ไม่ใช่ภาพ');
-  if (file.size > 15e6) throw new Error('ไฟล์ใหญ่เกิน 15 MB');
+  if (!/^image\//.test(file.type)) throw new Error('ไฟล์นี้ไม่ใช่ไฟล์ภาพ');
+  if (file.size > 15e6) throw new Error('ไฟล์มีขนาดเกิน 15 MB');
   const dataUrl = await shrinkImage(file);
   const name = `${iso(today())}-${newRef().slice(5).toLowerCase()}.jpg`;
   if (SB_ON) {
@@ -90,7 +90,7 @@ async function ghCheck(auth) {
   const r = await fetch(`${GH_API}/repos/${GITHUB.owner}/${GITHUB.repo}`, { headers: ghHeaders(auth), cache: 'no-store' });
   if (!r.ok) return { ok: false, msg: r.status === 401 ? 'token ไม่ถูกต้องหรือหมดอายุ' : r.status === 404 ? 'ไม่พบ repo หรือ token ไม่มีสิทธิ์เข้าถึง repo นี้' : 'GitHub ตอบกลับ ' + r.status };
   const j = await r.json();
-  return j.permissions?.push ? { ok: true, msg: 'เชื่อมต่อสำเร็จ มีสิทธิ์อัปเดตข้อมูล' } : { ok: false, msg: 'token อ่านได้แต่ไม่มีสิทธิ์เขียน (ต้องเปิด Contents: Read and write)' };
+  return j.permissions?.push ? { ok: true, msg: 'เชื่อมต่อสำเร็จ มีสิทธิ์ปรับปรุงข้อมูล' } : { ok: false, msg: 'token อ่านได้แต่ไม่มีสิทธิ์เขียน (ต้องเปิด Contents: Read and write)' };
 }
 
 // อ่านไฟล์กลาง: GitHub API ก่อน (สดที่สุด) ถ้าไม่ได้ค่อยอ่านไฟล์จาก GitHub Pages
@@ -148,7 +148,7 @@ const okSrc = s => Array.isArray(s) && s.length === 2 && cleanText(s[0], 120) &&
 const MAX_DESTS = 40, MAX_PLACES = 40, MAX_STATIONS = 1500;
 // เพดานของเงื่อนไข (กันพิมพ์ผิดจนระบบนับวันไม่จบ เช่น ยื่นล่วงหน้า 1,000,000 วัน)
 const RULE_MAX = { leadWorkdays: 120, depositPct: 100, payDays: 60, cancelDays: 120, cancelPct: 100, cancelMin: 1e6, changeFee: 1e6, soundFee: 1e6, waitHours: 240, replyDays: 30, keepDays: 3650 };
-const SCHEMA_VER = 20261225;   // รุ่นของ supabase/schema.sql ที่หน้าเว็บรุ่นนี้ต้องการ (ฟังก์ชัน schema_version ในฐานข้อมูลต้องไม่ต่ำกว่านี้)
+const SCHEMA_VER = 20261226;   // รุ่นของ supabase/schema.sql ที่หน้าเว็บรุ่นนี้ต้องการ (ฟังก์ชัน schema_version ในฐานข้อมูลต้องไม่ต่ำกว่านี้)
 
 const cleanNames = a => [...new Set(a.map(n => cleanText(n, 60)).filter(Boolean))].slice(0, MAX_STATIONS);
 // ชื่อสถานีที่ใช้อยู่ตอนนี้ (ชื่อเดิม aka → ชื่อปัจจุบัน) เช่น หาดใหญ่ → ชุมทางหาดใหญ่
@@ -161,13 +161,13 @@ function mergeCar(base, c, dflt = base) {
   const out = { ...base };
   for (const [k, n] of [['group', 40], ['name', 80], ['code', 200], ['unit', 30], ['use', 200]]) {
     const t = cleanText(c[k], n);
-    if (t !== null && (t || k === 'code' || k === 'use')) out[k] = t;
+    if (t !== null && (t || k === 'code' || k === 'use')) out[k] = k === 'use' ? freshText(t) : t;
   }
   if (isInt(c.cap, 0, 99)) out.cap = c.cap;
   if (/^#[0-9a-f]{6}$/i.test(c.color || '')) out.color = c.color;
   if (Array.isArray(c.imgs)) out.imgs = c.imgs.filter(okImg).slice(0, 12);
   if (!c.pic && !out.imgs?.length && dflt.imgs?.length) out.imgs = [...dflt.imgs];   // บันทึกไว้ก่อนเว็บมีรูปมาให้ (เช่น KIHA) → ใช้รูปที่มากับเว็บ · pic = บันทึกหลังจากนั้น ถ้าว่างแปลว่าตั้งใจเอาออก
-  if (Array.isArray(c.features)) out.features = c.features.map(f => cleanText(f, 120)).filter(Boolean).slice(0, 20);
+  if (Array.isArray(c.features)) out.features = c.features.map(f => freshText(cleanText(f, 120))).filter(Boolean).slice(0, 20);
   // อัตราในฐานข้อมูลเป็น 0 ทั้งหมดจากรุ่นที่ยังไม่มีอัตรา แต่โค้ดมีอัตราเริ่มต้นแล้ว → ใช้ของโค้ด · บันทึกจากรุ่นนี้ (chk) = เจ้าหน้าที่ตั้งใจให้เป็น 0 ลูกค้าเห็น "สอบถาม"
   const allZero = r => r && [...r.near, ...r.far].every(n => !n);
   if (c.rates && okRates(c.rates.near) && okRates(c.rates.far) && !(!c.chk && allZero(c.rates) && !allZero(base.rates))) out.rates = { near: [...c.rates.near], far: [...c.rates.far] };
@@ -183,7 +183,7 @@ function mergeCar(base, c, dflt = base) {
   if (typeof c.hidden === 'boolean') out.hidden = c.hidden;
   if (isInt(c.seats, 0, 9999)) out.seats = c.seats;
   if (isInt(c.wait, 0, 1e6)) out.wait = c.wait;
-  if (typeof c.about === 'string') { out.about = cleanText(c.about, 600); out.about = ABOUT_WAS.get(out.about) ?? out.about; }
+  if (typeof c.about === 'string') { out.about = cleanText(c.about, 600); out.about = freshText(ABOUT_WAS.get(out.about) ?? out.about); }
   if (c.src === null) out.src = null; else if (okSrc(c.src)) out.src = [cleanText(c.src[0], 120), c.src[1]];
   // ค่าเริ่มต้นรุ่นก่อนที่ตรวจแล้วไม่ถูก (was ใน data.js) และเจ้าหน้าที่ไม่ได้แก้เอง → ใช้ค่าที่ตรวจแล้ว
   const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -260,7 +260,7 @@ function cleanPlace(p) {
   const group = DESTS[p.dest]?.stations || [];
   const stn = cleanText(p.stn, 60) || (group.includes(name) ? name : group[0]);
   const img = cleanImg(p.img), by = cleanText(p.by, 80) || '', link = httpsUrl(p.link);   // รูป เครดิตรูป ลิงก์ (ไม่บังคับ · เครดิตเก็บเมื่อมีรูป · หลังบ้านไม่ให้บันทึกรูปที่ไม่มีเครดิต)
-  return stn ? { icon: cleanText(p.icon, 8) || '📍', name, stn: stationOf(stn)?.name || stn, desc: cleanText(p.desc, 200) || '',
+  return stn ? { icon: cleanText(p.icon, 8) || '📍', name, stn: stationOf(stn)?.name || stn, desc: freshText(cleanText(p.desc, 200)) || '',
     ...(img && { img }), ...(img && by && { by }), ...(link && { link }) } : null;
 }
 // วันปิดรถ: กลุ่มรถต้องมีอยู่ ช่วงวันถูกต้อง (ไม่เกิน 1 ปี) · n = จำนวนที่ปิด (0 = ทั้งกลุ่ม)
@@ -273,6 +273,8 @@ function cleanClosure(c) {
     n: isInt(c.n, 0, 99) ? c.n : 0, note: cleanText(c.note, 120) || '' };
 }
 const cleanHero = h => { const t1 = cleanText(h?.t1, 60), lead = cleanText(h?.lead, 240); return t1 ? { t1, t2: cleanText(h.t2, 60) || '', lead: lead || '' } : null; };
+// ข้อความหน้าแรก: ว่างหรือเท่าค่าเริ่มต้น = ไม่เก็บ
+const cleanHome = h => Object.fromEntries(HOME_FIELDS.map(([k, , n, d]) => [k, cleanText(h?.[k], n), d]).filter(([, t, d]) => t && t !== d).map(([k, t]) => [k, t]));
 const MAX_FAQ = 10;
 const cleanFaq = list => (Array.isArray(list) ? list : []).slice(0, MAX_FAQ).map(x => Array.isArray(x) ? [cleanText(x[0], 160), cleanText(x[1], 1000)] : []).filter(([q, a]) => q && a);
 // แบบประเมินโครงงาน: [[ชื่อด้านหรือคำถาม, [ข้อ/ตัวเลือก…]]…] · รูปแบบผิด = ใช้ค่าเดิมในไฟล์
@@ -303,8 +305,9 @@ function applyConfig(cfg) {
   if (isInt(cfg.heroSec, 0, 60)) SITE.heroSec = cfg.heroSec;
   if (Array.isArray(cfg.heroes)) SITE.heroes = cfg.heroes.filter(okImg).slice(0, 8);
   const hero = cleanHero(cfg.hero), faq = cleanFaq(cfg.faq);
-  if (hero) Object.assign(HERO, hero);
-  if (faq.length) FAQ.splice(0, FAQ.length, ...faq.map(([q, a]) => [q, FAQ_WAS.get(a) || a]));
+  if (hero) Object.assign(HERO, { ...hero, t2: freshText(hero.t2) });
+  if (cfg.home && typeof cfg.home === 'object') { const h = cleanHome(cfg.home); HOME_FIELDS.forEach(([k]) => { HOME[k] = h[k]; }); }
+  if (faq.length) FAQ.splice(0, FAQ.length, ...faq.map(([q, a]) => [freshText(q), FAQ_WAS.get(a) || freshText(a)]));
   const sv = cleanSurvey(cfg.survey); if (sv) Object.assign(SURVEY, sv);
   if (Array.isArray(cfg.holidaysExtra)) HOLIDAYS.extra = cfg.holidaysExtra.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d));
   if (Array.isArray(cfg.closures)) CLOSURES.splice(0, CLOSURES.length, ...cfg.closures.slice(0, MAX_CLOSURES).map(cleanClosure).filter(Boolean));
@@ -334,7 +337,7 @@ function buildConfig(over = {}) {
   const cfg = {
     updated: new Date().toISOString(), rateVersion: SITE.rateVersion,
     cars: CARS, stations: STATIONS, places: PLACES, holidaysExtra: HOLIDAYS.extra, closures: CLOSURES,
-    notice: NOTICE, rules: RULES, contact: { phone: SITE.phone, office: SITE.office }, heroes: SITE.heroes || [], heroSec: SITE.heroSec, hero: HERO, faq: FAQ, survey: SURVEY, ...over,
+    notice: NOTICE, rules: RULES, contact: { phone: SITE.phone, office: SITE.office }, heroes: SITE.heroes || [], heroSec: SITE.heroSec, hero: HERO, home: HOME, faq: FAQ, survey: SURVEY, ...over,
   };
   const full = cfg.stations.map(cleanStation).filter(Boolean);   // รายชื่อสถานีทั้งหมดตอนนี้
   cfg.dests = groupsOf(full);
@@ -412,7 +415,7 @@ async function publishConfig(cfg, message) {
 
 // สิทธิ์แก้ข้อมูลกลาง: Supabase = เข้าสู่ระบบเป็นเจ้าหน้าที่ · GitHub = มี token
 const canWrite = () => SB_ON ? sbStaff : !!ghToken();
-const needLogin = () => SB_ON ? 'ต้องเข้าสู่ระบบเจ้าหน้าที่ก่อน (เมนู เจ้าหน้าที่และระบบ)' : 'ต้องเชื่อม GitHub ก่อน (เมนู เชื่อมต่อ GitHub)';
+const needLogin = () => SB_ON ? 'ต้องเข้าสู่ระบบเจ้าหน้าที่ก่อน (เมนู เจ้าหน้าที่และระบบ)' : 'ต้องเชื่อมต่อ GitHub ก่อน (เมนู เชื่อมต่อ GitHub)';
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('ฐานข้อมูลไม่ตอบสนอง')), ms))]);
 
 // =====================================================================
@@ -437,55 +440,55 @@ function sbInit() {
 
 // แปลงข้อความผิดพลาดจากฐานข้อมูลเป็นภาษาคน
 const SB_ERR = [
-  [/LOCKED/, 'ใส่รหัสผ่านผิดหลายครั้ง ระบบล็อกการลบชั่วคราว รอประมาณ 10 นาทีแล้วลองใหม่'],
-  [/invalid totp|invalid.*code|mfa_verification/i, 'รหัส 6 หลักไม่ถูกต้องหรือหมดอายุ ใช้รหัสล่าสุดในแอป และตรวจว่าเวลาในโทรศัพท์ตั้งแบบอัตโนมัติ'],
-  [/MFA_SELF/, 'ยกเลิกของตัวเองได้ที่ บัญชีของฉัน โดยใช้รหัส 6 หลัก'],
-  [/aal2|insufficient_aal/i, 'ต้องยืนยันตัวตนขั้นที่สองก่อน กรุณาออกจากระบบแล้วเข้าใหม่'],
+  [/LOCKED/, 'กรอกรหัสผ่านไม่ถูกต้องหลายครั้ง ระบบระงับการลบชั่วคราว กรุณารอประมาณ 10 นาทีแล้วลองอีกครั้ง'],
+  [/invalid totp|invalid.*code|mfa_verification/i, 'รหัส 6 หลักไม่ถูกต้องหรือหมดอายุ กรุณาใช้รหัสล่าสุดในแอปพลิเคชัน และตรวจสอบว่าเวลาในโทรศัพท์ตั้งเป็นแบบอัตโนมัติ'],
+  [/MFA_SELF/, 'กรุณายกเลิกการยืนยันตัวตนของบัญชีตนเองที่เมนู บัญชีของท่าน โดยใช้รหัส 6 หลัก'],
+  [/aal2|insufficient_aal/i, 'ต้องยืนยันตัวตนขั้นที่สองก่อน กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่'],
   [/mfa.*(disabled|not enabled)/i, 'โปรเจกต์ Supabase ปิดการยืนยันตัวตนสองขั้นไว้ (Authentication → Multi-Factor)'],
   [/NOT_ADMIN/, 'เฉพาะผู้ดูแลระบบเท่านั้นที่ทำรายการนี้ได้'],
-  [/LAST_ADMIN/, 'ต้องมีผู้ดูแลระบบอย่างน้อย 1 คน ให้ตั้งคนอื่นเป็นผู้ดูแลระบบก่อน'],
+  [/LAST_ADMIN/, 'ต้องมีผู้ดูแลระบบอย่างน้อย 1 คน กรุณากำหนดเจ้าหน้าที่ท่านอื่นเป็นผู้ดูแลระบบก่อน'],
   [/BAD_ROLE/, 'ระดับเจ้าหน้าที่ไม่ถูกต้อง'],
   [/NOT_STAFF|row-level security|permission denied/i, 'บัญชีนี้ไม่มีสิทธิ์เจ้าหน้าที่'],
   [/BAD_LOGIN/, 'รหัสพนักงาน/ชื่อผู้ใช้ไม่ถูกต้อง (ยาว 3–30 ตัว ใช้ตัวอักษรไทย/อังกฤษ ตัวเลข . _ - ห้ามเว้นวรรค)'],
   [/BAD_NAME/, 'ชื่อ-นามสกุลยาวเกินไป (ไม่เกิน 60 ตัวอักษร)'],
   [/BAD_PASSWORD/, 'รหัสผ่านต้องยาวอย่างน้อย 15 ตัวอักษร (อักษรไทยไม่เกิน 24 ตัว อักษรอังกฤษไม่เกิน 72 ตัว)'],
-  [/USE_FUNCTION/, 'ฐานข้อมูลไม่ให้แก้ส่วนนี้โดยตรง กรุณาโหลดข้อมูลล่าสุดแล้วเปลี่ยนสถานะจากปุ่มในคำขอ'],
-  [/TOO_LATE/, 'แก้สถานะย้อนหลังไม่ได้แล้ว (เกิน 24 ชั่วโมง แก้ไปแล้ว 1 ครั้ง หรือผู้เช่าประเมินแล้ว)'],
+  [/USE_FUNCTION/, 'ฐานข้อมูลไม่อนุญาตให้แก้ไขส่วนนี้โดยตรง กรุณาโหลดข้อมูลล่าสุดแล้วเปลี่ยนสถานะจากปุ่มในคำขอ'],
+  [/TOO_LATE/, 'ไม่สามารถแก้ไขสถานะย้อนหลังได้ (เกิน 24 ชั่วโมง แก้ไขไปแล้ว 1 ครั้ง หรือผู้เช่าประเมินแล้ว)'],
   [/BAD_REASON/, 'กรุณาระบุเหตุผลอย่างน้อย 3 ตัวอักษร'],
-  [/NEED_PHONE/, 'กรุณากรอกเบอร์โทร 4 ตัวท้ายที่ใช้ส่งคำขอ'],
+  [/NEED_PHONE/, 'กรุณากรอกหมายเลขโทรศัพท์ 4 หลักท้ายที่ใช้ส่งคำขอ'],
   [/SURVEY_OFF/, 'ขณะนี้ยังไม่เปิดรับแบบประเมิน'],
   [/SURVEY_OLD/, 'ข้อคำถามเพิ่งถูกแก้ไข กรุณาโหลดหน้านี้ใหม่'],
   [/SURVEY_DUP/, 'มีชุดนี้ในระบบแล้ว (เลขชุดหรือผู้เชี่ยวชาญและรอบซ้ำกัน)'],
-  [/SURVEY_ROUND1/, 'ยังไม่มีผลรอบที่ 1 ของผู้เชี่ยวชาญคนนี้'],
+  [/SURVEY_ROUND1/, 'ยังไม่มีผลรอบที่ 1 ของผู้เชี่ยวชาญท่านนี้'],
   [/SURVEY_SOON/, 'รอบที่ 2 ต้องห่างจากรอบที่ 1 ไม่น้อยกว่า 14 วัน'],
   [/BAD_SURVEY/, 'คำตอบไม่ครบหรือรูปแบบไม่ถูกต้อง'],
   [/BAD_REFUND/, 'ยอดคืนเกินกว่ายอดที่บันทึกรับไว้ในสมุดรับเงิน'],
-  [/BAD_VOID/, 'เงินก้อนนี้มีรายการคืนผู้เช่าแล้ว กรุณายกเลิกรายการคืนเงินก่อน'],
-  [/DUP_PAYMENT/, 'รายการนี้เพิ่งบันทึกไปแล้ว'],
+  [/BAD_VOID/, 'รายการรับเงินนี้มีการคืนเงินให้ผู้เช่าแล้ว กรุณายกเลิกรายการคืนเงินก่อน'],
+  [/DUP_PAYMENT/, 'รายการนี้ได้บันทึกไว้แล้วเมื่อสักครู่'],
   [/BAD_PAYMENT/, 'จำนวนเงินหรือวันที่ไม่ถูกต้อง (วันที่ต้องไม่เกินวันนี้)'],
   [/MOVED_ONCE/, 'คำขอนี้เลื่อนวันเดินทางไปแล้ว 1 ครั้งตามระเบียบ'],
   [/BAD_CONFIG closures/, 'วันปิดรถบางรายการมีรูปแบบไม่ถูกต้อง'],
-  [/DUP_LOGIN|DUP_STAFF|staff_login_key/, 'รหัสพนักงานหรือชื่อผู้ใช้นี้มีคนใช้แล้ว'],
-  [/DEL_SELF/, 'ลบบัญชีที่กำลังใช้อยู่ไม่ได้'],
-  [/DUP_REF/, 'เลขอ้างอิงซ้ำ กรุณาตรวจคิวใหม่อีกครั้ง'],
+  [/DUP_LOGIN|DUP_STAFF|staff_login_key/, 'รหัสพนักงานหรือชื่อผู้ใช้นี้มีผู้ใช้งานแล้ว'],
+  [/DEL_SELF/, 'ไม่สามารถลบบัญชีที่กำลังใช้งานอยู่ได้'],
+  [/DUP_REF/, 'เลขอ้างอิงซ้ำ กรุณาตรวจคิวอีกครั้ง'],
   [/BAD_DATE/, 'วันเดินทางไม่ถูกต้อง'],
   [/BAD_BACK/, 'วันเดินทางกลับไม่ถูกต้อง'],
-  [/BAD_CONTACT/, 'ชื่อหรือเบอร์โทรไม่ถูกต้อง'],
+  [/BAD_CONTACT/, 'ชื่อหรือหมายเลขโทรศัพท์ไม่ถูกต้อง'],
   [/BAD_INPUT/, 'ข้อมูลคำขอไม่ถูกต้อง (รถหรือปลายทางอาจถูกปิดแล้ว)'],
-  [/BAD_CONFIG/, 'ข้อมูลเว็บไม่ถูกต้อง'],
-  [/BUSY/, 'มีคำขอเข้ามาเป็นจำนวนมาก กรุณาลองใหม่ภายหลัง'],
+  [/BAD_CONFIG/, 'ข้อมูลเว็บไซต์ไม่ถูกต้อง'],
+  [/BUSY/, 'มีคำขอเข้ามาเป็นจำนวนมาก กรุณาลองอีกครั้งในภายหลัง'],
   [/BAD_STEP/, 'สถานะถูกเปลี่ยนไปก่อนแล้ว กรุณาโหลดข้อมูลล่าสุด'],
-  [/DUP_RATING/, 'คำขอนี้ได้รับการประเมินความพึงพอใจแล้ว ขอบคุณครับ'],
+  [/DUP_RATING/, 'คำขอนี้ได้รับการประเมินความพึงพอใจแล้ว ขอขอบคุณ'],
   [/NOT_DONE/, 'สามารถประเมินได้หลังเดินทางเสร็จสิ้น'],
   [/BAD_RATING/, 'คะแนนไม่ถูกต้อง กรุณาให้คะแนน 1–5 ทุกข้อ'],
   [/NOT_FOUND/, 'ไม่พบคำขอนี้ในฐานข้อมูล'],
   [/AbortError|aborted/i, 'ฐานข้อมูลไม่ตอบสนอง'],
-  [/CONFLICT 409/, 'มีการแก้ข้อมูลพร้อมกัน (409)'],
+  [/CONFLICT 409/, 'มีการแก้ไขข้อมูลพร้อมกัน (409)'],
   [/Invalid login credentials/i, 'รหัสพนักงาน/ชื่อผู้ใช้ หรือรหัสผ่านไม่ถูกต้อง'],
-  [/Email not confirmed/i, 'บัญชีนี้ยังไม่ได้ยืนยัน ให้ผู้ดูแลเพิ่มบัญชีใหม่'],
-  [/does not exist|Could not find the (table|function)|schema cache/i, 'ยังไม่ได้สร้างตารางในฐานข้อมูล (รัน supabase/schema.sql)'],
+  [/Email not confirmed/i, 'บัญชีนี้ยังไม่ได้ยืนยัน กรุณาให้ผู้ดูแลระบบเพิ่มบัญชีใหม่'],
+  [/does not exist|Could not find the (table|function)|schema cache/i, 'ยังไม่ได้สร้างตารางในฐานข้อมูล (กรุณารัน supabase/schema.sql)'],
   [/Invalid API key|No API key/i, 'SUPABASE.key ไม่ถูกต้อง'],
-  [/Failed to fetch|NetworkError|Load failed/i, 'ติดต่อฐานข้อมูลไม่ได้ (กรุณาตรวจอินเทอร์เน็ต)'],
+  [/Failed to fetch|NetworkError|Load failed/i, 'ติดต่อฐานข้อมูลไม่ได้ (กรุณาตรวจสอบอินเทอร์เน็ต)'],
 ];
 function sbErr(e) {
   const m = String(e?.message || e || '');
@@ -629,7 +632,7 @@ function loginProblem(v) {
   v = String(v || '').trim();
   if (!v) return 'กรุณากรอกรหัสพนักงานหรือชื่อผู้ใช้';
   if (/\s/.test(v)) return 'ห้ามเว้นวรรคในรหัสพนักงาน/ชื่อผู้ใช้';
-  if (v.includes('@')) return 'ไม่ต้องใช้อีเมล พิมพ์รหัสพนักงานหรือชื่อสั้น ๆ';
+  if (v.includes('@')) return 'ไม่ต้องใช้อีเมล กรุณากรอกรหัสพนักงานหรือชื่อผู้ใช้';
   if (v.length < 3 || v.length > 30) return 'รหัสพนักงาน/ชื่อผู้ใช้ต้องยาว 3–30 ตัวอักษร';
   if (!LOGIN_RE.test(v) || v.includes('..')) return 'ใช้ได้เฉพาะตัวอักษรไทย/อังกฤษ ตัวเลข จุด ขีดล่าง ขีดกลาง และต้องขึ้นต้น-ลงท้ายด้วยตัวอักษรหรือตัวเลข';
   return '';
@@ -638,7 +641,7 @@ async function staffAuthEmail(login) {
   const v = String(login || '').trim().normalize('NFKC').toLowerCase();   // NFKC: สระอำที่พิมพ์ต่างแบบ (ำ / ํา) และตัวอักษรเต็มความกว้างให้ได้ผลเหมือนกัน
   if (v.includes('@')) return v;
   if (/^[a-z0-9._-]+$/.test(v)) return `${v}@${STAFF_DOMAIN}`;
-  if (!window.crypto?.subtle) throw new Error('เบราว์เซอร์นี้ใช้ชื่อภาษาไทยเข้าสู่ระบบไม่ได้ ให้ใช้รหัสพนักงานที่เป็นตัวอักษรอังกฤษหรือตัวเลข');
+  if (!window.crypto?.subtle) throw new Error('เบราว์เซอร์นี้ไม่รองรับการเข้าสู่ระบบด้วยชื่อภาษาไทย กรุณาใช้รหัสพนักงานที่เป็นตัวอักษรอังกฤษหรือตัวเลข');
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
   return `u${[...h.slice(0, 16)].map(b => b.toString(16).padStart(2, '0')).join('')}@${STAFF_DOMAIN}`;
 }
@@ -652,7 +655,7 @@ let sbNeedMfa = false;
 const mfaData = r => { if (r.error) throw new Error(sbErr(r.error)); return r.data; };
 async function sbMfaList() { const d = mfaData(await (await sbInit()).auth.mfa.listFactors()); return (d?.totp || []).filter(f => f.status === 'verified'); }
 async function sbMfaVerify(code) {   // ตอนเข้าสู่ระบบ: ลองกับทุกเครื่องที่ผูกไว้
-  const sb = await sbInit(), list = await sbMfaList(); let err = new Error('ไม่พบเครื่องที่ผูกไว้กับบัญชีนี้ กรุณาติดต่อผู้ดูแลระบบ');
+  const sb = await sbInit(), list = await sbMfaList(); let err = new Error('ไม่พบอุปกรณ์ที่ผูกไว้กับบัญชีนี้ กรุณาติดต่อผู้ดูแลระบบ');
   for (const f of list) { const r = await sb.auth.mfa.challengeAndVerify({ factorId: f.id, code }); if (!r.error) return sbAuth(); err = new Error(sbErr(r.error)); }
   throw err;
 }
@@ -702,7 +705,7 @@ async function sbLogins(limit = 200) {
 }
 // ฟังก์ชันของเจ้าหน้าที่: NOT_FOUND หมายถึงไม่พบ "เจ้าหน้าที่" (ไม่ใช่ไม่พบคำขอ)
 const staffData = r => {
-  if (/NOT_FOUND/.test(r.error?.message || '')) throw new Error('ไม่พบเจ้าหน้าที่คนนี้ (อาจถูกลบไปแล้ว) กรุณากด "โหลดใหม่"');
+  if (/NOT_FOUND/.test(r.error?.message || '')) throw new Error('ไม่พบเจ้าหน้าที่ท่านนี้ (อาจถูกลบไปแล้ว) กรุณากด "โหลดใหม่"');
   return sbData(r);
 };
 async function sbStaffList() {
@@ -724,7 +727,7 @@ async function sbAddStaff({ login, name, password, role = 'staff' }) {
   try { await sbCheckLogin(login, password); }
   catch (e) {
     await sb.rpc('staff_remove', { p_user: r.id });
-    throw new Error(`สร้างบัญชีแล้วแต่ลองเข้าสู่ระบบไม่ได้ (${e.message}) จึงยกเลิกบัญชีนี้ให้ — ให้เพิ่มบัญชีที่ Supabase → Authentication → Users แทน`);
+    throw new Error(`สร้างบัญชีแล้วแต่ทดสอบเข้าสู่ระบบไม่สำเร็จ (${e.message}) ระบบจึงยกเลิกบัญชีนี้ — กรุณาเพิ่มบัญชีที่ Supabase → Authentication → Users แทน`);
   }
   return r.how;
 }
@@ -737,7 +740,7 @@ async function sbSetPassword(id, login, password) {
   const sb = await sbInit();
   staffData(await sb.rpc('staff_set_password', { p_user: id, p_password: password }));
   try { await sbCheckLogin(login, password); }
-  catch (e) { throw new Error(`ตั้งรหัสผ่านแล้วแต่ลองเข้าสู่ระบบด้วยรหัสใหม่ไม่ได้ (${e.message}) กรุณาตั้งรหัสผ่านใหม่อีกครั้ง`); }
+  catch (e) { throw new Error(`ตั้งรหัสผ่านแล้วแต่ทดสอบเข้าสู่ระบบด้วยรหัสใหม่ไม่สำเร็จ (${e.message}) กรุณาตั้งรหัสผ่านใหม่อีกครั้ง`); }
 }
 async function sbSetRole(id, role) {
   const sb = await sbInit();
@@ -847,9 +850,12 @@ async function sbSiteStats() { const sb = await sbInit();
 async function sbSetPrice(q, price, log, message) {
   const sb = await sbInit();
   const rows = sbData(await sb.from('bookings').update({ price, log }).eq('ref', q.ref).eq('st', q.st).eq('price', q.price).select('ref'));
-  if (!rows || !rows.length) throw new Error('เจ้าหน้าที่คนอื่นเพิ่งเปลี่ยนคำขอนี้ กรุณาตรวจข้อมูลล่าสุดแล้วลองใหม่');
+  if (!rows || !rows.length) throw new Error('เจ้าหน้าที่ท่านอื่นได้แก้ไขคำขอนี้ก่อนแล้ว กรุณาตรวจสอบข้อมูลล่าสุดแล้วลองอีกครั้ง');
   sbLog(message);   // เหตุผลที่ปรับ · ตัวเลขเดิมและใหม่ฐานข้อมูลจดเองอีกชั้น (bookings_guard)
 }
+// การจัดหน้าภาพรวมของบัญชีที่เข้าสู่ระบบ (js/board.js) · ยังไม่เคยบันทึก = null
+async function sbOverview() { return sbData(await (await sbInit()).rpc('my_overview')); }
+async function sbSaveOverview(p) { sbData(await (await sbInit()).rpc('save_my_overview', { p })); }
 function sbLog(message) { sbInit().then(sb => sb.rpc('log_change', { p_message: message })).then(() => {}, () => {}); }
 // สำรองข้อมูลทั้งหมดเป็นไฟล์เดียว (ผู้ดูแลระบบ) · ไม่รวมบัญชีเจ้าหน้าที่และรหัสผ่าน · วิธีนำกลับดูคู่มือดูแลระบบ
 const BACKUP = { site_config: 'id', bookings: 'ref', booking_contacts: 'ref', ratings: 'ref', staff_events: 'id', chat_threads: 'id', chat_messages: 'id', changes: 'id', login_log: 'id', site_stats: 'day', booking_payments: 'id', survey_responses: 'id' };
@@ -914,11 +920,11 @@ async function saveEvent(ev) {
   if (ev.id) {   // แก้เฉพาะเมื่อยังเป็นรุ่นที่เปิดอ่านอยู่ (updated_at เดิม) · ไม่ตรง = มีคนแก้หรือลบไปแล้ว
     let u = sb.from('staff_events').update(row).eq('id', ev.id); if (ev.ver) u = u.eq('updated_at', ev.ver);
     got = (sbData(await u.select()) || [])[0];
-    if (!got) { await loadEvents(); throw new Error('งานนี้เพิ่งถูกแก้หรือลบจากเครื่องอื่น กรุณาปิดกล่องนี้แล้วเปิดใหม่เพื่อดูข้อมูลล่าสุด'); }
+    if (!got) { await loadEvents(); throw new Error('งานนี้เพิ่งถูกแก้ไขหรือลบจากเครื่องอื่น กรุณาปิดหน้าต่างนี้แล้วเปิดใหม่เพื่อดูข้อมูลล่าสุด'); }
   } else got = sbData(await sb.from('staff_events').insert(row).select().single());
   const rec = cleanEvent(got);
   EVENTS = [...EVENTS.filter(x => x.id !== rec.id), rec];
-  sbLog(`${ev.id ? 'แก้งานในปฏิทิน' : 'เพิ่มงานในปฏิทิน'}: ${rec.title} (${rec.starts})`);
+  sbLog(`${ev.id ? 'แก้ไขงานในปฏิทิน' : 'เพิ่มงานในปฏิทิน'}: ${rec.title} (${rec.starts})`);
   return rec;
 }
 async function deleteEvent(ev) {
@@ -936,8 +942,8 @@ async function sbHasRating(ref) {
   return sbData(await sb.rpc('has_rating', { p_ref: ref })) === true;
 }
 //   phone = เบอร์โทร 4 ตัวท้าย ยืนยันว่าเป็นผู้เช่า (เลขอ้างอิงอย่างเดียวไม่พอ เพราะคิวเปิดให้ทุกคนอ่าน)
-const RATE_FAIL = { BAD_PHONE: 'เบอร์โทร 4 ตัวท้ายไม่ตรงกับเบอร์ที่ใช้ส่งคำขอ', LOCKED: 'กรอกเบอร์ไม่ตรงหลายครั้ง กรุณาลองใหม่อีกครั้งใน 1 ชั่วโมง',
-  NO_CONTACT: 'คำขอนี้ไม่มีเบอร์โทรในระบบแล้ว จึงยืนยันตัวผู้เช่าไม่ได้ กรุณาแจ้งเจ้าหน้าที่' };
+const RATE_FAIL = { BAD_PHONE: 'หมายเลขโทรศัพท์ 4 หลักท้ายไม่ตรงกับหมายเลขที่ใช้ส่งคำขอ', LOCKED: 'กรอกหมายเลขโทรศัพท์ไม่ตรงหลายครั้ง กรุณาลองอีกครั้งในอีก 1 ชั่วโมง',
+  NO_CONTACT: 'คำขอนี้ไม่มีหมายเลขโทรศัพท์ในระบบแล้ว จึงยืนยันตัวผู้เช่าไม่ได้ กรุณาแจ้งเจ้าหน้าที่' };
 async function sbRate(ref, scores, overall, comment, phone) {
   const sb = await sbInit(), p = { p_ref: ref, p_scores: scores, p_overall: overall, p_comment: comment };
   let r = await sb.rpc('submit_rating', { ...p, p_phone: phone });
@@ -971,8 +977,8 @@ async function sbMove(q, date, back, price, reason) {
 // ---------- ตรวจการเชื่อมต่อ (อ่านอย่างเดียว ไม่แก้ข้อมูล) → [{ ok: true/false/null, name, detail }] ----------
 async function sbDiagnose() {
   const out = [], add = (ok, name, detail = '') => out.push({ ok, name, detail });
-  const fix = 'รัน supabase/schema.sql ใหม่ทั้งไฟล์ใน SQL Editor';
-  add(SB_ON, 'ตั้งค่า url และ key ใน js/data.js', SB_ON ? `${new URL(SUPABASE.url).host} · ${SUPABASE.key.slice(0, 15)}…` : 'ยังไม่ได้ใส่ หรือใส่ secret key (ไม่อนุญาต)');
+  const fix = 'กรุณารัน supabase/schema.sql ใหม่ทั้งไฟล์ใน SQL Editor';
+  add(SB_ON, 'ตั้งค่า url และ key ใน js/data.js', SB_ON ? `${new URL(SUPABASE.url).host} · ${SUPABASE.key.slice(0, 15)}…` : 'ยังไม่ได้ระบุ หรือระบุ secret key (ไม่อนุญาต)');
   if (!SB_ON) return out;
   let sb;
   try { sb = await withTimeout(sbInit(), 12000); add(true, 'โหลดไลบรารี Supabase'); }
@@ -981,46 +987,46 @@ async function sbDiagnose() {
     try { const d = await withTimeout(fn(), 12000); add(true, name, d || ''); }
     catch (e) { add(false, name, sbErr(e) + (hint ? ` → ${hint}` : '')); }
   };
-  await step('อ่านค่าเว็บ (site_config)', async () => { const c = sbData(await sb.from('site_config').select('version').eq('id', 1).maybeSingle()); return c ? `รุ่นที่ ${c.version}` : 'ยังไม่มีแถวค่าเว็บ'; }, fix);
-  add(!stationsStale(), 'รายชื่อสถานีในฐานข้อมูลตรงกับเว็บ',
-    stationsStale() ? 'ยังเป็นรุ่นเก่า → เข้าเมนู "สถานีและหลักกิโล" กด "อัปเดตรายชื่อสถานีตอนนี้" (มิฉะนั้นลูกค้าจะส่งคำขอที่ใช้สถานีใหม่ไม่ได้)' : `${STATIONS.filter(s => !s.hidden).length} สถานีที่เปิดให้เลือก`);
-  { const v = await sbSchemaVer(); add(v === null ? null : v >= SCHEMA_VER, 'รุ่นโครงสร้างฐานข้อมูล', v === null ? 'ยังตรวจไม่ได้' : v >= SCHEMA_VER ? `รุ่น ${v}` : `${v ? `รุ่น ${v}` : 'รุ่นเก่า'} ต้องการรุ่น ${SCHEMA_VER} → สำรองข้อมูลก่อน แล้ว${fix}`); }
+  await step('อ่านค่าเว็บไซต์ (site_config)', async () => { const c = sbData(await sb.from('site_config').select('version').eq('id', 1).maybeSingle()); return c ? `รุ่นที่ ${c.version}` : 'ยังไม่มีข้อมูลค่าเว็บไซต์'; }, fix);
+  add(!stationsStale(), 'รายชื่อสถานีในฐานข้อมูลตรงกับเว็บไซต์',
+    stationsStale() ? 'ยังเป็นรุ่นเก่า → เข้าเมนู "สถานีและหลักกิโลเมตร" กด "ปรับปรุงรายชื่อสถานี" (มิฉะนั้นผู้เช่าจะไม่สามารถส่งคำขอที่ใช้สถานีใหม่ได้)' : `${STATIONS.filter(s => !s.hidden).length} สถานีที่เปิดให้เลือก`);
+  { const v = await sbSchemaVer(); add(v === null ? null : v >= SCHEMA_VER, 'รุ่นโครงสร้างฐานข้อมูล', v === null ? 'ยังตรวจสอบไม่ได้' : v >= SCHEMA_VER ? `รุ่น ${v}` : `${v ? `รุ่น ${v}` : 'รุ่นเก่า'} ต้องการรุ่น ${SCHEMA_VER} → สำรองข้อมูลก่อน แล้ว${fix}`); }
   await step('อ่านคิวรถ (bookings)', async () => { const r = await sb.from('bookings').select('ref', { count: 'exact', head: true }); sbData(r); return `${r.count ?? 0} รายการ`; }, fix);
-  await step('ช่องสถานีต้นทางและปลายทาง (bookings.ori, stn)', async () => { sbData(await sb.from('bookings').select('ori,stn').limit(1)); return 'พร้อมใช้'; }, fix);
-  await step('ข้อมูลผู้ติดต่อปิดสำหรับคนทั่วไป', async () => {
+  await step('ช่องสถานีต้นทางและปลายทาง (bookings.ori, stn)', async () => { sbData(await sb.from('bookings').select('ori,stn').limit(1)); return 'พร้อมใช้งาน'; }, fix);
+  await step('ข้อมูลผู้ติดต่อไม่เปิดเผยต่อบุคคลทั่วไป', async () => {
     const r = await sb.from('booking_contacts').select('ref').limit(1);
     if (sbStaff) { sbData(r); return 'เจ้าหน้าที่อ่านได้'; }
-    if (!r.error && (r.data || []).length) throw new Error('คนทั่วไปอ่านชื่อและเบอร์โทรได้ — ตรวจ RLS');
-    return 'คนทั่วไปอ่านไม่ได้';
+    if (!r.error && (r.data || []).length) throw new Error('บุคคลทั่วไปอ่านชื่อและหมายเลขโทรศัพท์ได้ — กรุณาตรวจสอบ RLS');
+    return 'บุคคลทั่วไปอ่านไม่ได้';
   }, fix);
   // เรียกฟังก์ชันด้วยข้อมูลผิดโดยตั้งใจ: มีฟังก์ชันจะได้ข้อความ BAD_INPUT/BAD_RATING (ไม่มีอะไรถูกบันทึก)
   const probe = (name, call, expect) => step(name, async () => {
     const r = await call();
-    if (r.error && expect.test(r.error.message)) return 'พร้อมใช้';
+    if (r.error && expect.test(r.error.message)) return 'พร้อมใช้งาน';
     if (r.error) throw new Error(r.error.message);
-    return 'พร้อมใช้';
+    return 'พร้อมใช้งาน';
   }, fix);
   await probe('ฟังก์ชันส่งคำขอ (submit_request)', () => sb.rpc('submit_request', { p: { ref: 'x' } }), /BAD_INPUT/);
   await probe('ฟังก์ชันประเมินความพึงพอใจ (submit_rating)', () => sb.rpc('submit_rating', { p_ref: 'x', p_scores: [], p_overall: 0, p_comment: '' }), /BAD_RATING/);
-  await step('ตารางผลประเมิน (ratings)', async () => { sbData(await sb.rpc('has_rating', { p_ref: 'DEMO-0000' })); return 'พร้อมใช้'; }, fix);
+  await step('ตารางผลประเมิน (ratings)', async () => { sbData(await sb.rpc('has_rating', { p_ref: 'DEMO-0000' })); return 'พร้อมใช้งาน'; }, fix);
   await probe('ฟังก์ชันจัดการบัญชีเจ้าหน้าที่ (staff_list)', () => sb.rpc('staff_list'), /NOT_STAFF|NOT_ADMIN/);
-  if (sbStaff) add(!!sbProfile?.role, 'ระดับเจ้าหน้าที่ (ผู้ดูแลระบบ / เจ้าหน้าที่)', sbProfile?.role ? 'พร้อมใช้' : `ยังไม่มี → ${fix}`);
+  if (sbStaff) add(!!sbProfile?.role, 'ระดับเจ้าหน้าที่ (ผู้ดูแลระบบ / เจ้าหน้าที่)', sbProfile?.role ? 'พร้อมใช้งาน' : `ยังไม่มี → ${fix}`);
   await step('ประวัติการเข้าสู่ระบบ (login_log)', async () => {
     const r = await sb.from('login_log').select('email', { count: 'exact', head: true });
     if (r.error && !sbStaff && /permission denied/i.test(r.error.message)) return 'มีตาราง (ต้องเข้าสู่ระบบจึงจะเห็น)';
     sbData(r); return sbStaff ? `${r.count ?? 0} รายการ` : 'มีตาราง';
   }, fix);
-  await step('ตัวนับผู้เข้าเว็บ (site_stats)', async () => {
+  await step('ตัวนับผู้เข้าชมเว็บไซต์ (site_stats)', async () => {
     const r = await sb.from('site_stats').select('day', { count: 'exact', head: true });
     if (r.error && !sbStaff && /permission denied/i.test(r.error.message)) return 'มีตาราง (ต้องเข้าสู่ระบบจึงจะเห็น)';
-    sbData(r); return 'พร้อมใช้';
+    sbData(r); return 'พร้อมใช้งาน';
   }, fix);
   await step('ตารางปฏิทินงาน (staff_events)', async () => {
     const r = await sb.from('staff_events').select('id', { count: 'exact', head: true });
     if (r.error && !sbStaff && /permission denied/i.test(r.error.message)) return 'มีตาราง (ต้องเข้าสู่ระบบจึงจะเห็นงาน)';
     sbData(r); return sbStaff ? `${r.count ?? 0} งาน` : 'มีตาราง';
   }, fix);
-  add(sbLiveOn ? true : null, 'อัปเดตสด (Realtime)', sbLiveOn ? 'เชื่อมต่ออยู่' : 'ยังไม่เชื่อม (รอสักครู่แล้วตรวจใหม่ หรือดูว่าเปิด Realtime ในโปรเจกต์)');
+  add(sbLiveOn ? true : null, 'การรับข้อมูลแบบเรียลไทม์ (Realtime)', sbLiveOn ? 'เชื่อมต่ออยู่' : 'ยังไม่เชื่อมต่อ (กรุณารอสักครู่แล้วตรวจสอบอีกครั้ง หรือตรวจสอบว่าเปิด Realtime ในโปรเจกต์แล้ว)');
   add(sbUser ? sbStaff : null, 'สิทธิ์เจ้าหน้าที่', !sbUser ? 'ยังไม่ได้เข้าสู่ระบบ' : sbStaff ? `${staffWho()} (${staffLogin()}) เป็นเจ้าหน้าที่` : `${staffLogin()} ยังไม่อยู่ในตาราง staff`);
   if (sbStaff) add(!!sbProfile, 'ชื่อและรหัสพนักงานของบัญชีนี้ (staff_me)', sbProfile ? `${sbProfile.name || '-'} · ${sbProfile.login}` : `ยังอ่านไม่ได้ → ${fix}`);
   return out;

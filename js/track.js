@@ -4,12 +4,12 @@ boot('track.html', () => {
   const f = $('#f');
   const note = (cls, icon, html) => `<div class="note ${cls}">${ic(icon)}<div>${html}</div></div>`;
 
-  // กำหนดที่เจ้าหน้าที่จะตอบ: ยังไม่ถึง = บอกวัน · เลยกำหนด = ชวนโทร · ไม่ทราบเวลาส่ง = บอกจำนวนวันทำการ · ปิดเป้าหมาย = ไม่แสดง
+  // กำหนดที่เจ้าหน้าที่จะตอบ: ยังไม่ถึง = บอกวัน · พ้นกำหนด = ชวนโทร · ไม่ทราบเวลาส่ง = บอกจำนวนวันทำการ · ปิดเป้าหมาย = ไม่แสดง
   const replyLine = q => {
     if (!RULES.replyDays) return '';
     const by = replyBy(q);
     if (!by) return ` · ปกติเจ้าหน้าที่ตอบภายใน ${RULES.replyDays} วันทำการ`;
-    return replyLate(q) ? ` <span class="badge bad">เลยกำหนดตอบ (${thDate(iso(by))})</span> หากยังไม่มีการติดต่อ กรุณาโทร ${officeTel()}`
+    return replyLate(q) ? ` <span class="badge bad">พ้นกำหนดตอบ (${thDate(iso(by))})</span> หากยังไม่มีการติดต่อ กรุณาโทรศัพท์สอบถาม ${officeTel()}`
       : ` · เจ้าหน้าที่จะตอบภายใน <b>${thDate(iso(by))}</b>`;
   };
 
@@ -24,25 +24,25 @@ boot('track.html', () => {
     box.dataset.sig = sig;
     const now = iso(today()), T = termsOf(q), due = T.due, deposit = T.deposit, cancelBy = T.cancelBy, fee = T.fee;
     const left = d => { const n = Math.round((toDate(d) - today()) / 864e5); return n === 0 ? 'ภายในวันนี้' : n === 1 ? 'เหลือ 1 วัน' : `เหลือ ${n} วัน`; };
-    const call = `โทร ${officeTel()}`;
+    const call = `โทร. ${officeTel()}`;
     const items = [];
-    if (lastDay(q) < now && q.st === 3) items.push('เดินทางแล้ว รอเจ้าหน้าที่ปิดงาน จากนั้นประเมินความพึงพอใจได้ในหน้านี้');
-    else if (lastDay(q) < now) items.push(`เลยวันเดินทางตามคำขอแล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
-    else if (q.date < now && q.st >= 3) items.push('อยู่ระหว่างการเดินทางตามคำขอ หากมีเหตุขัดข้องโทรแจ้งเจ้าหน้าที่ ' + officeTel());
-    else if (q.date < now) items.push(`เลยวันเดินทางตามคำขอแล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
+    if (lastDay(q) < now && q.st === 3) items.push('การเดินทางสิ้นสุดแล้ว อยู่ระหว่างรอเจ้าหน้าที่ปิดงาน จากนั้นท่านสามารถประเมินความพึงพอใจได้ในหน้านี้');
+    else if (lastDay(q) < now) items.push(`พ้นวันเดินทางตามคำขอแล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
+    else if (q.date < now && q.st >= 3) items.push('อยู่ระหว่างการเดินทางตามคำขอ หากมีเหตุขัดข้อง กรุณาโทรศัพท์แจ้งเจ้าหน้าที่ ' + officeTel());
+    else if (q.date < now) items.push(`พ้นวันเดินทางตามคำขอแล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
     else if (q.st < 2) {
-      if (!q.pub && q.st === 0) items.push(`${canResend(q) ? 'กดปุ่ม “ส่งคำขออีกครั้ง” ด้านบน หรือ' : ''}โทรแจ้งเลขอ้างอิงให้เจ้าหน้าที่ ${officeTel()}`);
+      if (!q.pub && q.st === 0) items.push(`${canResend(q) ? 'กดปุ่ม “ส่งคำขออีกครั้ง” ด้านบน หรือ' : ''}โทรศัพท์แจ้งเลขอ้างอิงแก่เจ้าหน้าที่ ${officeTel()}`);
       else if (q.st === 0) items.push(`รอเจ้าหน้าที่ยืนยันคิว ระบบจะสำรองรถให้เมื่อยืนยันแล้ว${replyLine(q)}`);
       if (q.st === 0) {   // ยังไม่ยืนยัน: บอกกำหนดไว้ล่วงหน้า แต่ไม่สั่งให้ยื่นตอนนี้
-        if (q.pub && due < now) items.push(`เลยกำหนดยื่นหนังสือ (${thDate(due)}) แล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
+        if (q.pub && due < now) items.push(`พ้นกำหนดยื่นหนังสือ (${thDate(due)}) แล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
         else if (q.pub) { items.push(`หลังเจ้าหน้าที่ยืนยันคิวแล้ว จึงยื่นหนังสือขอเช่าพร้อมเงินมัดจำ <b>${baht(deposit)}</b> ภายใน <b>${thDate(due)}</b> ที่ ${esc(SITE.office)}`); if (tightDate(q)) items.push(tightText(q)); }
       } else items.push(due >= now
         ? `ยื่นหนังสือขอเช่าพร้อมเงินมัดจำ <b>${baht(deposit)}</b> ภายใน <b>${thDate(due)}</b> <span class="badge warn">${left(due)}</span>`
-        : `เลยกำหนดยื่นหนังสือ (${thDate(due)}) แล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
+        : `พ้นกำหนดยื่นหนังสือ (${thDate(due)}) แล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
       if (q.st === 1 && due >= now) items.push(`ยื่นที่ ${esc(SITE.office)} · พิมพ์ร่างหนังสือได้จากปุ่มใต้ใบประเมิน`);
     } else if (q.st === 2) {
       items.push('รอผลการอนุมัติจากการรถไฟฯ');
-      items.push(T.balance <= 0 ? (T.balance < 0 ? `ชำระไว้เกิน <b>${baht(-T.balance)}</b> เจ้าหน้าที่จะติดต่อเรื่องคืนเงิน` : 'ไม่มียอดค้างชำระ') : `เมื่อได้รับอนุมัติ ชำระค่าเช่าส่วนที่เหลือ <b>${baht(T.balance)}</b> ภายในเวลา <b>${RULES.payDays} วันทำการ</b> มิฉะนั้นจะยกเลิกการเช่าและริบเงินมัดจำ`);
+      items.push(T.balance <= 0 ? (T.balance < 0 ? `ชำระไว้เกิน <b>${baht(-T.balance)}</b> เจ้าหน้าที่จะติดต่อเพื่อคืนเงิน` : 'ไม่มียอดค้างชำระ') : `เมื่อได้รับอนุมัติ ชำระค่าเช่าส่วนที่เหลือ <b>${baht(T.balance)}</b> ภายในเวลา <b>${RULES.payDays} วันทำการ</b> มิฉะนั้นจะยกเลิกการเช่าและริบเงินมัดจำ`);
     } else {
       items.push(q.date === now ? 'วันนี้เป็นวันเดินทาง ขอให้เดินทางปลอดภัย' : `ชำระครบแล้ว เตรียมเดินทางวันที่ <b>${thDate(q.date)}</b> <span class="badge ok">${left(q.date)}</span>`);
       if (lastDay(q) !== q.date && !CARS[q.car].daily) items.push(`รถรอรับกลับที่ปลายทางไม่คิดค่าบริการสำหรับช่วงไม่เกิน ${RULES.waitHours} ชั่วโมง เกินจากนั้นมีค่าเสียประโยชน์รอคอย`);
@@ -53,10 +53,10 @@ boot('track.html', () => {
     // ยื่นหนังสือแล้ว (สถานะ 2–3) และยังไม่ถึงวันเดินทาง: มีร่างหนังสือขอเลื่อน/ยกเลิกให้พิมพ์ (ข้อ 44)
     const open = box.querySelector('.amend')?.open, ckOpen = box.querySelector('.ckbox')?.open;   // อัปเดตสดแล้วไม่หุบกล่องที่เปิดอ่านอยู่
     const changeBy = toDate(T.changeBy), canChange = T.changeBy >= now;
-    const amend = q.st >= 2 && q.date >= now ? `<details class="about amend"${open ? ' open' : ''}><summary><b>ต้องการเลื่อนหรือยกเลิกการเดินทาง?</b></summary>
+    const amend = q.st >= 2 && q.date >= now ? `<details class="about amend"${open ? ' open' : ''}><summary><b>การเลื่อนหรือยกเลิกการเดินทาง</b></summary>
       <p>${canChange
         ? `เลื่อนหรือเปลี่ยนได้ 1 ครั้ง แจ้งเป็นหนังสือภายใน <b>${thDate(iso(changeBy))}</b> ค่าธรรมเนียม <b>${baht(RULES.changeFee)}</b> ต่อคัน`
-        : `พ้นกำหนดขอเลื่อนแล้ว กรุณาโทรปรึกษาเจ้าหน้าที่ ${call}`}</p>
+        : `พ้นกำหนดขอเลื่อนแล้ว กรุณาปรึกษาเจ้าหน้าที่ ${call}`}</p>
       ${canChange ? chgForm(q) : ''}
       <div class="actions">${canChange ? `<button type="button" class="btn line small" data-amend="change">${ic('print')} พิมพ์หนังสือขอเลื่อน</button>` : ''}
         <button type="button" class="btn line small" data-amend="cancel">${ic('print')} พิมพ์หนังสือขอยกเลิก</button></div></details>` : '';
@@ -73,7 +73,7 @@ boot('track.html', () => {
       if (e.target.id === 'chgDate') setChg(q, e.target.value, true);
       else if (e.target.id === 'chgBack') drawChg(q);
     };
-    box.innerHTML = `<h2 id="nextH" style="margin-top:0;font-size:1.15rem">ขั้นต่อไปของคุณ</h2>
+    box.innerHTML = `<h2 id="nextH" style="margin-top:0;font-size:1.15rem">ขั้นตอนต่อไปของท่าน</h2>
       <ul style="margin:0;padding-left:1.2em">${items.map(t => `<li style="margin-bottom:6px">${t}</li>`).join('')}</ul>${amend}${q.st >= 1 && q.date >= now ? `<details class="about ckbox"${ckOpen ? ' open' : ''}><summary><b>รายการตรวจของหัวหน้าคณะ</b></summary>${checklistHTML(q)}<div class="actions"><button type="button" class="btn line small" data-ck>${ic('print')} พิมพ์รายการตรวจ</button></div></details>` : ''}
       <p class="small muted" style="margin-bottom:0"><a href="info.html#rules">อ่านเงื่อนไขทั้งหมด</a></p>`;
     drawChg(q);
@@ -82,7 +82,7 @@ boot('track.html', () => {
   // ---------- ตรวจสอบวันใหม่ก่อนพิมพ์หนังสือขอเลื่อน: ว่างไหม ราคาต่างเท่าไร (เจ้าหน้าที่เป็นผู้ยืนยัน) ----------
   const chgForm = q => `<div class="chg" id="chg" role="group" aria-labelledby="chgH">
       <h3 id="chgH">ตรวจสอบวันใหม่ก่อนพิมพ์หนังสือ</h3>
-      <p class="small muted">ตรวจสอบว่าวันใหม่ว่างหรือไม่และราคาต่างจากเดิมเท่าใด · ตัวช่วยนี้เปลี่ยนเฉพาะวัน (หากจะเปลี่ยนสถานีด้วย ให้ระบุเพิ่มในหนังสือหรือโทรปรึกษา)</p>
+      <p class="small muted">ตรวจสอบว่าวันใหม่ว่างหรือไม่และราคาต่างจากเดิมเท่าใด · เครื่องมือนี้เปลี่ยนได้เฉพาะวัน (หากต้องการเปลี่ยนสถานีด้วย ให้ระบุเพิ่มเติมในหนังสือหรือโทรศัพท์ปรึกษาเจ้าหน้าที่)</p>
       <div class="form">
         <label>${q.trip ? 'วันเดินทางไปใหม่' : 'วันเดินทางใหม่'} <input type="date" id="chgDate" min="${iso(today())}"></label>
         ${q.trip ? `<label>วันเดินทางกลับใหม่ <input type="date" id="chgBack" min="${iso(today())}"></label>` : ''}
@@ -100,7 +100,7 @@ boot('track.html', () => {
     const dEl = $('#chgDate'); if (!dEl || !dEl.value) return null;
     const nd = dEl.value, bEl = $('#chgBack'), back = q.trip ? (bEl?.value || nd) : '';
     const len = q.trip ? Math.round((toDate(back) - toDate(nd)) / 864e5) : 0;
-    const err = isNaN(toDate(nd)) ? 'วันที่ไม่ถูกต้อง' : nd < iso(today()) ? 'เลือกวันที่ยังไม่ผ่านมา'
+    const err = isNaN(toDate(nd)) ? 'วันที่ไม่ถูกต้อง' : nd < iso(today()) ? 'กรุณาเลือกวันที่ตั้งแต่วันนี้เป็นต้นไป'
       : q.trip && back < nd ? 'วันเดินทางกลับต้องไม่ก่อนวันเดินทางไป' : len > MAX_TRIP_DAYS ? `วันกลับห่างจากวันไปได้ไม่เกิน ${MAX_TRIP_DAYS} วัน`
       : nd === q.date && (!q.trip || back === (q.back || q.date)) ? 'เป็นวันเดิมของคำขอนี้' : '';
     return { nd, back, len, err, ok: !err };
@@ -119,18 +119,18 @@ boot('track.html', () => {
     rows.push(['คิว', span.left > 0
       ? `<b>ว่าง</b> เหลือ ${span.left} ${esc(CARS[q.car].unit)}${offline ? ' <span class="small muted">(ยังตรวจสอบข้อมูลล่าสุดไม่ได้)</span>' : ` <span class="small muted">(ตรวจเมื่อ ${nowText()})</span>`}`
       : `<b>${span.closed ? 'ปิดให้เช่า' : 'เต็ม'}</b> วันที่ ${thDate(span.day)}`]);
-    rows.push(['ค่าเช่าตามอัตราของวันใหม่', price == null ? 'ยังไม่มีอัตราในเว็บ กรุณาสอบถามเจ้าหน้าที่'
+    rows.push(['ค่าเช่าตามอัตราของวันใหม่', price == null ? 'ยังไม่มีอัตราในเว็บไซต์ กรุณาสอบถามเจ้าหน้าที่'
       : `ประมาณ <b>${baht(price)}</b> (เดิม ${baht(q.price)}${price === q.price ? ' · เท่าเดิม' : ` · ${price > q.price ? 'เพิ่มขึ้น' : 'ลดลง'} ${baht(Math.abs(price - q.price))}`})`]);
     rows.push(['ค่าธรรมเนียมเปลี่ยนแปลง', `<b>${baht(RULES.changeFee)}</b> ต่อคัน`]);
     let alt = '';
     if (span.left <= 0) {
       const near = nearbyFree(q.car, c.nd, c.len, q.ref);
-      alt = near.length ? `<p style="margin:10px 0 0">วันที่ว่างใกล้เคียง: ${near.map(d => `<button type="button" class="btn small soft" data-newdate="${d}">${thDate(d)}</button>`).join(' ')}</p>` : '<p style="margin:10px 0 0">ช่วงนี้ไม่มีวันว่างใกล้เคียง กรุณาโทรปรึกษาเจ้าหน้าที่</p>';
+      alt = near.length ? `<p style="margin:10px 0 0">วันที่ว่างใกล้เคียง: ${near.map(d => `<button type="button" class="btn small soft" data-newdate="${d}">${thDate(d)}</button>`).join(' ')}</p>` : '<p style="margin:10px 0 0">ช่วงนี้ไม่มีวันว่างใกล้เคียง กรุณาโทรศัพท์ปรึกษาเจ้าหน้าที่</p>';
     }
     out.innerHTML = `<div class="note ${span.left > 0 && !offline ? 'ok' : 'bad'}">${ic(span.left > 0 && !offline ? 'ok' : 'alert')}<div>
       <dl class="chgdl">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>${alt}
-      ${soon ? `<p class="small" style="margin:8px 0 0"><b>หมายเหตุ:</b> วันใหม่ใกล้กว่า ${RULES.leadWorkdays} วันทำการนับจากวันนี้ เจ้าหน้าที่อาจจัดให้ไม่ทัน กรุณาโทรปรึกษา</p>` : ''}
-      <p class="small muted" style="margin:8px 0 0">เป็นข้อมูลเบื้องต้น เจ้าหน้าที่เป็นผู้พิจารณาและยืนยันวันใหม่ คิวเดิมยังใช้ได้จนกว่าจะได้รับการยืนยัน · ปุ่ม "พิมพ์หนังสือขอเลื่อน" จะเติมวันใหม่ให้ในหนังสือ</p></div></div>`;
+      ${soon ? `<p class="small" style="margin:8px 0 0"><b>หมายเหตุ:</b> วันใหม่ใกล้กว่า ${RULES.leadWorkdays} วันทำการนับจากวันนี้ เจ้าหน้าที่อาจดำเนินการไม่ทัน กรุณาโทรศัพท์ปรึกษาเจ้าหน้าที่</p>` : ''}
+      <p class="small muted" style="margin:8px 0 0">เป็นข้อมูลเบื้องต้น เจ้าหน้าที่เป็นผู้พิจารณาและยืนยันวันใหม่ คิวเดิมยังใช้ได้จนกว่าจะได้รับการยืนยัน · ปุ่ม "พิมพ์หนังสือขอเลื่อน" จะระบุวันใหม่ลงในหนังสือ</p></div></div>`;
   }
 
   // ---------- คำขอที่ส่งจากเครื่องนี้ ----------
@@ -141,7 +141,7 @@ boot('track.html', () => {
       const q = findRef(ref);
       return `<li><button type="button" data-ref="${ref}"${ref === shown ? ' aria-current="true"' : ''}>
         <span><b>${ref}</b>${q ? `<br><span class="small muted">${esc(routeName(q))} · ${thDate(q.date)}</span>` : ''}</span>
-        ${q ? badge(q.st) : `<span class="badge muted">${lastSync.source === 'sberr' ? 'ยังตรวจไม่ได้' : 'ไม่พบในคิว'}</span>`}</button></li>`;
+        ${q ? badge(q.st) : `<span class="badge muted">${lastSync.source === 'sberr' ? 'ยังตรวจสอบไม่ได้' : 'ไม่พบในคิว'}</span>`}</button></li>`;
     }).join('');
   }
   $('#mineList').onclick = async e => {
@@ -151,7 +151,7 @@ boot('track.html', () => {
   };
   $('#msg').addEventListener('click', e => { if (e.target.closest('[data-again]')) lookup(shown); });
   $('#mineClear').onclick = () => {
-    if (!confirm('ล้างรายการคำขอ ชื่อ เบอร์โทร และแชทกับเจ้าหน้าที่ออกจากเครื่องนี้? คำขอที่ส่งแล้วยังอยู่ตามเดิม แต่จะอ่านคำตอบในแชทเดิมจากเครื่องนี้ไม่ได้อีก' + unsentWarn())) return;
+    if (!confirm('ต้องการล้างรายการคำขอ ชื่อ หมายเลขโทรศัพท์ และการสนทนากับเจ้าหน้าที่ออกจากเครื่องนี้หรือไม่ คำขอที่ส่งแล้วยังคงอยู่ตามเดิม แต่จะไม่สามารถอ่านคำตอบในการสนทนาเดิมจากเครื่องนี้ได้อีก' + unsentWarn())) return;
     forgetMine(); shown = null; $('#result').hidden = true; $('#guide').hidden = false; $('#msg').innerHTML = ''; rateBox(null); nextSteps(null); drawMine(); toast('ล้างรายการจากเครื่องนี้แล้ว');
   };
 
@@ -168,7 +168,7 @@ boot('track.html', () => {
     } catch (err) {
       if (shown !== q.ref || !$('#resendRes')) return toast(`ส่งคำขอ ${q.ref} ไม่สำเร็จ กรุณาลองอีกครั้ง`, true);
       b.disabled = false; b.innerHTML = `${ic('send')} ส่งคำขออีกครั้ง`;
-      $('#resendRes').innerHTML = `<br>${esc(sbErr(err))} หากส่งไม่ได้ กรุณาโทร ${officeTel()} หรือ<a href="${esc(repeatLink(q))}">สร้างคำขอใหม่</a>`;
+      $('#resendRes').innerHTML = `<br>${esc(sbErr(err))} หากส่งไม่ได้ กรุณาโทรศัพท์ติดต่อ ${officeTel()} หรือ<a href="${esc(repeatLink(q))}">สร้างคำขอใหม่</a>`;
     }
   });
 
@@ -181,19 +181,19 @@ boot('track.html', () => {
     nextSteps(q);
     drawMine();
     if (!q && lastSync.source === 'sberr') {
-      $('#msg').innerHTML = note('bad', 'alert', `ติดต่อฐานข้อมูลไม่ได้ จึงยังตรวจไม่ได้ว่ามีคำขอ <b>${esc(ref)}</b> หรือไม่ กรุณาตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง
+      $('#msg').innerHTML = note('bad', 'alert', `ติดต่อฐานข้อมูลไม่ได้ จึงยังตรวจสอบไม่ได้ว่ามีคำขอ <b>${esc(ref)}</b> หรือไม่ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง
         <br><button type="button" class="btn small soft" data-again>${ic('refresh')} ลองอีกครั้ง</button>`);
       return;
     }
     if (!q) {
-      $('#msg').innerHTML = note('bad', 'alert', `ไม่พบเลขอ้างอิง <b>${esc(ref)}</b> ในระบบ กรุณาตรวจเลขอีกครั้ง หากเพิ่งส่งคำขอ ให้ดูจากเครื่องที่ใช้ส่งว่าส่งสำเร็จหรือไม่ หรือโทร ${officeTel()}`);
+      $('#msg').innerHTML = note('bad', 'alert', `ไม่พบเลขอ้างอิง <b>${esc(ref)}</b> ในระบบ กรุณาตรวจสอบเลขอีกครั้ง หากเพิ่งส่งคำขอ ให้ตรวจสอบจากเครื่องที่ใช้ส่งว่าส่งสำเร็จหรือไม่ หรือโทรศัพท์ติดต่อ ${officeTel()}`);
       return;
     }
     $('#msg').innerHTML = q.st < 0
       ? note('bad', 'alert', `คำขอนี้ถูก <b>${statusName(q.st)}</b> กรุณาติดต่อเจ้าหน้าที่หากมีข้อสงสัย`)
-      : q.pub && lastSync.source === 'sberr' ? note('', 'alert', `ติดต่อฐานข้อมูลไม่ได้ ข้อมูลด้านล่างเป็นสถานะที่บันทึกไว้ในเครื่องนี้ อาจไม่ล่าสุด<br><button type="button" class="btn small soft" data-again>${ic('refresh')} ลองอีกครั้ง</button>`)
+      : q.pub && lastSync.source === 'sberr' ? note('', 'alert', `ติดต่อฐานข้อมูลไม่ได้ ข้อมูลด้านล่างเป็นสถานะที่บันทึกไว้ในเครื่องนี้ ซึ่งอาจไม่เป็นปัจจุบัน<br><button type="button" class="btn small soft" data-again>${ic('refresh')} ลองอีกครั้ง</button>`)
       : q.pub ? note('ok', 'ok', `พบคำขอ <b>${q.ref}</b> · สถานะ: <b>${statusName(q.st)}</b>`)
-      : note('', 'help', `คำขอนี้ยังอยู่ในเครื่องนี้เท่านั้น เจ้าหน้าที่ยังไม่ได้รับคำขอ ${canResend(q) ? `<br><button type="button" class="btn grad" data-resend style="margin-top:10px">${ic('send')} ส่งคำขออีกครั้ง</button><span id="resendRes" role="alert"></span>` : `กรุณาโทรแจ้งเลขอ้างอิงให้เจ้าหน้าที่ ${officeTel()}`}`);
+      : note('', 'help', `คำขอนี้ยังอยู่ในเครื่องนี้เท่านั้น เจ้าหน้าที่ยังไม่ได้รับคำขอ ${canResend(q) ? `<br><button type="button" class="btn grad" data-resend style="margin-top:10px">${ic('send')} ส่งคำขออีกครั้ง</button><span id="resendRes" role="alert"></span>` : `กรุณาโทรศัพท์แจ้งเลขอ้างอิงแก่เจ้าหน้าที่ ${officeTel()}`}`);
     const letterFirst = q.st >= 0 && q.st < 2;
     $('#quote').innerHTML = quoteHTML(q) + `<div class="actions">
       ${q.st >= 0 ? `<button class="btn ${letterFirst ? 'grad' : 'line'}" id="printLetter">${ic('file')} พิมพ์ร่างหนังสือขอเช่า</button>` : ''}
@@ -201,7 +201,7 @@ boot('track.html', () => {
       ${q.st >= 0 && q.st < 4 ? `<a class="btn line" id="shareLine" href="https://line.me/R/msg/text/" target="_blank" rel="noopener">${ic('send')} ส่งสรุปทาง LINE</a>` : ''}</div>
       <details class="req-more"><summary>เพิ่มเติม</summary><div class="actions" style="margin-top:8px">
       ${q.st >= 0 && q.st < 4 && lastDay(q) >= iso(today()) ? `<button class="btn line" id="addCal">${ic('calendar')} เพิ่มลงปฏิทิน</button>` : ''}
-      ${q.st >= 0 && q.st < 4 ? `<button class="btn line" id="shareCopy">${ic('copy')} คัดลอกสรุปทริป</button>` : ''}
+      ${q.st >= 0 && q.st < 4 ? `<button class="btn line" id="shareCopy">${ic('copy')} คัดลอกสรุปการเดินทาง</button>` : ''}
       <a class="btn line" id="again" href="${esc(repeatLink(q))}">${ic('refresh')} เช่าเส้นทางนี้อีกครั้ง</a></div></details>
       <div id="letterBox" hidden>${letterHTML(q)}</div>`;
     drawQR($('#quote .qr'), trackLink(q.ref));
@@ -216,22 +216,22 @@ boot('track.html', () => {
       $('#shareLine').onclick = e => { e.currentTarget.href = 'https://line.me/R/msg/text/?' + encodeURIComponent(tripSummary(q)); };
     }
     if ($('#printLetter')) $('#printLetter').onclick = () => printEl($('#letterBox .letter'), 'ร่างหนังสือขอเช่า', q.ref);
-    $('#syncNote').textContent = lastSync.source === 'live' ? 'อัปเดตสด · แสดงเมื่อ ' + nowText()
-      : lastSync.source === 'sberr' ? 'ติดต่อฐานข้อมูลไม่ได้ สถานะอาจไม่ล่าสุด' : 'อัปเดตเมื่อ ' + lastSync.time;
+    $('#syncNote').textContent = lastSync.source === 'live' ? 'ข้อมูลล่าสุด · แสดงเมื่อ ' + nowText()
+      : lastSync.source === 'sberr' ? 'ติดต่อฐานข้อมูลไม่ได้ สถานะอาจไม่เป็นปัจจุบัน' : 'ปรับปรุงเมื่อ ' + lastSync.time;
     $('#steps').innerHTML = FLOW.map((s, i) =>
-      q.st > i || q.st === FLOW.length - 1 ? `<li class="done">${s}<span class="sr"> (เสร็จแล้ว)</span></li>` : q.st === i ? `<li class="now" aria-current="step">${s}</li>` : `<li>${s}</li>`).join('');   // สีบอกอย่างเดียวไม่พอ โปรแกรมอ่านหน้าจอต้องรู้ด้วย
+      q.st > i || q.st === FLOW.length - 1 ? `<li class="done">${s}<span class="sr"> (เสร็จสิ้นแล้ว)</span></li>` : q.st === i ? `<li class="now" aria-current="step">${s}</li>` : `<li>${s}</li>`).join('');   // สีบอกอย่างเดียวไม่พอ โปรแกรมอ่านหน้าจอต้องรู้ด้วย
     $('#log').innerHTML = '<ul style="margin:0;padding-left:1.2em">' + (q.log || []).map(l => `<li style="margin-bottom:12px">${esc(l.t)} · ${logText(l)}<br><span class="small muted">${esc(l.by)}</span></li>`).join('') + '</ul>';
   }
 
   // ---------- ประเมินความพึงพอใจ (เดินทางเสร็จสิ้นแล้ว · Supabase · ครั้งเดียวต่อคำขอ) ----------
   let rateFor = null;   // เลขอ้างอิงที่แสดงแบบประเมินอยู่ (อัปเดตสดไม่ล้างคำตอบที่กำลังกรอก)
   const rateHead = `<h3 style="margin-top:0">${ic('star')} ประเมินความพึงพอใจ</h3>`;
-  const thanks = (play = false) => `${rateHead}<div class="okwrap">${okBurst(play)}</div><p class="note ok">${ic('ok')}<span>ขอบคุณที่ประเมิน ความคิดเห็นของท่านช่วยให้บริการดีขึ้น</span></p>`;
+  const thanks = (play = false) => `${rateHead}<div class="okwrap">${okBurst(play)}</div><p class="note ok">${ic('ok')}<span>ขอขอบคุณที่ร่วมประเมิน ความคิดเห็นของท่านเป็นประโยชน์ต่อการปรับปรุงบริการ</span></p>`;
   const starRow = (name, label) => `<fieldset class="rstars"><legend>${esc(label)}</legend><div>${[1, 2, 3, 4, 5].map(n =>
     `<label title="${n} ${RATING_WORDS[n]}"><input type="radio" name="${name}" value="${n}" required aria-label="${esc(label)} ${n} ${RATING_WORDS[n]}"><span class="star" aria-hidden="true">★</span></label>`).join('')}
     <span class="rword" aria-hidden="true"></span></div></fieldset>`;
   // ข้อความผิดพลาดที่ผู้เช่าเห็น: ใช้เฉพาะข้อความไทยที่เขียนให้คนอ่าน ศัพท์ฐานข้อมูล/ข้อความเจ้าหน้าที่ใช้ข้อความกลางแทน
-  const friendly = m => { m = String(m || ''); return /[ก-๙]/.test(m) && !/schema\.sql|SUPABASE|ไม่มีสิทธิ์เจ้าหน้าที่/i.test(m) ? m : 'ระบบขัดข้องชั่วคราว กรุณาลองใหม่ภายหลัง หรือโทร ' + telText(); };
+  const friendly = m => { m = String(m || ''); return /[ก-๙]/.test(m) && !/schema\.sql|SUPABASE|ไม่มีสิทธิ์เจ้าหน้าที่/i.test(m) ? m : 'ระบบขัดข้องชั่วคราว กรุณาลองอีกครั้งภายหลัง หรือโทร. ' + telText(); };
   // เครื่องที่ส่งคำขอนี้จำเบอร์ไว้อยู่แล้ว ไม่ต้องถามซ้ำ
   const knownPhone = q => { const p = String(q.phone || '').replace(/\D/g, ''); return p.length >= 9 ? p.slice(-4) : ''; };
   async function rateBox(q) {
@@ -239,16 +239,16 @@ boot('track.html', () => {
     if (!q || !SB_ON || q.st !== 4 || !q.pub) { box.hidden = true; rateFor = null; return; }
     if (rateFor === q.ref) return;
     rateFor = q.ref; box.hidden = false;
-    box.innerHTML = `${rateHead}<p class="small muted">กำลังตรวจ…</p>`;
+    box.innerHTML = `${rateHead}<p class="small muted">กำลังตรวจสอบ…</p>`;
     let done;
     try { done = await withTimeout(sbHasRating(q.ref), 12000); }
-    catch (e) { if (rateFor === q.ref) { box.innerHTML = `${rateHead}<p class="small muted">ยังเปิดแบบประเมินไม่ได้ (${esc(friendly(e.message))}) ระบบจะลองใหม่เมื่อเปิดหรืออัปเดตหน้านี้อีกครั้ง</p>`; rateFor = null; } return; }
+    catch (e) { if (rateFor === q.ref) { box.innerHTML = `${rateHead}<p class="small muted">ยังเปิดแบบประเมินไม่ได้ (${esc(friendly(e.message))}) ระบบจะดำเนินการอีกครั้งเมื่อเปิดหรือโหลดหน้านี้ใหม่</p>`; rateFor = null; } return; }
     if (rateFor !== q.ref) return;
     if (done) { box.innerHTML = thanks(); return; }
     box.innerHTML = `${rateHead}<p class="small muted" style="margin-top:0">การเดินทางเสร็จสิ้นแล้ว โปรดให้คะแนน 1–5 ดาว (ประเมินได้ครั้งเดียว ใช้เวลาไม่ถึง 1 นาที)</p>
       <form id="rateForm">${RATING_ASPECTS.map((a, k) => starRow('s' + k, a)).join('')}${starRow('overall', 'ความพึงพอใจโดยรวม')}
-        <label>ความคิดเห็นเพิ่มเติม <span class="hint">ไม่บังคับ ไม่เกิน 500 ตัวอักษร · ไม่จำเป็นต้องระบุชื่อหรือเบอร์โทร</span><textarea name="comment" rows="3" maxlength="500"></textarea></label>
-        ${knownPhone(q) ? '' : `<label>เบอร์โทร 4 ตัวท้ายที่ใช้ส่งคำขอ <span class="hint">ใช้ยืนยันว่าเป็นผู้เช่า</span><input name="last4" inputmode="numeric" autocomplete="off" maxlength="4" required style="max-width:9em"></label>`}
+        <label>ความคิดเห็นเพิ่มเติม <span class="hint">ไม่บังคับ ไม่เกิน 500 ตัวอักษร · ไม่จำเป็นต้องระบุชื่อหรือหมายเลขโทรศัพท์</span><textarea name="comment" rows="3" maxlength="500"></textarea></label>
+        ${knownPhone(q) ? '' : `<label>หมายเลขโทรศัพท์ 4 หลักท้ายที่ใช้ส่งคำขอ <span class="hint">ใช้ยืนยันว่าเป็นผู้เช่า</span><input name="last4" inputmode="numeric" autocomplete="off" maxlength="4" required style="max-width:9em"></label>`}
         <div id="rateMsg"></div>
         <div class="actions"><button class="btn grad">${ic('send')} ส่งผลประเมิน</button></div></form>`;
     const form = $('#rateForm');
@@ -258,9 +258,9 @@ boot('track.html', () => {
       const fd = new FormData(form), scores = RATING_ASPECTS.map((_, k) => +fd.get('s' + k)), overall = +fd.get('overall');
       if (scores.some(n => !n) || !overall) return $('#rateMsg').innerHTML = `<p class="note bad">${ic('alert')}<span>กรุณาให้คะแนนให้ครบทุกข้อ</span></p>`;
       const last4 = knownPhone(q) || asciiText(fd.get('last4')).replace(/\D/g, '');
-      if (last4.length !== 4) { form.last4.focus(); return $('#rateMsg').innerHTML = `<p class="note bad">${ic('alert')}<span>กรุณากรอกเบอร์โทร 4 ตัวท้ายที่ใช้ส่งคำขอ</span></p>`; }
+      if (last4.length !== 4) { form.last4.focus(); return $('#rateMsg').innerHTML = `<p class="note bad">${ic('alert')}<span>กรุณากรอกหมายเลขโทรศัพท์ 4 หลักท้ายที่ใช้ส่งคำขอ</span></p>`; }
       const btn = e.submitter; if (btn) btn.disabled = true;
-      try { await withTimeout(sbRate(q.ref, scores, overall, cleanText(String(fd.get('comment') || ''), 500) || '', last4), 15000); if (rateFor !== q.ref) return; box.innerHTML = thanks(true); toast('ส่งผลประเมินแล้ว ขอบคุณสำหรับความคิดเห็น'); }
+      try { await withTimeout(sbRate(q.ref, scores, overall, cleanText(String(fd.get('comment') || ''), 500) || '', last4), 15000); if (rateFor !== q.ref) return; box.innerHTML = thanks(true); toast('ส่งผลประเมินแล้ว ขอขอบคุณสำหรับความคิดเห็น'); }
       catch (err) {
         if (rateFor !== q.ref) return;
         if (/ประเมินความพึงพอใจแล้ว/.test(err.message)) box.innerHTML = thanks();
@@ -279,7 +279,7 @@ boot('track.html', () => {
   // อ่านในเครื่องนี้ทั้งหมด ไม่ส่งภาพออกไปไหน · เบราว์เซอร์ที่มี BarcodeDetector ใช้ตัวนั้น ที่เหลือโหลดตัวอ่าน jsQR (ตรวจ SRI) ตอนกดสแกนครั้งแรก
   const JSQR_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/jsqr/1.4.0/jsQR.js', JSQR_SRI = 'sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx';
   const scanBox = $('#scan'), video = $('#scanVideo'), scanMsg = $('#scanMsg'), hint = t => { $('#scanHint').textContent = t; };
-  const LOADFAIL = 'โหลดตัวอ่าน QR ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่ หรือพิมพ์เลขอ้างอิงแทน';
+  const LOADFAIL = 'โหลดเครื่องมืออ่าน QR ไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง หรือกรอกเลขอ้างอิงแทน';
   let stream = null, timer = 0, session = 0, native;   // native: undefined = ยังไม่ตรวจ · null = ใช้ไม่ได้ (ใช้ jsQR แทน)
   const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
   const warn = text => { scanMsg.innerHTML = note('bad', 'alert', text); };
@@ -323,12 +323,12 @@ boot('track.html', () => {
   }
   function camFail(e) {
     const n = e && e.name;
-    warn(n === 'NotAllowedError' || n === 'SecurityError' ? 'เบราว์เซอร์ไม่ให้ใช้กล้อง กรุณาอนุญาตกล้องสำหรับเว็บนี้แล้วลองใหม่ หรือเลือกรูป QR แทน'
-      : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'ไม่พบกล้องในเครื่องนี้ กรุณาเลือกรูป QR แทน'
-      : n === 'NotReadableError' ? 'เปิดกล้องไม่ได้ อาจมีแอปอื่นใช้กล้องอยู่ กรุณาปิดแอปนั้นแล้วลองใหม่'
-      : n === 'NoCameraApi' ? 'เบราว์เซอร์นี้เปิดกล้องจากหน้าเว็บไม่ได้ ใช้แอปกล้องของมือถือสแกน QR หรือเลือกรูป QR แทน'
+    warn(n === 'NotAllowedError' || n === 'SecurityError' ? 'เบราว์เซอร์ไม่อนุญาตให้ใช้กล้อง กรุณาอนุญาตการใช้กล้องสำหรับเว็บไซต์นี้แล้วลองอีกครั้ง หรือเลือกภาพ QR แทน'
+      : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'ไม่พบกล้องในเครื่องนี้ กรุณาเลือกภาพ QR แทน'
+      : n === 'NotReadableError' ? 'เปิดกล้องไม่ได้ อาจมีแอปพลิเคชันอื่นใช้กล้องอยู่ กรุณาปิดแอปพลิเคชันดังกล่าวแล้วลองอีกครั้ง'
+      : n === 'NoCameraApi' ? 'เบราว์เซอร์นี้เปิดกล้องจากหน้าเว็บไซต์ไม่ได้ กรุณาใช้แอปพลิเคชันกล้องของโทรศัพท์มือถือสแกน QR หรือเลือกภาพ QR แทน'
       : e && e.message === 'JSQR_LOAD' ? LOADFAIL
-      : 'เปิดกล้องไม่สำเร็จ กรุณาเลือกรูป QR แทน');
+      : 'เปิดกล้องไม่สำเร็จ กรุณาเลือกภาพ QR แทน');
   }
   async function gotCode(text) {
     const r = refOf(text);
@@ -363,7 +363,7 @@ boot('track.html', () => {
   }
   async function scanFile(file) {
     if (!file) return;
-    stopCam(); scanMsg.innerHTML = note('', 'help', 'กำลังอ่าน QR จากรูป…');
+    stopCam(); scanMsg.innerHTML = note('', 'help', 'กำลังอ่าน QR จากภาพ…');
     const url = URL.createObjectURL(file);
     try {
       await prepare();
@@ -371,8 +371,8 @@ boot('track.html', () => {
       let v = '';
       for (const m of [1600, 1000, 600]) { v = await decode(img, img.naturalWidth, img.naturalHeight, m, true); if (v) break; }
       scanMsg.innerHTML = '';
-      if (v) gotCode(v); else warn('ไม่พบ QR ในรูปนี้ กรุณาใช้ภาพที่เห็น QR ชัดเจนและครบทั้งรูป แล้วเลือกใหม่');
-    } catch (e) { warn(e && e.message === 'JSQR_LOAD' ? LOADFAIL : 'เปิดรูปนี้ไม่ได้ กรุณาใช้ไฟล์ JPG หรือ PNG'); }
+      if (v) gotCode(v); else warn('ไม่พบ QR ในภาพนี้ กรุณาเลือกภาพใหม่ที่เห็น QR ชัดเจนและครบถ้วน');
+    } catch (e) { warn(e && e.message === 'JSQR_LOAD' ? LOADFAIL : 'เปิดภาพนี้ไม่ได้ กรุณาใช้ไฟล์ JPG หรือ PNG'); }
     finally { URL.revokeObjectURL(url); $('#scanFile').value = ''; }
   }
   // ภาพวิธีติดตาม: หยุด/เล่นต่อได้ (ภาพที่ขยับเกิน 5 วินาทีต้องหยุดได้)
@@ -395,6 +395,6 @@ boot('track.html', () => {
     const prev = seenRef === id ? seenSt : undefined;
     if (r || kinds.has('config') || kinds.has('resync')) show(shown);
     const cur = findRef(id)?.st; seenRef = id; seenSt = cur;
-    if (r) toast(r.deleted ? 'คำขอนี้ถูกลบออกจากระบบแล้ว' : prev !== undefined && cur === prev ? 'ข้อมูลคำขอมีการอัปเดต' : `สถานะอัปเดตแล้ว: ${statusName(r.st)}`);
+    if (r) toast(r.deleted ? 'คำขอนี้ถูกลบออกจากระบบแล้ว' : prev !== undefined && cur === prev ? 'ข้อมูลคำขอมีการปรับปรุง' : `ปรับปรุงสถานะแล้ว: ${statusName(r.st)}`);
   };
 });

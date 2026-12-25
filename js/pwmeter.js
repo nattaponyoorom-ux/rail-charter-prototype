@@ -27,17 +27,17 @@
   const wake = p => { parts.add(p); if (!raf) { prev = performance.now(); raf = requestAnimationFrame(loop); } };
 
   // ---------- ให้คะแนน 0–4 และบอกสิ่งที่ควรเพิ่ม ----------
-  const WORDS = ['สั้นเกินไป', 'เดาง่าย', 'พอใช้', 'ดี', 'แข็งแรง'];
+  const WORDS = ['สั้นเกินไป', 'คาดเดาง่าย', 'พอใช้', 'ดี', 'แข็งแรง'];
   const MIN = 15, EASY = /password|passw0rd|qwerty|asdf|zxcv|iloveyou|letmein|welcome|admin|12345|11111|00000|รหัสผ่าน|charter|railway|รถไฟ/gi;
   // เดาง่าย: ตัดคำที่คนใช้บ่อย ลำดับ และตัวซ้ำออกแล้วเหลือตัวอักษรไม่ซ้ำกันน้อยกว่า 5 ตัว
   const common = p => /^[\d\s]+$/.test(p) || new Set([...p.replace(EASY, '').toLowerCase()].filter(c => /[\p{L}\p{N}]/u.test(c))).size < 5;
   function rate(p, code = '') {
     const n = [...p].length, id = code.trim().toLowerCase();
     if (n < MIN) return [0, n ? `เพิ่มอีก ${MIN - n} ตัวอักษร` : `อย่างน้อย ${MIN} ตัวอักษร ใช้วลีที่จำได้ 3–4 คำ`];
-    if (new TextEncoder().encode(p).length > 72) return [1, 'ยาวเกินไป ลดให้สั้นลง'];   // ฐานข้อมูลรับไม่เกิน 72 ไบต์ (อักษรไทยตัวละ 3)
-    if (common(p)) return [1, 'เดาง่าย เปลี่ยนเป็นคำอื่นที่ไม่ใช่ลำดับหรือคำทั่วไป'];
-    if (id.length >= 3 && p.toLowerCase().includes(id)) return [1, 'อย่าใช้รหัสพนักงานเป็นรหัสผ่าน'];
-    return n >= 20 ? [4, 'ใช้รหัสนี้ได้เลย'] : n >= 17 ? [3, 'ใช้ได้ · ยาว 20 ตัวขึ้นไปจะแข็งแรงขึ้น'] : [2, 'ใช้ได้ · เพิ่มอีกหนึ่งคำจะแข็งแรงขึ้น'];
+    if (new TextEncoder().encode(p).length > 72) return [1, 'ยาวเกินไป กรุณาลดความยาว'];   // ฐานข้อมูลรับไม่เกิน 72 ไบต์ (อักษรไทยตัวละ 3)
+    if (common(p)) return [1, 'คาดเดาง่าย กรุณาใช้คำอื่นที่ไม่ใช่ลำดับหรือคำทั่วไป'];
+    if (id.length >= 3 && p.toLowerCase().includes(id)) return [1, 'ห้ามใช้รหัสพนักงานเป็นรหัสผ่าน'];
+    return n >= 20 ? [4, 'ใช้รหัสผ่านนี้ได้'] : n >= 17 ? [3, 'ใช้ได้ · ยาว 20 ตัวอักษรขึ้นไปจะแข็งแรงขึ้น'] : [2, 'ใช้ได้ · เพิ่มอีกหนึ่งคำจะแข็งแรงขึ้น'];
   }
 
   let seq = 0;

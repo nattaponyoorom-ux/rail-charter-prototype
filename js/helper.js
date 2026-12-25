@@ -13,30 +13,30 @@
 
   const $q = s => document.querySelector(s);
   const phoneLink = () => (typeof officeTel === 'function' ? officeTel() : esc(SITE.phone));
-  const reply = () => (typeof RULES !== 'undefined' && RULES.replyDays > 0 ? `เจ้าหน้าที่พยายามตอบคำขอภายใน ${RULES.replyDays} วันทำการ` : '');
+  const reply = () => (typeof RULES !== 'undefined' && RULES.replyDays > 0 ? `เจ้าหน้าที่ตั้งเป้าหมายตอบคำขอภายใน ${RULES.replyDays} วันทำการ` : '');
   const L = (href, text) => ({ href, text });   // ปุ่มลิงก์
 
   // หัวข้อ: คำตอบ (HTML สั้น ๆ) + ลิงก์ที่เกี่ยวข้อง + คำที่ใช้จับจากข้อความพิมพ์
   const TOPICS = [
     { id: 'price', label: 'ดูราคาและวันว่าง', keys: ['price', 'cost', 'howmuch', 'available', '价格', '多少钱', '空档', 'ราคา', 'ค่าเช่า', 'เท่าไหร่', 'เท่าไร', 'คำนวณ', 'วันว่าง', 'ว่างไหม', 'คิว'],
-      html: () => `ดูราคาและวันว่างได้ที่หน้า <b>ตรวจคิวและราคา</b> เลือกประเภทรถ วันเดินทาง และปลายทาง ระบบคำนวณให้ทันที<br>ราคาคิดตามหลักกิโลของสถานีปลายทาง แยกวันจันทร์–ศุกร์กับเสาร์–อาทิตย์ และเป็นราคาของการพ่วงไปกับขบวนประจำ<br>Royal Blossom และ KIHA เหมาทั้งขบวนเป็นรายวัน ราคาเท่ากันทุกวัน นับระยะไป-กลับรวม`,
+      html: () => `ดูราคาและวันว่างได้ที่หน้า <b>ตรวจคิวและราคา</b> เลือกประเภทรถ วันเดินทาง และปลายทาง ระบบคำนวณให้ทันที<br>ราคาคิดตามหลักกิโลเมตรของสถานีปลายทาง แยกวันจันทร์–ศุกร์กับเสาร์–อาทิตย์ และเป็นราคาของการพ่วงไปกับขบวนประจำ<br>Royal Blossom และ KIHA เหมาทั้งขบวนเป็นรายวัน ราคาเท่ากันทุกวัน นับระยะไป-กลับรวม`,
       links: [L('quote.html', 'ตรวจคิวและราคา'), L('cars.html', 'ดูประเภทรถ')] },
     { id: 'steps', label: 'ขั้นตอนการเช่า', keys: ['howto', 'step', 'book', '流程', '预订', '怎么租', 'ขั้นตอน', 'เช่ารถ', 'เช่ายังไง', 'วิธีเช่า', 'วิธีจอง', 'จองยังไง', 'เริ่ม', 'ต้องทำอะไร'],
-      html: () => `<ol class="bot-ol"><li>ตรวจคิวและราคา แล้วส่งคำขอในเว็บ</li><li>เจ้าหน้าที่ยืนยันคิว${reply() ? ' (' + reply() + ')' : ''}</li><li>ยื่นหนังสือขอเช่าฉบับจริงพร้อมเงินมัดจำ ล่วงหน้าไม่น้อยกว่า ${RULES.leadWorkdays} วันทำการก่อนเดินทาง</li><li>ชำระค่าเช่าเต็มจำนวนภายใน ${RULES.payDays} วันทำการหลังอนุมัติ</li></ol>การส่งคำขอในเว็บ <b>ยังไม่ถือว่าจอง</b> จนกว่าเจ้าหน้าที่จะยืนยัน`,
+      html: () => `<ol class="bot-ol"><li>ตรวจคิวและราคา แล้วส่งคำขอผ่านเว็บไซต์</li><li>เจ้าหน้าที่ยืนยันคิว${reply() ? ' (' + reply() + ')' : ''}</li><li>ยื่นหนังสือขอเช่าฉบับจริงพร้อมเงินมัดจำ ล่วงหน้าไม่น้อยกว่า ${RULES.leadWorkdays} วันทำการก่อนเดินทาง</li><li>ชำระค่าเช่าเต็มจำนวนภายใน ${RULES.payDays} วันทำการหลังอนุมัติ</li></ol>การส่งคำขอผ่านเว็บไซต์ <b>ยังไม่ถือเป็นการจอง</b> จนกว่าเจ้าหน้าที่จะยืนยัน`,
       links: [L('quote.html', 'เริ่มตรวจคิว'), L('track.html', 'ติดตามสถานะ')] },
     { id: 'pay', label: 'มัดจำและการชำระเงิน', keys: ['deposit', 'howmuchisthedeposit', 'howmuchdeposit', 'deposithowmuch', '订金多少', '多少订金', 'payment', '订金', '付款', 'มัดจำ', 'มัดจำเท่า', 'ชำระ', 'จ่ายเงิน', 'โอน', 'ประกัน', 'วางเงิน'],
       html: () => `เงินมัดจำ <b>${RULES.depositPct}%</b> ของค่าเช่า ชำระค่าเช่าเต็มจำนวนภายใน <b>${RULES.payDays} วันทำการ</b> หลังอนุมัติ<br>หน่วยงานราชการและรัฐวิสาหกิจที่มีหนังสือเป็นทางการ ไม่ต้องวางเงินมัดจำ<br>เรื่องเงินประกันความเสียหาย กรุณายืนยันกับเจ้าหน้าที่ เพราะเอกสารของการรถไฟฯ ยังระบุไม่ตรงกัน`,
       links: [L('info.html#rules', 'ดูเงื่อนไขทั้งหมด')] },
-    { id: 'cancel', label: 'ยกเลิกหรือเปลี่ยนวัน', keys: ['cancel', 'postpone', 'refund', '取消', '改期', '退款', 'ยกเลิก', 'ค่าธรรมเนียม', 'เลื่อน', 'เปลี่ยนวัน', 'เปลี่ยนแปลง', 'คืนเงิน'],
+    { id: 'cancel', label: 'ยกเลิกหรือเลื่อนวันเดินทาง', keys: ['cancel', 'postpone', 'refund', '取消', '改期', '退款', 'ยกเลิก', 'ค่าธรรมเนียม', 'เลื่อน', 'เปลี่ยนวัน', 'เปลี่ยนแปลง', 'คืนเงิน'],
       html: () => `ยกเลิกก่อนวันเดินทางตั้งแต่ <b>${RULES.cancelDays} วัน</b> ขึ้นไป ค่าธรรมเนียม ${RULES.cancelPct}% ของค่าเช่า (ไม่ต่ำกว่าคันละ ${baht(RULES.cancelMin)})<br>เปลี่ยนแปลงการเดินทางได้ 1 ครั้ง ค่าธรรมเนียมคันละ ${baht(RULES.changeFee)} ต้องแจ้งเป็นลายลักษณ์อักษรล่วงหน้าอย่างน้อย ${RULES.cancelDays} วัน`,
       links: [L('info.html#rules', 'ดูเงื่อนไขทั้งหมด')] },
     { id: 'wait', label: 'รถรอรับกลับ', keys: ['waiting', 'roundtrip', '等候', '往返', 'รอรับ', 'รถรอ', 'จอดรอ', 'จอดกี่', 'รอที่ปลายทาง', 'ไป-กลับ', 'ไปกลับ', 'ค้างคืน'],
       html: () => `กรณีไป-กลับ รถรอรับกลับที่ปลายทางไม่คิดค่าบริการสำหรับช่วงไม่เกิน <b>${RULES.waitHours} ชั่วโมง</b> หากเกินคิดค่าเสียประโยชน์รอคอยตามตารางในหน้าเงื่อนไข<br>ไม่ใช้กับ Royal Blossom และ KIHA ซึ่งคิดเป็นรายวันแล้ว`,
       links: [L('info.html#regs', 'ดูตารางค่ารอคอย')] },
     { id: 'origin', label: 'ขึ้นรถที่สถานีอื่น', keys: ['board', 'origin', '上车', '出发站', 'ขึ้นรถที่', 'ขึ้นที่', 'ขึ้นจาก', 'ต้นทาง', 'ออกจากสถานี'],
-      html: () => 'ขึ้นรถที่สถานีอื่นนอกจากกรุงเทพได้ โดยเลือก <b>สถานีต้นทาง</b> ในหน้าตรวจคิวและราคา ตามระเบียบคิดระยะทางจากสถานีกรุงเทพ เจ้าหน้าที่จะยืนยันขบวนและเวลาขึ้นรถให้',
+      html: () => 'ขึ้นรถที่สถานีอื่นนอกจากกรุงเทพได้ โดยเลือก <b>สถานีต้นทาง</b> ในหน้าตรวจคิวและราคา ตามระเบียบคิดระยะทางจากสถานีกรุงเทพ เจ้าหน้าที่จะยืนยันขบวนและเวลาขึ้นรถให้ทราบ',
       links: [L('quote.html', 'ตรวจคิวและราคา')] },
-    { id: 'cars', label: 'มีรถแบบไหนบ้าง', keys: ['seat', 'toilet', 'meeting', 'sleeper', 'whatcar', '车型', '座位', 'รถอะไร', 'รถแบบ', 'มีรถ', 'ประเภทรถ', 'รถนอน', 'รถประชุม', 'ตู้', 'ประชุม', 'กี่แบบ', 'ห้องน้ำ', 'แอร์', 'ปรับอากาศ', 'ที่นั่ง', 'กี่คน', 'โอทอป', 'ดีเซลราง', 'royal', 'kiha'],
+    { id: 'cars', label: 'ประเภทรถที่ให้เช่า', keys: ['seat', 'toilet', 'meeting', 'sleeper', 'whatcar', '车型', '座位', 'รถอะไร', 'รถแบบ', 'มีรถ', 'ประเภทรถ', 'รถนอน', 'รถประชุม', 'ตู้', 'ประชุม', 'กี่แบบ', 'ห้องน้ำ', 'แอร์', 'ปรับอากาศ', 'ที่นั่ง', 'กี่คน', 'โอทอป', 'ดีเซลราง', 'royal', 'kiha'],
       html: () => `มีรถหลายประเภท เช่น ${(typeof CARS !== 'undefined' ? CARS.filter(c => !c.hidden).slice(0, 7).map(c => esc(c.name)).join(' · ') : '')}<br>หน้าประเภทรถมีภาพตู้ สิ่งอำนวยความสะดวก และอัตราค่าเช่าของแต่ละประเภท`,
       links: [L('cars.html', 'ดูประเภทรถ')] },
     { id: 'lost', label: 'ลืมเลขอ้างอิง', keys: ['forgotmyreference', 'forgottenmyreference', 'forgotthereference', 'forgotreference', 'forgetmyreference', 'lostmyreference', 'lostthereference', 'lostreference', "don'trememberthereference", '忘记参考编号', '忘了参考编号', '找不到参考编号', '丢失参考编号', 'ลืมเลขอ้างอิง', 'จำเลขอ้างอิง', 'หาเลขอ้างอิง', 'เลขอ้างอิงหาย', 'ลืมเลข', 'จำเลข'],
@@ -45,11 +45,11 @@
     { id: 'track', label: 'ติดตามสถานะคำขอ', keys: ['status', 'track', 'reference', '状态', '参考编号', 'สถานะ', 'ติดตาม', 'เลขอ้างอิง', 'ตรวจสอบคำขอ', 'ส่งไปแล้ว'],
       html: () => `ติดตามได้ที่หน้า <b>ติดตามสถานะ</b> กรอกเลขอ้างอิงที่ได้ตอนส่งคำขอ (ขึ้นต้นด้วย DEMO-) หรือสแกน QR จากใบประเมิน`,
       links: [L('track.html', 'ติดตามสถานะ')] },
-    { id: 'contact', label: 'เบอร์โทรและที่อยู่', keys: ['phone', 'contact', 'address', '电话', '联系', 'เบอร์', 'โทร', 'ติดต่อ', 'ที่อยู่', 'สำนักงาน', 'เวลาทำการ', 'กี่โมง'],
+    { id: 'contact', label: 'หมายเลขโทรศัพท์และที่อยู่', keys: ['phone', 'contact', 'address', '电话', '联系', 'เบอร์', 'โทร', 'ติดต่อ', 'ที่อยู่', 'สำนักงาน', 'เวลาทำการ', 'กี่โมง'],
       html: () => `ติดต่อเจ้าหน้าที่ได้ที่ <b>${phoneLink()}</b><br>จันทร์–ศุกร์ 08.30–16.30 น. ยกเว้นวันหยุดนักขัตฤกษ์<br><span class="small muted">${esc(SITE.office)}</span>`,
       links: [], staff: true },
     { id: 'discount', label: 'ส่วนลด', keys: ['discount', 'student', '折扣', 'ส่วนลด', 'ลดราคา', 'นักศึกษา', 'ราชการ', 'ผ่อน', 'ยกเว้น'],
-      html: () => `ในเว็บ <b>ไม่มีส่วนลด</b> ทุกคนจองได้ในราคาเดียวกัน หากต้องการส่วนลด ขอยกเว้นค่าเช่า หรือขอผ่อนผันเงินมัดจำ กรุณาติดต่อการรถไฟฯ โดยตรง<br>หน่วยงานราชการและรัฐวิสาหกิจที่มีหนังสือเป็นทางการ ไม่ต้องวางเงินมัดจำ`,
+      html: () => `การจองผ่านเว็บไซต์ <b>ไม่มีส่วนลด</b> ผู้เช่าทุกรายจองได้ในราคาเดียวกัน หากต้องการส่วนลด ขอยกเว้นค่าเช่า หรือขอผ่อนผันเงินมัดจำ กรุณาติดต่อการรถไฟฯ โดยตรง<br>หน่วยงานราชการและรัฐวิสาหกิจที่มีหนังสือเป็นทางการ ไม่ต้องวางเงินมัดจำ`,
       links: [], staff: true },
   ];
 
@@ -58,13 +58,13 @@
 
   const norm = s => String(s || '').toLowerCase().replace(/\s+/g, '');
   const ASK = [
-    [/เบียร์|เหล้า|สุรา|ไวน์|แอลกอฮอล์|alcohol|beer|wine|drinking|喝酒|饮酒|啤酒/, 'ดื่มเหล้า'],
+    [/เบียร์|เหล้า|สุรา|ไวน์|แอลกอฮอล์|alcohol|beer|wine|drinking|喝酒|饮酒|啤酒/, 'ดื่มเครื่องดื่มแอลกอฮอล์'],
     [/บุหรี่|smok|吸烟|抽烟/, 'สูบบุหรี่'],
     [/สัตว์|หมา|สุนัข|แมว|สัมภาระ|กระเป๋า|\bpet|dog|cat(?!er)|luggage|baggage|宠物|行李/, 'นำสัตว์เลี้ยง'],
     [/รถเข็น|วีลแชร์|พิการ|ผู้สูงอายุ|wheelchair|disab|accessib|轮椅|残疾|残障/, 'ผู้ใช้เก้าอี้รถเข็น'],
     [/อาหาร|จัดเลี้ยง|ครัว|ข้าวกล่อง|food|cater|kitchen|餐|食物/, 'นำอาหาร'],
     [/หัวลำโพง|อภิวัฒน์|hualamphong|aphiwat|华南蓬/, 'หัวลำโพงหรือ'],
-    [/ล่าช้า|ดีเลย์|รถเสีย|รถไฟเสีย|การรถไฟฯ?ยกเลิก|รฟท\.?ยกเลิก|delay|breakdown|breaksdown|晚点|故障/, 'ถ้ารถไฟล่าช้า'],
+    [/ล่าช้า|ดีเลย์|รถเสีย|รถไฟเสีย|การรถไฟฯ?ยกเลิก|รฟท\.?ยกเลิก|delay|breakdown|breaksdown|晚点|故障/, 'หากรถไฟล่าช้า'],
     [/ประกันอุบัติเหตุ|ประกันผู้โดยสาร|ประกันการเดินทาง|ประกันภัย|insurance|保险/, 'ประกันอุบัติเหตุ'],
     [/ใบเสนอราคา|ใบกำกับ|ใบเสร็จ|quotation|taxinvoice|receipt|发票|报价单|收据/, 'ขอใบเสนอราคา'],
     [/พานักเรียน|โรงเรียน|ทัศนศึกษา|school|fieldtrip|学校|研学/, 'โรงเรียนพานักเรียน'],
@@ -102,24 +102,24 @@
     if (built) return; built = true;
     document.body.insertAdjacentHTML('beforeend', `
     <aside class="bot" id="bot" aria-label="ผู้ช่วยตอบคำถาม">
-      <section class="bot-panel" id="botPanel" role="dialog" aria-label="คุยกับน้องราง ผู้ช่วยของเว็บ" hidden>
-        <header class="bot-head">${AVATAR(40)}<div><b>น้องราง</b><span class="small">ผู้ช่วยตอบคำถามของเว็บ</span></div>
+      <section class="bot-panel" id="botPanel" role="dialog" aria-label="สนทนากับน้องราง ผู้ช่วยของเว็บไซต์" hidden>
+        <header class="bot-head">${AVATAR(40)}<div><b>น้องราง</b><span class="small">ผู้ช่วยตอบคำถามของเว็บไซต์</span></div>
           <button type="button" class="bot-x" id="botX" aria-label="ปิดผู้ช่วย">${ic('x')}</button></header>
-        <div class="bot-mode" id="botMode" hidden><span>${ic('user', 16)} กำลังคุยกับเจ้าหน้าที่</span><button type="button" class="bot-link" id="botBack">กลับไปคุยกับน้องราง</button></div>
+        <div class="bot-mode" id="botMode" hidden><span>${ic('user', 16)} กำลังสนทนากับเจ้าหน้าที่</span><button type="button" class="bot-link" id="botBack">กลับไปสนทนากับน้องราง</button></div>
         <div class="bot-log" id="botLog" role="log" aria-label="บทสนทนา" aria-live="polite" tabindex="0"></div>
         <form class="bot-in" id="botForm" autocomplete="off">
           <input id="botText" type="text" maxlength="120" placeholder="พิมพ์คำถามสั้น ๆ หรือกดปุ่มด้านบน" enterkeyhint="send" aria-label="พิมพ์คำถาม">
           <button class="btn grad" type="submit" aria-label="ส่งคำถาม">${ic('send')}</button>
         </form>
       </section>
-      <button type="button" class="bot-fab" id="botFab" aria-expanded="false" aria-controls="botPanel">${AVATAR(46)}<span class="bot-fab-t">ถามน้องราง</span><span class="bot-badge" id="botBadge" hidden></span></button>
+      <button type="button" class="bot-fab" id="botFab" aria-expanded="false" aria-controls="botPanel">${AVATAR(46)}<span class="bot-fab-t">น้องราง</span><span class="bot-badge" id="botBadge" hidden></span></button>
     </aside>`);
     icons($q('#bot'));
     place(); addEventListener('resize', place);
     $q('#botFab').onclick = () => toggle();
     $q('#botX').onclick = () => toggle(false);
     $q('#botPanel').addEventListener('keydown', e => { if (e.key === 'Escape') { toggle(false); $q('#botFab').focus(); } });
-    $q('#botBack').onclick = () => { setMode('bot'); botSay('กลับมาคุยกับน้องรางแล้วครับ ข้อความที่ส่งถึงเจ้าหน้าที่ยังอยู่ครบ เมื่อเจ้าหน้าที่ตอบ จะแจ้งที่ปุ่มน้องราง' , () => menu(false, true)); };
+    $q('#botBack').onclick = () => { setMode('bot'); botSay('กลับมาสนทนากับน้องรางแล้วครับ ข้อความที่ส่งถึงเจ้าหน้าที่ยังคงอยู่ครบถ้วน เมื่อเจ้าหน้าที่ตอบกลับ ระบบจะแจ้งเตือนที่ปุ่มน้องราง' , () => menu(false, true)); };
     $q('#botForm').onsubmit = e => {
       e.preventDefault(); const i = $q('#botText'), v = i.value.trim(); if (!v || sending) return;
       if (mode === 'staff') return sendStaff(v, i);
@@ -145,7 +145,7 @@
     build(); open = o;
     $q('#botPanel').hidden = !o; $q('#botFab').setAttribute('aria-expanded', o); $q('#bot').classList.toggle('open', o);
     if (o && !hist.length) { hello(); }
-    if (o && unread && mode !== 'staff') botSay(`เจ้าหน้าที่ตอบข้อความของคุณแล้วครับ${btns([['staff', 'ดูคำตอบของเจ้าหน้าที่', 'staff']])}`);
+    if (o && unread && mode !== 'staff') botSay(`เจ้าหน้าที่ตอบข้อความของท่านแล้วครับ${btns([['staff', 'ดูคำตอบของเจ้าหน้าที่', 'staff']])}`);
     if (o) { unread = 0; badge(); if (mode === 'staff') { pending.sort((x, y) => x.id - y.id).forEach(showStaffMsg); pending = []; pull(); } setTimeout(() => $q('#botText')?.focus({ preventScroll: true }), 50); }
   }
 
@@ -166,15 +166,15 @@
   }
 
   function hello() {
-    botSay(`สวัสดีครับ ผมน้องราง ผู้ช่วยของเว็บเช่ารถโดยสารจัดเฉพาะ<br>ตอบเรื่องราคา ขั้นตอน มัดจำ และเงื่อนไขได้ทันที ถ้ายังไม่พอจะส่งต่อให้เจ้าหน้าที่<br><span class="small muted">ผมเป็นระบบตอบอัตโนมัติ ไม่ใช่เจ้าหน้าที่ตัวจริง</span>`, () => menu(false, true));
+    botSay(`สวัสดีครับ น้องรางเป็นผู้ช่วยของเว็บไซต์เช่ารถโดยสารจัดเฉพาะ<br>ให้ข้อมูลเรื่องราคา ขั้นตอน มัดจำ และเงื่อนไขได้ทันที หากต้องการข้อมูลเพิ่มเติม ระบบจะส่งต่อให้เจ้าหน้าที่<br><span class="small muted">น้องรางเป็นระบบตอบคำถามอัตโนมัติ ไม่ใช่เจ้าหน้าที่</span>`, () => menu(false, true));
   }
   function menu(again, first) {
     const rows = MENU_IDS.map(id => ['t:' + id, esc(byId(id).label)]);
-    rows.push(['faq', 'คำถามที่พบบ่อย'], ['staff', 'คุยกับเจ้าหน้าที่', 'staff']);
-    botSay(`${first ? '' : again ? 'ยินดีครับ ' : ''}อยากให้ช่วยเรื่องไหน กดเลือกได้เลย${btns(rows)}`);
+    rows.push(['faq', 'คำถามที่พบบ่อย'], ['staff', 'สนทนากับเจ้าหน้าที่', 'staff']);
+    botSay(`${first ? '' : again ? 'ยินดีครับ ' : ''}กรุณาเลือกหัวข้อที่ต้องการสอบถาม${btns(rows)}`);
   }
   function followUp() {
-    return `${btns([['more', 'ถามเรื่องอื่น'], ['staff', 'ยังไม่ได้คำตอบ คุยกับเจ้าหน้าที่', 'staff'], ['done', 'พอแล้ว ขอบคุณ']])}`;
+    return `${btns([['more', 'สอบถามเรื่องอื่น'], ['staff', 'ยังไม่ได้รับคำตอบ สนทนากับเจ้าหน้าที่', 'staff'], ['done', 'สิ้นสุดการสอบถาม']])}`;
   }
   function topic(t) {
     if (!t) return menu();
@@ -183,7 +183,7 @@
   }
   function faqMenu() {
     const qs = faqAll().slice(0, 8).map(([q], i) => ['q:' + i, esc(q)]);
-    botSay(`เลือกคำถามได้เลยครับ${btns(qs.concat([['menu', 'กลับเมนูหลัก']]))}`);
+    botSay(`กรุณาเลือกคำถามที่ต้องการทราบ${btns(qs.concat([['menu', 'กลับเมนูหลัก']]))}`);
   }
   function faqAnswer(i) {
     const f = faqAll()[i]; if (!f) return menu();
@@ -194,21 +194,21 @@
     const r = findTopic(v);
     if (r?.topic) return topic(r.topic);
     if (r?.faq) return botSay(`<b>${esc(r.faq[0])}</b><br>${esc(r.faq[1])}${followUp()}`);
-    botSay(`ขออภัยครับ ผมยังไม่พบคำตอบของเรื่องนี้ ลองกดเลือกหัวข้อด้านล่าง หรือคุยกับเจ้าหน้าที่ได้เลย${btns([['menu', 'ดูหัวข้อทั้งหมด'], ['staff', 'คุยกับเจ้าหน้าที่', 'staff']])}`);
+    botSay(`ขออภัยครับ ระบบยังไม่พบคำตอบของเรื่องนี้ กรุณาเลือกหัวข้อด้านล่าง หรือสนทนากับเจ้าหน้าที่${btns([['menu', 'ดูหัวข้อทั้งหมด'], ['staff', 'สนทนากับเจ้าหน้าที่', 'staff']])}`);
   }
   // ส่งต่อเจ้าหน้าที่: ถ้าเชื่อมฐานข้อมูลได้ เปิดแชทจริงกับเจ้าหน้าที่หลังบ้าน · ไม่ได้ก็ให้ช่องทางอื่น (โทร / ส่งคำขอ / ติดตามสถานะ)
   function staffInfo(why) {
-    botSay(`${why ? esc(why) + '<br>' : ''}ช่องทางติดต่อเจ้าหน้าที่ มี 3 ทาง<ul class="bot-ul">
-      <li><b>โทรหาเจ้าหน้าที่</b><br>${phoneLink()}<br><span class="small muted">${esc(SITE.office)}</span></li>
+    botSay(`${why ? esc(why) + '<br>' : ''}การติดต่อเจ้าหน้าที่มี 3 ช่องทาง<ul class="bot-ul">
+      <li><b>โทรศัพท์ติดต่อเจ้าหน้าที่</b><br>${phoneLink()}<br><span class="small muted">${esc(SITE.office)}</span></li>
       <li><b>ฝากข้อความพร้อมคำขอ</b><br>กรอกคำขอที่หน้าตรวจคิว ขั้นตอนสุดท้ายมีช่อง "ข้อความถึงเจ้าหน้าที่" เจ้าหน้าที่จะอ่านพร้อมคำขอ${reply() ? '<br><span class="small muted">' + reply() + '</span>' : ''}</li>
       <li><b>มีเลขอ้างอิงแล้ว</b><br>ดูสถานะล่าสุดที่หน้าติดตามสถานะ</li></ul>${links([L('quote.html', 'ส่งคำขอพร้อมข้อความ'), L('track.html', 'ติดตามสถานะ')])}${btns([['menu', 'กลับเมนูหลัก']])}`);
   }
   function callInfo() { staffInfo(''); }
   function staff() {
-    if (!chatCapable() || chatBroken) return staffInfo(chatBroken ? 'ขออภัยครับ ระบบแชทกับเจ้าหน้าที่ยังไม่พร้อมใช้งานตอนนี้' : '');
+    if (!chatCapable() || chatBroken) return staffInfo(chatBroken ? 'ขออภัยครับ ขณะนี้ระบบสนทนากับเจ้าหน้าที่ยังไม่พร้อมใช้งาน' : '');
     if (store().id) return enterStaff(true);
     mode = 'name';
-    botSay(`ได้ครับ จะเชื่อมคุณกับเจ้าหน้าที่ ขอทราบชื่อที่ให้เจ้าหน้าที่เรียก (พิมพ์ชื่อแล้วกดส่ง หรือกดข้าม)<br><b>เจ้าหน้าที่อาจไม่ว่างตอบทันที ทิ้งข้อความฝากไว้ได้เลย</b> เจ้าหน้าที่จะอ่านและตอบกลับภายหลัง<br><span class="small muted">โปรดอย่าพิมพ์เลขบัตรประชาชน รหัสผ่าน หรือข้อมูลบัตรเครดิตในแชท</span>${btns([['skipname', 'ข้าม ไม่ระบุชื่อ'], ['call', 'โทรแทน']])}`, () => { $q('#botText').placeholder = 'พิมพ์ชื่อของคุณ'; });
+    botSay(`ระบบจะเชื่อมต่อท่านกับเจ้าหน้าที่ ขอทราบชื่อสำหรับใช้ในการสนทนา (พิมพ์ชื่อแล้วกดส่ง หรือกดข้าม)<br><b>เจ้าหน้าที่อาจไม่สามารถตอบได้ทันที ท่านสามารถฝากข้อความไว้ได้</b> เจ้าหน้าที่จะอ่านและตอบกลับภายหลัง<br><span class="small muted">โปรดอย่าพิมพ์เลขประจำตัวประชาชน รหัสผ่าน หรือข้อมูลบัตรเครดิตในการสนทนา</span>${btns([['skipname', 'ข้าม ไม่ระบุชื่อ'], ['call', 'โทรศัพท์แทน']])}`, () => { $q('#botText').placeholder = 'พิมพ์ชื่อของท่าน'; });
   }
   function gotName(v) { const n = v.replace(/[<>"`]/g, '').slice(0, 40).trim(); keep({ id: store().id || newId(), name: n }); enterStaff(false); }
   // สนทนาที่เจ้าหน้าที่ปิดแล้ว: ผู้เช่าพิมพ์ตอบไม่ได้ (ช่องพิมพ์ถูกล็อก) · เริ่มสนทนาใหม่ได้
@@ -216,12 +216,12 @@
     locked = b; const i = $q('#botText'), s = $q('#botForm button[type=submit]');
     i.disabled = b; s.disabled = b; $q('#bot').classList.toggle('locked', b);
     if (b) { i.value = ''; i.placeholder = 'เจ้าหน้าที่ปิดการสนทนานี้แล้ว'; }
-    else i.placeholder = mode === 'staff' ? 'พิมพ์ข้อความถึงเจ้าหน้าที่ (ฝากไว้ได้)' : mode === 'name' ? 'พิมพ์ชื่อของคุณ' : 'พิมพ์คำถามสั้น ๆ หรือกดปุ่มด้านบน';
+    else i.placeholder = mode === 'staff' ? 'พิมพ์ข้อความถึงเจ้าหน้าที่ (ฝากไว้ได้)' : mode === 'name' ? 'พิมพ์ชื่อของท่าน' : 'พิมพ์คำถามสั้น ๆ หรือกดปุ่มด้านบน';
   }
   function closedNotice() {
     const again = locked; setLocked(true); if (again) return;
-    say('เจ้าหน้าที่ปิดการสนทนานี้แล้ว จึงพิมพ์ตอบกลับในแชทนี้ไม่ได้', 'sys');
-    botSay(`หากยังมีคำถาม เริ่มสนทนาใหม่กับเจ้าหน้าที่ได้ หรือกลับไปถามน้องราง${btns([['newchat', 'เริ่มสนทนาใหม่', 'staff'], ['menu', 'กลับเมนูหลัก']])}`);
+    say('เจ้าหน้าที่ปิดการสนทนานี้แล้ว จึงไม่สามารถตอบกลับในการสนทนานี้ได้', 'sys');
+    botSay(`หากยังมีคำถาม ท่านสามารถเริ่มการสนทนาใหม่กับเจ้าหน้าที่ หรือกลับไปสอบถามน้องราง${btns([['newchat', 'เริ่มสนทนาใหม่', 'staff'], ['menu', 'กลับเมนูหลัก']])}`);
   }
   function newChat() {
     seen = new Set(); mine.clear(); pending = []; cursor = 0; loaded = false; wasClosed = false; unread = 0; badge();
@@ -236,13 +236,13 @@
   function setMode(m) {
     if (m !== 'staff' && locked) setLocked(false);
     mode = m; $q('#botMode').hidden = m !== 'staff';
-    $q('#botText').placeholder = m === 'staff' ? 'พิมพ์ข้อความถึงเจ้าหน้าที่ (ฝากไว้ได้)' : m === 'name' ? 'พิมพ์ชื่อของคุณ' : 'พิมพ์คำถามสั้น ๆ หรือกดปุ่มด้านบน';
+    $q('#botText').placeholder = m === 'staff' ? 'พิมพ์ข้อความถึงเจ้าหน้าที่ (ฝากไว้ได้)' : m === 'name' ? 'พิมพ์ชื่อของท่าน' : 'พิมพ์คำถามสั้น ๆ หรือกดปุ่มด้านบน';
     $q('#botText').maxLength = m === 'staff' ? 500 : 120;
     $q('#bot').classList.toggle('staffmode', m === 'staff');
   }
   async function enterStaff(returning) {
     setMode('staff');
-    botSay(`${returning ? 'กลับมาคุยกับเจ้าหน้าที่ต่อครับ' : 'เชื่อมต่อแล้วครับ'} พิมพ์ข้อความถึงเจ้าหน้าที่ได้เลย<br><b>ถ้าเจ้าหน้าที่ยังไม่ว่างตอบ ฝากข้อความไว้ได้</b> บอกเรื่องที่ต้องการและเลขอ้างอิง (ถ้ามี) ให้ครบในข้อความเดียว<br><span class="small muted">เจ้าหน้าที่ตอบในวันทำการ${reply() ? ' · ' + reply() : ''} ปิดหน้านี้แล้วกลับมาอ่านคำตอบได้ ข้อความไม่หาย</span>`);
+    botSay(`${returning ? 'กลับมาสนทนากับเจ้าหน้าที่แล้วครับ' : 'เชื่อมต่อแล้วครับ'} กรุณาพิมพ์ข้อความถึงเจ้าหน้าที่<br><b>หากเจ้าหน้าที่ยังไม่สามารถตอบได้ ท่านสามารถฝากข้อความไว้ได้</b> กรุณาระบุเรื่องที่ต้องการและเลขอ้างอิง (ถ้ามี) ให้ครบถ้วนในข้อความเดียว<br><span class="small muted">เจ้าหน้าที่ตอบในวันทำการ${reply() ? ' · ' + reply() : ''} ท่านสามารถปิดหน้านี้แล้วกลับมาอ่านคำตอบภายหลังได้ ข้อความจะยังคงอยู่</span>`);
     if (!loaded) { while (polling) await new Promise(r => setTimeout(r, 100)); await pull(); }
     pending.sort((x, y) => x.id - y.id).forEach(showStaffMsg); pending = []; unread = 0; badge(); startPoll();
     if (wasClosed) closedNotice();
@@ -263,7 +263,7 @@
       if (/CLOSED/.test(e.message)) { wasClosed = true; input.value = ''; closedNotice(); return; }
       const busy = /BUSY|มีคำขอเข้ามาเป็นจำนวนมาก/.test(e.message), miss = /could not find|does not exist|schema cache|ยังไม่ได้สร้างตารางในฐานข้อมูล/i.test(e.message);
       if (miss) chatBroken = true;
-      say(busy ? 'ส่งข้อความถี่เกินไป กรุณารอสักครู่แล้วลองใหม่ครับ' : miss ? 'ขออภัยครับ ระบบแชทกับเจ้าหน้าที่ยังไม่พร้อมใช้งาน' : 'ส่งไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่ หรือโทร ' + esc(SITE.phone), 'sys');
+      say(busy ? 'ส่งข้อความถี่เกินไป กรุณารอสักครู่แล้วลองอีกครั้ง' : miss ? 'ขออภัย ระบบสนทนากับเจ้าหน้าที่ยังไม่พร้อมใช้งาน' : 'ส่งไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง หรือติดต่อ โทร. ' + esc(SITE.phone), 'sys');
       if (miss) { setMode('bot'); staffInfo(''); }
     } finally { sending = false; }
   }
@@ -295,22 +295,22 @@
       if (!rows.length && loaded && seen.size) {   // สนทนานี้ไม่อยู่ในฐานข้อมูลแล้ว (เจ้าหน้าที่ลบ) → เริ่มสนทนาใหม่ได้
         seen = new Set(); mine.clear(); pending = []; cursor = 0; loaded = false; keep({ id: newId(), ref: '' });
         unread = 0; badge(); log().innerHTML = ''; hist = []; wasClosed = false; setLocked(false); setMode('bot');   // เจ้าหน้าที่ลบแชท → ล้างข้อความหน้าบ้านด้วย กลับเป็นเมนูน้องราง
-        if (open) { say('เจ้าหน้าที่ลบการสนทนานี้แล้ว หากต้องการคุยกับเจ้าหน้าที่อีกครั้ง กด "คุยกับเจ้าหน้าที่" ได้เลยครับ', 'sys'); menu(); }
+        if (open) { say('เจ้าหน้าที่ลบการสนทนานี้แล้ว หากต้องการสนทนากับเจ้าหน้าที่อีกครั้ง กรุณากด "สนทนากับเจ้าหน้าที่"', 'sys'); menu(); }
         return;
       }
       const closed = rows.length && rows[0].closed === true;
       if (closed && !wasClosed && mode === 'staff') closedNotice();
-      if (!closed && locked && mode === 'staff') { setLocked(false); say('เจ้าหน้าที่เปิดการสนทนานี้อีกครั้ง พิมพ์ข้อความได้แล้วครับ', 'sys'); }
+      if (!closed && locked && mode === 'staff') { setLocked(false); say('เจ้าหน้าที่เปิดการสนทนานี้อีกครั้ง ท่านสามารถพิมพ์ข้อความได้', 'sys'); }
       wasClosed = !!closed; loaded = true;
     } catch (e) { /* เงียบ: ลองใหม่รอบถัดไป */ } finally { polling = 0; }
   }
-  function badge() { const b = $q('#botBadge'); if (!b) return; b.hidden = !unread; b.textContent = unread > 9 ? '9+' : unread; $q('#botFab').setAttribute('aria-label', unread ? `ถามน้องราง มีข้อความใหม่จากเจ้าหน้าที่ ${unread} ข้อความ` : 'ถามน้องราง'); }
+  function badge() { const b = $q('#botBadge'); if (!b) return; b.hidden = !unread; b.textContent = unread > 9 ? '9+' : unread; $q('#botFab').setAttribute('aria-label', unread ? `สอบถามน้องราง มีข้อความใหม่จากเจ้าหน้าที่ ${unread} ข้อความ` : 'สอบถามน้องราง'); }
   let pollT = 0;
   function startPoll() {
     if (pollT || !chatCapable() || !store().id) return;
     pollT = setInterval(() => { if (document.hidden) return; tickN++; if (open && mode === 'staff') pull(); else if (tickN % 5 === 0) pull(); }, window.__botPollMs || 7000);   // ตัวแปรหน้าต่างใช้ในชุดทดสอบเท่านั้น
   }
-  function bye() { botSay('ยินดีครับ ถ้ามีคำถามอีก กดที่ปุ่มน้องรางได้ตลอด'); }
+  function bye() { botSay('ยินดีให้บริการครับ หากมีคำถามเพิ่มเติม สามารถกดปุ่มน้องรางได้ตลอดเวลา'); }
 
   window.helperInit = function () { if (!document.getElementById('bot')) build(); if (store().id) { startPoll(); setTimeout(pull, 2500); } };
   window.helperOpen = () => toggle(true);

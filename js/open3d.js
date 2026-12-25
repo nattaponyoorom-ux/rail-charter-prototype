@@ -7,7 +7,7 @@
   document.addEventListener('click', e => {
     if (!e.target.closest('[data-open3d]')) return;
     end(); d.showModal(); d.style.setProperty('--t3-top', d.querySelector('.box3d-head').offsetHeight - 1 + 'px');
-    if (window.train3d) p = train3d(box); else box.textContent = 'โหลดส่วนแสดง 3 มิติไม่สำเร็จ โหลดหน้านี้ใหม่แล้วลองอีกครั้ง';
+    if (window.train3d) p = train3d(box); else box.textContent = 'โหลดส่วนแสดง 3 มิติไม่สำเร็จ กรุณาโหลดหน้านี้ใหม่แล้วลองอีกครั้ง';
   });
   d.querySelector('.box3d-close').addEventListener('click', () => d.close());
   d.addEventListener('close', () => {

@@ -119,8 +119,8 @@ function forecastOf(all, rows) {
 
 function forecastCard(F, rate, avgRent) {
   const { P } = F;
-  if (!F.ready) return `<div class="note">${ic('clock')}<div><b>ข้อมูลยังไม่พอสำหรับพยากรณ์</b><br>ต้องมีข้อมูลเต็มอย่างน้อย ${P.need} ${P.name} ตอนนี้มี ${F.done.length} ${P.name}${F.readyOn ? ` · ระบบจะเริ่มพยากรณ์ให้เองวันที่ ${thDate(F.readyOn)}` : ''}</div></div>
-    <div class="actions" style="margin-top:12px;align-items:center"><button type="button" class="btn small line" data-demo>ดูตัวอย่างด้วยข้อมูลจำลอง</button><span class="small muted">ข้อมูลจริงไม่ถูกแตะต้อง</span></div>`;
+  if (!F.ready) return `<div class="note">${ic('clock')}<div><b>ข้อมูลยังไม่เพียงพอสำหรับการพยากรณ์</b><br>ต้องมีข้อมูลเต็มอย่างน้อย ${P.need} ${P.name} ปัจจุบันมี ${F.done.length} ${P.name}${F.readyOn ? ` · ระบบจะเริ่มพยากรณ์โดยอัตโนมัติในวันที่ ${thDate(F.readyOn)}` : ''}</div></div>
+    <div class="actions" style="margin-top:12px;align-items:center"><button type="button" class="btn small line" data-demo>ดูตัวอย่างด้วยข้อมูลจำลอง</button><span class="small muted">ไม่มีผลต่อข้อมูลจริง</span></div>`;
   const past = F.done.map((s, i) => ({ s, v: F.y[i] })).slice(-12), max = Math.max(4, ...past.map(x => x.v), ...F.next.map(x => x.hi));
   const step = Math.ceil(max / 4), top = step * 4, h = v => (v / top * 100).toFixed(1) + '%';
   const peak = past.reduce((a, b) => b.v > a.v ? b : a, past[0]);
@@ -131,17 +131,17 @@ function forecastCard(F, rate, avgRent) {
       ${fc || x === peak || i === past.length - 1 ? `<b style="bottom:${h(fc ? x.hi : x.v)}">${num(x.v)}</b>` : ''}</div><small>${d1}<br>${d2}</small></div>`;
   };
   const better = F.fit.base - F.fit.mae > .05;   // แม่นกว่าการทายว่าเท่าช่วงก่อนหรือไม่
-  const conf = F.done.length < 8 ? ['warn', 'ข้อมูลยังน้อย ใช้ดูแนวโน้มเท่านั้น'] : better && F.fit.mae <= F.fit.base * .8 ? ['ok', 'แม่นกว่าการทายว่าเท่าเดิม'] : ['muted', better ? 'แม่นกว่าการทายว่าเท่าเดิมเล็กน้อย' : 'ยังไม่แม่นกว่าการทายว่าเท่าเดิม'];
+  const conf = F.done.length < 8 ? ['warn', 'ข้อมูลยังมีจำนวนน้อย ใช้พิจารณาแนวโน้มเท่านั้น'] : better && F.fit.mae <= F.fit.base * .8 ? ['ok', 'แม่นยำกว่าการคาดว่าเท่าเดิม'] : ['muted', better ? 'แม่นยำกว่าการคาดว่าเท่าเดิมเล็กน้อย' : 'ยังไม่แม่นยำกว่าการคาดว่าเท่าเดิม'];
   const S = F.fit.sum, lo = Math.max(F.soFar, S ? S.lo : F.next.reduce((t, x) => t + x.lo, 0)), hi = Math.max(lo, S ? S.hi : F.next.reduce((t, x) => t + x.hi, 0)), unit = `${P.horizon} ${P.name}ข้างหน้า`;
   return `<p class="fc-lead"><span>คาดว่า ${unit}จะมีคำขอประมาณ <b>${num(F.total)} รายการ</b></span> <span class="badge ${conf[0]}">${conf[1]}</span></p>
-    <p class="small muted" style="margin:0 0 14px">ช่วงที่เป็นไปได้ ${num(lo)}–${num(hi)} รายการ (${S ? 'ประมาณ 80%' : 'ช่วงกว้างแบบระวังไว้ก่อน'}) · พยากรณ์จาก ${F.done.length} ${P.name}${rate != null && avgRent ? ` · ถ้ายืนยันในอัตราเดิม (${Math.round(rate * 100)}%) ค่าเช่าจะอยู่ราว ${baht(Math.round(F.total * rate * avgRent / 1000) * 1000)}` : ''}</p>
+    <p class="small muted" style="margin:0 0 14px">ช่วงที่เป็นไปได้ ${num(lo)}–${num(hi)} รายการ (${S ? 'ประมาณ 80%' : 'ช่วงกว้างเพื่อความระมัดระวัง'}) · พยากรณ์จาก ${F.done.length} ${P.name}${rate != null && avgRent ? ` · หากยืนยันในอัตราเดิม (${Math.round(rate * 100)}%) ค่าเช่าจะอยู่ที่ประมาณ ${baht(Math.round(F.total * rate * avgRent / 1000) * 1000)}` : ''}</p>
     <div class="fc-key small"><span><i></i>คำขอจริง</span><span><i class="next"></i>พยากรณ์</span><span><i class="range"></i>ช่วงที่เป็นไปได้</span></div>
     <div class="fc" role="img" aria-label="กราฟจำนวนคำขอราย${P.name} และพยากรณ์ ${unit} ดูตัวเลขทั้งหมดได้ในตารางด้านล่าง">
       <div class="fc-axis" aria-hidden="true">${[4, 3, 2, 1, 0].map(i => `<span>${step * i}</span>`).join('')}</div>
       <div class="fc-cols">${past.map((x, i) => col(x, i, false)).join('')}${F.next.map((x, i) => col(x, i, true)).join('')}</div></div>
-    <p class="small muted" style="margin:10px 0 0">${P.name}แรกของพยากรณ์คือ${P.name}นี้ซึ่งยังไม่จบ ได้รับแล้ว ${F.soFar} คำขอ</p>
+    <p class="small muted" style="margin:10px 0 0">${P.name}แรกของพยากรณ์คือ${P.name}นี้ซึ่งยังไม่สิ้นสุด ได้รับแล้ว ${F.soFar} คำขอ</p>
     <details class="fc-more"><summary>ดูตัวเลขและวิธีคำนวณ</summary>
-      <p class="small">วิธีที่ใช้: <b>${F.fit.name}</b> · ระบบทดลองทายย้อนหลัง ${F.fit.tests} ${P.name}แล้วเลือกวิธีที่ผิดน้อยที่สุด ผิดเฉลี่ย ${F.fit.mae.toFixed(1)} คำขอต่อ${P.name} เทียบกับการทายว่าเท่า${P.name}ก่อน ซึ่งผิดเฉลี่ย ${F.fit.base.toFixed(1)}${better || F.fit.key === 'same' ? '' : ' (ยังไม่ดีกว่าชัดเจน)'} · เป็นการประมาณจากอดีต ไม่รู้ล่วงหน้าถึงเหตุพิเศษ เช่น เทศกาลใหม่หรือการปิดเส้นทาง</p>
+      <p class="small">วิธีที่ใช้: <b>${F.fit.name}</b> · ระบบทดสอบพยากรณ์ย้อนหลัง ${F.fit.tests} ${P.name}แล้วเลือกวิธีที่คลาดเคลื่อนน้อยที่สุด คลาดเคลื่อนเฉลี่ย ${F.fit.mae.toFixed(1)} คำขอต่อ${P.name} เทียบกับการคาดว่าเท่า${P.name}ก่อน ซึ่งคลาดเคลื่อนเฉลี่ย ${F.fit.base.toFixed(1)}${better || F.fit.key === 'same' ? '' : ' (ยังไม่ดีกว่าอย่างชัดเจน)'} · เป็นการประมาณจากข้อมูลในอดีต ไม่ครอบคลุมเหตุพิเศษที่ไม่อาจทราบล่วงหน้า เช่น เทศกาลใหม่หรือการปิดเส้นทาง</p>
       <div class="scroll"><table aria-label="ตัวเลขพยากรณ์"><thead><tr><th>${P.name}</th><th class="num">คำขอ</th><th class="num">ต่ำสุด–สูงสุดที่คาด</th></tr></thead><tbody>
       ${past.map(x => `<tr><td>${P.label(x.s)}</td><td class="num">${x.v}</td><td class="num">–</td></tr>`).join('')}${F.next.map(x => `<tr><td>${P.label(x.s)} (พยากรณ์)</td><td class="num">${num(x.v)}</td><td class="num">${x.lo}–${x.hi}</td></tr>`).join('')}</tbody></table></div></details>`;
 }
@@ -157,7 +157,7 @@ function reports() {
   const held = l => l.filter(holds), rent = l => held(l).reduce((s, q) => s + q.price, 0), decided = l => l.filter(q => q.st !== 0);
   const lead = l => medianOf(l.filter(q => q.at).map(q => Math.round((toDate(q.date) - toDate(madeOn(q))) / 864e5)));
 
-  $('#statNote').innerHTML = statDemo ? note('warn', 'alert', '<b>กำลังแสดงข้อมูลจำลอง</b> ตัวเลขในหน้านี้ไม่ใช่ของจริง ใช้ดูวิธีทำงานของกราฟเท่านั้น <button type="button" class="btn small line" data-demo>กลับไปดูข้อมูลจริง</button>') : '';
+  $('#statNote').innerHTML = statDemo ? note('warn', 'alert', '<b>กำลังแสดงข้อมูลจำลอง</b> ตัวเลขในหน้านี้ไม่ใช่ข้อมูลจริง ใช้เพื่อแสดงการทำงานของกราฟเท่านั้น <button type="button" class="btn small line" data-demo>กลับไปดูข้อมูลจริง</button>') : '';
   const delta = (f, show) => { if (!old) return ''; const a = f(cur), b = f(old); if (old.length < 10) return `<small class="sd">${days} วันก่อนหน้า ${show(b)}</small>`;   // ฐานน้อยกว่า 10 คำขอ: บอกจำนวน ไม่บอกเปอร์เซ็นต์
     if (!b) return ''; const p = Math.round((a - b) / b * 100); return `<small class="sd">${p > 0 ? '▲' : p < 0 ? '▼' : '='} ${Math.abs(p)}% จาก ${days} วันก่อนหน้า</small>`; };
   $('#rstats').innerHTML = [
@@ -183,13 +183,13 @@ function reports() {
   const mm = Math.max(1, ...months.map(m => m.ok + m.wait));
   $('#byAhead').innerHTML = months.map(m => `<div><div class="rowhd"><span>${ymLabel(m.ym)}</span><b>${m.ok} เที่ยว${m.wait ? ` <span class="muted" style="font-weight:400">+ รอยืนยัน ${m.wait}</span>` : ''}</b></div>
     <div class="bar two"><span style="width:${m.ok / mm * 100}%"></span><span class="wait" style="width:${m.wait / mm * 100}%"></span></div></div>`).join('')
-    + `<p class="small muted" style="margin:0">นับตั้งแต่วันนี้${rate != null && months.some(m => m.wait) ? ` · จากอัตราที่ผ่านมา คำขอที่รออยู่น่าจะได้ยืนยันราว ${Math.round(rate * 100)}%` : ''}</p>`;
+    + `<p class="small muted" style="margin:0">นับตั้งแต่วันนี้${rate != null && months.some(m => m.wait) ? ` · จากอัตราที่ผ่านมา คาดว่าคำขอที่รอยืนยันจะได้รับการยืนยันประมาณ ${Math.round(rate * 100)}%` : ''}</p>`;
 
   // การใช้รถ 30 วัน (จากคิวจริงเสมอ)
   const U = utilRows().filter(r => car < 0 || r.i === car).sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1)), busy = U.filter(r => r.pct || r.closedDays), idle = U.length - busy.length;
   $('#byUtil').innerHTML = statDemo ? empty('ส่วนนี้ใช้คิวจริงเท่านั้น จึงไม่แสดงในโหมดข้อมูลจำลอง') : (busy.map(r => bar(`${esc(r.c.name)}<br><span class="small muted">${r.best.n
       ? `ช่วงว่างยาวสุดใน 60 วัน: ${r.best.n} วัน (${thShort(r.best.from)}${r.best.n > 1 ? ' – ' + thShort(r.best.to) : ''})` : 'ไม่มีวันที่ว่างทั้งกลุ่มใน 60 วันนี้'}${r.closedDays ? ` · ปิดซ่อม ${r.closedDays} วัน` : ''}</span>`,
-      r.pct ?? 0, 100, 'var(--brand)', '%')).join('') || '') + `<p class="small muted" style="margin:0">${!busy.length ? 'ยังไม่มีคิวใน 30 วันข้างหน้า · ' : idle ? `อีก ${idle} กลุ่มยังไม่มีคิวใน 30 วันนี้ · ` : ''}คิดจากคิวที่ยืนยันแล้ว ไม่นับวันปิดซ่อม</p>`;
+      r.pct ?? 0, 100, 'var(--brand)', '%')).join('') || '') + `<p class="small muted" style="margin:0">${!busy.length ? 'ยังไม่มีคิวใน 30 วันข้างหน้า · ' : idle ? `อีก ${idle} กลุ่มยังไม่มีคิวใน 30 วันนี้ · ` : ''}คำนวณจากคิวที่ยืนยันแล้ว ไม่นับวันปิดซ่อม</p>`;
 
   const topList = (el, map, unit, none) => { const l = Object.entries(map).sort((a, b) => b[1] - a[1]), m = Math.max(1, ...l.map(x => x[1]));
     $(el).innerHTML = l.length ? l.slice(0, 5).map(([k, n], i) => bar(esc(k), n, m, i ? 'var(--field)' : 'var(--brand)', unit)).join('') + (l.length > 5 ? `<p class="small muted" style="margin:0">อีก ${l.length - 5} รายการ รวม ${l.slice(5).reduce((s, x) => s + x[1], 0)} คำขอ</p>` : '') : empty(none); };
@@ -209,10 +209,10 @@ function funnel(cur, car, from) {
   const S = statDemo ? null : SITE_STATS, since = S && S.length ? S[0].day : '';
   const l = since ? cur.filter(q => madeOn(q) >= since) : cur;   // เทียบเฉพาะช่วงที่เริ่มนับผู้เข้าเว็บแล้ว
   const sum = k => (S || []).filter(r => r.k === k && (!from || r.day >= from)).reduce((s, r) => s + r.n, 0);
-  const web = since && car < 0 ? [['เข้าชมเว็บ', sum('visit')], ['ตรวจคิวและราคา', sum('check')]] : [];
+  const web = since && car < 0 ? [['เข้าชมเว็บไซต์', sum('visit')], ['ตรวจคิวและราคา', sum('check')]] : [];
   const steps = [...web, ['ส่งคำขอ', l.length], ['ยืนยันแล้ว', l.filter(holds).length]];
   $('#byFunnel').innerHTML = `<ol class="fsteps">${steps.map(([t, n], i) => `<li><b>${n.toLocaleString('th-TH')}</b><span>${t}</span>${i && steps[i - 1][1] ? `<span class="small muted">${steps[i - 1][1] < 10 ? `จาก ${steps[i - 1][1]}` : pctOf(n, steps[i - 1][1]) + ' ของขั้นก่อน'}</span>` : ''}</li>`).join('')}</ol>`
-    + `<p class="small muted" style="margin:0">${statDemo ? 'ข้อมูลจำลองไม่มียอดเข้าเว็บ' : since ? `เริ่มนับผู้เข้าเว็บ ${thDate(since)} · นับเป็นยอดรวม ไม่เก็บว่าใครเข้า${car >= 0 ? ' · ยอดเข้าเว็บดูได้เมื่อเลือกทุกกลุ่ม' : ''}` : S ? 'ยังไม่มียอดเข้าเว็บ ระบบเริ่มนับเมื่อมีผู้เข้าชมครั้งถัดไป' : !SB_ON ? 'ยอดเข้าเว็บใช้ได้เมื่อเชื่อมฐานข้อมูล' : 'ยังไม่มียอดเข้าเว็บ ถ้ายังไม่เคยเปิดใช้ ให้ผู้ดูแลระบบปรับฐานข้อมูลก่อน 1 ครั้ง'}</p>`;
+    + `<p class="small muted" style="margin:0">${statDemo ? 'ข้อมูลจำลองไม่มีจำนวนการเข้าชมเว็บไซต์' : since ? `เริ่มนับผู้เข้าชมเว็บไซต์ตั้งแต่วันที่ ${thDate(since)} · นับเป็นจำนวนรวม ไม่เก็บข้อมูลว่าผู้ใดเข้าชม${car >= 0 ? ' · จำนวนการเข้าชมแสดงเมื่อเลือกทุกกลุ่ม' : ''}` : S ? 'ยังไม่มีจำนวนการเข้าชมเว็บไซต์ ระบบจะเริ่มนับเมื่อมีผู้เข้าชมครั้งถัดไป' : !SB_ON ? 'จำนวนการเข้าชมเว็บไซต์ใช้ได้เมื่อเชื่อมต่อฐานข้อมูล' : 'ยังไม่มีจำนวนการเข้าชมเว็บไซต์ หากยังไม่เคยเปิดใช้ กรุณาให้ผู้ดูแลระบบปรับปรุงฐานข้อมูลก่อน 1 ครั้ง'}</p>`;
 }
 
 // สรุปเป็นประโยค ไม่เกิน 3 ข้อ เฉพาะเรื่องที่ช่วยตัดสินใจ
@@ -220,7 +220,7 @@ function insights(fc, U, car) {
   const out = [];
   if (fc.ready) {
     const now = avgOf(fc.y.slice(-4)), next = fc.total / fc.next.length, p = now ? Math.round((next - now) / now * 100) : 0;
-    out.push(Math.abs(p) < 10 ? `จำนวนคำขอมีแนวโน้มใกล้เคียงเดิม ราว ${num(next)} รายการต่อ${fc.P.name}` : `จำนวนคำขอมีแนวโน้ม${p > 0 ? 'เพิ่มขึ้น' : 'ลดลง'}ราว ${Math.abs(p)}% เทียบกับ 4 ${fc.P.name}ล่าสุด`);
+    out.push(Math.abs(p) < 10 ? `จำนวนคำขอมีแนวโน้มใกล้เคียงเดิม ประมาณ ${num(next)} รายการต่อ${fc.P.name}` : `จำนวนคำขอมีแนวโน้ม${p > 0 ? 'เพิ่มขึ้น' : 'ลดลง'}ประมาณ ${Math.abs(p)}% เทียบกับ 4 ${fc.P.name}ล่าสุด`);
   }
   if (!statDemo) {
     const hot = U.filter(r => r.pct >= 60)[0];
@@ -230,7 +230,7 @@ function insights(fc, U, car) {
     if (top) out.push(`ใน 30 วันที่ผ่านมา มีผู้ตรวจคิว ${esc(CARS[+top[0]].name)} แล้วพบว่าไม่ว่าง ${top[1]} ครั้ง`);
   }
   $('#statSum').hidden = !out.length;
-  $('#statSum').innerHTML = out.length ? `<h2>สรุปสั้น ๆ</h2><ul>${out.slice(0, 3).map(x => `<li>${x}</li>`).join('')}</ul>` : '';
+  $('#statSum').innerHTML = out.length ? `<h2>สรุปโดยย่อ</h2><ul>${out.slice(0, 3).map(x => `<li>${x}</li>`).join('')}</ul>` : '';
 }
 
 // เปิดหน้าสถิติ: วาดจากข้อมูลที่มีก่อน แล้วเติมยอดเข้าเว็บเมื่อโหลดเสร็จ (โหลดไม่ได้ = ใช้ค่าเดิม)

@@ -16,9 +16,9 @@ const MENU = {
     ['info.html#faq', 'help', 'คำถามพบบ่อย', 'คำตอบสำหรับข้อสงสัยที่พบบ่อย'],
   ],
   info: [
-    ['info.html#contact', 'phone', 'ติดต่อเจ้าหน้าที่', 'ที่อยู่ เบอร์โทร ช่องทางยื่นหนังสือ'],
+    ['info.html#contact', 'phone', 'ติดต่อเจ้าหน้าที่', 'ที่อยู่ หมายเลขโทรศัพท์ ช่องทางยื่นหนังสือ'],
     ['about.html', 'book', 'เกี่ยวกับโครงงาน', 'ที่มา ยุทธศาสตร์ หลักการออกแบบ'],
-    ['staff.html', 'shield', 'สำหรับเจ้าหน้าที่', 'จัดคิว ตรวจใบประเมิน อัปเดตข้อมูล'],
+    ['staff.html', 'shield', 'สำหรับเจ้าหน้าที่', 'จัดคิว ตรวจใบประเมิน ปรับปรุงข้อมูล'],
   ],
 };
 // แถบล่างบนมือถือ (ช่องกลางคือปุ่มใหญ่)
@@ -55,9 +55,9 @@ const imgUrl = f => /^(https?:|data:|img\/|photos\/)/.test(f) ? f
 const faqNow = (list = FAQ) => list.map(([q, a]) => [q, a.replace('เงินมัดจำ 50%', `เงินมัดจำ ${RULES.depositPct}%`).replace('ไม่คิดค่าบริการ 24 ชั่วโมง', `ไม่คิดค่าบริการ ${RULES.waitHours} ชั่วโมง`)]);
 // คำถามทั้งหมดที่น้องรางใช้ตอบ: ที่แสดงบนหน้าเว็บ + คำถามอื่น + เรื่องที่ตัวเลขมาจาก RULES
 const faqAll = () => { const R = RULES; return [...faqNow(), ...faqNow(FAQ_BOT),
-  ...(R.replyDays ? [['หลังส่งคำขอ จะได้รับคำตอบเมื่อใด', `เจ้าหน้าที่ตรวจสอบรถว่างแล้วยืนยันหรือแจ้งว่ายืนยันไม่ได้ ภายใน ${R.replyDays} วันทำการ นับจากวันที่ส่งคำขอ ดูสถานะได้ที่หน้าติดตามสถานะ`]] : []),
+  ...(R.replyDays ? [['หลังส่งคำขอ จะได้รับคำตอบเมื่อใด', `เจ้าหน้าที่จะตรวจสอบรถว่าง แล้วยืนยันหรือแจ้งว่าไม่สามารถยืนยันได้ ภายใน ${R.replyDays} วันทำการ นับจากวันที่ส่งคำขอ ตรวจสอบสถานะได้ที่หน้าติดตามสถานะ`]] : []),
   ['หากต้องการเลื่อนหรือยกเลิกการเดินทาง ต้องดำเนินการอย่างไร', `แจ้งเป็นลายลักษณ์อักษรอย่างน้อย ${R.cancelDays} วันก่อนเดินทาง เลื่อนหรือเปลี่ยนได้ 1 ครั้ง ค่าธรรมเนียม ${baht(R.changeFee)} ต่อคัน ส่วนการยกเลิกคิดค่าธรรมเนียม ${R.cancelPct}% ของค่าเช่า (ไม่ต่ำกว่าคันละ ${baht(R.cancelMin)})`],
-  ['หากลืมเลขอ้างอิง ต้องดำเนินการอย่างไร', `เครื่องที่ใช้ส่งคำขอจะมีรายการคำขอในหน้าติดตามสถานะ หากใช้เครื่องอื่น กรุณาโทร ${telText()} แล้วแจ้งชื่อ เบอร์โทร และวันเดินทาง`],
+  ['หากลืมเลขอ้างอิง ต้องดำเนินการอย่างไร', `เครื่องที่ใช้ส่งคำขอจะมีรายการคำขอในหน้าติดตามสถานะ หากใช้เครื่องอื่น กรุณาติดต่อเจ้าหน้าที่ โทร. ${telText()} พร้อมแจ้งชื่อ หมายเลขโทรศัพท์ และวันเดินทาง`],
 ]; };
 // หัวเว็บหน้าแรก: ใช้ทั้งหน้าแรกและภาพตัวอย่างในหลังบ้าน จึงหน้าตาเหมือนกันเสมอ
 const heroTitle = h => `${esc(h.t1)}${h.t2 ? `<br><span>${esc(h.t2)}</span>` : ''}`;
@@ -181,7 +181,7 @@ function paidDeposit(q) {
 }
 // วันเดินทางกระชั้น: กำหนดยื่นหนังสือมาถึงก่อนหรือพร้อมกำหนดที่เจ้าหน้าที่ตอบคำขอ → ต้องโทร ไม่ใช่รอ
 const tightDate = q => submitDeadline(q.date) <= iso(addWorkdays(today(), RULES.replyDays || 0));
-const tightText = q => `<b>วันเดินทางนี้กระชั้น</b> ต้องยื่นหนังสือภายใน ${thDate(submitDeadline(q.date))} กรุณาโทรหาเจ้าหน้าที่ ${officeTel()} ทันทีหลังส่งคำขอ ไม่ต้องรอการตอบกลับ`;
+const tightText = q => `<b>วันเดินทางนี้กระชั้นชิด</b> ต้องยื่นหนังสือภายใน ${thDate(submitDeadline(q.date))} กรุณาโทรศัพท์ติดต่อเจ้าหน้าที่ ${officeTel()} ทันทีหลังส่งคำขอ โดยไม่ต้องรอการตอบกลับ`;
 function termsOf(q) {
   const deposit = paidDeposit(q) ?? Math.round(q.price * RULES.depositPct / 100), cancelBy = iso(addDays(toDate(q.date), -RULES.cancelDays));
   let changeBy = toDate(cancelBy); while (!isWorkday(changeBy)) changeBy = addDays(changeBy, -1);
@@ -291,7 +291,7 @@ function rememberMine(ref) {
 }
 // ล้างรายการ: ลบชื่อและเบอร์โทรของคำขอเหล่านั้น การค้นหาล่าสุด แชท และสิ่งที่กรอกค้างไว้ในแท็บ (สำหรับเครื่องที่ใช้ร่วมกัน)
 const unsentMine = () => { if (typeof SB_ON === 'undefined' || !SB_ON) return []; const refs = new Set(mineRefs()); return load().filter(q => !q.pub && refs.has(q.ref)); };   // ส่งไม่สำเร็จ: ไม่มีชื่อและเบอร์แล้วส่งซ้ำไม่ได้ จึงลบทั้งรายการ
-const unsentWarn = () => { const n = unsentMine().length; return n ? ` มีคำขอที่ยังส่งไม่สำเร็จ ${n} รายการ จะถูกลบและส่งซ้ำไม่ได้` : ''; };
+const unsentWarn = () => { const n = unsentMine().length; return n ? ` มีคำขอที่ยังส่งไม่สำเร็จ ${n} รายการ ซึ่งจะถูกลบและไม่สามารถส่งซ้ำได้` : ''; };
 function forgetMine() {
   const refs = new Set(mineRefs()), gone = new Set(unsentMine().map(q => q.ref));
   save(load().filter(q => !gone.has(q.ref)).map(q => { if (!q.pub && !refs.has(q.ref)) return q; const { name, org, phone, msg, dbc, ...rest } = q; return rest; }));
@@ -319,7 +319,7 @@ function icsFor(q) {
     `DTSTART;VALUE=DATE:${ymd(from)}`, `DTEND;VALUE=DATE:${ymd(iso(addDays(toDate(to), 1)))}`,
     `SUMMARY:${text(L(title))}`, `DESCRIPTION:${text(L(desc))}`, `URL:${trackLink(q.ref)}`, 'TRANSP:TRANSPARENT',
     ...(alarm ? ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${text(L(title))}`, `TRIGGER:${alarm}`, 'END:VALARM'] : []), 'END:VEVENT'];
-  const note = `เลขอ้างอิง ${q.ref}\nสถานะตอนบันทึก: ${statusName(q.st)}\nตัวอย่างเพื่อการศึกษา ตรวจสถานะล่าสุดได้ที่\n${trackLink(q.ref)}`;
+  const note = `เลขอ้างอิง ${q.ref}\nสถานะตอนบันทึก: ${statusName(q.st)}\nตัวอย่างเพื่อการศึกษา ตรวจสอบสถานะล่าสุดได้ที่\n${trackLink(q.ref)}`;
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Rail Charter student project//TH', 'CALSCALE:GREGORIAN',
     ...event('trip', q.date, lastDay(q), `${L('เดินทาง:')} ${car} ${L(routeName(q))}`, note, '-P1D')];
   const due = submitDeadline(q.date);
@@ -342,7 +342,7 @@ function saveIcs(q) {
   a.download = `rail-charter-${q.ref}.ics`;
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-  toast('บันทึกไฟล์ปฏิทินแล้ว เปิดไฟล์เพื่อเพิ่มลงปฏิทิน');
+  toast('บันทึกไฟล์ปฏิทินแล้ว กรุณาเปิดไฟล์เพื่อเพิ่มลงในปฏิทิน');
 }
 
 // ---------- ใบประเมินราคา ----------
@@ -358,17 +358,17 @@ function waitEstimate(q) {
 function termsHTML(q) {
   if (q.st === 4 || q.st < 0 || q.date < iso(today())) return '';
   const T = termsOf(q), now = iso(today()), st = q.st == null ? 0 : q.st, rows = [];
-  if (st < 2) rows.push(['ยื่นหนังสือขอเช่า พร้อมเงินมัดจำ', T.due >= now ? `ภายใน <b>${thDate(T.due)}</b><br>เงินมัดจำ <b>${baht(T.deposit)}</b> (${RULES.depositPct}%)` : `เลยกำหนด (${thDate(T.due)}) แล้ว กรุณาติดต่อเจ้าหน้าที่`]);
+  if (st < 2) rows.push(['ยื่นหนังสือขอเช่า พร้อมเงินมัดจำ', T.due >= now ? `ภายใน <b>${thDate(T.due)}</b><br>เงินมัดจำ <b>${baht(T.deposit)}</b> (${RULES.depositPct}%)` : `พ้นกำหนด (${thDate(T.due)}) แล้ว กรุณาติดต่อเจ้าหน้าที่`]);
   if (st < 3) rows.push(['ชำระค่าเช่าส่วนที่เหลือ', T.balance <= 0 ? (T.balance < 0 ? `ชำระไว้เกิน <b>${baht(-T.balance)}</b> เจ้าหน้าที่จะติดต่อเรื่องคืนเงิน` : 'ไม่มียอดค้างชำระ') : `<b>${baht(T.balance)}</b> ภายใน ${RULES.payDays} วันทำการหลังได้รับอนุมัติ<br><span class="small muted">เกินกำหนดจะยกเลิกการเช่าและริบเงินมัดจำ</span>`]);
   rows.push(['ยกเลิกหลังยืนยันคิว', T.cancelBy >= now
     ? `แจ้งภายใน <b>${thDate(T.cancelBy)}</b><br>ค่าธรรมเนียมประมาณ <b>${baht(T.fee)}</b> <span class="small muted">(${RULES.cancelPct}% ของค่าเช่า ไม่ต่ำกว่า ${baht(RULES.cancelMin)}) พ้นกำหนดไม่คืนค่าเช่า</span>`
     : 'พ้นกำหนดยกเลิกแบบคืนเงินแล้ว']);
-  rows.push(['ขอเลื่อนวัน (หลังยื่นหนังสือแล้ว)', T.changeBy >= now
+  rows.push(['ขอเลื่อนวันเดินทาง (หลังยื่นหนังสือแล้ว)', T.changeBy >= now
     ? `เลื่อนได้ 1 ครั้ง แจ้งเป็นหนังสือภายใน <b>${thDate(T.changeBy)}</b><br>ค่าธรรมเนียม <b>${baht(RULES.changeFee)}</b> ต่อคัน`
     : 'พ้นกำหนดขอเลื่อนแล้ว']);
-  return `<section class="terms" aria-labelledby="termsH-${q.ref}"><h3 id="termsH-${q.ref}">กรณีเปลี่ยนแปลงแผน · กำหนดสำคัญของทริปนี้</h3>
+  return `<section class="terms" aria-labelledby="termsH-${q.ref}"><h3 id="termsH-${q.ref}">กรณีเปลี่ยนแปลงแผน · กำหนดสำคัญของการเดินทางนี้</h3>
     <table aria-labelledby="termsH-${q.ref}"><tbody>${rows.map(([h, t]) => `<tr><th scope="row">${h}</th><td>${t}</td></tr>`).join('')}</tbody></table>
-    <p class="small muted">ตามเงื่อนไขการเช่าที่ใช้อยู่ตอนนี้ · รายละเอียดครบอยู่ที่หน้า <a href="info.html#rules">เงื่อนไขและติดต่อ</a></p></section>`;
+    <p class="small muted">ตามเงื่อนไขการเช่าที่ใช้ในปัจจุบัน · ดูรายละเอียดทั้งหมดได้ที่หน้า <a href="info.html#rules">เงื่อนไขและติดต่อ</a></p></section>`;
 }
 function quoteHTML(q) {
   const C = CARS[q.car];
@@ -408,7 +408,7 @@ function quoteHTML(q) {
     </table>
     <p class="small muted" style="margin-top:12px">${C.daily ? 'ค่าเจ้าหน้าที่ควบคุมเครื่องเสียง (ถ้ามี) กรุณาสอบถามเจ้าหน้าที่' : `ยังไม่รวมค่าเจ้าหน้าที่ควบคุมเครื่องเสียง ${baht(RULES.soundFee)} ต่อคันต่อเที่ยว`}${w || C.daily ? '' : ` และค่าเสียประโยชน์รอคอยกรณีรอเกิน ${RULES.waitHours} ชั่วโมง`} ·
     ${C.daily ? '' : esc(q.rateVersion || SITE.rateVersion) + ' · '}${C.daily ? 'ราคาเหมาทั้งขบวนตามประกาศของการรถไฟฯ กรณีค้างคืนเจ้าหน้าที่จะยืนยันราคาอีกครั้ง' : 'ขบวนพิเศษต้องให้เจ้าหน้าที่ประเมิน'}<br>
-    ต้องการส่วนลด ขอยกเว้นค่าเช่า หรือขอผ่อนผันเงินมัดจำ กรุณาติดต่อการรถไฟฯ โดยตรง โทร ${esc(telText())}</p>
+    ต้องการส่วนลด ขอยกเว้นค่าเช่า หรือขอผ่อนผันเงินมัดจำ กรุณาติดต่อการรถไฟฯ โดยตรง โทร. ${esc(telText())}</p>
     ${terms && q.st == null ? `<details class="termsbox"><summary>กำหนดสำคัญ: ยื่นหนังสือภายใน ${thDate(submitDeadline(q.date))} · ยกเลิกมีค่าธรรมเนียม</summary>${terms}</details>` : terms}
   </article>`;
 }
@@ -429,7 +429,7 @@ function letterHTML(q) {
     <p>วัตถุประสงค์ ${blank}${blank}<br>เวลาหรือขบวนที่ต้องการ ${blank}${blank}<br>เครื่องเสียง อาหาร และอุปกรณ์ที่นำขึ้นรถ ${blank}<br>ผู้ใช้เก้าอี้รถเข็นหรือต้องการความช่วยเหลือ .......... คน</p>
     <p class="indent">จึงเรียนมาเพื่อโปรดพิจารณา</p>
     <p class="c" style="margin-top:32px">ขอแสดงความนับถือ<br><br><br>(${q.name ? esc(q.name) : blank})<br>ตำแหน่ง ${blank}</p>
-    <p class="small">ผู้ติดต่อ ${q.name ? esc(q.name) : blank} โทร ${q.phone ? esc(q.phone) : blank}</p>
+    <p class="small">ผู้ติดต่อ ${q.name ? esc(q.name) : blank} โทร. ${q.phone ? esc(q.phone) : blank}</p>
   </article>`;
 }
 
@@ -471,7 +471,7 @@ function amendHTML(q, kind, to = {}) {   // to = { date, back } วันให�
     : `<p class="indent">เนื่องจาก ${blank}${blank} จึงขอยกเลิกการเช่าดังกล่าว โดยรับทราบค่าธรรมเนียมการยกเลิกตามระเบียบ และขอรับเงินส่วนที่มีสิทธิ์ได้คืน (ถ้ามี)</p>`}
     <p class="indent">จึงเรียนมาเพื่อโปรดพิจารณา</p>
     <p class="c" style="margin-top:40px">ขอแสดงความนับถือ<br><br><br>(${q.name ? esc(q.name) : blank})<br>ตำแหน่ง ${blank}</p>
-    <p class="small">ผู้ติดต่อ ${q.name ? esc(q.name) : blank} โทร ${q.phone ? esc(q.phone) : blank}</p>
+    <p class="small">ผู้ติดต่อ ${q.name ? esc(q.name) : blank} โทร. ${q.phone ? esc(q.phone) : blank}</p>
   </article>`;
 }
 
@@ -492,8 +492,8 @@ function drawQR(box, text, size = 120) {
 // name/ref = ชื่อเอกสาร (ขึ้นในหัวกระดาษและเป็นชื่อไฟล์ PDF)
 let endPrint = null;
 function printEl(el, name = '', ref = '') {
-  if (!el) { toast('ยังไม่พบเอกสารที่จะพิมพ์ กรุณาโหลดหน้านี้ใหม่แล้วกดอีกครั้ง', true); return; }
-  if (typeof window.print !== 'function') { toast('เบราว์เซอร์นี้สั่งพิมพ์ไม่ได้ กรุณาเปิดหน้านี้ด้วย Chrome หรือ Safari', true); return; }
+  if (!el) { toast('ไม่พบเอกสารที่จะพิมพ์ กรุณาโหลดหน้านี้ใหม่แล้วดำเนินการอีกครั้ง', true); return; }
+  if (typeof window.print !== 'function') { toast('เบราว์เซอร์นี้ไม่รองรับการสั่งพิมพ์ กรุณาเปิดหน้านี้ด้วย Chrome หรือ Safari', true); return; }
   if (endPrint) endPrint();
   const root = document.createElement('div');
   root.id = 'printRoot'; root.setAttribute('aria-hidden', 'true');
@@ -526,7 +526,7 @@ function printEl(el, name = '', ref = '') {
   if (performance.now() - t0 > 400) arm(); else setTimeout(arm, 2500);
   // เบราว์เซอร์ในแอป (LINE/Facebook/Instagram ฯลฯ) มักสั่งพิมพ์ไม่ได้และไม่แจ้งอะไร
   if (/\bLine\/|FBAN|FBAV|FB_IAB|Instagram|MicroMessenger|TikTok|; wv\)/i.test(navigator.userAgent))
-    toast('หากหน้าต่างพิมพ์ไม่แสดง กรุณาเปิดหน้านี้ด้วย Chrome หรือ Safari แล้วกดพิมพ์อีกครั้ง', true);
+    toast('หากหน้าต่างพิมพ์ไม่แสดง กรุณาเปิดหน้านี้ด้วย Chrome หรือ Safari แล้วสั่งพิมพ์อีกครั้ง', true);
 }
 
 // ---------- ส่วนหัว เมนู และส่วนท้าย (หน้าบ้าน) ----------
@@ -585,7 +585,7 @@ function layout(active) {
     `<a href="${h}"${cur(h)}${i === 'plus' ? ' class="fab"' : ''}>${i === 'plus' ? `<span class="dot">${ic(i)}</span>` : ic(i)}${t}</a>`).join('')}</nav>
   <footer class="foot"><div class="wrap">
     <div><a class="logo" href="index.html" style="color:var(--ink)">${MARK()}<b>${SITE.brand}</b></a>
-      <p class="muted small" style="margin-top:10px"><span id="footContact">${esc(SITE.office)}<br>โทร ${officeTel()}</span><br>ข้อมูลอัตราและเงื่อนไขสรุปจาก railway.co.th · ${esc(SITE.photoCredit)}</p>
+      <p class="muted small" style="margin-top:10px"><span id="footContact">${esc(SITE.office)}<br>โทร. ${officeTel()}</span><br>ข้อมูลอัตราและเงื่อนไขสรุปจาก railway.co.th · ${esc(SITE.photoCredit)}</p>
       <a class="school" href="about.html">${MARK(44, 'ตรา' + SITE.school)}<span>โครงงานนักเรียน<br><b>${esc(SITE.school)}</b></span></a>
       <div>${easyBtn}</div></div>
     <div><h2>บริการ</h2>${[...MENU.service, MENU.plan[0]].map(([h, , t]) => `<a href="${h}">${t}</a>`).join('')}</div>
@@ -645,7 +645,7 @@ function zoomControl() {
   const sizes = ['112.5%', '137.5%', '162.5%'];
   let z = 0; try { z = +localStorage.getItem('charterZoom') || 0; } catch {}
   z = Math.min(2, Math.max(0, Math.round(z) || 0));
-  const apply = () => { document.documentElement.style.fontSize = sizes[z]; $('#zoom').textContent = ['ก+', 'ก++', 'ก−'][z]; const zl = ['ขยายตัวอักษร', 'ขยายตัวอักษรอีกขั้น', 'ย่อตัวอักษรกลับขนาดปกติ'][z]; $('#zoom').setAttribute('aria-label', zl); $('#zoom').title = zl; fitNav(); };
+  const apply = () => { document.documentElement.style.fontSize = sizes[z]; $('#zoom').textContent = ['ก+', 'ก++', 'ก−'][z]; const zl = ['ขยายตัวอักษร', 'ขยายตัวอักษรอีกระดับ', 'ปรับตัวอักษรกลับเป็นขนาดปกติ'][z]; $('#zoom').setAttribute('aria-label', zl); $('#zoom').title = zl; fitNav(); };
   $('#zoom').onclick = () => { z = (z + 1) % 3; try { localStorage.setItem('charterZoom', z); } catch {} apply(); };
   apply();
 }
@@ -653,10 +653,10 @@ function zoomControl() {
 function showSync(info) {
   const el = $('#sync'); if (!el) return;
   const hm = String(info.time || '').split(' ').pop();
-  const map = { github: ['ok', `คิวล่าสุด ${hm}`, `คิวล่าสุดจาก GitHub · ${info.time}`], pages: ['warn', 'คิวอาจช้า ~10 นาที', 'อ่านคิวจากไฟล์บน GitHub Pages ซึ่งอาจช้าประมาณ 10 นาที'], none: ['', 'ข้อมูลในเครื่องนี้', 'ยังอ่านคิวกลางไม่ได้ ใช้ข้อมูลในเครื่องนี้เท่านั้น'],
-    live: ['ok live', 'อัปเดตสด', `เชื่อมฐานข้อมูลแบบเรียลไทม์ ข้อมูลเปลี่ยนแปลงเมื่อใด หน้านี้จะอัปเดตโดยอัตโนมัติ · ${info.time}`],
+  const map = { github: ['ok', `คิวล่าสุด ${hm}`, `คิวล่าสุดจาก GitHub · ${info.time}`], pages: ['warn', 'คิวอาจล่าช้า ~10 นาที', 'อ่านคิวจากไฟล์บน GitHub Pages ซึ่งอาจล่าช้าประมาณ 10 นาที'], none: ['', 'ข้อมูลในเครื่องนี้', 'ไม่สามารถอ่านคิวส่วนกลางได้ ระบบใช้ข้อมูลในเครื่องนี้เท่านั้น'],
+    live: ['ok live', 'ข้อมูลล่าสุด', `เชื่อมต่อฐานข้อมูลแบบเรียลไทม์ เมื่อข้อมูลเปลี่ยนแปลง หน้านี้จะปรับปรุงโดยอัตโนมัติ · ${info.time}`],
     sb: ['ok', `คิวล่าสุด ${hm}`, `คิวล่าสุดจากฐานข้อมูล · ${info.time}`],
-    sberr: ['', 'ข้อมูลในเครื่องนี้', `เชื่อมฐานข้อมูลไม่ได้: ${info.err || ''} · ใช้ข้อมูลในเครื่องนี้เท่านั้น`] };
+    sberr: ['', 'ข้อมูลในเครื่องนี้', `ไม่สามารถเชื่อมต่อฐานข้อมูลได้: ${info.err || ''} · ระบบใช้ข้อมูลในเครื่องนี้เท่านั้น`] };
   const [cls, text, full] = map[info.source] || map.none;
   el.className = 'sync ' + cls; el.textContent = text; el.title = full;
   el.hidden = sbScope === 'config' && SB_ON && info.source !== 'sberr';   // หน้าข้อมูลไม่ได้อ่านคิว จึงไม่บอกว่าคิวล่าสุดเมื่อไร
@@ -671,16 +671,16 @@ function siteBits() {
     nav?.insertAdjacentHTML('afterend', `<div id="notice" class="notice ${NOTICE.level === 'warn' ? 'warn' : ''}" role="${NOTICE.level === 'warn' ? 'alert' : 'status'}">
       ${ic(NOTICE.level === 'warn' ? 'alert' : 'megaphone')}<span>${esc(NOTICE.text)}</span></div>`);
   }
-  const fc = $('#footContact'); if (fc) fc.innerHTML = `${esc(SITE.office)}<br>โทร ${officeTel()}`;
+  const fc = $('#footContact'); if (fc) fc.innerHTML = `${esc(SITE.office)}<br>โทร. ${officeTel()}`;
   $$('.tel').forEach(e => e.innerHTML = officeTel());
   $$('[data-survey]').forEach(e => e.hidden = !SURVEY.open);   // แสดงเมื่อหลังบ้านเปิดรับแบบประเมิน
-  $$('.discount').forEach(e => e.textContent = `${DISCOUNT_NOTE} โทร ${telText()}`);   // หมายเหตุส่วนลด (ทุกหน้าที่มี)
+  $$('.discount').forEach(e => e.textContent = `${DISCOUNT_NOTE()} โทร. ${telText()}`);   // หมายเหตุส่วนลด (ทุกหน้าที่มี)
 }
 
 // รอข้อมูลนาน (เน็ตช้า) ให้บอกว่ากำลังโหลด ไม่ให้เข้าใจว่าเว็บเสีย · รอไม่ถึง ms ไม่ขึ้นอะไรเลย
 async function slowNote(p, ms = 1500) {
   const t = setTimeout(() => document.body.insertAdjacentHTML('beforeend',
-    '<div class="loadnote" role="status">กำลังโหลดข้อมูลล่าสุด… อินเทอร์เน็ตช้าอาจใช้เวลาสักครู่</div>'), ms);
+    '<div class="loadnote" role="status">กำลังโหลดข้อมูลล่าสุด… หากอินเทอร์เน็ตช้าอาจใช้เวลาสักครู่</div>'), ms);
   try { return await p; }
   finally { clearTimeout(t); $$('.loadnote').forEach(e => e.remove()); }
 }

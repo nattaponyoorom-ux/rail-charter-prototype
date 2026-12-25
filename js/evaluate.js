@@ -63,7 +63,7 @@ async function pjCopy() {
     if (window.ClipboardItem && navigator.clipboard.write) await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]);
     else await navigator.clipboard.writeText(text);
     toast(`คัดลอก ${T.length} ตารางแล้ว นำไปวางใน Word ได้`);
-  } catch { toast('คัดลอกไม่ได้ กรุณาใช้ไฟล์ CSV แทน', true); }
+  } catch { toast('ไม่สามารถคัดลอกได้ กรุณาใช้ไฟล์ CSV แทน', true); }
 }
 
 // ---------- หน้าผล ----------
@@ -74,8 +74,8 @@ async function pjLoad() {
 const pjOpen = () => { surveyView(); if (SB_ON && sbStaff) pjLoad().then(surveyView); };
 function surveyView() {
   if (!$('#pjNote')) return;
-  const off = !SB_ON ? 'แบบประเมินโครงงานใช้ได้เมื่อเชื่อมฐานข้อมูล Supabase' : !sbStaff ? 'เข้าสู่ระบบเจ้าหน้าที่ (เมนู เจ้าหน้าที่และระบบ) เพื่อดูผลประเมิน'
-    : pjErr ? `โหลดผลประเมินไม่ได้: ${pjErr} · หากเพิ่งอัปเดตเว็บ ให้รัน supabase/schema.sql ใหม่ทั้งไฟล์` : '';
+  const off = !SB_ON ? 'แบบประเมินโครงงานใช้ได้เมื่อเชื่อมต่อฐานข้อมูล Supabase' : !sbStaff ? 'กรุณาเข้าสู่ระบบเจ้าหน้าที่ (เมนู เจ้าหน้าที่และระบบ) เพื่อดูผลประเมิน'
+    : pjErr ? `ไม่สามารถโหลดผลประเมินได้: ${pjErr} · หากเพิ่งปรับปรุงเว็บไซต์ กรุณารัน supabase/schema.sql ใหม่ทั้งไฟล์` : '';
   $('#pjNote').innerHTML = off ? note('', 'help', esc(off)) : PJ ? '' : '<p class="muted" role="status">กำลังโหลดผลประเมิน…</p>';
   $('#pjBody').hidden = !!off || !PJ;
   if (off || !PJ) return;
@@ -84,16 +84,16 @@ function surveyView() {
   $('#pjState').innerHTML = `<span class="badge ${SURVEY.open ? 'ok' : 'muted'}">${SURVEY.open ? 'เปิดรับคำตอบอยู่' : 'ปิดรับคำตอบ'}</span>`;
   $('#pjToggle').textContent = SURVEY.open ? 'ปิดรับคำตอบ' : 'เปิดรับคำตอบ'; $('#pjToggle').className = `btn small ${SURVEY.open ? 'line' : 'grad'}`;
   $('#pjProg').innerHTML = bar('ผู้ใช้งานที่ตอบแล้ว', all.length, SURVEY.target, full ? 'var(--ok)' : 'var(--brand)', ` จาก ${SURVEY.target} คน`)
-    + `<p class="small muted" style="margin:0">${[...SURVEY.groups.map((g, i) => `${esc(g)} ${count(r => r.grp === i + 1)} คน`), `ตอบในเว็บ ${count(r => r.src === 'web')} ชุด`, `จากกระดาษ ${count(r => r.src === 'paper')} ชุด`].join(' · ')}</p>`;
+    + `<p class="small muted" style="margin:0">${[...SURVEY.groups.map((g, i) => `${esc(g)} ${count(r => r.grp === i + 1)} คน`), `ตอบบนเว็บไซต์ ${count(r => r.src === 'web')} ชุด`, `จากกระดาษ ${count(r => r.src === 'paper')} ชุด`].join(' · ')}</p>`;
   $('#pjExp').innerHTML = pjExpertState();
   $$('#pjTabs [data-pjv]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pjv === pjView));
   $('#pjFilter').hidden = pjView !== 'user'; $('#pjOut').hidden = pjView === 'check' || pjView === 'text';
   $('#pjGrp').innerHTML = `<option value="">ทุกกลุ่ม</option>${SURVEY.groups.map((g, i) => `<option value="${i + 1}"${pjGrp === String(i + 1) ? ' selected' : ''}>${esc(g)}</option>`).join('')}`;
   $('#pjGrp').closest('label').hidden = !SURVEY.groups.length; $('#pjSrc').value = pjSrc;
-  const warn = [pjView === 'user' && few ? `มีผู้ตอบ ${R.length} คน ยังน้อย ใช้ดูแนวโน้มได้ แต่ยังไม่ควรสรุปผล` : '', old ? `มีคำตอบของข้อคำถามรุ่นก่อน ${old} ชุด ไม่รวมในตาราง แต่อยู่ในไฟล์ CSV` : ''].filter(Boolean);
+  const warn = [pjView === 'user' && few ? `มีผู้ตอบ ${R.length} คน ซึ่งยังมีจำนวนน้อย ใช้พิจารณาแนวโน้มได้ แต่ยังไม่ควรสรุปผล` : '', old ? `มีคำตอบของข้อคำถามรุ่นก่อน ${old} ชุด ไม่รวมในตาราง แต่อยู่ในไฟล์ CSV` : ''].filter(Boolean);
   $('#pjWarn').innerHTML = warn.length ? note('', 'help', warn.map(esc).join('<br>')) : '';
-  $('#pjRes').innerHTML = pjView === 'user' ? (R.length ? pjStats(R) + pjUserTables().map((t, i) => pjTable(t, i < 2)).join('') + '<p class="small muted">ช่อง 5 ถึง 1 คือจำนวนคน · รายด้านคิดค่าเฉลี่ยของแต่ละคนก่อน · S.D. หารด้วย n − 1 · ระดับ: 4.50–5.00 มากที่สุด, 3.50–4.49 มาก, 2.50–3.49 ปานกลาง, 1.50–2.49 น้อย, 1.00–1.49 น้อยที่สุด</p>'
-      : `<p class="muted">${all.length ? 'ไม่มีคำตอบตามตัวกรองนี้' : 'ยังไม่มีผู้ตอบ · กด “เปิดรับคำตอบ” แล้วส่งลิงก์ หรือคีย์จากแบบกระดาษ'}</p>`)
+  $('#pjRes').innerHTML = pjView === 'user' ? (R.length ? pjStats(R) + pjUserTables().map((t, i) => pjTable(t, i < 2)).join('') + '<p class="small muted">ช่อง 5 ถึง 1 คือจำนวนคน · รายด้านคำนวณค่าเฉลี่ยของผู้ตอบแต่ละคนก่อน · S.D. หารด้วย n − 1 · ระดับ: 4.50–5.00 มากที่สุด, 3.50–4.49 มาก, 2.50–3.49 ปานกลาง, 1.50–2.49 น้อย, 1.00–1.49 น้อยที่สุด</p>'
+      : `<p class="muted">${all.length ? 'ไม่มีคำตอบตามตัวกรองนี้' : 'ยังไม่มีผู้ตอบ · กด “เปิดรับคำตอบ” แล้วส่งลิงก์ หรือบันทึกจากแบบกระดาษ'}</p>`)
     : pjView === 'expert' ? (pjExperts().length ? pjExpertTables().map(t => pjTable(t)).join('') + '<p class="small muted">ผลต่าง = รอบที่ 2 ลบรอบที่ 1 แสดงเมื่อผู้เชี่ยวชาญตอบครบเท่ากันทั้งสองรอบ</p>' : '<p class="muted">ยังไม่มีผลของผู้เชี่ยวชาญ · พิมพ์แบบเปล่าให้ผู้เชี่ยวชาญ แล้วกด “บันทึกผลผู้เชี่ยวชาญ”</p>')
     : pjView === 'text' ? pjTexts() : pjCheck();
   icons($('#t-survey'));
@@ -107,7 +107,7 @@ function pjExpertState() {
   return `<ul class="plain">${ids.map(n => { const [a, b] = PJ_ROUNDS.map(k => E.find(r => r.expert === n && r.round === k)), from = a && iso(new Date(toDate(a.answered_on).getTime() + PJ_GAP * 864e5 + 36e5));
     return `<li><b>ผู้เชี่ยวชาญคนที่ ${n}</b> <span class="small ${a && b ? '' : 'muted'}">${a ? `รอบที่ 1 ${thDate(a.answered_on)}` : 'ยังไม่มีผลรอบที่ 1'}${b ? ` · รอบที่ 2 ${thDate(b.answered_on)}` : a ? ` · รอบที่ 2 ทำได้ตั้งแต่ ${thDate(from)}` : ''}</span></li>`; }).join('')}</ul>`;
 }
-const pjWho = r => r.kind === 'expert' ? `ผู้เชี่ยวชาญคนที่ ${r.expert} รอบที่ ${r.round}` : `${r.src === 'paper' ? `กระดาษ ${esc(r.paper_no)}` : 'ตอบในเว็บ'}${SURVEY.groups[r.grp - 1] ? ' · ' + esc(SURVEY.groups[r.grp - 1]) : ''}`;
+const pjWho = r => r.kind === 'expert' ? `ผู้เชี่ยวชาญคนที่ ${r.expert} รอบที่ ${r.round}` : `${r.src === 'paper' ? `กระดาษ ${esc(r.paper_no)}` : 'ตอบบนเว็บไซต์'}${SURVEY.groups[r.grp - 1] ? ' · ' + esc(SURVEY.groups[r.grp - 1]) : ''}`;
 function pjTexts() {
   const T = PJ.filter(r => pjUse(r) && r.comment).reverse();
   return T.length ? `<div class="card">${T.map(r => `<div class="evrow"><div style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(r.comment)}<br><span class="small muted">${pjWho(r)} · ${thDate(r.answered_on)} · เฉลี่ย ${fix2(pjMean(r.scores) || 0)}</span></div></div>`).join('')}</div>` : '<p class="muted">ยังไม่มีข้อเสนอแนะ</p>';
@@ -119,16 +119,16 @@ function pjCheck() {
       ${r.skip_reason ? `<br><span class="badge muted">ไม่นำมาคำนวณ: ${esc(r.skip_reason)}</span>` : f.length ? `<br>${f.map(t => `<span class="badge warn">${t}</span>`).join(' ')}` : ''}
       <details class="small"><summary>ดูคะแนน</summary>${same ? P.map(([n], k) => `<div>${esc(n)}: ${r.scores.slice(pjAt(P, k), pjAt(P, k + 1)).map(x => x || '–').join(' ')}</div>`).join('') : r.scores.map(x => x || '–').join(' ')}</details></div>
       <button type="button" class="btn small line" data-pjskip="${r.id}">${r.skip_reason ? 'นำกลับมาคำนวณ' : 'ไม่นำมาคำนวณ'}</button></div>`; };
-  return `<p class="small muted">รายการที่ควรเปิดดูอยู่ด้านบน ระบบไม่ตัดคำตอบทิ้งเอง · การไม่นำมาคำนวณต้องระบุเหตุผลและบันทึกในประวัติ ควรรายงานจำนวนที่ตัดออกในเล่มด้วย</p>
+  return `<p class="small muted">รายการที่ควรตรวจสอบแสดงอยู่ด้านบน ระบบไม่ตัดคำตอบออกโดยอัตโนมัติ · การไม่นำมาคำนวณต้องระบุเหตุผลและบันทึกในประวัติ และควรรายงานจำนวนที่ตัดออกในเล่มรายงานด้วย</p>
     <div class="card">${L.length ? L.slice(0, pjMore).map(row).join('') : '<p class="muted">ยังไม่มีคำตอบ</p>'}</div>${pageMore(L.length, pjMore, 'pjMoreBtn')}`;
 }
 
-const PJ_SKIP = ['คีย์ข้อมูลผิด', 'ตอบซ้ำคนเดิม', 'ผู้ตอบขอถอนคำตอบ', 'ให้คะแนนเท่ากันทุกข้อโดยไม่อ่าน', 'คำตอบทดลองระบบ'];
+const PJ_SKIP = ['บันทึกข้อมูลผิด', 'ตอบซ้ำคนเดิม', 'ผู้ตอบขอถอนคำตอบ', 'ให้คะแนนเท่ากันทุกข้อโดยไม่อ่าน', 'คำตอบทดลองระบบ'];
 async function pjSkip(id) {
   const r = PJ.find(x => x.id === id); if (!r) return;
   const back = !!r.skip_reason;
   const ok = await ask({ title: back ? 'นำคำตอบนี้กลับมาคำนวณหรือไม่?' : 'ไม่นำคำตอบนี้มาคำนวณหรือไม่?', ok: back ? 'นำกลับมาคำนวณ' : 'ไม่นำมาคำนวณ', danger: !back,
-    body: `<p>${pjWho(r)} · ${thDate(r.answered_on)}</p>${back ? '' : `<label>เหตุผล <select id="pjWhy">${PJ_SKIP.map(t => `<option>${t}</option>`).join('')}</select></label><p class="small muted">คำตอบยังอยู่ในระบบและในไฟล์ CSV นำกลับมาได้</p>`}` });
+    body: `<p>${pjWho(r)} · ${thDate(r.answered_on)}</p>${back ? '' : `<label>เหตุผล <select id="pjWhy">${PJ_SKIP.map(t => `<option>${t}</option>`).join('')}</select></label><p class="small muted">คำตอบยังคงอยู่ในระบบและในไฟล์ CSV และสามารถนำกลับมาคำนวณได้</p>`}` });
   if (!ok) return;
   try { await sbSurveySkip(id, back ? '' : $('#pjWhy').value); await pjLoad(); surveyView(); toast('บันทึกแล้ว'); } catch (e) { toast('บันทึกไม่สำเร็จ: ' + e.message, true); }
 }
@@ -137,7 +137,7 @@ async function pjSkip(id) {
 async function pjToggle() {
   const open = !SURVEY.open;
   if (!await ask({ title: open ? 'เปิดรับคำตอบหรือไม่?' : 'ปิดรับคำตอบหรือไม่?', ok: open ? 'เปิดรับคำตอบ' : 'ปิดรับคำตอบ', danger: false,
-    body: open ? '<p>ก่อนเปิดรับ กรุณาตรวจให้ครบ</p><ul><li>ครูที่ปรึกษาหรือผู้เชี่ยวชาญอนุมัติข้อคำถามแล้ว</li><li>ใช้เว็บรุ่นเดียวกันตลอดการเก็บข้อมูล</li><li>แบบกระดาษกับแบบในเว็บใช้ข้อคำถามเดียวกัน</li></ul><p class="small muted">เมื่อเปิดแล้ว หน้าแรก หน้าตรวจคิว และท้ายเว็บจะมีลิงก์แบบประเมิน</p>' : '<p>ลิงก์แบบประเมินในเว็บจะหายไป คำตอบที่ได้รับแล้วยังอยู่ครบ</p>' })) return;
+    body: open ? '<p>ก่อนเปิดรับคำตอบ กรุณาตรวจสอบให้ครบถ้วน</p><ul><li>ครูที่ปรึกษาหรือผู้เชี่ยวชาญอนุมัติข้อคำถามแล้ว</li><li>ใช้เว็บไซต์รุ่นเดียวกันตลอดการเก็บข้อมูล</li><li>แบบกระดาษและแบบบนเว็บไซต์ใช้ข้อคำถามเดียวกัน</li></ul><p class="small muted">เมื่อเปิดรับแล้ว หน้าแรก หน้าตรวจคิว และส่วนท้ายของเว็บไซต์จะแสดงลิงก์แบบประเมิน</p>' : '<p>ลิงก์แบบประเมินบนเว็บไซต์จะไม่แสดงอีก คำตอบที่ได้รับแล้วยังคงอยู่ครบถ้วน</p>' })) return;
   const b = $('#pjToggle'); b.disabled = true;
   try { showSync(await saveConfig(() => ({ survey: { ...SURVEY, open } }), open ? 'เปิดรับแบบประเมินโครงงาน' : 'ปิดรับแบบประเมินโครงงาน')); toast(open ? 'เปิดรับคำตอบแล้ว' : 'ปิดรับคำตอบแล้ว'); }
   catch (e) { toast('บันทึกไม่สำเร็จ: ' + e.message, true); }
@@ -167,17 +167,17 @@ async function pjEditSave(e) {
   const next = cleanSurvey({ ...SURVEY, ...raw });
   if (pjQ(next) !== pjQ({ ...next, ...raw, intro: next.intro })) return bad('ข้อความหรือจำนวนข้อเกินที่กำหนด (ไม่เกิน 12 ด้าน ด้านละ 12 ข้อ ข้อละ 240 ตัวอักษร)');
   const J = JSON.stringify, chU = J([next.groups, next.facts, next.parts]) !== J([SURVEY.groups, SURVEY.facts, SURVEY.parts]), chE = J(next.expert) !== J(SURVEY.expert);
-  res.innerHTML = note('', 'refresh', 'กำลังตรวจคำตอบล่าสุด…'); await pjLoad(); if (!PJ) return bad('โหลดคำตอบล่าสุดไม่ได้ จึงยังไม่บันทึก กรุณาลองใหม่'); res.innerHTML = '';   // มีคนตอบเพิ่มระหว่างเปิดหน้านี้ค้างไว้
+  res.innerHTML = note('', 'refresh', 'กำลังตรวจสอบคำตอบล่าสุด…'); await pjLoad(); if (!PJ) return bad('ไม่สามารถโหลดคำตอบล่าสุดได้ จึงยังไม่บันทึก กรุณาลองอีกครั้ง'); res.innerHTML = '';   // มีคนตอบเพิ่มระหว่างเปิดหน้านี้ค้างไว้
   const nU = PJ.filter(r => r.kind === 'user' && r.ver === SURVEY.ver).length, nE = PJ.filter(r => r.kind === 'expert' && r.ver === SURVEY.verx).length, typo = PE('typo').checked;
-  if (typo && (pjShape(next.parts) !== pjShape(SURVEY.parts) || pjShape(next.facts) !== pjShape(SURVEY.facts) || pjShape(next.expert) !== pjShape(SURVEY.expert) || next.groups.length !== SURVEY.groups.length)) return bad('จำนวนข้อหรือตัวเลือกเปลี่ยน จึงไม่ใช่การแก้คำผิด กรุณาเอาเครื่องหมายออก');
+  if (typo && (pjShape(next.parts) !== pjShape(SURVEY.parts) || pjShape(next.facts) !== pjShape(SURVEY.facts) || pjShape(next.expert) !== pjShape(SURVEY.expert) || next.groups.length !== SURVEY.groups.length)) return bad('จำนวนข้อหรือตัวเลือกเปลี่ยน จึงไม่ใช่การแก้ไขคำผิด กรุณานำเครื่องหมายออก');
   const lose = !typo && (chU && nU || chE && nE) ? (chU ? nU : 0) + (chE ? nE : 0) : 0;
   if (lose && !await ask({ title: 'เริ่มข้อคำถามรุ่นใหม่หรือไม่?', ok: 'ใช้ข้อคำถามใหม่', body: `<p>มีคำตอบของข้อคำถามเดิม ${lose} ชุด คำตอบเดิมจะไม่รวมในตารางของรุ่นใหม่</p><p class="small muted">ระบบจะดาวน์โหลดคำตอบเดิมเป็นไฟล์ CSV ให้ก่อน และคำตอบเดิมยังอยู่ในฐานข้อมูล</p>` })) return;
   if (lose) { if (chU && nU) pjCsv('user'); if (chE && nE) pjCsv('expert'); }
   res.innerHTML = note('', 'refresh', 'กำลังบันทึก…');
   try {
-    showSync(await saveConfig(() => { if (pjQ(SURVEY) !== pjBase) throw new Error('SAME_PART'); return { survey: { ...SURVEY, ...next, open: SURVEY.open, ver: SURVEY.ver + (chU && !typo ? 1 : 0), verx: SURVEY.verx + (chE && !typo ? 1 : 0) } }; }, 'แก้ข้อคำถามแบบประเมินโครงงาน'));
+    showSync(await saveConfig(() => { if (pjQ(SURVEY) !== pjBase) throw new Error('SAME_PART'); return { survey: { ...SURVEY, ...next, open: SURVEY.open, ver: SURVEY.ver + (chU && !typo ? 1 : 0), verx: SURVEY.verx + (chE && !typo ? 1 : 0) } }; }, 'แก้ไขข้อคำถามแบบประเมินโครงงาน'));
     $('#pjEditDlg').close(); surveyView(); toast('บันทึกข้อคำถามแล้ว');
-  } catch (err) { bad(err.message === 'SAME_PART' ? 'เครื่องอื่นเพิ่งแก้ข้อคำถาม กรุณาปิดกล่องนี้แล้วเปิดใหม่ เพื่อดูฉบับล่าสุดก่อนแก้' : 'บันทึกไม่สำเร็จ: ' + esc(err.message)); }
+  } catch (err) { bad(err.message === 'SAME_PART' ? 'มีการแก้ไขข้อคำถามจากเครื่องอื่น กรุณาปิดหน้าต่างนี้แล้วเปิดใหม่ เพื่อดูฉบับล่าสุดก่อนแก้ไข' : 'บันทึกไม่สำเร็จ: ' + esc(err.message)); }
 }
 
 // ---------- คีย์จากกระดาษ: พิมพ์เลข 0–5 แล้วเลื่อนไปข้อถัดไปเอง ----------
@@ -188,27 +188,27 @@ const pjNextNo = () => 'P' + String(Math.max(0, ...PJ.filter(r => r.src === 'pap
 function pjKey(kind, keep) {
   pjKind = kind; pjId = pjNewId();
   const P = kind === 'expert' ? SURVEY.expert : SURVEY.parts, day = keep?.on || iso(today()), opt = (list, none) => `<option value="">เลือก</option>${list.map((t, i) => `<option value="${i + 1}">${i + 1} ${esc(t)}</option>`).join('')}${none ? '<option value="0">0 ไม่ตอบ</option>' : ''}`;
-  $('#pjKeyTitle').textContent = kind === 'expert' ? 'บันทึกผลผู้เชี่ยวชาญ' : 'คีย์แบบประเมินจากกระดาษ';
+  $('#pjKeyTitle').textContent = kind === 'expert' ? 'บันทึกผลผู้เชี่ยวชาญ' : 'บันทึกแบบประเมินจากกระดาษ';
   $('#pjKeyBody').innerHTML = `<div class="pjgrid">${kind === 'expert' ? `<label>ผู้เชี่ยวชาญ <select name="expert">${Array.from({ length: PJ_EXPERTS }, (_, i) => `<option value="${i + 1}">คนที่ ${i + 1}</option>`).join('')}</select></label>
       <label>รอบ <select name="round"><option value="1">รอบที่ 1</option><option value="2">รอบที่ 2</option></select></label>` : `<label>เลขชุดบนกระดาษ <input name="paper" maxlength="12" value="${pjNextNo()}" autocomplete="off"></label>`}
       <label>วันที่ตอบ <input type="date" name="on" value="${day}" max="${iso(today())}"></label>
       ${kind === 'expert' ? '' : `${SURVEY.groups.length ? `<label>กลุ่มผู้ใช้บริการ <select name="grp">${opt(SURVEY.groups, true)}</select></label>` : ''}${SURVEY.facts.map(([q, o], i) => `<label>${esc(q)} <select name="f${i}">${opt(o, true)}</select></label>`).join('')}`}</div>
-    <p class="small muted">ใส่เลข 5 ถึง 1 ตามที่ผู้ตอบเลือก ข้อที่ไม่ตอบให้ใส่ 0 · ระบบเลื่อนไปข้อถัดไปเอง</p>
-    ${P.map(([name, list], k) => `<fieldset class="pjf"><legend>${esc(name)}</legend>${list.map((t, i) => `<label><span>${pjAt(P, k) + i + 1}. ${esc(t)}</span><input class="pjn" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="ข้อ ${pjAt(P, k) + i + 1} ${esc(t)} ใส่ 0 ถึง 5"></label>`).join('')}</fieldset>`).join('')}
+    <p class="small muted">กรอกเลข 5 ถึง 1 ตามที่ผู้ตอบเลือก ข้อที่ไม่ตอบให้กรอก 0 · ระบบจะเลื่อนไปข้อถัดไปโดยอัตโนมัติ</p>
+    ${P.map(([name, list], k) => `<fieldset class="pjf"><legend>${esc(name)}</legend>${list.map((t, i) => `<label><span>${pjAt(P, k) + i + 1}. ${esc(t)}</span><input class="pjn" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="ข้อ ${pjAt(P, k) + i + 1} ${esc(t)} กรอก 0 ถึง 5"></label>`).join('')}</fieldset>`).join('')}
     <label>ข้อเสนอแนะ <span class="hint">(ถ้ามี)</span> <textarea name="comment" rows="2" maxlength="1000"></textarea></label>`;
-  $('#pjKeyRes').innerHTML = keep ? note('ok', 'ok', `บันทึกชุดที่ ${esc(keep.no)} แล้ว · ใส่ชุดถัดไปได้`) : '';
+  $('#pjKeyRes').innerHTML = keep ? note('ok', 'ok', `บันทึกชุดที่ ${esc(keep.no)} แล้ว · กรอกชุดถัดไปได้`) : '';
   if (!$('#pjKeyDlg').open) $('#pjKeyDlg').showModal();
   $('#pjKeyDlg').scrollTop = 0; (kind === 'expert' ? PK('expert') : PK('grp') || PK('paper')).focus();
 }
 const pjTyped = () => $$('#pjForm .pjn').some(i => i.value) || !!PK('comment')?.value;
-async function pjKeyClose() { if (pjTyped() && !await ask({ title: 'ปิดโดยไม่บันทึกหรือไม่?', ok: 'ปิดโดยไม่บันทึก', no: 'กลับไปกรอกต่อ', body: '<p>คะแนนที่ใส่ไว้ในชุดนี้จะหายไป</p>' })) return; $('#pjKeyDlg').close(); }
+async function pjKeyClose() { if (pjTyped() && !await ask({ title: 'ปิดโดยไม่บันทึกหรือไม่?', ok: 'ปิดโดยไม่บันทึก', no: 'กลับไปกรอกต่อ', body: '<p>คะแนนที่กรอกไว้ในชุดนี้จะไม่ถูกบันทึก</p>' })) return; $('#pjKeyDlg').close(); }
 async function pjKeySave(e) {
   e.preventDefault(); if (pjBusy) return;
   const res = $('#pjKeyRes'), expert = pjKind === 'expert', S = $$('#pjForm .pjn'), sel = expert ? [] : [PK('grp'), ...SURVEY.facts.map((_, i) => PK('f' + i))].filter(Boolean);
   const miss = [...sel, ...S].filter(i => i.value === '');
-  if (miss.length) { res.innerHTML = note('bad', 'alert', `ยังไม่ได้ใส่ ${miss.length} ช่อง ข้อที่ผู้ตอบไม่ได้ตอบให้ใส่ 0`); return miss[0].focus(); }
-  if (!PK('on').value) { res.innerHTML = note('bad', 'alert', 'กรุณาใส่วันที่ตอบ'); return PK('on').focus(); }
-  if (!expert && !PK('paper').value.trim()) { res.innerHTML = note('bad', 'alert', 'กรุณาใส่เลขชุดบนกระดาษ'); return PK('paper').focus(); }
+  if (miss.length) { res.innerHTML = note('bad', 'alert', `ยังไม่ได้กรอก ${miss.length} ช่อง ข้อที่ผู้ตอบไม่ได้ตอบให้กรอก 0`); return miss[0].focus(); }
+  if (!PK('on').value) { res.innerHTML = note('bad', 'alert', 'กรุณาระบุวันที่ตอบ'); return PK('on').focus(); }
+  if (!expert && !PK('paper').value.trim()) { res.innerHTML = note('bad', 'alert', 'กรุณากรอกเลขชุดบนกระดาษ'); return PK('paper').focus(); }
   const p = { id: pjId, kind: pjKind, src: 'paper', ver: expert ? SURVEY.verx : SURVEY.ver, scores: S.map(i => +i.value), comment: PK('comment').value.trim(), on: PK('on').value, site: '',
     ...(expert ? { expert: +PK('expert').value, round: +PK('round').value } : { paper: PK('paper').value.trim(), grp: +(PK('grp')?.value || 0), facts: SURVEY.facts.map((_, i) => +PK('f' + i).value) }) };
   pjBusy = true; const b = $('#pjKeySave'); b.disabled = true;
@@ -243,15 +243,15 @@ function pjLinkOpen() {
 }
 function pjPoster() {
   const d = document.createElement('div');
-  d.innerHTML = `<article class="quote pjposter"><h2>เชิญประเมินเว็บไซต์เช่ารถโดยสารจัดเฉพาะ</h2><p>โครงงานนักเรียน ไม่ใช่แบบสำรวจของการรถไฟแห่งประเทศไทย</p><div class="qr" data-qr="${esc(pjUrl())}"></div><p>สแกนเพื่อตอบแบบประเมิน ไม่ถามชื่อหรือเบอร์โทร</p><p class="small">${esc(pjUrl())}</p></article>`;
+  d.innerHTML = `<article class="quote pjposter"><h2>เชิญประเมินเว็บไซต์เช่ารถโดยสารจัดเฉพาะ</h2><p>โครงงานนักเรียน ไม่ใช่แบบสำรวจของการรถไฟแห่งประเทศไทย</p><div class="qr" data-qr="${esc(pjUrl())}"></div><p>สแกนเพื่อตอบแบบประเมิน โดยไม่สอบถามชื่อหรือหมายเลขโทรศัพท์</p><p class="small">${esc(pjUrl())}</p></article>`;
   printEl(d.firstElementChild, 'ป้ายเชิญตอบแบบประเมิน');
 }
 function pjCsv(kind = pjView === 'expert' ? 'expert' : 'user') {
   const L = (PJ || []).filter(r => r.kind === kind); if (!L.length) return toast('ยังไม่มีคำตอบให้ดาวน์โหลด', true);
   const X = kind === 'expert', P = X ? SURVEY.expert : SURVEY.parts, n = Math.max(pjAt(P, P.length), ...L.map(r => r.scores.length)), names = P.flatMap(([, l]) => l), cur = X ? SURVEY.verx : SURVEY.ver;
   const pick = (r, list, v) => r.ver === cur ? (v ? list[v - 1] || v : 'ไม่ตอบ') : v;   // รุ่นก่อน: ตัวเลือกอาจเปลี่ยนแล้ว จึงให้เป็นเลขลำดับ
-  csvDownload(`${X ? 'ผลผู้เชี่ยวชาญ' : 'คำตอบแบบประเมินโครงงาน'}-${iso(today())}.csv`, ['รหัสคำตอบ', 'รุ่นข้อคำถาม', 'ช่องทาง', ...(X ? ['ผู้เชี่ยวชาญคนที่', 'รอบ'] : ['เลขชุด', 'กลุ่มผู้ใช้บริการ', ...SURVEY.facts.map(([q]) => q)]), 'วันที่ตอบ', ...Array.from({ length: n }, (_, i) => `${i + 1}. ${names[i] || ''}`), 'ข้อเสนอแนะ', 'เวลาที่ใช้ (วินาที)', 'รุ่นเว็บ', 'ไม่นำมาคำนวณเพราะ'],
-    L.map(r => [r.id.slice(0, 8), r.ver, r.src === 'paper' ? 'กระดาษ' : 'เว็บ', ...(X ? [r.expert, r.round] : [r.paper_no, pick(r, SURVEY.groups, r.grp), ...SURVEY.facts.map(([, o], i) => pick(r, o, r.facts[i]))]), r.answered_on, ...Array.from({ length: n }, (_, i) => r.scores[i] || ''), r.comment, r.secs || '', r.site_ver, r.skip_reason]));
+  csvDownload(`${X ? 'ผลผู้เชี่ยวชาญ' : 'คำตอบแบบประเมินโครงงาน'}-${iso(today())}.csv`, ['รหัสคำตอบ', 'รุ่นข้อคำถาม', 'ช่องทาง', ...(X ? ['ผู้เชี่ยวชาญคนที่', 'รอบ'] : ['เลขชุด', 'กลุ่มผู้ใช้บริการ', ...SURVEY.facts.map(([q]) => q)]), 'วันที่ตอบ', ...Array.from({ length: n }, (_, i) => `${i + 1}. ${names[i] || ''}`), 'ข้อเสนอแนะ', 'เวลาที่ใช้ (วินาที)', 'รุ่นเว็บไซต์', 'เหตุผลที่ไม่นำมาคำนวณ'],
+    L.map(r => [r.id.slice(0, 8), r.ver, r.src === 'paper' ? 'กระดาษ' : 'เว็บไซต์', ...(X ? [r.expert, r.round] : [r.paper_no, pick(r, SURVEY.groups, r.grp), ...SURVEY.facts.map(([, o], i) => pick(r, o, r.facts[i]))]), r.answered_on, ...Array.from({ length: n }, (_, i) => r.scores[i] || ''), r.comment, r.secs || '', r.site_ver, r.skip_reason]));
 }
 
 // ---------- ปุ่มและช่องกรอก ----------

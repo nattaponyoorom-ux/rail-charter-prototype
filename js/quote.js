@@ -52,17 +52,17 @@ boot('quote.html', () => {
     const car = +f.car.value, C = CARS[car]; if (!C) return;
     const rt = f.trip.value === '1', dep = f.date.value, ret = rt && dep && f.back.value >= dep ? f.back.value : '';
     $('#weLegend').hidden = !!C.daily;   // รถเหมารายวันราคาเท่ากันทุกวัน
-    $('#calCar').textContent = `${C.name} · ให้เช่าได้ ${C.cap} ${C.unit} ต่อวัน${lastSync.source === 'sberr' ? ' · เชื่อมต่อฐานข้อมูลไม่ได้ สถานะว่าง/เต็มอาจไม่ล่าสุด' : ''}`;
+    $('#calCar').textContent = `${C.name} · ให้เช่าได้ ${C.cap} ${C.unit} ต่อวัน${lastSync.source === 'sberr' ? ' · เชื่อมต่อฐานข้อมูลไม่ได้ สถานะว่าง/เต็มอาจไม่เป็นปัจจุบัน' : ''}`;
     const limit = addDays(today(), MAX_AHEAD_DAYS), monthEnd = new Date(calView.getFullYear(), calView.getMonth() + 1, 0);   // limit = วันสุดท้ายที่รับคำขอล่วงหน้า
     $('#calNext').disabled = monthEnd >= limit;
-    $('#leadNote').innerHTML = monthEnd > limit ? `รับคำขอล่วงหน้าไม่เกิน ${MAX_AHEAD_DAYS} วัน เลือกได้ถึง <b>${thDate(iso(limit))}</b>` : `วันสีเทา (จองไม่ทัน) · เริ่มจองได้ตั้งแต่ <b>${thDate(iso(first))}</b> · คิวนับเฉพาะคำขอที่เจ้าหน้าที่ยืนยันแล้ว`
-      + (calView < new Date(first.getFullYear(), first.getMonth(), 1) ? ` <button type="button" class="btn small soft" id="goFirst">ไปเดือนที่เริ่มจองได้</button>` : '');
+    $('#leadNote').innerHTML = monthEnd > limit ? `รับคำขอล่วงหน้าไม่เกิน ${MAX_AHEAD_DAYS} วัน เลือกได้ถึง <b>${thDate(iso(limit))}</b>` : `วันสีเทา (พ้นกำหนดจอง) · เริ่มจองได้ตั้งแต่ <b>${thDate(iso(first))}</b> · คิวนับเฉพาะคำขอที่เจ้าหน้าที่ยืนยันแล้ว`
+      + (calView < new Date(first.getFullYear(), first.getMonth(), 1) ? ` <button type="button" class="btn small soft" id="goFirst">ไปยังเดือนที่เริ่มจองได้</button>` : '');
     $('#calMonth').innerHTML = `<span class="mo">${calView.toLocaleDateString(LOC(), { month: 'long' })}</span> <span class="yr">${calView.toLocaleDateString(LOC(), { year: 'numeric' })}</span>`;
     const ym = iso(calView).slice(0, 7), days = new Date(calView.getFullYear(), calView.getMonth() + 1, 0).getDate();
     let g = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map(d => `<div class="dow" aria-hidden="true">${d}</div>`).join('') + '<div></div>'.repeat(calView.getDay());
     for (let d = 1; d <= days; d++) {
       const day = `${ym}-${String(d).padStart(2, '0')}`, dt = toDate(day), left = free(car, day);
-      const [cls, txt] = dt < first ? ['past', 'จองไม่ทัน'] : dt > addDays(today(), MAX_AHEAD_DAYS) ? ['past', 'เกินกำหนด'] : left > 0 ? (left < capOn(car, day) ? ['free few', `เหลือ ${left}`] : ['free', 'ว่าง']) : isClosed(car, day) ? ['full closed', 'ปิด'] : ['full', 'เต็ม'];
+      const [cls, txt] = dt < first ? ['past', 'พ้นกำหนดจอง'] : dt > addDays(today(), MAX_AHEAD_DAYS) ? ['past', 'เกินกำหนด'] : left > 0 ? (left < capOn(car, day) ? ['free few', `เหลือ ${left}`] : ['free', 'ว่าง']) : isClosed(car, day) ? ['full closed', 'ปิด'] : ['full', 'เต็ม'];
       const isFree = cls.startsWith('free'), few = cls.includes('few');
       // วันเต็ม/ปิด: aria-disabled (โฟกัสและอ่านออกเสียงได้ แต่เลือกไม่ได้) · วันที่ผ่านแล้ว: disabled
       const dis = cls === 'past' ? 'disabled' : isFree ? '' : 'aria-disabled="true"';
@@ -77,7 +77,7 @@ boot('quote.html', () => {
     // สรุปวันที่เลือกใต้ปฏิทิน (คนที่พิมพ์วันเองก็เห็นว่าวันนั้นว่างไหม)
     const sel = f.date.value, pk = $('#calPick');
     if (!sel) { pk.className = 'calpick empty'; pk.textContent = 'ยังไม่ได้เลือกวัน · โปรดเลือกวันที่ว่างในปฏิทิน'; }
-    else if (toDate(sel) < first) { pk.className = 'calpick warn'; pk.innerHTML = `${ic('help', 18)}<span>${thDate(sel)} จองไม่ทัน เลือกวันที่ ${thDate(iso(first))} เป็นต้นไป</span>`; }
+    else if (toDate(sel) < first) { pk.className = 'calpick warn'; pk.innerHTML = `${ic('help', 18)}<span>${thDate(sel)} พ้นกำหนดจอง กรุณาเลือกวันที่ ${thDate(iso(first))} เป็นต้นไป</span>`; }
     else { const l = free(car, sel), ok = l > 0; pk.className = 'calpick' + (ok ? '' : ' bad');
       pk.innerHTML = `${ic(ok ? 'ok' : 'help', 18)}<span>${rt ? 'วันไป' : 'วันเดินทาง'} ${thDate(sel)} · ${ok ? `ว่าง ${l} ${esc(C.unit)}` : isClosed(car, sel) ? 'ปิดให้เช่า' : 'เต็ม กรุณาเลือกวันอื่น'}${rt && ok ? (pickBack ? ' · กรุณาเลือกวันกลับในปฏิทิน (กดวันเดิมซ้ำ = กลับวันเดียวกัน)' : ret && ret !== sel ? ` → วันกลับ ${thDate(ret)} (${Math.round((toDate(ret) - toDate(sel)) / 864e5) + 1} วัน)` : ' → กลับวันเดียวกัน') : ''}</span>`; }
     $('#calPrev').disabled = calView <= new Date(today().getFullYear(), today().getMonth(), 1);
@@ -187,20 +187,20 @@ boot('quote.html', () => {
       const [cls, txt] = status(r), cur = +f.car.value === r.i, priced = r.price != null;
       const per = priced && (r.units > 1 || !r.seatsOk) ? `<span class="small muted">ต่อ 1 ${esc(r.C.unit)}${r.seatsOk ? ` ${baht(r.price)}` : ''}</span>` : '';
       return `<tr${cur ? ' class="cur"' : ''} style="--c:${esc(r.C.color)}">
-        <th scope="row"><div class="ccar">${pic(r.C)}<div><b>${esc(r.C.name)}</b><span class="small muted">${r.C.seats ? `${r.C.seats} ที่นั่ง/${esc(r.C.unit)}` : 'ไม่ระบุจำนวนที่นั่ง'}</span>${r === best && rows.length > 1 && rows.every(x => x.price == null || x.seatsOk) ? '<span class="badge ok">ถูกที่สุดที่ใช้ได้</span>' : ''}</div></div></th>
+        <th scope="row"><div class="ccar">${pic(r.C)}<div><b>${esc(r.C.name)}</b><span class="small muted">${r.C.seats ? `${r.C.seats} ที่นั่ง/${esc(r.C.unit)}` : 'ไม่ระบุจำนวนที่นั่ง'}</span>${r === best && rows.length > 1 && rows.every(x => x.price == null || x.seatsOk) ? '<span class="badge ok">ราคาต่ำสุดที่ใช้ได้</span>' : ''}</div></div></th>
         <td data-label="ต้องใช้">${r.seatsOk ? `${r.units} ${esc(r.C.unit)}` : 'สอบถาม'}</td>
         <td data-label="คิว"><span class="avail ${cls}">${esc(txt)}</span></td>
         <td class="num sum" data-label="รวมประมาณ"><b class="total">${priced ? baht(r.total) : 'สอบถามราคา'}</b>${per}${priced && r.seatsOk && people > 1 ? `<span class="small muted">คนละประมาณ ${baht(Math.ceil(r.total / people))}</span>` : ''}</td>
         <td class="act">${priced
-          ? `<button type="button" class="btn small ${cur ? 'line' : 'soft'}" data-car="${r.i}" aria-pressed="${cur}" aria-label="${cur ? 'เลือกอยู่' : 'เลือกรถนี้'} · ${esc(r.C.name)}">${cur ? ic('ok', 16) + ' เลือกอยู่' : 'เลือกรถนี้'}</button>`
+          ? `<button type="button" class="btn small ${cur ? 'line' : 'soft'}" data-car="${r.i}" aria-pressed="${cur}" aria-label="${cur ? 'เลือกแล้ว' : 'เลือกรถนี้'} · ${esc(r.C.name)}">${cur ? ic('ok', 16) + ' เลือกแล้ว' : 'เลือกรถนี้'}</button>`
           : `<a class="btn small line" href="cars.html#car${r.i}" aria-label="รายละเอียด ${esc(r.C.name)}">รายละเอียด</a>`}</td></tr>`;
     }).join('')}</tbody>`;
     if (html !== cmpDrawn) $('#cmpTable').innerHTML = cmpDrawn = html;
     $('#cmpNote').textContent = [date ? '' : 'ยังไม่ได้เลือกวัน จึงแสดงอัตราวันจันทร์–ศุกร์',
-      people ? '' : 'ใส่จำนวนผู้เดินทางเพื่อช่วยคำนวณจำนวนคัน',
+      people ? '' : 'ระบุจำนวนผู้เดินทางเพื่อคำนวณจำนวนคัน',
       people && rows.some(r => !r.seatsOk) ? 'รถที่ยังไม่ระบุจำนวนที่นั่งคำนวณจำนวนคันไม่ได้ กรุณาสอบถามความจุจากเจ้าหน้าที่' : '',
       noGo ? `รถ ${noGo} ประเภทไม่ให้บริการเส้นทางนี้` : '',
-      rows.some(r => r.price == null) ? 'รถที่ยังไม่มีอัตราในเว็บ กรุณาสอบถามราคาจากเจ้าหน้าที่' : '',
+      rows.some(r => r.price == null) ? 'รถที่ยังไม่มีอัตราในเว็บไซต์ กรุณาสอบถามราคาจากเจ้าหน้าที่' : '',
       rows.some(r => r.price != null && r.units > 1) ? 'คำขอหนึ่งรายการเช่าได้ 1 หน่วย หากต้องใช้หลายหน่วยกรุณาส่งคำขอทีละรายการหรือติดต่อเจ้าหน้าที่' : ''].filter(Boolean).join(' · ');
   }
   // ---------- เทียบราคาและคิววันใกล้เคียง: ไม่ต้องกดลองทีละวัน (ไป-กลับ คงจำนวนคืนเท่าเดิม) ----------
@@ -224,7 +224,7 @@ boot('quote.html', () => {
       box.hidden = false; flexDrawn = '';
       $('#flexSub').textContent = '';
       row.innerHTML = ''; row.hidden = true;
-      note.innerHTML = `ราคาประมาณ${trip ? ' (ไปและกลับวันเดียวกัน)' : ''}: วันจันทร์–ศุกร์ <b>${baht(wk)}</b> · วันเสาร์–อาทิตย์ <b>${baht(we)}</b>${wk === we ? '' : ` · ต่างกัน ${baht(Math.abs(we - wk))}`}<br><span class="small muted">เลือกวันเดินทางในปฏิทินเพื่อเทียบราคาและคิวรายวัน</span>`;
+      note.innerHTML = `ราคาประมาณ${trip ? ' (ไปและกลับวันเดียวกัน)' : ''}: วันจันทร์–ศุกร์ <b>${baht(wk)}</b> · วันเสาร์–อาทิตย์ <b>${baht(we)}</b>${wk === we ? '' : ` · ต่างกัน ${baht(Math.abs(we - wk))}`}<br><span class="small muted">เลือกวันเดินทางในปฏิทินเพื่อเปรียบเทียบราคาและคิวรายวัน</span>`;
       return;
     }
     const start = addDays(toDate(sel), -3) < first ? new Date(first) : addDays(toDate(sel), -3);
@@ -239,8 +239,8 @@ boot('quote.html', () => {
       const cls = ['fday', ok ? (i.left < capOn(car, i.d) ? 'st-few' : 'st-free') : i.closed ? 'st-closed' : 'st-full', isSel ? 'sel' : ''].filter(Boolean).join(' ');
       const stat = ok ? (i.left < capOn(car, i.d) ? `เหลือ ${i.left}` : 'ว่าง') : i.closed ? 'ปิด' : 'เต็ม';
       const amt = diff == null ? '' : Math.abs(diff).toLocaleString('th-TH');
-      const cmp = isSel ? 'วันที่เลือก' : !ok || diff == null ? '' : diff === 0 ? 'เท่ากัน' : diff < 0 ? `ถูกกว่า ${amt}` : `แพงกว่า ${amt}`;
-      const spoken = isSel ? 'วันที่เลือกอยู่' : !ok || diff == null ? '' : diff === 0 ? 'ราคาเท่ากับวันที่เลือก' : `${diff < 0 ? 'ถูกกว่า' : 'แพงกว่า'}วันที่เลือก ${amt} บาท`;
+      const cmp = isSel ? 'วันที่เลือก' : !ok || diff == null ? '' : diff === 0 ? 'เท่ากัน' : diff < 0 ? `ต่ำกว่า ${amt}` : `สูงกว่า ${amt}`;
+      const spoken = isSel ? 'วันที่เลือกอยู่' : !ok || diff == null ? '' : diff === 0 ? 'ราคาเท่ากับวันที่เลือก' : `${diff < 0 ? 'ต่ำกว่า' : 'สูงกว่า'}วันที่เลือก ${amt} บาท`;
       const label = `${dayLong(i.d)} ${thDate(i.d)} ราคาประมาณ ${i.price == null ? 'สอบถามเจ้าหน้าที่' : baht(i.price)} ${stat} ${spoken}`.trim();
       return `<li><button type="button" class="${cls}" data-day="${i.d}" aria-pressed="${isSel}"${ok ? '' : ' aria-disabled="true"'} aria-label="${esc(label)}">
         <span class="fd">${wdName(i.d)} ${toDate(i.d).getDate()} ${toDate(i.d).toLocaleDateString(LOC(), { month: 'short' })}</span>
@@ -250,12 +250,12 @@ boot('quote.html', () => {
     }).join('');
     $('#flexSub').textContent = `ราคาประมาณ ${what}${trip && len ? ` · ${len} คืน` : ''} · เลือกวันเพื่อเปลี่ยนวันเดินทาง`;
     box.hidden = false; row.hidden = false;
-    // วันที่ว่าง ถูกกว่าวันที่เลือก และใกล้วันที่เลือกที่สุด
+    // วันที่ว่าง ต่ำกว่าวันที่เลือก และใกล้วันที่เลือกที่สุด
     const lo = avail.length ? Math.min(...avail.map(i => i.price)) : null;
     const near = (a, b) => Math.abs(toDate(a.d) - toDate(sel)) - Math.abs(toDate(b.d) - toDate(sel));
     const best = lo != null && ref != null && lo < ref ? avail.filter(i => i.price === lo).sort(near)[0] : null;
-    note.innerHTML = ref == null ? 'วันที่เลือกยังไม่มีอัตราในเว็บ กรุณาสอบถามราคาจากเจ้าหน้าที่'
-      : best ? `ประหยัดได้ <b>${baht(ref - lo)}</b> หากเลือกวันที่มีป้าย "ถูกกว่า" เช่น วัน${wdName(best.d)}ที่ ${thDate(best.d)} <span class="small muted">(อัตราจันทร์–ศุกร์ถูกกว่าเสาร์–อาทิตย์ · ว่างจริงตามคิวล่าสุด)</span>`
+    note.innerHTML = ref == null ? 'วันที่เลือกยังไม่มีอัตราในเว็บไซต์ กรุณาสอบถามราคาจากเจ้าหน้าที่'
+      : best ? `ประหยัดได้ <b>${baht(ref - lo)}</b> หากเลือกวันที่มีป้าย "ต่ำกว่า" เช่น วัน${wdName(best.d)}ที่ ${thDate(best.d)} <span class="small muted">(อัตราจันทร์–ศุกร์ต่ำกว่าเสาร์–อาทิตย์ · ว่างตามคิวล่าสุด)</span>`
       : !avail.length ? 'ช่วงนี้ไม่มีวันว่าง โปรดเลื่อนปฏิทินไปเดือนอื่น'
       : avail.some(i => i.price > ref) ? 'วันที่เลือกเป็นวันที่ราคาต่ำสุดที่ว่างในช่วงนี้' : 'ราคาเท่ากันทุกวันที่ว่างในช่วงนี้';
     if (html !== flexDrawn) row.innerHTML = flexDrawn = html;
@@ -524,8 +524,8 @@ boot('quote.html', () => {
     const stn = to.name, dest = destCode(stn), ori = v.ori;
     // ฐานข้อมูลตรวจสถานีด้วยรายชื่อที่เจ้าหน้าที่อัปเดตไว้ ถ้ายังเป็นรุ่นเก่าจะปฏิเสธสถานีใหม่ จึงแจ้งก่อนส่ง
     const unknown = [[stn, destPick], [ori, oriPick]].find(([n]) => SB_ON && !isBkk(n) && !dbKnows(n));
-    if (unknown) return say(`${esc(sName(unknown[0]))} ยังไม่เปิดรับคำขอทางเว็บในขณะนี้ (รายชื่อสถานีกำลังอัปเดต) กรุณาเลือกสถานีอื่น ลองใหม่ภายหลัง หรือติดต่อเจ้าหน้าที่ โทร ${esc(telText())}`, 'bad'), unknown[1].focus();
-    if (!startPrice(C)) return say(`<b>${esc(C.name)}</b> ยังไม่มีตารางอัตราในเว็บ กรุณาสอบถามราคาและวันว่างจากเจ้าหน้าที่ โทร ${esc(telText())}
+    if (unknown) return say(`${esc(sName(unknown[0]))} ยังไม่เปิดรับคำขอทางเว็บไซต์ในขณะนี้ (อยู่ระหว่างปรับปรุงรายชื่อสถานี) กรุณาเลือกสถานีอื่น ลองอีกครั้งภายหลัง หรือติดต่อเจ้าหน้าที่ โทร. ${esc(telText())}`, 'bad'), unknown[1].focus();
+    if (!startPrice(C)) return say(`<b>${esc(C.name)}</b> ยังไม่มีตารางอัตราในเว็บไซต์ กรุณาสอบถามราคาและวันว่างจากเจ้าหน้าที่ โทร. ${esc(telText())}
       <br><span class="small">ดูวันที่รถว่างได้จากปฏิทินด้านบน</span>`, 'bad');
     // วันกลับ (ไป-กลับ): ว่าง = กลับวันเดียวกัน
     const back = trip ? (v.back || v.date) : v.date;
@@ -534,7 +534,7 @@ boot('quote.html', () => {
     if (len > MAX_TRIP_DAYS) return say(`วันเดินทางกลับห่างจากวันไปได้ไม่เกิน ${MAX_TRIP_DAYS} วัน กรณีนานกว่านี้กรุณาติดต่อเจ้าหน้าที่`, 'bad'), f.back.focus();
     const want = { car, stn, dest, ori, date: v.date, trip, back };
     const price = priceOf(want);
-    if (price == null && serves(want)) return say(`<b>${esc(C.name)}</b> ยังไม่มีอัตราของเส้นทางหรือวันที่เลือกในเว็บ กรุณาสอบถามราคาจากเจ้าหน้าที่ โทร ${esc(telText())}`, 'bad');
+    if (price == null && serves(want)) return say(`<b>${esc(C.name)}</b> ยังไม่มีอัตราของเส้นทางหรือวันที่เลือกในเว็บไซต์ กรุณาสอบถามราคาจากเจ้าหน้าที่ โทร. ${esc(telText())}`, 'bad');
     if (price == null) {
       const noOri = priceOf({ ...want, ori: '' }) != null;   // ปลายทางไปได้ แต่ต้นทางไม่ให้บริการ
       return say(`${esc(C.name)} ไม่ให้บริการ${noOri ? `ที่สถานีต้นทาง${esc(String(ori).replace(/^สถานี/, ''))}` : `ไป${esc(sName(stn))}`} กรุณาเลือกสถานีหรือกลุ่มรถอื่น หรือติดต่อเจ้าหน้าที่`, 'bad');
@@ -553,12 +553,12 @@ boot('quote.html', () => {
     if (left <= 0) {
       sbBump('full:' + car);
       const alt = nearbyFree(car, v.date, len), why = closuresOn(car, day).map(c => c.note).filter(Boolean)[0];
-      return say(`<b>${closed ? 'ปิดให้เช่า' : 'เต็ม'}</b> ${CARS[car].name} ${len ? `วันที่ ${thDate(day)} (อยู่ใน${span})` : span} ${closed ? `ไม่เปิดให้เช่า${why ? ` (${esc(why)})` : ''}` : 'ไม่ว่างแล้ว'} ไม่ต้องเดินทางมาติดต่อ<br>
+      return say(`<b>${closed ? 'ปิดให้เช่า' : 'เต็ม'}</b> ${CARS[car].name} ${len ? `วันที่ ${thDate(day)} (อยู่ใน${span})` : span} ${closed ? `ไม่เปิดให้เช่า${why ? ` (${esc(why)})` : ''}` : 'ไม่ว่างแล้ว'} ไม่จำเป็นต้องเดินทางมาติดต่อ<br>
         ${alt.length ? `วัน${len ? 'ออกเดินทาง' : 'ที่'}ว่างใกล้เคียง: ` + alt.map(d => `<button type="button" class="btn small soft" data-date="${d}">${thDate(d)}</button>`).join(' ') : 'กรุณาเลือกกลุ่มรถอื่น'}`, 'bad');
     }
     const offline = lastSync.source === 'sberr';   // ดึงคิวไม่สำเร็จ = ยังไม่ได้ตรวจจริง ห้ามบอกว่าว่าง
     const head = offline
-      ? `<b>ยังตรวจสอบข้อมูลล่าสุดไม่ได้</b> ${esc(lastSync.err)}<br>จึงยังยืนยันไม่ได้ว่า${span} มีรถว่าง · ดูราคาได้ตามปกติ และกรุณาตรวจสอบอีกครั้งเมื่ออินเทอร์เน็ตกลับมา`
+      ? `<b>ยังตรวจสอบข้อมูลล่าสุดไม่ได้</b> ${esc(lastSync.err)}<br>จึงยังยืนยันไม่ได้ว่า${span} มีรถว่าง · ดูราคาได้ตามปกติ และกรุณาตรวจสอบอีกครั้งเมื่อเชื่อมต่ออินเทอร์เน็ตได้แล้ว`
       : `<b>ว่าง</b> เหลือ ${left} จาก ${capOn(car, day)} ${esc(C.unit)} ${span}${closedUnits(car, day) ? ' <span class="small muted">(บางคันปิดซ่อมบำรุง)</span>' : ''}
       <span class="small muted">(ตรวจเมื่อ ${nowText()})</span>`;
     const dep = Math.round(price * RULES.depositPct / 100);
@@ -566,8 +566,8 @@ boot('quote.html', () => {
       <span class="bigprice">ค่าเช่า <b>${baht(price)}</b> <span class="small">ต่อ${esc(C.unit)} · มัดจำ <span>${baht(dep)}</span></span></span>
       ${tightDate(want) ? `<span class="tightmsg">${tightText(want)}</span>` : ''}
       ${len && !C.daily ? `<br>รถจะรอที่ปลายทาง ${len} คืน ไม่คิดค่าบริการ ${RULES.waitHours} ชั่วโมงแรก เกินจากนั้นมีค่าเสียประโยชน์รอคอย` : ''}
-      ${isBkk(ori) ? '' : `<br>ขึ้นรถที่${esc(sName(ori))}: คิดระยะจากสถานีกรุงเทพตามระเบียบ ใช้หลักกิโลของสถานีที่ไกลกว่า เจ้าหน้าที่จะยืนยันขบวนที่พ่วงและเวลาขึ้นรถ`}
-      ${C.seats && +v.people > C.seats ? `<br><b>หมายเหตุ:</b> ผู้เดินทาง ${+v.people} คน มากกว่าที่นั่ง ${C.seats} ที่ต่อ${esc(C.unit)} ต้องใช้ประมาณ ${Math.ceil(+v.people / C.seats)} ${esc(C.unit)} รวมประมาณ ${baht(Math.ceil(+v.people / C.seats) * price)} คำขอนี้จอง 1 ${esc(C.unit)} กรุณาแจ้งจำนวนที่ต้องการกับเจ้าหน้าที่` : ''}`, offline ? 'bad' : 'ok');
+      ${isBkk(ori) ? '' : `<br>ขึ้นรถที่${esc(sName(ori))}: คิดระยะจากสถานีกรุงเทพตามระเบียบ ใช้หลักกิโลเมตรของสถานีที่ไกลกว่า เจ้าหน้าที่จะยืนยันขบวนที่พ่วงและเวลาขึ้นรถ`}
+      ${C.seats && +v.people > C.seats ? `<br><b>หมายเหตุ:</b> ผู้เดินทาง ${+v.people} คน มากกว่าที่นั่ง ${C.seats} ที่ต่อ${esc(C.unit)} ต้องใช้ประมาณ ${Math.ceil(+v.people / C.seats)} ${esc(C.unit)} รวมประมาณ ${baht(Math.ceil(+v.people / C.seats) * price)} คำขอนี้จอง 1 ${esc(C.unit)} กรุณาแจ้งจำนวนที่ต้องการแก่เจ้าหน้าที่` : ''}`, offline ? 'bad' : 'ok');
     const notes = tripNotes(want); let noteHTML = '';
     if (notes.length) noteHTML = `<section class="card tripnotes" aria-labelledby="noteH"><h2 id="noteH">ข้อควรรู้ของการเดินทางนี้</h2><ul>${notes.map(t => `<li>${t}</li>`).join('')}</ul></section>`;
 
@@ -597,7 +597,7 @@ boot('quote.html', () => {
     toResult();
     step(sent ? 2 : 1);
     if (sent) main.dataset.sent = '1'; else delete main.dataset.sent;
-    $('#qBack').innerHTML = `${ic('left')} ${sent ? 'ขอเช่าอีกเที่ยว' : 'แก้ไขการเดินทาง'}`;
+    $('#qBack').innerHTML = `${ic('left')} ${sent ? 'สร้างคำขอใหม่' : 'แก้ไขการเดินทาง'}`;
     $('#result').innerHTML = `<div class="split" style="margin-top:20px">
       <div id="quoteBox">${quoteHTML(q)}</div>
       <div id="sendCol">${sent ? sendBox(q) : ''}</div>
@@ -627,7 +627,7 @@ boot('quote.html', () => {
     $$('.ferr', cf).forEach(m => unmark(holderOf(m)));
     const phone = normPhone(c.phone.value), errs = []; $('#cfMsg').innerHTML = '';
     if (!c.name.value.trim()) errs.push([c.name, 'กรุณากรอกชื่อผู้ติดต่อ']);
-    if (!phone) errs.push([c.phone, 'กรุณากรอกเบอร์โทรศัพท์ 9–10 หลัก']);
+    if (!phone) errs.push([c.phone, 'กรุณากรอกหมายเลขโทรศัพท์ 9–10 หลัก']);
     if (!c.consent.checked) errs.push([c.consent, 'กรุณาทำเครื่องหมายยินยอมให้ใช้ข้อมูลติดต่อ ก่อนส่งคำขอ']);
     if (errs.length) return failAll(errs);
     Object.assign(q, { name: c.name.value.trim(), org: c.org.value.trim(), phone, msg: c.msg.value.trim().slice(0, 500) });
@@ -648,13 +648,13 @@ boot('quote.html', () => {
     showQuote(q);
     if (q.pub) say(`<b>ส่งคำขอเข้าคิวแล้ว</b> เลขอ้างอิง <b class="nw">${q.ref}</b> ระบบจะสำรองรถให้เมื่อเจ้าหน้าที่ยืนยัน${tightDate(q) ? `<span class="tightmsg">${tightText(q)}</span>` : replyNote()}`, 'ok');
     else if (err) sayNotSent(q, err);
-    else say(`<b>สร้างคำขอแล้ว</b> เลขอ้างอิง <b class="nw">${q.ref}</b> ขั้นต่อไป: กดส่งอีกครั้ง หรือโทรแจ้งเลขอ้างอิงให้เจ้าหน้าที่`, 'ok');
+    else say(`<b>สร้างคำขอแล้ว</b> เลขอ้างอิง <b class="nw">${q.ref}</b> ขั้นตอนต่อไป: กรุณาส่งอีกครั้ง หรือโทรศัพท์แจ้งเลขอ้างอิงแก่เจ้าหน้าที่`, 'ok');
     toTop();
   };
 
   // กำหนดที่เจ้าหน้าที่จะตอบ (RULES.replyDays วันทำการนับจากวันนี้) · ปิดเป้าหมาย (0) = ไม่แสดง
   const replyNote = () => RULES.replyDays ? `<br>เจ้าหน้าที่จะตอบกลับ (ยืนยันหรือแจ้งว่ายืนยันไม่ได้) ภายใน <b>${RULES.replyDays} วันทำการ</b> คือภายใน <b>${thDate(iso(addWorkdays(today(), RULES.replyDays)))}</b>` : '';
-  const sayNotSent = (q, err) => say(`<b>ส่งเข้าระบบอัตโนมัติไม่สำเร็จ</b> ${esc(err)}<br>เลขอ้างอิง <b class="nw">${q.ref}</b> กรุณาส่งอีกครั้ง หรือโทรแจ้งเลขอ้างอิงให้เจ้าหน้าที่`, 'bad');
+  const sayNotSent = (q, err) => say(`<b>ส่งเข้าระบบอัตโนมัติไม่สำเร็จ</b> ${esc(err)}<br>เลขอ้างอิง <b class="nw">${q.ref}</b> กรุณาส่งอีกครั้ง หรือโทรศัพท์แจ้งเลขอ้างอิงแก่เจ้าหน้าที่`, 'bad');
 
   // ส่งไม่สำเร็จ: ส่งคำขอเดิม (เลขอ้างอิงเดิม) อีกครั้งได้โดยไม่ต้องกรอกใหม่
   async function retry(q, btn) {
@@ -679,8 +679,8 @@ boot('quote.html', () => {
         <p class="bigref">เลขอ้างอิง <b class="nw">${q.ref}</b></p>
         <p><b>คำขออยู่ในคิวของเจ้าหน้าที่แล้ว</b> ไม่จำเป็นต้องส่งลิงก์ซ้ำ</p>
         <p>เก็บลิงก์ไว้เพื่อติดตามสถานะ หรือสแกน QR บนใบประเมิน</p>
-        <p class="muted">หน้าติดตามสถานะอัปเดตเองเมื่อเจ้าหน้าที่ยืนยัน</p>
-        <div class="actions"><button class="btn soft small" id="copy">${ic('copy')} คัดลอกลิงก์ติดตาม</button> <a class="btn soft small" id="lineSum" href="https://line.me/R/msg/text/" target="_blank" rel="noopener">${ic('send')} ส่งสรุปเข้า LINE</a></div>
+        <p class="muted">หน้าติดตามสถานะจะปรับปรุงโดยอัตโนมัติเมื่อเจ้าหน้าที่ยืนยัน</p>
+        <div class="actions"><button class="btn soft small" id="copy">${ic('copy')} คัดลอกลิงก์ติดตาม</button> <a class="btn soft small" id="lineSum" href="https://line.me/R/msg/text/" target="_blank" rel="noopener">${ic('send')} ส่งสรุปทาง LINE</a></div>
       </div>
       <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
       <div class="actions" style="margin:0">
@@ -692,8 +692,8 @@ boot('quote.html', () => {
     const tel = String(SITE.phone || '').replace(/[^0-9+]/g, '');
     return `<div class="card">
       <h3>ยังไม่ได้ส่งให้เจ้าหน้าที่</h3>
-      <p class="small">คำขอนี้ยังอยู่ในเครื่องนี้เท่านั้น เจ้าหน้าที่ยังไม่เห็น กดส่งอีกครั้ง หรือโทรแจ้งเลขอ้างอิง <b class="nw">${q.ref}</b> ให้เจ้าหน้าที่${tel ? ` ที่ <a href="tel:${tel}">${esc(telText())}</a>` : ''}</p>
-      <div class="actions" style="margin:12px 0 0">${SB_ON ? `<button class="btn grad" type="button" id="retry">${ic('refresh')} ลองส่งเข้าระบบอีกครั้ง</button>` : ''}${tel ? `<a class="btn line" href="tel:${tel}">${ic('phone')} โทรแจ้งเจ้าหน้าที่</a>` : ''}</div>
+      <p class="small">คำขอนี้ยังอยู่ในเครื่องนี้เท่านั้น เจ้าหน้าที่ยังไม่ได้รับ กรุณาส่งอีกครั้ง หรือโทรศัพท์แจ้งเลขอ้างอิง <b class="nw">${q.ref}</b> แก่เจ้าหน้าที่${tel ? ` ที่ <a href="tel:${tel}">${esc(telText())}</a>` : ''}</p>
+      <div class="actions" style="margin:12px 0 0">${SB_ON ? `<button class="btn grad" type="button" id="retry">${ic('refresh')} ส่งเข้าระบบอีกครั้ง</button>` : ''}${tel ? `<a class="btn line" href="tel:${tel}">${ic('phone')} โทรศัพท์แจ้งเจ้าหน้าที่</a>` : ''}</div>
       <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
       <div class="actions" style="margin:0">
         <button class="btn grad" id="printQuote">${ic('print')} พิมพ์ใบประเมิน</button>
@@ -709,6 +709,6 @@ boot('quote.html', () => {
     const fd = document.activeElement?.closest?.('#acal') ? document.activeElement.dataset.day : null;
     availCal();
     if (fd) $(`#acal [data-day="${fd}"]`)?.focus({ preventScroll: true });
-    if (kinds.has('config')) toast('ข้อมูลรถหรืออัตรามีการอัปเดต ราคาจะคำนวณใหม่เมื่อกดตรวจคิว');
+    if (kinds.has('config')) toast('ข้อมูลรถหรืออัตรามีการปรับปรุง ระบบจะคำนวณราคาใหม่เมื่อกดตรวจคิว');
   };
 });

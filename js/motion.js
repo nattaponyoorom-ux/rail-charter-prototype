@@ -32,15 +32,15 @@
       bar.textContent = txt; bar.classList.toggle('ok', !!ok); bar.hidden = false;
       if (ok) t = setTimeout(() => { bar.hidden = true; }, 3000);
     };
-    addEventListener('offline', () => show('ไม่มีสัญญาณอินเทอร์เน็ต ข้อมูลที่เห็นอาจไม่ล่าสุด และยังส่งคำขอไม่ได้', false));
-    addEventListener('online', () => show('กลับมาออนไลน์แล้ว', true));
-    if (navigator.onLine === false) show('ไม่มีสัญญาณอินเทอร์เน็ต ข้อมูลที่เห็นอาจไม่ล่าสุด และยังส่งคำขอไม่ได้', false);
+    addEventListener('offline', () => show('ไม่มีสัญญาณอินเทอร์เน็ต ข้อมูลที่แสดงอาจไม่เป็นปัจจุบัน และยังไม่สามารถส่งคำขอได้', false));
+    addEventListener('online', () => show('เชื่อมต่ออินเทอร์เน็ตได้แล้ว', true));
+    if (navigator.onLine === false) show('ไม่มีสัญญาณอินเทอร์เน็ต ข้อมูลที่แสดงอาจไม่เป็นปัจจุบัน และยังไม่สามารถส่งคำขอได้', false);
   }
   // ---------- ปุ่มกลับขึ้นบน (หน้ายาว) ----------
   function backTop() {
     if (/staff/.test(page)) return;
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'backtop'; b.hidden = true; b.setAttribute('aria-label', 'กลับขึ้นบนสุดของหน้า');
+    b.type = 'button'; b.className = 'backtop'; b.hidden = true; b.setAttribute('aria-label', 'กลับไปด้านบนสุดของหน้า');
     b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
     b.onclick = () => window.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
     document.body.append(b);

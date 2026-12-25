@@ -310,7 +310,7 @@ begin
     and not exists (select 1 from public.bookings b where b.ref = t.ref and coalesce(b.back, b.date) >= v_day - v_keep);   -- แชทของทริปที่ยังไม่ถึงหรือเพิ่งผ่านไป ยังไม่ลบ
   get diagnostics v_b = row_count;
   if v_a + v_b > 0 then
-    insert into public.changes (by_email, message) values ('ระบบ', 'ลบข้อมูลส่วนบุคคลที่เก็บครบ ' || v_keep || ' วัน: ผู้ติดต่อ ' || v_a || ' รายการ แชท ' || v_b || ' รายการ');
+    insert into public.changes (by_email, message) values ('ระบบ', 'ลบข้อมูลส่วนบุคคลที่เก็บครบ ' || v_keep || ' วัน: ผู้ติดต่อ ' || v_a || ' รายการ การสนทนา ' || v_b || ' รายการ');
   end if;
   return v_a + v_b;
 end $$;
@@ -543,8 +543,10 @@ begin
     exception when others then raise exception 'BAD_CONFIG closures' using errcode = '22023';
     end;
   end if;
-  -- หน้าเว็บรุ่นก่อน 20261224e ไม่รู้จักแบบประเมิน: บันทึกจากแท็บเก่าต้องไม่ลบข้อคำถามและสถานะเปิดรับ
-  update public.site_config set data = case when p_data ? 'survey' or not (data ? 'survey') then p_data else p_data || jsonb_build_object('survey', data -> 'survey') end, version = version + 1, updated_at = now()
+  -- หน้าเว็บรุ่นก่อนไม่รู้จักแบบประเมิน (survey) และข้อความหน้าแรก (home): บันทึกจากแท็บเก่าต้องไม่ลบค่าสองส่วนนี้
+  update public.site_config set data = p_data
+      || case when p_data ? 'survey' or not (data ? 'survey') then '{}'::jsonb else jsonb_build_object('survey', data -> 'survey') end
+      || case when p_data ? 'home' or not (data ? 'home') then '{}'::jsonb else jsonb_build_object('home', data -> 'home') end, version = version + 1, updated_at = now()
    where id = 1 and version = p_version
   returning version into v;
   if v is null then raise exception 'CONFLICT 409' using errcode = '40001'; end if;
@@ -989,7 +991,7 @@ begin
   select t.ref into v_ref from public.chat_threads t where t.id = p_thread;
   if not found then return; end if;
   delete from public.chat_threads where id = p_thread;   -- ข้อความในสนทนาถูกลบตามด้วย (on delete cascade)
-  perform public.log_change('ลบแชทผู้เช่า' || case when coalesce(v_ref, '') <> '' then ' ' || v_ref else '' end);   -- ไม่จดชื่อ เพราะลบแล้วต้องไม่เหลือชื่อในประวัติ
+  perform public.log_change('ลบการสนทนาของผู้เช่า' || case when coalesce(v_ref, '') <> '' then ' ' || v_ref else '' end);   -- ไม่จดชื่อ เพราะลบแล้วต้องไม่เหลือชื่อในประวัติ
 end $$;
 
 -- ---------- ลบข้อมูลการจอง (เฉพาะเจ้าหน้าที่ ต้องยืนยันด้วยรหัสผ่านของตัวเอง + เขียนประวัติ) ----------
@@ -1251,7 +1253,7 @@ begin
     on conflict (id) do nothing;
   exception when unique_violation then raise exception 'SURVEY_DUP' using errcode = '23505';
   end;
-  if v_paper then insert into public.changes (message) values ('คีย์แบบประเมินโครงงาน ' || case v_kind when 'expert' then 'ผู้เชี่ยวชาญคนที่ ' || v_expert || ' รอบที่ ' || v_round else 'ชุดที่ ' || v_no end); end if;
+  if v_paper then insert into public.changes (message) values ('บันทึกแบบประเมินโครงงานจากกระดาษ ' || case v_kind when 'expert' then 'ผู้เชี่ยวชาญคนที่ ' || v_expert || ' รอบที่ ' || v_round else 'ชุดที่ ' || v_no end); end if;
   return 'OK';
 end $$;
 -- ไม่นำคำตอบชุดนี้มาคำนวณ (ต้องมีเหตุผล) · เหตุผลว่าง = นำกลับมาคำนวณ
@@ -1273,9 +1275,37 @@ revoke all on function public.survey_skip(uuid, text) from public, anon;
 grant execute on function public.submit_survey(jsonb) to anon, authenticated;
 grant execute on function public.survey_skip(uuid, text) to authenticated;
 
+-- ---------- การจัดหน้าภาพรวมของเจ้าหน้าที่แต่ละบัญชี ----------
+-- เก็บเฉพาะลำดับ ขนาด และกล่องที่นำออก (ไม่มีข้อมูลผู้เช่า) · ตารางปิด อ่านและเขียนได้เฉพาะแถวของตนผ่านฟังก์ชัน · ลบบัญชีเจ้าหน้าที่ = ลบแถวนี้ด้วย
+create table if not exists public.staff_prefs (
+  user_id    uuid primary key references public.staff (user_id) on delete cascade,
+  overview   jsonb not null check (jsonb_typeof(overview) = 'object' and octet_length(overview::text) <= 4000),
+  updated_at timestamptz not null default now()
+);
+alter table public.staff_prefs enable row level security;
+revoke all on public.staff_prefs from public, anon, authenticated;
+create or replace function public.my_overview() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
+  return (select p.overview from public.staff_prefs p where p.user_id = auth.uid());
+end $$;
+create or replace function public.save_my_overview(p jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
+  if jsonb_typeof(p) is distinct from 'object' or octet_length(p::text) > 4000 then raise exception 'BAD_INPUT overview' using errcode = '22023'; end if;
+  insert into public.staff_prefs as t (user_id, overview) values (auth.uid(), p)
+  on conflict (user_id) do update set overview = excluded.overview, updated_at = now();
+end $$;
+revoke all on function public.my_overview() from public, anon;
+revoke all on function public.save_my_overview(jsonb) from public, anon;
+grant execute on function public.my_overview() to authenticated;
+grant execute on function public.save_my_overview(jsonb) to authenticated;
+
 -- ---------- เลขรุ่นของโครงสร้างฐานข้อมูล (แก้ไฟล์นี้ให้เพิ่มเลข และแก้ SCHEMA_VER ใน js/cloud.js ให้ตรงกัน) ----------
 create or replace function public.schema_version() returns int
-language sql immutable set search_path = '' as $$ select 20261225 $$;
+language sql immutable set search_path = '' as $$ select 20261226 $$;
 revoke all on function public.schema_version() from public;
 grant execute on function public.schema_version() to anon, authenticated;
 

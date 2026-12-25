@@ -18,8 +18,8 @@ function rateRows(C) {
 const stnOff = C => { const off = new Set(C.noStn || []); return shownStations().filter(s => off.has(s.name)); };
 function stnLists(C, i) {
   const off = stnOff(C).length, n = canGo(C).length.toLocaleString('th-TH');
-  return off ? `<details class="stnbox" data-car="${i}"><summary><b>ไปได้ ${n} สถานี</b> · ไม่ไป ${off.toLocaleString('th-TH')} สถานี <span class="small muted">(เลือกดูสถานีที่ไม่ไป)</span></summary><div class="stnbody" role="region" tabindex="0" aria-label="รายชื่อสถานี"></div></details>`
-    : `<p class="small stnall">${ic('ok', 16)} <span>ไปได้ทุกสถานี (${n} สถานี) · ดูรหัส ชื่อ และระยะทางของแต่ละสถานีได้ที่ช่องเลือกสถานีในหน้า <a href="quote.html?car=${i}">ตรวจคิวและราคา</a></span></p>`;
+  return off ? `<details class="stnbox" data-car="${i}"><summary><b>ให้บริการ ${n} สถานี</b> · ไม่ให้บริการ ${off.toLocaleString('th-TH')} สถานี <span class="small muted">(เลือกดูสถานีที่ไม่ให้บริการ)</span></summary><div class="stnbody" role="region" tabindex="0" aria-label="รายชื่อสถานี"></div></details>`
+    : `<p class="small stnall">${ic('ok', 16)} <span>ให้บริการทุกสถานี (${n} สถานี) · ดูรหัส ชื่อ และระยะทางของแต่ละสถานีได้ที่ช่องเลือกสถานีในหน้า <a href="quote.html?car=${i}">ตรวจคิวและราคา</a></span></p>`;
 }
 function stnBody(C) {
   const list = stnOff(C);
@@ -74,7 +74,7 @@ $('#list').innerHTML = cars.map(([C, i]) => `
     ${startPrice(C) ? `<div class="scroll"><table class="ratetable" aria-label="อัตราค่าเช่า ${esc(C.name)}"><thead>${C.daily ? '<tr><th>ระยะทาง</th><th class="num">บาทต่อวัน</th></tr>' : RATE_HEAD}</thead><tbody>${rateRows(C)}</tbody></table></div>
       ${stnLists(C, i)}
       ${C.daily ? '<p class="small muted">เหมาทั้งขบวนเป็นรายวัน ราคาเท่ากันทุกวันในสัปดาห์ · นับระยะไปและกลับรวมกันจากสถานีกรุงเทพ · ตามประกาศของการรถไฟฯ</p>' : `<p class="small muted">${C.wait ? `<span>รอที่ปลายทางเกิน ${RULES.waitHours} ชม. ${C.unit.replace(/\s*\(.*\)$/, '')}ละ ${baht(C.wait)} ต่อ 24 ชม.</span> · ` : ''}<a href="#rateNote">วิธีคิดระยะทางและวัน</a></p>`}`
-      : `<div class="note info">${ic('phone')}<div>ยังไม่มีตารางอัตราของรถประเภทนี้ในเว็บ กรุณาสอบถามราคาและวันว่างจากเจ้าหน้าที่ โทร ${esc(telText())}</div></div>`}
+      : `<div class="note info">${ic('phone')}<div>ยังไม่มีตารางอัตราของรถประเภทนี้ในเว็บไซต์ กรุณาสอบถามราคาและวันว่างจากเจ้าหน้าที่ โทร. ${esc(telText())}</div></div>`}
   </section>`).join('') + `<p class="small muted" style="margin-top:24px">${esc(SITE.photoCredit || '')}</p>`;
 
 // รายชื่อสถานีที่ไปได้: วาดครั้งแรกที่กดเปิด

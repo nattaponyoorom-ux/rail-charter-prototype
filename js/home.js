@@ -1,5 +1,5 @@
 // หน้าแรก
-// หัวเว็บ: ข้อความและรูปตั้งได้จากหลังบ้าน (ประกาศและเงื่อนไข → หัวเว็บหน้าแรก) · ไม่ได้ตั้งรูป = Royal Blossom
+// หัวเว็บ: ข้อความและรูปตั้งได้จากหลังบ้าน (ข้อความหน้าเว็บไซต์ → ข้อความบนภาพหน้าแรก) · ไม่ได้ตั้งรูป = Royal Blossom
 //   จำค่าล่าสุดไว้ในเครื่อง เพื่อไม่ให้ข้อความเดิมแวบขึ้นก่อนระหว่างรอฐานข้อมูล
 const HERO_KEY = 'charterHero';
 function heroDraw(h = HERO, own = SITE.heroes?.[0]) {
@@ -16,12 +16,13 @@ boot('index.html', () => {
   if (lastSync.source !== 'sberr' || !heroCached) heroDraw();   // ติดต่อฐานข้อมูลไม่ได้: คงหัวเว็บที่จำไว้ ไม่เปลี่ยนกลับเป็นค่าเริ่มต้น
   if (lastSync.source !== 'sberr') try { localStorage.setItem(HERO_KEY, JSON.stringify({ ...HERO, img: SITE.heroes?.[0] || '' })); } catch {}
   $('#heroStats').innerHTML = heroStats();
+  $$('[data-ht]').forEach(e => { const t = homeText(e.dataset.ht); if ((e.dataset.t ?? HOME_FIELDS.find(f => f[0] === e.dataset.ht)[3]) !== t) { e.dataset.t = t; e.textContent = t; } });   // ข้อความที่แก้จากหลังบ้าน
 
   // เมนูลัดแบบเบนโต
   const tile = ([h, i, t, d], cls = '') => `<a class="tile ${cls}" href="${h}"><span class="ib">${ic(i)}</span><b>${t}</b><small>${d}</small></a>`;
   $('#bento').innerHTML =
     `<a class="tile big" href="quote.html"><span class="ib">${ic('check', 30)}</span><b>ตรวจคิวและราคา</b>
-      <small>เลือกรถ สถานีต้นทาง-ปลายทาง และวันเดินทาง ทราบทันทีว่าว่างหรือเต็ม พร้อมใบประเมินราคา</small>
+      <small>${esc(homeText('big'))}</small>
       <span class="btn go" style="background:#fff;color:var(--ink);border-color:#fff">เลือกวันและปลายทาง ${ic('arrow')}</span></a>` +
     tile(MENU.service[0]) + tile(MENU.plan[0]) + tile(MENU.service[2]) + tile(MENU.plan[1]) + tile(MENU.plan[2]) + tile(MENU.info[0]) +
     tile(['about.html', 'book', 'เกี่ยวกับโครงงาน', 'ที่มา ความสอดคล้องกับยุทธศาสตร์องค์กร และหลักการออกแบบ'], 'dark');

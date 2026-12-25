@@ -1513,18 +1513,6 @@ details[hidden] { display: none; }
 
 /* ภาพรวม: ปรับส่วนที่แสดง (วิดเจ็ต) */
 .ovbar { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
-.ovpanel { width: 100%; max-width: 560px; margin: 0; }
-.ovlist, .ovsub { list-style: none; margin: 0; padding: 0; }
-.ovrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
-.ovmv { display: flex; gap: 6px; }
-.ovmv .iconbtn { font-size: 1.15rem; line-height: 1; }
-.ovmv .iconbtn:disabled { opacity: .35; cursor: default; }
-.ovsub { padding: 0 0 6px 24px; display: grid; gap: 0; }
-.ovsplit { margin-bottom: 20px; }
-.ovcol { display: grid; gap: 20px; align-content: start; min-width: 0; }
-.ovsplit.nosd, .ovsplit.solo { grid-template-columns: minmax(0, 1fr); }
-.ovsplit.solo .ovcol { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-@media (max-width: 1100px) { .ovsplit.solo .ovcol { grid-template-columns: minmax(0, 1fr); } }
 .wd-off { display: none !important; }
 /* หน้าตรวจคิวและราคาแยกเป็น 2 หน้า (main[data-qv]) */
 main[data-qv="2"] #f { display: none; }
@@ -1716,7 +1704,6 @@ main[data-sent] #compare { display: none; }
 .tile .ib, .tile.big .ib { width: auto; height: auto; }
 .fareline { display: block; }
 .tile .ib { margin-bottom: auto; padding-bottom: 8px; }
-.ovcol { grid-template-columns: minmax(0, 1fr); }
 .tosend { display: flex; width: fit-content; }
 @media (max-width: 560px) { .tosend { width: 100%; } }
 .cmp td.sum .small { display: block; }
@@ -1771,7 +1758,7 @@ main[data-sent] #compare { display: none; }
 @media (max-width: 560px) {
   @supports (height: 1svh) { .hero { --ph: clamp(112px, 100svh - 484px, 232px); } }   /* 484 = หัวข้อ+คำอธิบาย+ปุ่ม (276) + แถบบน (56) + ปุ่มน้องรางและแถบล่าง (152) */
   @supports (height: 1svh) { html:lang(en) .hero { --ph: clamp(96px, 100svh - 540px, 232px); } }   /* อังกฤษ: แถบบนและคำอธิบายยาวกว่าอย่างละ 1 บรรทัด */
-  .hero h1 { font-size: min(2.1rem, 9.6vw); }   /* 2 บรรทัดได้ตั้งแต่จอกว้าง 320px */
+  .hero h1 { font-size: min(2.1rem, 9.1vw); }   /* 2 บรรทัดได้ตั้งแต่จอกว้าง 320px */
   html:lang(en) .hero h1 { font-size: min(2.1rem, 8.8vw); }   /* หัวข้ออังกฤษยาวกว่า */
   .hero-cap { font-size: .8rem; }
   .hero .btn { padding-inline: 12px; }   /* 2 ปุ่มอยู่แถวเดียวกันตั้งแต่จอกว้าง 360px */

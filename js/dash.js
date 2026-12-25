@@ -52,7 +52,7 @@ function dashMonths(a) {
       <div class="mcols" role="group" aria-label="ค่าเช่าราย${unit} ใช้ปุ่มลูกศรซ้ายขวาเพื่อเลื่อน">${S.map((s, i) => `<button type="button" class="mcol${s.now ? ' cur' : ''}" data-mi="${i}" aria-pressed="${i === dhSel}" tabindex="${i === dhSel ? 0 : -1}" aria-label="${esc(say(s))}" ${dhTip(s.name, baht(s.ok), `${s.n} คำขอ${s.w ? ` · รอยืนยัน ${s.w}` : ''}`)}>
         <span class="mbar"><i class="wait" style="height:${dhPct(s.wait, top)}"></i><i class="ok" style="height:${dhPct(s.ok, top)}"></i></span><small>${dhKind === 'w' ? s.short.replace(' ', '<br>') : s.short}</small></button>`).join('')}</div></div>
     <p class="small dh-pick" id="monPick" aria-live="polite">${esc(say(S[dhSel]))} <button type="button" class="linkish" data-goday="${S[dhSel].now ? iso(today()) : S[dhSel].from}">ดูในปฏิทิน</button></p>`;
-  if (ovPref.off.includes('cal')) $('#monPick button').remove();
+  if (!ovOn('cal')) $('#monPick button').remove();
 }
 
 // ---------- สถานะคำขอ (กดเพื่อเปิดรายการของสถานะนั้น) ----------
@@ -83,7 +83,7 @@ function dashMini(j, a, now, owe) {
   if (j === 1) { const l = a.filter(q => q.st >= 1 && q.st < 4), p = l.filter(q => q.st === 3).length; return [l.length ? dots(l.length, p) : '', `ชำระครบแล้ว ${p} คำขอ`]; }
   if (j === 2) {
     const c = Array.from({ length: 8 }, (_, k) => { const d = iso(addDays(today(), k)); return a.filter(q => holds(q) && q.st < 4 && q.date === d).length; });
-    return [`<span class="mini week">${c.map(n => `<i class="${n ? 'on' : ''}"></i>`).join('')}</span>`, 'วันนี้ถึงอีก 7 วัน'];
+    return [`<span class="mini week">${c.map(n => `<i class="${n ? 'on' : ''}"></i>`).join('')}</span>`, 'วันนี้และอีก 7 วัน'];
   }
   if (j === 3) { const got = Math.max(0, dhSum(a.filter(q => q.st >= 1 && q.st < 4)) - owe); return [got + owe ? `<span class="mini track"><i style="width:${dhPct(got, got + owe)}"></i></span>` : '', `รับแล้วตามสถานะ ${baht(got)}`]; }   // คิดฐานเดียวกับยอดรอรับ รวมกันต้องเท่าค่าเช่าที่สำรองแล้ว
   if (j === 5) { const F = freeSum(now, now); return [dots(F.cap, F.left), `จาก ${shownCars().length} ประเภท`]; }
