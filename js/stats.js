@@ -52,7 +52,7 @@ const PERIOD = {
   w: { name: 'สัปดาห์', need: 4, horizon: 4, start: d => iso(addDays(toDate(d), -((toDate(d).getDay() + 6) % 7))), next: s => iso(addDays(toDate(s), 7)), label: s => thShort(s) },
   m: { name: 'เดือน', need: 6, horizon: 3, start: d => d.slice(0, 7) + '-01', next: s => { const d = toDate(s); return iso(new Date(d.getFullYear(), d.getMonth() + 1, 1)); }, label: s => ymLabel(s.slice(0, 7)) },
 };
-const madeOn = q => q.at ? iso(new Date(q.at)) : '';
+const madeOn = q => q.at ? BKK_DAY.format(new Date(q.at)) : '';   // วันตามเวลาไทย เหมือน today()
 // ช่วงที่จบแล้วทั้งหมดตั้งแต่ first (ช่วงแรกที่เปิดไม่เต็มไม่นับ) · now = ช่วงปัจจุบันที่ยังไม่จบ
 function periodsOf(kind, first, nowS) {
   const P = PERIOD[kind], cur = P.start(nowS), out = [];

@@ -65,7 +65,7 @@ const sideOpen = on => { $('#side').classList.toggle('open', on); $('#burger').s
 $('#burger').onclick = () => sideOpen();
 document.addEventListener('click', e => { if ($('#side').classList.contains('open') && !e.target.closest('#side, #burger')) sideOpen(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#side').classList.contains('open') && !document.querySelector('dialog[open]')) sideOpen(false); });
-try { if (localStorage.getItem('sideMini') === '1') $('#side').classList.add('mini'); } catch {}
+try { if (localStorage.getItem('sideMini') !== '0') $('#side').classList.add('mini'); } catch {}
 $('#collapse').onclick = () => { const m = $('#side').classList.toggle('mini'); try { localStorage.setItem('sideMini', m ? '1' : '0'); } catch {} };
 
 function render() { overview(); requests(); reports(); fleet(); cloudCard(); alerts(); ratingsView(); chatBadge(); }
@@ -176,40 +176,51 @@ function dayItems(day, all = load(), withHidden = false) {
 }
 
 // ---------- ปรับส่วนที่แสดงในหน้าภาพรวม (วิดเจ็ต: เพิ่ม/ลบ/เรียงลำดับ · เก็บในเครื่องนี้) ----------
-const OV = [['today', 'วันนี้ต้องทำอะไร', '#todayCard', 'full'], ['pills', 'กรองตามกลุ่มรถ', '#pills', 'full'], ['stats', 'ตัวเลขสรุป', '#stats', 'full'], ['free', 'ค้นหารถว่างตามวัน', '#freeCard', 'full'],
-  ['cal', 'ปฏิทิน', '#wCal', 'wide'], ['day', 'รายละเอียดวันที่เลือก', '#wDay', 'side'], ['up', 'งานที่จะถึง', '#wUp', 'side']];
+// ชนิด: tile = การ์ดแดชบอร์ด (เรียงเป็นแถว กว้างตามสัดส่วนใน staff.css) · wide/side = ปฏิทินกับคอลัมน์ข้าง
+const OV = [['rent', 'ค่าเช่าที่สำรองรถแล้ว', '#rentCard', 'tile'], ['stats', 'ตัวเลขสรุป', '#stats', 'tile'], ['today', 'วันนี้ต้องทำอะไร', '#todayCard', 'tile'],
+  ['months', 'ค่าเช่าตามช่วงที่เดินทาง', '#monCard', 'tile'], ['flow', 'สถานะคำขอ', '#flowCard', 'tile'], ['top', 'รถที่มียอดเช่าสูงสุด', '#topCard', 'tile'],
+  ['cal', 'ปฏิทิน', '#wCal', 'wide'], ['day', 'รายละเอียดวันที่เลือก', '#wDay', 'side'], ['up', 'งานที่จะถึง', '#wUp', 'side'], ['free', 'ค้นหารถว่างตามวัน', '#freeCard', 'wide']];
 const OV_STATS = ['รอยืนยัน', 'สำรองรถแล้ว', 'เดินทางใน 7 วัน', 'ยังรอรับชำระ', 'ค่าเช่าที่สำรองรถแล้ว', 'รถว่างวันนี้'];   // เพิ่มต่อท้ายเท่านั้น: เครื่องเจ้าหน้าที่จำลำดับไว้ว่าซ่อนอันไหน
 const ovName = k => OV.find(w => w[0] === k)[1];
-const ovDefault = () => ({ order: OV.map(w => w[0]), off: [], statOff: [4] });   // ยอดค่าเช่าอยู่ในหน้าสถิติแล้ว เปิดกลับได้ที่ "ปรับหน้านี้"
+// จอแคบ: เรื่องที่ต้องทำวันนี้มาก่อน · own = ผู้ใช้จัดลำดับเองแล้ว (ไม่เปลี่ยนตามขนาดจอ)
+const ovOrder = () => { const k = OV.map(w => w[0]); return innerWidth <= 900 ? ['today', ...k.filter(x => x !== 'today')] : k; };
+const ovDefault = () => ({ order: ovOrder(), off: [], statOff: [4], own: false });   // ยอดค่าเช่าอยู่ในหน้าสถิติแล้ว เปิดกลับได้ที่ "ปรับหน้านี้"
 let ovPref = ovDefault(), ovDone = false;
 try {
   const p = JSON.parse(localStorage.getItem('charterOv')), ids = OV.map(w => w[0]);
   if (p && typeof p === 'object') {
-    ovPref.order = [...new Set([...(Array.isArray(p.order) ? p.order : []).filter(k => ids.includes(k)), ...ids])];
+    ovPref.own = p.own === true;   // ลำดับที่จำไว้ก่อนมีแดชบอร์ดใหม่ไม่มี own: ใช้ลำดับใหม่ (ส่วนที่ซ่อนไว้ยังซ่อน)
+    ovPref.order = [...new Set([...(ovPref.own && Array.isArray(p.order) ? p.order : ovOrder()).filter(k => ids.includes(k)), ...ids])];
     ovPref.off = (Array.isArray(p.off) ? p.off : []).filter(k => ids.includes(k));
     ovPref.statOff = (Array.isArray(p.statOff) ? p.statOff : []).filter(i => Number.isInteger(i) && i >= 0 && i < OV_STATS.length);
   }
 } catch {}
+const ovNarrow = matchMedia('(max-width: 1100px)');
 const ovSave = () => { try { localStorage.setItem('charterOv', JSON.stringify(ovPref)); } catch {} };
 function ovLayout() {
-  const root = $('#t-overview'), el = k => $(OV.find(w => w[0] === k)[2]), kind = k => OV.find(w => w[0] === k)[3];
+  const root = $('#t-overview'), el = k => $(OV.find(w => w[0] === k)[2]), kind = k => { const t = OV.find(w => w[0] === k)[3]; return t === 'side' && ovNarrow.matches ? 'wide' : t; };   // จอที่แสดงคอลัมน์เดียว: เรียงตามลำดับในรายการ
   OV.forEach(w => el(w[0]).classList.toggle('wd-off', ovPref.off.includes(w[0])));
-  const rows = []; let grp = null;
+  const rows = []; let grp = null, tiles = null;
+  if (!ovPref.own) ovPref.order = ovOrder();
   ovPref.order.filter(k => !ovPref.off.includes(k)).forEach(k => {
-    if (kind(k) === 'full') { grp = null; rows.push(el(k)); }
-    else { if (!grp) { grp = { wide: [], side: [] }; rows.push(grp); } grp[kind(k)].push(el(k)); }
+    if (kind(k) === 'tile') { grp = null; if (!tiles) rows.push(tiles = { tiles: [] }); tiles.tiles.push(el(k)); return; }
+    tiles = null;
+    if (!grp) { grp = { wide: [], side: [] }; rows.push(grp); } grp[kind(k)].push(el(k));
   });
   const frag = document.createDocumentFragment();
   rows.forEach(r => {
-    if (r instanceof Element) return frag.append(r);
+    if (r.tiles) { const g = document.createElement('div'); g.className = 'ovgrid'; g.append(...r.tiles); return frag.append(g); }
     const d = document.createElement('div'); d.className = 'split ovsplit' + (r.wide.length ? '' : ' solo') + (r.side.length ? '' : ' nosd');
     [r.wide, r.side].filter(x => x.length).forEach(list => { const c = document.createElement('div'); c.className = 'ovcol'; c.append(...list); d.append(c); });
     frag.append(d);
   });
   OV.filter(w => ovPref.off.includes(w[0])).forEach(w => frag.append(el(w[0])));
-  root.querySelectorAll(':scope > .ovsplit').forEach(x => x.remove());
+  root.querySelectorAll(':scope > .ovsplit, :scope > .ovgrid').forEach(x => x.remove());
   root.append(frag);
+  $$('#ovGo [data-ovgo]').forEach(b => b.hidden = $(b.dataset.ovgo).classList.contains('wd-off'));
+  $('#ovGo').hidden = !$('#ovGo button:not([hidden])');
 }
+[ovNarrow, matchMedia('(max-width: 900px)')].forEach(m => m.addEventListener('change', () => { if (!ovDone) return; ovLayout(); if (!$('#ovPanel').hidden) ovPanel(); }));
 function ovPanel() {
   const on = k => !ovPref.off.includes(k);
   $('#ovPanel').innerHTML = `<h3 style="margin:0 0 4px">ปรับหน้าภาพรวม</h3>
@@ -231,7 +242,7 @@ $('#ovbar').addEventListener('click', e => {
   if (mv) {
     const k = mv.dataset.ovmv, i = ovPref.order.indexOf(k), j = i + +mv.dataset.d;
     if (j < 0 || j >= ovPref.order.length) return;
-    [ovPref.order[i], ovPref.order[j]] = [ovPref.order[j], ovPref.order[i]]; ovSave(); ovLayout(); ovPanel();
+    [ovPref.order[i], ovPref.order[j]] = [ovPref.order[j], ovPref.order[i]]; ovPref.own = true; ovSave(); ovLayout(); ovPanel();
     ($(`#ovPanel [data-ovmv="${k}"][data-d="${mv.dataset.d}"]:not(:disabled)`) || $(`#ovPanel [data-ovmv="${k}"]:not(:disabled)`))?.focus();
   }
 });
@@ -241,13 +252,18 @@ $('#ovbar').addEventListener('change', e => {
   else if (s != null) { const j = +s; ovPref.statOff = e.target.checked ? ovPref.statOff.filter(x => x !== j) : [...new Set([...ovPref.statOff, j])]; ovSave(); overview(); icons(); }
 });
 function overview() {
+  if (!CARS[pick]) pick = -1;   // กลุ่มรถที่เลือกอยู่ถูกลบจากเครื่องอื่น
   const all = load(), a = all.filter(q => pick < 0 || q.car === pick), now = iso(today()), in7 = iso(addDays(today(), 7));
   const pend = all.filter(q => q.st === 0).length;
   $('#cPending').hidden = !pend; $('#cPending').textContent = pend;
+  const pk = document.activeElement?.closest?.('#pills [data-car]')?.dataset.car;
   $('#pills').innerHTML = [['ทุกกลุ่ม', -1, '#112438'], ...CARS.map((c, i) => [c.name, i, c.color])]
     .map(([n, i, c]) => { const k = all.filter(q => i < 0 || q.car === i).length;
       return `<button class="pill" style="--c:${c}" data-car="${i}" aria-pressed="${pick === i}">${n}${k ? `<b>${k}</b>` : ''}</button>`; }).join('');
+  if (pk != null) $(`#pills [data-car="${pk}"]`)?.focus({ preventScroll: true });
+  $('#carNow').textContent = pick < 0 ? 'ทุกกลุ่มรถ' : CARS[pick].name;
   const owe = a.filter(q => q.st === 1 || q.st === 2).reduce((n, q) => n + (q.st === 1 ? q.price : Math.max(0, termsOf(q).balance)), 0);
+  const live = a.filter(q => q.st != null);
   $('#stats').innerHTML = [
     ['inbox', 'รอยืนยัน', a.filter(q => q.st === 0).length, a.some(q => q.st === 0 && (replyLate(q) || urgency(q).lv === 2)), '0'],
     ['ok', 'สำรองรถแล้ว', a.filter(q => q.st >= 1 && q.st < 4).length, false, '1'],
@@ -255,8 +271,9 @@ function overview() {
     ['baht', 'ยังรอรับชำระ', baht(owe), false, 'owe'],
     ['baht', 'ค่าเช่าที่สำรองรถแล้ว', baht(a.filter(q => q.st >= 1 && q.st < 4).reduce((s, q) => s + q.price, 0)), false, '1'],
     ['train', 'รถว่างวันนี้', (F => `${F.left} จาก ${F.cap}`)(freeSum(now, now)), false, 'free'],
-  ].filter((_, j) => !ovPref.statOff.includes(j)).map(([i, t, n, hot, go]) =>
-    `<button type="button" class="card statgo${hot ? ' hot' : ''}" data-go="${go}" aria-label="${t} ${n}${hot ? ' มีเรื่องเลยกำหนดหรือด่วนมาก' : ''} — ${go === 'upcoming' ? 'ดูงานที่จะถึง' : go === 'free' ? 'ค้นหารถว่างตามวัน' : 'ดูรายการคำขอ'}"><span class="ib">${ic(i)}</span><span class="sl">${t}</span><strong>${String(n).replace(/\sบาท$/, '<small>บาท</small>')}</strong>${ic('chev', 20)}</button>`).join('');
+  ].map((x, j) => [...x, j]).filter(x => !ovPref.statOff.includes(x[5])).map(([i, t, n, hot, go, j]) => { const [mini, cap] = dashMini(j, live, now, owe); return (
+    `<button type="button" class="card statgo${hot ? ' hot' : ''}" data-go="${go}" aria-label="${t} ${n}${hot ? ' มีเรื่องเลยกำหนดหรือด่วนมาก' : ''} — ${go === 'upcoming' ? 'ดูงานที่จะถึง' : go === 'free' ? 'ค้นหารถว่างตามวัน' : 'ดูรายการคำขอ'}"><span class="ib">${ic(i, 18)}</span><span class="sl">${t}</span><strong>${String(n).replace(/\sบาท$/, ' <small>บาท</small>')}</strong>${mini ? mini.replace('<span', '<span aria-hidden="true"') : ''}${cap ? `<span class="sc">${cap}</span>` : ''}</button>`); }).join('');
+  dashboard(all.filter(q => q.st != null), live, now, owe);
   todayCard(all, now);
   if (!ovDone) { ovDone = true; ovLayout(); }
 
@@ -344,9 +361,11 @@ $('#stats').onclick = e => {
   if (go === 'free') { if (ovPref.off.includes('free')) { ovPref.off = ovPref.off.filter(x => x !== 'free'); ovSave(); ovLayout(); } $('#freeCard').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'center' }); $('#frFrom').focus({ preventScroll: true }); return; }
   const to = { 0: ['0', ''], 1: ['all', 'held'], owe: ['all', 'owe'], upcoming: ['all', 'week'] }[go] || [go, ''];
   if (go === 'upcoming' && !ovPref.off.includes('up')) { $('#upcoming').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-  reqTab = to[0]; reqQuick = to[1]; reqLine = ''; resetReqExtra(); reqCar = pick >= 0 ? String(pick) : ''; reqDone = null; $('#q').value = ''; requests(); show('requests');
+  openReqs(...to);
 };
-$('#pills').onclick = e => { const b = e.target.closest('[data-car]'); if (b) { pick = +b.dataset.car; overview(); icons(); $(`#pills [data-car="${pick}"]`)?.focus(); } };
+function openReqs(tab, quick) { reqTab = tab; reqQuick = quick; reqLine = ''; resetReqExtra(); reqCar = pick >= 0 ? String(pick) : ''; reqDone = null; $('#q').value = ''; requests(); show('requests'); scrollTo(0, 0); }
+dashStart();
+$('#pills').onclick = e => { const b = e.target.closest('[data-car]'); if (b) { pick = +b.dataset.car; overview(); icons(); $('#carDrop').open = false; $('#carDrop > summary').focus(); } };
 $('#cal').onclick = e => { const b = e.target.closest('[data-day]'); if (b) { selDay = b.dataset.day; overview(); icons(); $(`#cal [data-day="${selDay}"]`)?.focus(); } };
 $('#prev').onclick = () => { view.setMonth(view.getMonth() - 1); overview(); icons(); };
 $('#next').onclick = () => { view.setMonth(view.getMonth() + 1); overview(); icons(); };
@@ -361,7 +380,10 @@ $('#evTypes').onclick = e => {
 $('#t-overview').addEventListener('click', e => {
   const t = e.target.closest('[data-open],[data-goday],[data-ev],[data-close]'); if (!t) return;
   if (t.dataset.open) openRef(t.dataset.open);
-  else if (t.dataset.goday) goDay(t.dataset.goday);
+  else if (t.dataset.goday) {
+    const far = t.closest('#monPick'), d = t.dataset.goday; goDay(d);
+    if (far) { $('#wCal').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' }); $(`#cal [data-day="${d}"]`)?.focus({ preventScroll: true }); }   // ปฏิทินอยู่ใต้จอ
+  }
   else if (t.dataset.ev) { const ev = EVENTS.find(x => x.id === t.dataset.ev); if (ev) openEv(ev.kind, ev); }
   else if (t.dataset.close) { const c = CLOSURES.find(x => x.id === t.dataset.close); if (c) openEv('close', c); }
 });
@@ -1944,7 +1966,7 @@ function alerts() {
   ALERTS = alertItems();
   todayCard(load(), iso(today()));
   const unseen = ALERTS.filter(a => a.level !== 'info' && !seen.has(a.id)).length;
-  $('#cAlerts').hidden = !unseen; $('#cAlerts').textContent = unseen;
+  $('#cAlerts').hidden = $('#bellDot').hidden = !unseen; $('#cAlerts').textContent = unseen; $('#bellBtn').setAttribute('aria-label', unseen ? `แจ้งเตือน ยังไม่ได้อ่าน ${unseen} เรื่อง` : 'แจ้งเตือน');
   $('#cAlerts').classList.toggle('hot', ALERTS.some(a => a.level === 'bad' && !seen.has(a.id)));   // สีแดงเฉพาะเมื่อมีเรื่องด่วน
   $('#alertTabs').innerHTML = ALERT_CATS.map(([k, t]) => {
     const n = ALERTS.filter(a => !k || a.cat === k).length;
@@ -2041,19 +2063,21 @@ $('#rtCsv').onclick = () => {
 };
 
 // ---------- ค้นหาด่วน (Ctrl+K) ----------
-let found = [], foundSel = 0;
+let found = [], foundSel = 0, findKind = '';
 function findRender() {
   const t = $('#findIn').value.trim().toLowerCase();
   const tabs = $$('.si[data-tab]').filter(b => !b.hidden && b.dataset.tab !== 'verify').map(b => [b.dataset.tab, $('.lbl', b).textContent])
     .filter(([, l]) => !t || l.toLowerCase().includes(t)).map(([tab, l]) => ({ tab, html: `${ic('grid', 16)} ไปที่เมนู <b>${esc(l)}</b>` }));
   const reqs = t ? load().filter(q => q.st != null && [q.ref, q.name, q.org, q.phone, q.ori, q.stn].join(' ').toLowerCase().includes(t) || phoneHit(q, t)).slice(0, 8)
     .map(q => ({ ref: q.ref, html: `${ic('file', 16)} <b>${q.ref}</b> ${badge(q.st)} <span class="small muted">${esc(q.org || q.name || '')} · ${esc(CARS[q.car].name)}${q.stn ? ' · ' + esc(routeName(q)) : ''} · ${thDate(q.date)}</span>` })) : [];
-  found = [...reqs, ...tabs].slice(0, 12); foundSel = 0;
-  $('#findRes').innerHTML = found.length ? found.map((f, i) => `<button type="button" class="found" role="option" aria-selected="${i === foundSel}" data-found="${i}">${f.html}</button>`).join('')
-    : '<p class="muted">ไม่พบ</p>';
+  found = [...(findKind === 'tab' ? [] : reqs), ...(findKind === 'req' ? [] : tabs)].slice(0, findKind ? 20 : 12); foundSel = 0;
+  $('#findRes').innerHTML = found.length ? found.map((f, i) => `${!i || !f.ref !== !found[i - 1].ref ? `<p class="fgrp" role="presentation">${f.ref ? 'คำขอเช่ารถ' : 'เมนู'}</p>` : ''}<button type="button" class="found" role="option" aria-selected="${i === foundSel}" data-found="${i}">${f.html}</button>`).join('')
+    : `<p class="muted">${findKind === 'req' && !t ? 'พิมพ์เลขอ้างอิง ชื่อ หน่วยงาน หรือเบอร์โทร' : 'ไม่พบ'}</p>`;
+  $$('#findKind [data-fk]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fk === findKind));
 }
+$('#findKind').onclick = e => { const b = e.target.closest('[data-fk]'); if (b) { findKind = b.dataset.fk; findRender(); $('#findIn').focus(); } };
 function findGo(f) { if (!f) return; $('#findDlg').close(); f.ref ? openRef(f.ref) : show(f.tab); }
-function openFind() { if ($('.app').hidden) return; $('#findIn').value = ''; findRender(); $('#findDlg').showModal(); $('#findIn').focus(); }
+function openFind() { if ($('.app').hidden) return; $('#findIn').value = ''; findKind = ''; findRender(); $('#findDlg').showModal(); $('#findIn').focus(); }
 $('#findBtn').onclick = openFind;
 $('#findIn').oninput = findRender;
 $('#findIn').onkeydown = e => {
