@@ -61,7 +61,36 @@
     document.addEventListener('pointerover', go, { passive: true }); document.addEventListener('touchstart', go, { passive: true });
   }
 
+  // ---------- แถบหัวข้อของหน้ายาว (ประเภทรถ เงื่อนไข): ติดใต้หัวเว็บ บอกส่วนที่กำลังดู และเลื่อนชิปนั้นมากลางแถบ ----------
+  function rail() {
+    const r = document.querySelector('.jump.rail'); if (!r) return;
+    const nav = document.querySelector('.nav-wrap'); let tick = false, lock = 0, railPad = 152;
+    const links = () => [...r.querySelectorAll('a[href^="#"]')].map(a => [a, document.getElementById(decodeURIComponent(a.hash.slice(1)))]).filter(([, el]) => el && el.offsetParent);
+    const mark = a => {
+      if (a.getAttribute('aria-current') === 'true') return;
+      r.querySelectorAll('[aria-current]').forEach(x => x.removeAttribute('aria-current')); a.setAttribute('aria-current', 'true');
+      if (r.scrollWidth > r.clientWidth) r.scrollTo({ left: a.offsetLeft - (r.clientWidth - a.offsetWidth) / 2, behavior: calm() ? 'auto' : 'smooth' });
+    };
+    const upd = () => {
+      tick = false;
+      const top = nav && getComputedStyle(nav).position === 'sticky' ? nav.offsetHeight : 0; r.style.setProperty('--railtop', top + 'px');
+      const pad = top + r.offsetHeight + 2; if (pad !== railPad) document.documentElement.style.setProperty('--railpad', (railPad = pad) + 'px');   // ตัวอักษรใหญ่ = แถบสูงขึ้น หัวข้อต้องไม่ถูกบัง
+      r.classList.toggle('more', r.scrollLeft + r.clientWidth < r.scrollWidth - 4);
+      if (Date.now() < lock) return;
+      const line = getComputedStyle(r).position === 'sticky' ? railPad + 40 : 40;   // ส่วนล่าสุดที่หัวเรื่องผ่านใต้แถบแล้ว · ส่วนที่ติดจอตลอด (ข้อมูลติดต่อบนจอใหญ่) ไม่นับ
+      const on = links().filter(([, el]) => getComputedStyle(el.parentElement).position !== 'sticky').map(([a, el]) => [a, el.getBoundingClientRect().top]).filter(([, y]) => y <= line).sort((x, y) => y[1] - x[1])[0];
+      if (on) mark(on[0]); else r.querySelectorAll('[aria-current]').forEach(x => x.removeAttribute('aria-current'));
+    };
+    const later = () => { if (!tick) { tick = true; setTimeout(upd, 60); } };
+    r.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a) { lock = Date.now() + 900; mark(a); setTimeout(later, 950); } });
+    r.addEventListener('scroll', later, { passive: true }); addEventListener('scroll', later, { passive: true }); addEventListener('resize', later);
+    new MutationObserver(later).observe(r, { childList: true });
+    const ro = new ResizeObserver(later); ro.observe(r); if (nav) ro.observe(nav);
+    upd();
+    if (railPad !== 152 && location.hash.length > 1 && getComputedStyle(r).position === 'sticky') document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ behavior: 'instant' });   // เปิดจากลิงก์หัวข้อขณะใช้ตัวอักษรใหญ่
+  }
+
   window.Micro = { reveal };   // ให้ชุดทดสอบเรียกเอง
-  const start = () => { setTimeout(reveal, 200); netBar(); backTop(); prefetch(); };
+  const start = () => { setTimeout(reveal, 200); netBar(); backTop(); prefetch(); rail(); };
   document.readyState === 'complete' ? start() : addEventListener('load', start);
 })();

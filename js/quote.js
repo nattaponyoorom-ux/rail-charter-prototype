@@ -81,8 +81,77 @@ boot('quote.html', () => {
     else { const l = free(car, sel), ok = l > 0; pk.className = 'calpick' + (ok ? '' : ' bad');
       pk.innerHTML = `${ic(ok ? 'ok' : 'help', 18)}<span>${rt ? 'วันไป' : 'วันเดินทาง'} ${thDate(sel)} · ${ok ? `ว่าง ${l} ${esc(C.unit)}` : isClosed(car, sel) ? 'ปิดให้เช่า' : 'เต็ม กรุณาเลือกวันอื่น'}${rt && ok ? (pickBack ? ' · กรุณาเลือกวันกลับในปฏิทิน (กดวันเดิมซ้ำ = กลับวันเดียวกัน)' : ret && ret !== sel ? ` → วันกลับ ${thDate(ret)} (${Math.round((toDate(ret) - toDate(sel)) / 864e5) + 1} วัน)` : ' → กลับวันเดียวกัน') : ''}</span>`; }
     $('#calPrev').disabled = calView <= new Date(today().getFullYear(), today().getMonth(), 1);
-    compare(); flexDays(); saveTrip();
+    compare(); flexDays(); saveTrip(); tripBar();
   }
+
+  // ---------- แถบสรุปการเดินทาง: ปุ่มหลักอยู่ที่เดิมทุกขั้น ข้อความบนปุ่มบอกสิ่งที่ต้องทำต่อ · กดส่วนสรุปเพื่อดูและแก้รายละเอียด ----------
+  const tb = $('#tripBar'), tbGo = $('#tbGo'), tbSum = $('#tbSum'), tbSheet = $('#tbSheet');
+  const TB_DO = { date: 'เลือกวันเดินทาง', back: 'เลือกวันกลับ', people: 'ระบุผู้เดินทาง', calc: 'ตรวจคิวและราคา', send: 'กรอกชื่อและส่งคำขอ' };
+  let tbReady = false, tbNext = '', tbAmt = null, tbTimer = 0, tbDrawn = '', fromBar = false;
+  const dShort = d => toDate(d).toLocaleDateString(LOC(), { day: 'numeric', month: 'short' });
+  const dSpan = (a, b) => a === b ? dShort(a) : a.slice(0, 7) === b.slice(0, 7) && !window.I18N?.lang?.match(/en|zh/) ? `${+a.slice(8)}–${dShort(b)}` : `${dShort(a)} – ${dShort(b)}`;   // เดือนเดียวกัน: 16–22 ม.ค.
+  function tripBar() {
+    const car = +f.car.value, C = CARS[car], stn = f.dest.value, ori = f.ori.value, trip = +f.trip.value;
+    tbReady = !!C && shownStations().some(s => s.name === stn) && !!ori && ori !== stn;
+    if (!tbReady) return tbShow();
+    const date = f.date.value && toDate(f.date.value) >= first ? f.date.value : '', back = trip && date && f.back.value > date ? f.back.value : date;
+    const people = Math.max(0, parseInt(f.people.value, 10) || 0);
+    const price = startPrice(C) ? priceOf({ car, stn, dest: destCode(stn), ori, trip, date: date || '2001-01-01', back: trip ? back || '2001-01-01' : undefined }) : null;
+    tbNext = $('#main').dataset.qv === '2' ? 'send' : !date ? 'date' : trip && pickBack ? 'back' : !people ? 'people' : 'calc';
+    if (!tbGo.hasAttribute('aria-busy')) tbGo.textContent = TB_DO[tbNext];
+    const rows = [['car', 'รถ', esc(C.name)], ['dest', 'เส้นทาง', `<span>${esc(sName(ori))}</span> – <span>${esc(stn)}</span>`],
+      ['date', 'วันเดินทาง', date ? thDate(date) + (back !== date ? ` – ${thDate(back)}` : '') : 'ยังไม่ได้เลือกวัน'], ['people', 'ผู้เดินทาง', people ? `${people} คน` : 'ยังไม่ระบุ']];
+    const sum = `<span class="tb-trip"><span>${esc(stn)}</span>${date ? ` · <span>${dSpan(date, back)}</span>` : ''}</span>
+      <span class="tb-price">${price == null ? 'สอบถามราคา' : `<span class="small">ประมาณ</span> <b translate="no"></b> <span class="small">บาท</span>`}</span>${ic('down', 18)}`;
+    const html = rows.map(([k, l, v]) => `<button type="button" data-tb="${k}"><span class="tb-l">${l}</span><span class="tb-v">${v}</span><span class="tb-e">แก้ไข</span></button>`).join('');
+    const drawn = [sum, html, price, trip].join('|');
+    if (drawn !== tbDrawn) {   // วาดเฉพาะเมื่อเปลี่ยน: โฟกัสในแถบไม่หลุด
+      const k = document.activeElement?.closest?.('#tbSheet [data-tb]')?.dataset.tb;
+      tbSum.innerHTML = sum; tbSheet.innerHTML = html; tbDrawn = drawn;
+      if (k) $(`#tbSheet [data-tb="${k}"]`).focus({ preventScroll: true });
+      tbCount(price);
+    }
+    tbShow();
+  }
+  // ราคาเปลี่ยน: ตัวเลขวิ่งจากค่าเดิมไปค่าใหม่สั้น ๆ ให้เห็นว่าเปลี่ยน (ลดการเคลื่อนไหว = เปลี่ยนทันที)
+  function tbCount(to) {
+    const el = $('.tb-price b', tb), from = tbAmt, show = n => { el.textContent = Math.round(n).toLocaleString('th-TH'); };
+    clearInterval(tbTimer); tbAmt = to; if (!el) return;
+    if (from == null || from === to || calm() || !tb.classList.contains('on')) return show(to);
+    const t0 = performance.now(); show(from);
+    tbTimer = setInterval(() => { const p = Math.min(1, (performance.now() - t0) / 320); show(from + (to - from) * (1 - (1 - p) ** 3)); if (p === 1) clearInterval(tbTimer); }, 16);
+  }
+  function tbOpen(on) {
+    if (on === !tbSheet.hidden) return;
+    tbSheet.hidden = !on; tbSum.setAttribute('aria-expanded', String(on)); document.body.classList.toggle('tb-open', on);
+    if (on && !calm()) tbSheet.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.2,.7,.2,1)' });
+  }
+  const inView = el => { if (!el || !el.offsetParent) return false; const r = el.getBoundingClientRect(); return r.bottom > 80 && r.top < innerHeight - 8; };
+  function tbShow() {
+    const m = $('#main').dataset, a = document.activeElement;
+    const typing = matchMedia('(pointer: coarse)').matches && !!a?.matches?.('input:not([type=radio]):not([type=checkbox]), textarea');   // แป้นพิมพ์มือถือเปิดอยู่ ไม่บังช่องกรอก
+    const near = m.qv === '2' ? inView($('#cf')) || inView($('#msg [data-tosend]')) : scrollY < 120 || inView($('#calc'));
+    const on = tbReady && !m.sent && !typing && innerHeight > 480 && (!!$(':focus-visible', tb) || !near && !inView($('footer')));
+    if (on === tb.classList.contains('on')) return;
+    tb.classList.toggle('on', on); tb.inert = !on; document.body.classList.toggle('tb-on', on);
+    if (!on) tbOpen(false);
+  }
+  { let tick = false; const later = () => { if (!tick) { tick = true; setTimeout(() => { tick = false; tbShow(); }, 60); } };
+    addEventListener('scroll', later, { passive: true }); addEventListener('resize', later); document.addEventListener('focusin', later); document.addEventListener('focusout', later);
+    new MutationObserver(() => { tripBar(); later(); }).observe($('#main'), { attributes: true, attributeFilter: ['data-qv', 'data-sent'] }); }
+  new ResizeObserver(() => document.documentElement.style.setProperty('--tb-h', $('.tb-row', tb).offsetHeight + 'px')).observe($('.tb-row', tb));   // ปุ่มน้องราง ข้อความลอย และระยะเลื่อนใช้ความสูงจริง (ตัวอักษรใหญ่แถบสูงขึ้น)
+  const goTo = k => {
+    if (k === 'date' || k === 'back') { $('#acal').scrollIntoView({ block: 'center' }); return ($('#acal .aday.sel') || $('#acal [data-day][tabindex="0"]'))?.focus({ preventScroll: true }); }
+    const el = { car: f.car, dest: destPick.input, people: f.people }[k]; el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true });
+  };
+  tbSum.onclick = () => tbOpen(tbSheet.hidden);
+  tbSheet.onclick = e => { const b = e.target.closest('[data-tb]'); if (!b) return; tbOpen(false); if ($('#main').dataset.qv === '2') toForm(); goTo(b.dataset.tb); };
+  tbGo.onclick = () => {
+    tbOpen(false);
+    if (tbNext === 'send') $('#msg [data-tosend]')?.click(); else if (tbNext === 'calc') { fromBar = true; f.requestSubmit(); } else goTo(tbNext);
+  };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !tbSheet.hidden) { tbOpen(false); tbSum.focus(); } });
+  document.addEventListener('click', e => { if (!tbSheet.hidden && !e.target.closest('#tripBar')) tbOpen(false); });
 
   // ---------- เทียบรถทุกแบบ: เส้นทาง วัน และจำนวนคนเดียวกัน ----------
   let cmpDrawn = '';   // วาดตารางใหม่เฉพาะเมื่อเนื้อหาเปลี่ยน (ไม่ให้ปุ่มหายระหว่างกด)
@@ -201,7 +270,6 @@ boot('quote.html', () => {
     calView = toDate(d); calView.setDate(1);
     syncBack(); unmark(holderOf(f.date)); clear(); availCal();
     $(`#flexRow [data-day="${d}"]`)?.focus({ preventScroll: true });   // วาดใหม่แล้ว โฟกัสกลับมาที่วันที่เลือก
-    toast('เลือกวันที่ ' + thDate(d) + ' แล้ว');
   };
   $('#cmpTable').onclick = e => {
     const b = e.target.closest('[data-car]'); if (!b) return;
@@ -219,13 +287,31 @@ boot('quote.html', () => {
       try { await navigator.share({ title: 'ราคาและคิวเช่ารถจัดเฉพาะ', url: link }); return; }
       catch (e) { if (e.name === 'AbortError') return; }   // ผู้ใช้กดปิดเอง · ผิดพลาดอย่างอื่น = คัดลอกแทน
     }
-    try { await navigator.clipboard.writeText(link); toast('คัดลอกลิงก์แล้ว'); }
+    try { await navigator.clipboard.writeText(link); copied($('#shareTrip')); }
     catch { prompt('คัดลอกลิงก์นี้', link); }
   };
   const canShare = () => !!navigator.share && matchMedia('(pointer: coarse)').matches;
   if (canShare()) $('#shareTrip').textContent = 'แชร์ลิงก์การเดินทางนี้';
-  $('#calPrev').onclick = () => { calView.setMonth(calView.getMonth() - 1); availCal(); };
-  $('#calNext').onclick = () => { calView.setMonth(calView.getMonth() + 1); availCal(); };
+  const turn = n => {   // เปลี่ยนเดือน: ปฏิทินเลื่อนเข้าตามทิศที่กด
+    calView.setMonth(calView.getMonth() + n); availCal();
+    if (!calm()) $('#acal').animate([{ opacity: .2, transform: `translateX(${n * 20}px)` }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.2,.7,.2,1)' });
+  };
+  $('#calPrev').onclick = () => turn(-1);
+  $('#calNext').onclick = () => turn(1);
+  // มือถือ: ปัดปฏิทินซ้าย/ขวาเพื่อเปลี่ยนเดือน (ปุ่มลูกศรยังใช้ได้) · ปัดขึ้นลงคือเลื่อนหน้าตามปกติ
+  { let p = null; const cal = $('#acal');
+    cal.addEventListener('touchstart', e => { p = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+    cal.addEventListener('touchcancel', () => { p = null; });
+    cal.addEventListener('touchend', e => {
+      if (!p) return; const t = e.changedTouches[0], dx = t.clientX - p[0], dy = t.clientY - p[1]; p = null;
+      if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 2) return;
+      const b = $(dx < 0 ? '#calNext' : '#calPrev'); if (!b.disabled) b.click();
+    }, { passive: true });
+    // กำลังเลือกวันกลับ: แสดงช่วงวันล่วงหน้าเมื่อชี้หรือโฟกัสที่วัน
+    const pre = e => { const d = pickBack && f.date.value ? e.target.closest?.('[data-day]:not([disabled]):not([aria-disabled=true])')?.dataset.day : '';
+      $$('[data-day]', cal).forEach(x => x.classList.toggle('pre', !!d && x.dataset.day > f.date.value && x.dataset.day <= d)); };
+    cal.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') pre(e); }); cal.addEventListener('focusin', pre);
+    cal.addEventListener('pointerleave', () => pre({ target: cal })); }
   $('#leadNote').onclick = e => { if (e.target.closest('#goFirst')) { calView = new Date(first.getFullYear(), first.getMonth(), 1); availCal(); $('#calMonth').scrollIntoView({ block: 'nearest' }); } };
   // แป้นพิมพ์: ลูกศร = วัน/สัปดาห์ (ข้ามเดือนได้) · Home/End = ต้นเดือน/สิ้นเดือน · Page Up/Page Down = เดือนก่อน/ถัดไป
   const calDay = (d, dir) => {   // วันที่เลือกได้ที่ใกล้ d ที่สุดไปทาง dir ภายในช่วงที่รับจอง
@@ -256,11 +342,10 @@ boot('quote.html', () => {
       if (Math.round((toDate(day) - toDate(f.date.value)) / 864e5) > MAX_TRIP_DAYS) return toast(`วันกลับต้องไม่เกิน ${MAX_TRIP_DAYS} วันหลังวันไป`, true);
       f.back.value = day; pickBack = false; unmark(holderOf(f.date)); clear(); availCal();
       $(`#acal [data-day="${day}"]`)?.focus({ preventScroll: true });
-      return toast('เลือกวันกลับ ' + thDate(day) + ' แล้ว');
+      return;
     }
     f.date.value = day; f.back.value = day; pickBack = rt; syncBack(); unmark(holderOf(f.date)); clear(); availCal();
     $(`#acal [data-day="${b.dataset.day}"]`)?.focus({ preventScroll: true });   // วาดปฏิทินใหม่แล้ว โฟกัสกลับมาที่วันที่เลือก
-    toast((rt ? 'เลือกวันไป ' : 'เลือกวันที่ ') + thDate(day) + ' แล้ว' + (rt ? ' · เลือกวันกลับต่อ' : ''));
   };
   f.car.addEventListener('change', () => { availCal(); kmHint(); });
   f.back.addEventListener('change', () => { pickBack = false; availCal(); });
@@ -288,7 +373,7 @@ boot('quote.html', () => {
   syncBack();
   tripReady = true;
   availCal();
-  ['input', 'change'].forEach(ev => [f, f.dest, f.ori].forEach(el => el.addEventListener(ev, () => { compare(); flexDays(); saveTrip(); })));
+  ['input', 'change'].forEach(ev => [f, f.dest, f.ori].forEach(el => el.addEventListener(ev, () => { compare(); flexDays(); saveTrip(); tripBar(); })));
 
   const say = (html, cls = '') => {
     const icon = cls === 'ok' ? 'ok' : cls === 'bad' ? 'alert' : 'help';
@@ -343,6 +428,7 @@ boot('quote.html', () => {
   main.dataset.qv = '1';
   let was = null;   // ผลที่เพิ่งออกมา (ปุ่มไปข้างหน้าของเบราว์เซอร์เปิดกลับได้ ถ้ายังไม่ได้แก้ฟอร์ม)
   function toForm() {   // กลับไปแก้การเดินทาง: ค่าที่กรอกไว้ยังอยู่ครบ
+    if (history.state?.qv === 2) history.replaceState(null, '');   // แก้จากแถบสรุปหรือตารางเทียบรถ: ปุ่มย้อนกลับต้องไม่คืนข้อความของผลเก่า
     if (main.dataset.qv !== '2') return;
     was = { msg: $('#msg').innerHTML, sent: main.dataset.sent };
     main.dataset.qv = '1'; main.dataset.back = '1'; delete main.dataset.sent; errTitle(false); say(''); step(0); toTop();
@@ -404,12 +490,15 @@ boot('quote.html', () => {
 
   f.onsubmit = async e => {
     e.preventDefault();
+    const bar = fromBar; fromBar = false;
     if (hold || playing) return;   // กำลังตรวจ/เล่นภาพเคลื่อนไหวอยู่
     const h = hold = { want: false }, r0 = rev;
-    try { await calc(e); } finally { hold = null; }
+    if (bar) { tbGo.setAttribute('aria-busy', 'true'); tbGo.textContent = 'กำลังตรวจคิวและราคา'; }
+    try { await calc(e); } finally { hold = null; if (bar) { tbGo.removeAttribute('aria-busy'); tripBar(); } }
+    if (bar && !h.want) { const n = $('#msg > *'); if (n && !inView(n)) n.scrollIntoView({ block: 'center' }); }   // ไม่ได้ราคา (เต็ม ปิด ไม่มีอัตรา): พาไปที่เหตุผล เพราะข้อความอยู่ใต้ปุ่มใหญ่ซึ่งอยู่นอกจอ
     if (!h.want || rev !== r0) return;   // ตรวจไม่ผ่านหรือไม่มีผลให้แสดง: ไม่เล่นภาพเคลื่อนไหว
     playing = true;
-    try { await window.CalcBtn?.play($('#calc')); } finally { playing = false; }
+    try { if (!bar) await window.CalcBtn?.play($('#calc')); } finally { playing = false; }   // กดจากแถบล่าง: ปุ่มใหญ่อยู่นอกจอ ไม่ต้องรอภาพเคลื่อนไหว
     if (rev !== r0) return;   // ผู้ใช้แก้ข้อมูลระหว่างรอ: อยู่หน้ากรอกต่อ
     toResult(); toTop();
   };
@@ -526,7 +615,7 @@ boot('quote.html', () => {
     const link = trackLink(q.ref);
     if ($('#lineSum')) $('#lineSum').onclick = e => { e.currentTarget.href = 'https://line.me/R/msg/text/?' + encodeURIComponent(tripSummary(q)); };
     if ($('#copy')) $('#copy').onclick = async () => {
-      try { await navigator.clipboard.writeText(link); toast('คัดลอกลิงก์แล้ว'); }
+      try { await navigator.clipboard.writeText(link); copied($('#copy')); }
       catch { prompt('คัดลอกลิงก์นี้', link); }
     };
   }

@@ -1257,7 +1257,7 @@ function rateCard(q) {
 const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-copy]'); if (!b) return;
-  try { await navigator.clipboard.writeText(b.dataset.copy); toast('คัดลอกลิงก์แล้ว'); } catch { prompt('คัดลอกลิงก์นี้', b.dataset.copy); }
+  try { await navigator.clipboard.writeText(b.dataset.copy); copied(b); } catch { prompt('คัดลอกลิงก์นี้', b.dataset.copy); }
 });
 $('#vf').onsubmit = async e => { e.preventDefault(); showSync(await syncAll()); verify($('#vf').ref.value); };
 
@@ -2543,7 +2543,7 @@ $('#diagRun').onclick = async () => {
   } catch (err) { $('#diagRes').innerHTML = note('bad', 'alert', 'ตรวจไม่สำเร็จ: ' + esc(err.message)); }
   finally { btn.disabled = false; }
 };
-$('#diagCopy').onclick = async () => { try { await navigator.clipboard.writeText(diagText); toast('คัดลอกผลตรวจแล้ว'); } catch { prompt('คัดลอกผลตรวจ', diagText); } };
+$('#diagCopy').onclick = async () => { try { await navigator.clipboard.writeText(diagText); copied($('#diagCopy'), 'คัดลอกแล้ว'); } catch { prompt('คัดลอกผลตรวจ', diagText); } };
 // ครั้งแรกหลังเชื่อม Supabase: คัดลอกค่าเว็บจาก GitHub (หรือค่าเริ่มต้น) + คิวจาก GitHub + คำขอในเครื่องนี้ ขึ้นฐานข้อมูล
 $('#sbMigrate').onclick = async () => {
   const res = $('#migRes'), btn = $('#sbMigrate');

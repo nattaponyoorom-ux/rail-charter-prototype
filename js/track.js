@@ -210,7 +210,7 @@ boot('track.html', () => {
     if ($('#shareCopy')) {
       $('#shareCopy').onclick = async () => {
         const text = tripSummary(q);
-        try { await navigator.clipboard.writeText(text); toast('คัดลอกสรุปทริปแล้ว สามารถส่งต่อให้ผู้ที่เกี่ยวข้องได้ (ไม่มีชื่อและเบอร์โทร)'); }
+        try { await navigator.clipboard.writeText(text); copied($('#shareCopy'), 'คัดลอกแล้ว'); }
         catch { prompt('โปรดคัดลอกข้อความนี้', text); }
       };
       $('#shareLine').onclick = e => { e.currentTarget.href = 'https://line.me/R/msg/text/?' + encodeURIComponent(tripSummary(q)); };

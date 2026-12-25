@@ -1690,7 +1690,7 @@ main[data-sent] #compare { display: none; }
   .infotop > div { order: -1; }
 }
 @media (max-width: 560px) { .bento .tile:not(.big):not([href^="track"]):not([href*="contact"]) { display: none; } }
-@media (max-width: 640px) { #compare .amencol, #compare .capcol, #jump { display: none; } #compare td, #compare th { padding-inline: 6px; } #compare td:first-child { min-width: 0; } }
+@media (max-width: 640px) { #compare .amencol, #compare .capcol { display: none; } #compare td, #compare th { padding-inline: 6px; } #compare td:first-child { min-width: 0; } }
 @media (max-width: 1100px) { main[data-sent] #sendCol { order: -1; } }   /* ส่งแล้ว: ผลการส่งและเลขอ้างอิงอยู่ก่อนใบประเมิน */
 .tightmsg { display: block; margin: 12px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--warn-bg); color: var(--warn); }   /* กำหนดยื่นหนังสือกระชั้น: เรื่องด่วนในกล่องเขียวต้องเป็นสีเตือน */
 /* การ์ดหลังส่งคำขอ: เครื่องหมาย หัวข้อ และเลขอ้างอิงอยู่กลาง ปุ่มกว้างเท่ากัน */
@@ -1953,3 +1953,65 @@ dialog.box3d[open] { --t3-bg: var(--card, #fff); padding-top: 0; }
   .box3d { width: min(1180px, calc(100vw - 32px)); --t3-h: calc(100vh - 400px); }
   .box3d .t3-stage { min-height: clamp(200px, calc(100vh - 300px), 300px); }
 }
+
+/* ---------- รุ่น 20261225b: การตอบสนองของหน้าจอ (ปรับจากตัวอย่างใน Open UI ด้วยสีและระยะของเว็บนี้) ---------- */
+/* ตัวเลือกเที่ยวเดียว/ไป-กลับ: กรอบที่เลือกเลื่อนไปยังตัวเลือกใหม่ (เบราว์เซอร์เก่าใช้แบบเดิม) */
+@supports selector(:has(a)) {
+  #f .tripbox .seg { position: relative; }
+  #f .tripbox .seg::before { content: ""; position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 18px) / 2); box-sizing: border-box; border: 2px solid var(--brand); border-radius: 10px; background: #fff; transition: transform .22s cubic-bezier(.2, .7, .2, 1); }
+  #f .tripbox .seg:has(label:nth-child(2) input:checked)::before { transform: translateX(calc(100% + 6px)); }
+  #f .tripbox .seg .opt { position: relative; transition: color .15s; }
+  #f .tripbox .seg input:checked + .opt { background: transparent; border-color: transparent; }
+}
+@media (forced-colors: active) { #f .tripbox .seg input:checked + .opt { outline: 3px solid Highlight; } }
+/* ไป-กลับ: ช่วงวันต่อกันเป็นแถบเดียว · .pre = ช่วงที่จะได้ถ้าเลือกวันนี้เป็นวันกลับ */
+.acal { --calgap: 6px; }
+@media (max-width: 700px) { .acal { --calgap: 3px; } }
+.aday.inrange:not(.full) { border-radius: 0; border-color: var(--soft); box-shadow: var(--calgap) 0 0 var(--soft), calc(-1 * var(--calgap)) 0 0 var(--soft); }
+.aday.inrange:not(.full):nth-child(7n+1) { box-shadow: var(--calgap) 0 0 var(--soft); border-radius: 8px 0 0 8px; }
+.aday.inrange:not(.full):nth-child(7n) { box-shadow: calc(-1 * var(--calgap)) 0 0 var(--soft); border-radius: 0 8px 8px 0; }
+.aday.pre:not(.sel):not(.full) { background: var(--soft); border-color: var(--brand-2); }
+/* แถบสรุปการเดินทาง */
+.tripbar { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 42; max-width: 720px; margin: 0 auto; border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: 0 14px 34px #16212D2E; visibility: hidden; opacity: 0; transform: translateY(calc(100% + 24px)); transition: transform .25s cubic-bezier(.2, .7, .2, 1), opacity .2s, visibility 0s .25s; }
+.tripbar.on { visibility: visible; opacity: 1; transform: none; transition: transform .25s cubic-bezier(.2, .7, .2, 1), opacity .2s; }
+.tb-row { display: flex; align-items: center; gap: 12px; padding: 8px; }
+.tb-row .btn { flex: 0 1 auto; min-width: 140px; min-height: 52px; padding: 8px 16px; line-height: 1.3; text-wrap: balance; }
+.tb-row .btn[aria-busy] { opacity: .75; pointer-events: none; }
+.tb-sum { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: center; min-height: 52px; padding: 4px 8px; border: 0; border-radius: 10px; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.tb-sum .ic { grid-area: 1 / 2; transform: rotate(180deg); transition: transform .2s; color: var(--muted); }
+.tb-sum[aria-expanded=true] .ic { transform: none; }
+.tb-trip { font-size: .875rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-price { grid-column: 1 / -1; font-weight: 500; line-height: 1.4; }
+.tb-price b { font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tb-sum:focus-visible, .tb-sheet button:focus-visible { outline: 3px solid var(--brand); outline-offset: -2px; }
+.tb-sheet { padding: 8px 8px 0; max-height: calc(100dvh - var(--tb-h, 68px) - 40px); overflow-y: auto; overscroll-behavior: contain; }
+.tb-sheet button { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; width: 100%; min-height: 48px; padding: 8px; border: 0; border-bottom: 1px solid var(--track); background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.tb-l { font-size: .875rem; color: var(--muted); } .tb-v { font-weight: 500; } .tb-e { font-size: .875rem; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { .tb-sum:hover, .tb-sheet button:hover { background: #F4F6F7; } }
+@media (max-width: 420px) { .tb-row { gap: 4px; } .tb-row .btn { min-width: 128px; max-width: 48%; padding: 8px 12px; } .tb-sheet button { grid-template-columns: 80px minmax(0, 1fr) auto; } }
+body.tb-on .pillbar { visibility: hidden; }
+html:has(body.tb-on) { scroll-padding-bottom: calc(var(--tb-h, 68px) + 44px); }
+@media (max-width: 900px) { body.tb-on .bot:not(.open) { bottom: calc(var(--tb-h, 68px) + 28px + env(safe-area-inset-bottom, 0px)); } }
+@media (max-width: 900px) { body.tb-on .backtop { visibility: hidden; } }
+@media (max-width: 900px) { body.tb-open .bot:not(.open) { visibility: hidden; } }   /* เปิดแผงสรุป: ไม่ให้ปุ่มน้องรางทับ */
+body.tb-on #toasts { bottom: calc(var(--tb-h, 68px) + 28px); }
+@media (max-height: 480px) { .tripbar { display: none; } }   /* จอเตี้ย (แนวนอน): ไม่บังเนื้อหา */
+/* แถบหัวข้อของหน้ายาว */
+.jump.rail { position: sticky; top: calc(var(--railtop, 80px) - 12px); z-index: 20; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; margin: -24px -16px 16px; padding: 20px 16px 8px; background: var(--bg); }   /* 12px บน = ซ่อนอยู่หลังหัวเว็บ ไม่ให้เนื้อหาโผล่ระหว่างกลาง */
+.jump.rail::-webkit-scrollbar { display: none; }
+.jump.rail.more { mask-image: linear-gradient(to right, #000 calc(100% - 40px), #0000); }
+.jump.rail .chip { flex: none; transition: background-color .15s, border-color .15s, color .15s; }
+.jump.rail .chip[aria-current=true] { border-color: var(--brand); background: var(--brand); color: #fff; }
+.jump.rail .chip:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+html:has(.jump.rail) { scroll-padding-top: var(--railpad, 152px); }
+html:has(.jump.rail) .carsec, html:has(.jump.rail) .gbox, html:has(.jump.rail) .credits { scroll-margin-top: 0; }
+@media (min-width: 1101px) { html:has(.jump.rail) .infotop > div { top: var(--railpad, 152px); } }
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1000px) { .jump.rail { position: static; } html:has(.jump.rail) { scroll-padding-top: 12px; } }
+/* ภาพเล็กใต้สไลด์: แถวเดียวเลื่อนตามภาพ */
+.gthumbs { display: flex; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: var(--track) transparent; overscroll-behavior-x: contain; padding: 4px 4px 8px; margin: 8px -4px 0; position: relative; }
+.gthumbs button { flex: 0 0 68px; scroll-snap-align: center; }
+/* ปุ่มคัดลอก: บอกผลที่ปุ่ม */
+.btn.copied, .btn.copied:hover { background: var(--ok-bg, #E7F6EE); border-color: transparent; color: #065F46; }
+.cmp-box + p { margin-top: 12px; }
+@media (prefers-reduced-motion: reduce) { .tripbar, .tripbar.on, .tb-sum .ic, #f .tripbox .seg::before, .jump.rail .chip { transition: none; } }
+@media print { .tripbar, .jump.rail { display: none !important; } }

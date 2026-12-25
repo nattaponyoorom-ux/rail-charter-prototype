@@ -115,6 +115,16 @@ function toast(msg, bad) {
   setTimeout(() => t.remove(), bad ? 10000 : Math.min(9000, 3500 + String(msg).length * 40));
 }
 
+// คัดลอกแล้ว: บอกผลที่ปุ่มที่กด 2 วินาทีแล้วกลับเป็นข้อความเดิม (ไม่มีข้อความลอยทับเนื้อหา) · โปรแกรมอ่านหน้าจออ่านจาก #sayLive
+function copied(b, text = 'คัดลอกลิงก์แล้ว') {
+  let live = document.getElementById('sayLive');
+  if (!live) { live = document.createElement('span'); live.id = 'sayLive'; live.className = 'sronly'; live.setAttribute('role', 'status'); document.body.append(live); }
+  live.textContent = ''; setTimeout(() => { live.textContent = text; }, 60);
+  if (!b || b.classList.contains('copied')) return;
+  const was = b.innerHTML; b.style.minWidth = b.offsetWidth + 'px'; b.classList.add('copied'); b.innerHTML = `${ic('ok', 16)} ${text}`;
+  setTimeout(() => { b.classList.remove('copied'); b.style.minWidth = ''; b.innerHTML = was; }, 2000);
+}
+
 // ---------- ที่เก็บข้อมูลในเครื่อง ----------
 const KEY = 'charterDemo.v3';
 let memory = [];
@@ -753,7 +763,11 @@ function slideMark(s) {
   if (c) c.textContent = k + 1;
   $$('.dots button', s).forEach((d, i) => d.setAttribute('aria-current', i === k));
   const g = s.nextElementSibling;   // ภาพเล็กใต้สไลด์ (หน้าประเภทรถ)
-  if (g?.classList.contains('gthumbs')) $$('[data-go]', g).forEach((b, i) => b.setAttribute('aria-current', i === k));
+  if (g?.classList.contains('gthumbs')) {
+    $$('[data-go]', g).forEach((b, i) => b.setAttribute('aria-current', i === k));
+    const b = $(`[data-go="${k}"]`, g);   // แถวภาพเล็กเลื่อนตามภาพที่ดูอยู่
+    if (b && g.scrollWidth > g.clientWidth) g.scrollTo({ left: b.offsetLeft - (g.clientWidth - b.offsetWidth) / 2, behavior: calm() ? 'auto' : 'smooth' });
+  }
 }
 function lightbox(s, k) {
   let d = $('#lightbox');
