@@ -44,8 +44,9 @@ const thDate = s => nbsp(toDate(s).toLocaleDateString(LOC(), { dateStyle: 'long'
 const thShort = s => nbsp(toDate(s).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: '2-digit' }));   // 11 ธ.ค. 69
 const nowText = () => new Date().toLocaleString(LOC(), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' });
 // ภาพ: ลิงก์เต็ม / ภาพที่มากับเว็บ (img/...) / ภาพที่อัปโหลดจากหลังบ้าน (images/...) อ่านตรงจาก repo จึงขึ้นทันที / ชื่อไฟล์บนเว็บการรถไฟฯ
-// รูปรถมีรุ่นเล็กกว้าง 640px ใน photos/cars (img/cars/ชุด/1.jpg → photos/cars/ชุด-1-640.jpg) ให้การ์ด มือถือ และรูปย่อใช้ · รูปอื่นใช้ไฟล์เดียว
-const smallImg = f => /^photos\/cars\/[\w-]+\.jpg$/.test(f) ? f.replace(/\.jpg$/, '-640.jpg') : f.replace(/^img\/cars\/([a-z-]+)\/(\d+)\.jpg$|^.*$/s, (_, d, n) => d ? `photos/cars/${d}-${n}-640.jpg` : '');
+// รูปรถมีรุ่นเล็ก WebP ใน photos/cars (img/cars/ชุด/1.jpg → photos/cars/ชุด-1-640.webp สำหรับการ์ดและสไลด์ · -200.webp สำหรับรูปย่อ) · รูปอื่นใช้ไฟล์เดียว
+const smallImg = f => /^photos\/cars\/[\w-]+\.jpg$/.test(f) ? f.replace(/\.jpg$/, '-640.webp') : f.replace(/^img\/cars\/([a-z-]+)\/(\d+)\.jpg$|^.*$/s, (_, d, n) => d ? `photos/cars/${d}-${n}-640.webp` : '');
+const thumbImg = f => smallImg(f).replace('-640.webp', '-200.webp') || imgUrl(f);
 const imgSet = (f, sizes) => smallImg(f) ? ` srcset="${smallImg(f)} 640w, ${f} 1280w" sizes="${sizes}"` : '';
 const imgUrl = f => /^(https?:|data:|img\/|photos\/)/.test(f) ? f
   : f.includes('/') ?`https://raw.githubusercontent.com/${GITHUB.owner}/${GITHUB.repo}/${GITHUB.branch}/${f}`
@@ -697,18 +698,18 @@ async function boot(active, render) {
   icons();
   window.helperInit?.();   // ผู้ช่วย "น้องราง" (js/helper.js)
   let live, ver = null;
-  if (!queue && SB_ON) { applyCached(); siteBits(); live = render(); icons(); ver = cfgVersion; }
+  if (!queue && SB_ON) { applyCached(); siteBits(); live = render(); icons(); watchSlides(); ver = cfgVersion; }
   showSync(await (ver === null ? slowNote(syncAll()) : syncAll()));
   countVisit();
   if (queue && lastSync.source === 'sberr' && !cfgVersion) applyCached();   // ติดต่อฐานข้อมูลไม่ได้: ใช้อัตราล่าสุดที่จำไว้ ให้ตรงกับหน้าข้อมูล
   if (ver === null || cfgVersion !== ver) {
     const was = $$('#main details').map(d => d.open), had = ver !== null;   // วาดซ้ำแล้วกล่องที่ผู้ใช้เปิดอ่านอยู่ยังเปิด
-    siteBits(); live = render(); icons();
+    siteBits(); live = render(); icons(); watchSlides();
     const now = $$('#main details'); if (had && now.length === was.length) now.forEach((d, i) => { if (was[i]) d.open = true; });
   }
   live ||= kinds => { if (kinds.has('config') || kinds.has('resync')) render(); };
   window.appReady?.();   // วาดหน้าเสร็จ (js/guard.js ไม่ต้องเตือน)
-  const tell = (kinds, recs) => { siteBits(); live(kinds, recs); icons(); };
+  const tell = (kinds, recs) => { siteBits(); live(kinds, recs); icons(); watchSlides(); };
   if (SB_ON && sbClient && queue) {
     let kinds = new Set(), recs = [], t;
     sbLive((kind, r) => {
@@ -737,11 +738,20 @@ const amenList = (list, cls = 'amen', max = 99) => list.length
   ? `<ul class="${cls}">${list.slice(0, max).map(f => `<li>${ic(amenIcon(f), 18)}<span>${esc(f)}</span></li>`).join('')}${list.length > max ? `<li class="muted"><span>และอีก ${list.length - max} รายการ</span></li>` : ''}</ul>` : '';
 
 // ---------- สไลด์ภาพ (เลื่อนด้วยนิ้ว ลูกศร จุด หรือปุ่มคีย์บอร์ด · กดภาพเพื่อดูเต็มจอ) ----------
+//   ภาพแรกโหลดทันที ภาพที่เหลือพักไว้ (data-src) แล้วเติมหลังหน้าโหลดเสร็จเมื่อสไลด์อยู่บนจอ หรือเมื่อผู้ใช้แตะสไลด์ (fillSlides)
+const fillSlides = (root = document) => $$('.track img[data-src]', root).forEach(i => { if (i.dataset.srcset) i.srcset = i.dataset.srcset; i.src = i.dataset.src; i.removeAttribute('data-srcset'); i.removeAttribute('data-src'); });
+const slideSeen = window.IntersectionObserver && new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { slideSeen.unobserve(e.target); fillSlides(e.target); } }));
+function watchSlides() {
+  const go = () => $$('.slider').forEach(s => { if ($('.track img[data-src]', s)) slideSeen ? slideSeen.observe(s) : fillSlides(s); });
+  document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true });
+}
+['pointerover', 'touchstart', 'focusin'].forEach(ev => document.addEventListener(ev, e => { const s = e.target.closest?.('.slider'); if (s) fillSlides(s); }, { passive: true }));
+addEventListener('beforeprint', () => fillSlides());
 function slider(imgs, name, opt = {}) {
   if (!imgs.length) return `<div class="noimg ${opt.cls || ''}">${ic('train', 40)}<span class="small">ยังไม่มีภาพ</span></div>`;
-  const n = imgs.length, srcs = imgs.map(f => esc(imgUrl(f))), sets = imgs.map(f => imgSet(f, opt.sizes || '(min-width: 900px) 50vw, (min-width: 500px) 100vw, 210px'));
+  const n = imgs.length, srcs = imgs.map(f => esc(imgUrl(f))), sets = imgs.map(f => imgSet(f, opt.sizes || '(min-width: 1101px) 360px, (min-width: 500px) 90vw, 210px')), later = k => k && opt.cls !== 'big';
   return `<div class="slider ${opt.cls || ''}" data-name="${esc(name)}" tabindex="0" role="region" aria-roledescription="สไลด์ภาพ" aria-label="ภาพ${esc(name)} ${n} ภาพ ใช้ปุ่มลูกศรซ้ายขวาเพื่อเลื่อน">
-    <div class="track" tabindex="-1">${srcs.map((s, k) => `<img src="${s}"${sets[k]} alt="${esc(name)} ภาพที่ ${k + 1} จาก ${n}" ${opt.eager && k === 0 ? 'loading="eager" fetchpriority="high" decoding="async"' : `loading="lazy"${k ? ' fetchpriority="low"' : ''}`} data-k="${k}" draggable="false">`).join('')}</div>
+    <div class="track" tabindex="-1">${srcs.map((s, k) => `<img ${later(k) ? `data-src="${s}"${sets[k].replace(' srcset=', ' data-srcset=')}` : `src="${s}"${sets[k]}`} alt="${esc(name)} ภาพที่ ${k + 1} จาก ${n}" ${opt.eager && k === 0 ? 'loading="eager" fetchpriority="high" decoding="async"' : `loading="lazy"${k ? ' fetchpriority="low"' : ''}`} data-k="${k}" draggable="false">`).join('')}</div>
     ${n > 1 ? `<button type="button" class="sbtn prev" aria-label="ภาพก่อนหน้า">${ic('left')}</button>
       <button type="button" class="sbtn next" aria-label="ภาพถัดไป">${ic('right')}</button>
       <div class="dots">${srcs.map((s, k) => `<button type="button" tabindex="-1" data-go="${k}" aria-label="ไปภาพที่ ${k + 1}" aria-current="${!k}"></button>`).join('')}</div>` : ''}
@@ -751,6 +761,7 @@ function slider(imgs, name, opt = {}) {
 }
 const slideIndex = s => { const t = $('.track', s); return Math.round(t.scrollLeft / Math.max(1, t.clientWidth)); };
 function slideTo(s, k) {
+  fillSlides(s);
   const t = $('.track', s), n = t.children.length, from = slideIndex(s);
   k = (k + n) % n;
   // เลื่อนนุ่มเฉพาะภาพถัดไป/ก่อนหน้า · กระโดดไปภาพไกล (กดภาพเล็ก/จุด) ให้ไปทันที
@@ -772,7 +783,7 @@ function slideMark(s) {
 function lightbox(s, k) {
   let d = $('#lightbox');
   if (!d) { document.body.insertAdjacentHTML('beforeend', '<dialog id="lightbox" class="lightbox" aria-label="ดูภาพเต็มจอ"><button type="button" class="iconbtn lbclose" aria-label="ปิด">' + ic('x') + '</button><div class="lbbody"></div></dialog>'); d = $('#lightbox'); d.addEventListener('click', e => { if (e.target === d || e.target.closest('.lbclose')) d.close(); }); }
-  const imgs = $$('.track img', s).map(i => i.getAttribute('src'));
+  const imgs = $$('.track img', s).map(i => i.dataset.src || i.getAttribute('src'));
   $('.lbbody', d).innerHTML = slider(imgs, s.dataset.name, { cls: 'big', zoom: false, sizes: '100vw' });
   d.showModal();
   const ns = $('.slider', d); requestAnimationFrame(() => { $('.track', ns).scrollLeft = k * $('.track', ns).clientWidth; slideMark(ns); ns.focus(); });
@@ -790,7 +801,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') { e.preventDefault(); slideTo(s, slideIndex(s) + 1); }
   if (e.key === 'Enter' && !s.classList.contains('big') && e.target === s) lightbox(s, slideIndex(s));
 });
-document.addEventListener('scroll', e => { const s = e.target.closest?.('.slider'); if (s) slideMark(s); }, true);
+document.addEventListener('scroll', e => { const s = e.target.closest?.('.slider'); if (s) { fillSlides(s); slideMark(s); } }, true);
 
 // ---------- การ์ดที่ใช้หลายหน้า ----------
 function carCard(C, i) {
@@ -816,14 +827,16 @@ function placeInfo(p) {
   return { img: own ? p.img : d.img || '', by: own ? p.by : d.by || '', src: own ? '' : d.src || '', custom: !!p.link,
     url: p.link || `https://www.google.com/maps/search/?api=1&query=${enc}` };
 }
-function placeCard(p) {
+// รูปที่เที่ยวที่มากับเว็บมีรุ่น WebP กว้าง 400 และ 800px · first = การ์ดแรกบนจอ โหลดก่อนรูปอื่น
+const placeSet = f => /^photos\/places\/[\w-]+\.jpg$/.test(f) ? ` srcset="${f.replace('.jpg', '-400.webp')} 400w, ${f.replace('.jpg', '-800.webp')} 800w" sizes="(min-width: 560px) 370px, 92vw"` : '';
+function placeCard(p, first = false) {
   const prices = shownCars().map(([c, i]) => priceOf({ car: i, stn: p.stn, date: '2001-01-01', trip: 0 })).filter(Boolean); // 1 ม.ค. 2001 เป็นวันจันทร์ ใช้หาอัตราวันธรรมดา
   const st = stationOf(p.stn), pi = placeInfo(p), name = esc(p.name), url = esc(pi.url), out = 'target="_blank" rel="noopener noreferrer"';
   const more = pi.custom ? 'ข้อมูลเพิ่มเติม' : 'ดูแผนที่';
   return `<article class="card place">
     <div class="ph">
       <span class="noimg" aria-hidden="true">${ic('map', 36)}</span>
-      ${pi.img ? `<a class="pimg" href="${url}" ${out} tabindex="-1" aria-hidden="true"><img src="${esc(pi.img)}" alt="${name}" width="800" height="533" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-ph></a>` : ''}
+      ${pi.img ? `<a class="pimg" href="${url}" ${out} tabindex="-1" aria-hidden="true"><img src="${esc(pi.img)}"${placeSet(pi.img)} alt="${name}" width="800" height="533" ${first ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" referrerpolicy="no-referrer" data-ph></a>` : ''}
     </div>
     <div class="pad">
       <h3>${name}</h3>

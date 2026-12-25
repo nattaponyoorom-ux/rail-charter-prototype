@@ -31,6 +31,6 @@ boot('index.html', () => {
   $('#cars').innerHTML = allCars.slice(0, 3).map(([c, i]) => carCard(c, i)).join('') || `<p class="muted">ขณะนี้ยังไม่มีรถเปิดให้เช่า สอบถามได้ที่ ${officeTel()}</p>`;
   $('#moreCars').hidden = allCars.length <= 3; $('#moreCars').textContent = `ดูรถทั้งหมด ${allCars.length} ประเภท`;
   const homePlaces = shownPlaces().slice(0, 4);
-  $('#places').innerHTML = homePlaces.map(placeCard).join('');
+  $('#places').innerHTML = homePlaces.map(p => placeCard(p)).join('');
   const pnote = $('.pnote'); if (pnote && typeof creditList === 'function') pnote.hidden = !creditList(homePlaces);   // หมายเหตุภาพ (ย่อ/ตัด + ลิงก์ไปเครดิตทั้งหมด) แสดงเมื่อมีรูปบนการ์ดอย่างน้อยหนึ่งใบ
 });

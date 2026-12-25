@@ -182,7 +182,7 @@ boot('quote.html', () => {
       : r.left <= 0 ? ['bad', r.closed ? 'ปิดให้เช่า' : 'เต็ม'] : r.left < r.units ? ['warn', `ว่าง ${r.left} ไม่พอ`] : ['ok', `ว่าง ${r.left}`];
     const best = rows.find(r => r.ok);
     $('#cmpSub').textContent = `${sName(ori)} – ${stn} · ${trip ? 'ไป-กลับ' : 'เที่ยวเดียว'}${date ? ` · ${thDate(date)}` : ''}${trip && date && back !== date ? ` ถึง ${thDate(back)}` : ''}${people ? ` · ${people} คน` : ''}`;
-    const pic = C => C.imgs.length ? `<img class="cimg" src="${esc(smallImg(C.imgs[0]) || imgUrl(C.imgs[0]))}" alt="" loading="lazy">` : `<span class="cimg">${ic('train', 28)}</span>`;
+    const pic = C => C.imgs.length ? `<img class="cimg" src="${esc(thumbImg(C.imgs[0]))}" alt="" loading="lazy">` : `<span class="cimg">${ic('train', 28)}</span>`;
     const html = `<thead><tr><th scope="col">รถ</th><th scope="col">ต้องใช้</th><th scope="col">คิว</th><th scope="col" class="num">รวมประมาณ</th><th scope="col"><span class="sronly">เลือก</span></th></tr></thead><tbody>${rows.map(r => {
       const [cls, txt] = status(r), cur = +f.car.value === r.i, priced = r.price != null;
       const per = priced && (r.units > 1 || !r.seatsOk) ? `<span class="small muted">ต่อ 1 ${esc(r.C.unit)}${r.seatsOk ? ` ${baht(r.price)}` : ''}</span>` : '';

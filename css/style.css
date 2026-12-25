@@ -888,7 +888,7 @@ html:lang(en) .aday.sel.back::before { content: 'Return'; } html:lang(zh-CN) .ad
 @media (min-width: 900px) {
   .gate { flex-direction: row; }
   .gate-hero { display: block; position: relative; flex: 1 1 0; padding: 16px 16px 16px 0; min-width: 0; }
-  .hero-img { position: absolute; inset: 16px 16px 16px 0; border-radius: 14px; background: #1F2937 url("../photos/places/pasak.jpg") center / cover; animation: gateSlide .9s cubic-bezier(.16, 1, .3, 1) .3s both; }
+  .hero-img { position: absolute; inset: 16px 16px 16px 0; border-radius: 14px; background: #1F2937 url("../photos/places/pasak-800.webp") center / cover; animation: gateSlide .9s cubic-bezier(.16, 1, .3, 1) .3s both; }
   .hero-img::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(to top, #16212DB3 0%, #16212D00 55%); }
   .hero-credit { position: absolute; top: 32px; right: 32px; z-index: 2; color: #fff; font-size: .8rem; background: #16212D8C; padding: 4px 8px; border-radius: 999px; text-decoration: none; animation: gateIn .6s ease 1.2s both; }
   .hero-credit:hover { text-decoration: underline; }

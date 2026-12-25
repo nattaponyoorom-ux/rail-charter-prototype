@@ -67,7 +67,7 @@ $('#list').innerHTML = cars.map(([C, i]) => `
       </div>
       <div>${slider(C.imgs, C.name, { cls: 'tall' })}
         ${C.imgs.length > 1 ? `<div class="gthumbs" data-for="car${i}">${C.imgs.map((f, n) =>
-          `<button type="button" data-go="${n}" aria-label="ดูภาพที่ ${n + 1}" aria-current="${!n}"><img src="${esc(smallImg(f) || imgUrl(f))}" alt="" loading="lazy" fetchpriority="low"></button>`).join('')}</div>` : ''}
+          `<button type="button" data-go="${n}" aria-label="ดูภาพที่ ${n + 1}" aria-current="${!n}"><img src="${esc(thumbImg(f))}" alt="" loading="lazy" fetchpriority="low"></button>`).join('')}</div>` : ''}
       </div>
     </div>
     <h3 style="margin-top:24px">อัตราค่าเช่า (บาท ต่อ${esc(C.unit)}) ต้นทางกรุงเทพ</h3>

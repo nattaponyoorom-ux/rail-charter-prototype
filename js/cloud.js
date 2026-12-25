@@ -526,7 +526,25 @@ function mergeContacts(list) {
 const dropContacts = match => save(load().map(q => { if (!match(q)) return q; const { name, org, phone, msg, dbc, ...r } = q; return r; }));
 // คิวสำหรับนับวันว่าง: ไม่อ่านประวัติของแต่ละคำขอ (log) เพราะไม่ได้ใช้
 const QUEUE_COLS = 'ref,car,dest,stn,ori,trip,date,back,people,price,st,created_at';
+// หน้าข้อมูล (config) ต้องการแค่ค่าเว็บ 1 แถว: เรียกฐานข้อมูลตรง ไม่โหลดไลบรารี 57 KB · มีไลบรารีอยู่แล้วใช้ไลบรารี
+const sbLite = () => !window.supabase?.createClient && !sbClient;
+const sbRest = (path, opt = {}) => fetch(SUPABASE.url + '/rest/v1/' + path, { ...opt, headers: { apikey: SUPABASE.key, ...opt.headers } });
+async function sbConfigLite(signal) {
+  for (let i = 0; ; i++) {   // เน็ตสะดุดหรือฐานข้อมูลไม่พร้อมชั่วครู่: ลองใหม่ใน 1, 2, 4 วินาที เหมือนไลบรารี (syncAll จำกัดรวม 12 วินาที)
+    let r, err; try { r = await sbRest('site_config?select=data,version&id=eq.1', { signal }); } catch (e) { err = e; }
+    if (r?.ok) return (await r.json())[0] || null;
+    if (i >= 3 || signal?.aborted || (r && ![503, 520].includes(r.status))) throw err || new Error((await r.json().catch(() => ({}))).message || 'HTTP ' + r.status);
+    await new Promise(go => setTimeout(go, 1000 * 2 ** i));
+    if (signal?.aborted) throw new Error('ฐานข้อมูลไม่ตอบสนอง');
+  }
+}
 async function sbSync(signal) {
+  if (sbScope === 'config' && sbLite()) {
+    const cfg = await sbConfigLite(signal);
+    if (signal?.aborted) throw new Error('ฐานข้อมูลไม่ตอบสนอง');
+    if (cfg) { cfgVersion = cfg.version; applyConfig(cfg.data); if (cfg.version > 0) cacheConfig(cfg.data, cfg.version); }
+    return;
+  }
   const sb = await sbInit(), scope = sbScope, now = iso(today()), want = scope === 'queue' ? [...new Set([...mineRefs(), ...sbWant])].filter(r => /^DEMO-[A-Z0-9]{4,8}$/.test(r)) : [];
   const late = () => { if (signal?.aborted) throw new Error('ฐานข้อมูลไม่ตอบสนอง'); };
   const [cfg, rows, own] = await Promise.all([
@@ -802,8 +820,14 @@ function sbBump(k) {
   const d = iso(today());
   try { if (!SB_ON || sbStaff || localStorage.getItem('charterNoStat') === d) return; } catch { return; }
   // มี session = เจ้าหน้าที่ที่เปิดหน้าลูกค้า ไม่นับ
+  const off = m => { if (/could not find|schema cache|does not exist/i.test(m || '')) localStorage.setItem('charterNoStat', d); };
+  if (sbLite()) {
+    try { if ([sessionStorage, localStorage].some(s => Object.keys(s).some(n => /^sb-.+-auth-token/.test(n)))) return; } catch { return; }
+    sbRest('rpc/bump_stat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p_k: k }), keepalive: true }).then(async r => { if (!r.ok) off((await r.json()).message); }).catch(() => {});
+    return;
+  }
   sbInit().then(async sb => (await sb.auth.getSession()).data?.session ? null : sb.rpc('bump_stat', { p_k: k }))
-    .then(r => { if (r && r.error && /could not find|schema cache|does not exist/i.test(r.error.message || '')) localStorage.setItem('charterNoStat', d); }).catch(() => {});
+    .then(r => { if (r && r.error) off(r.error.message); }).catch(() => {});
 }
 // นับครั้งเดียวต่อการเปิดเบราว์เซอร์ (ทั้งเข้าเว็บและตรวจราคา) สัดส่วนของแต่ละขั้นจึงเทียบกันได้
 function bumpOnce(k) {
