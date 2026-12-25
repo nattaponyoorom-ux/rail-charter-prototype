@@ -36,32 +36,35 @@
   /* ---------- โปรแกรมลงสี ---------- */
   const VS = 'attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;attribute vec4 aM;uniform mat4 uV;uniform mat4 uW;varying vec3 vP;varying vec3 vN;varying vec4 vC;varying vec4 vM;' +
     'void main(){vec4 p=uW*vec4(aP,1.);vP=p.xyz;vN=mat3(uW)*aN;vC=vec4(aC.rgb*aC.rgb,aC.a);vM=aM;gl_Position=uV*p;}';
+  // เงาแดดของตัวรถ: ลากเส้นจากจุดไปหาดวงอาทิตย์ แล้วดูว่าผ่านกล่องตัวรถหรือไม่ (ไม่ต้องวาดขบวนซ้ำเพื่อทำเงา) คืน 1 = โดนแดด
+  const SUN = 'float sun(vec3 p,vec3 l){vec3 m=1./(l+vec3(.00013)),n=m*(p-vec3(uB.x,2.36,uB.y)),k=abs(m)*vec3(uB.z+.1,1.29,1.36),a=-n-k,b=k-n;float t=max(max(a.x,a.y),max(a.z,0.));return 1.-smoothstep(0.,.22+t*.12,min(min(b.x,b.y),b.z)-t);}';
   // uK = (ภายในตู้, แรงแดด, ความเข้มกระจก, ความสว่างภายใน) · uB = กรอบเงาขบวนบนพื้น (กลาง x, กลาง z, ครึ่งยาว, ครึ่งกว้าง)
-  const LIT = 'precision highp float;varying vec3 vP;varying vec3 vN;varying vec4 vC;varying vec4 vM;uniform vec3 uE;uniform vec3 uL;uniform vec4 uK;uniform vec4 uB;uniform float uG;' +
+  const LIT = 'precision highp float;varying vec3 vP;varying vec3 vN;varying vec4 vC;varying vec4 vM;uniform vec3 uE;uniform vec3 uL;uniform vec4 uK;uniform vec4 uB;uniform float uG;uniform float uX;' + SUN +
     // ฉากสมมติรอบรถสำหรับแสงสะท้อน เป็นกล่องห่างตัวรถ 9 ม.: พื้นมีแถบสว่าง-มืดขนานราง ผนังไกลมืด ขอบบนหยักแบบแนวอาคารและต้นไม้ แล้วเป็นฟ้าสว่าง
     'vec3 env(vec3 r,float k,float fw){vec2 c=vP.xz-uB.xy,a=max(abs(r.xz),vec2(.002)),w=(uB.zw+vec2(9.)-sign(r.xz)*c)/a;float t=min(w.x,w.y),g=(vP.y+.3)/max(-r.y,.0001);' +
-    'if(g<t){vec2 q=abs(c+r.xz*g)-uB.zw;float d=max(q.x,q.y),e=.10+k*2.5+fw*(1.+g*.6);return vec3(.06)+vec3(2.5,2.45,2.35)*smoothstep(1.6-e,1.6+e,d)*(1.-smoothstep(1.6,3.4+k*4.,d))+vec3(2.1,2.06,1.98)*smoothstep(4.5-e,4.5+e,d)*(1.-smoothstep(4.5,8.8+k*4.,d))+vec3(.16)*smoothstep(6.,9.,d);}' +
-    'float h=vP.y+r.y*t,x=w.x<w.y?uB.x+sign(r.x)*(uB.z+uB.w+18.-abs(c.y+r.z*t)):vP.x+r.x*t+uG,j=1./(1.+2.*fw*fw*t*t+t*t*.0022),b=6.2+.9*sin(x*.31)*sqrt(j)+(.55*sin(x*.83+1.3)+.35*sin(x*2.1+.5))*j*j,e=.12+k*(4.+t*.6)+fw*t;' +
-    'return mix(mix(vec3(.20,.20,.20),vec3(.07,.075,.08),smoothstep(-.3,1.6,h)),mix(vec3(2.6,2.62,2.65),vec3(1.0,1.1,1.25),smoothstep(6.,40.,h)),smoothstep(b-e,b+e,h));}' +
+    'if(g<t){vec2 q=abs(c+r.xz*g)-uB.zw;float d=max(q.x,q.y),e=.10+k*2.5+fw*(1.+g*.6);return vec3(.06)+vec3(1.15,1.12,1.08)*smoothstep(1.6-e,1.6+e,d)*(1.-smoothstep(1.6,3.4+k*4.,d))+vec3(.95,.93,.89)*smoothstep(4.5-e,4.5+e,d)*(1.-smoothstep(4.5,8.8+k*4.,d))+vec3(.16)*smoothstep(6.,9.,d);}' +
+    'float h=vP.y+r.y*t,x=w.x<w.y?uB.x+sign(r.x)*(uB.z+uB.w+18.-abs(c.y+r.z*t)):vP.x+r.x*t+uG,j=1./(1.+2.*fw*fw*t*t+t*t*.0022),b=3.5+.7*sin(x*.31)*sqrt(j)+(.45*sin(x*.83+1.3)+.3*sin(x*2.1+.5))*j*j,e=.12+k*(4.+t*.6)+fw*t;' +
+    'float tr=smoothstep(-.2,1.3,sin(x*.47)+.7*sin(x*1.13+2.1)+.45*j*sin(x*2.7+.6))*smoothstep(3.4,.6,h+.6*sin(x*.9));return mix(mix(vec3(.20,.20,.20),mix(vec3(.055,.07,.05),vec3(.62,.66,.58),tr*(1.-.6*k)),smoothstep(-.3,1.6,h)),mix(vec3(2.05,2.25,2.5),vec3(.72,1.02,1.5),smoothstep(3.,30.,h)),smoothstep(b-e,b+e,h));}' +
     // ในตู้: เพดานมีไฟ ผนังข้างมีแสงจากหน้าต่าง
     'vec3 room(vec3 r){float w=smoothstep(-.02,.08,r.y)*smoothstep(.55,.32,r.y)*smoothstep(.35,.75,abs(r.z));return vec3(.40,.37,.33)+vec3(1.1)*w+vec3(.7,.64,.54)*smoothstep(.75,.97,r.y);}' +
     // ปรับแสงช่วงสว่าง: ส่วนที่เกิน 0.75 ค่อย ๆ โค้งเข้าหา 1 และจางเป็นขาวเล็กน้อย ช่วงมืดลดฝ้าขาว สีตัวรถจึงไม่ซีด
     'vec3 tone(vec3 c){float x=min(c.r,min(c.g,c.b));c-=.04*(1.-exp(-25.*x));float p=max(c.r,max(c.g,c.b)),q=p<.75?p:1.-.0625/(p-.5);return mix(c*q/max(p,.001),vec3(q),min(.4,(p-q)*.12));}' +
     'void main(){vec3 N=normalize(vN),V=normalize(uE-vP);if(dot(N,V)<0.)N=-N;float ro=vM.r,me=vM.g,ao=vM.a;vec3 A=vC.rgb;' +
-    // ลายผิวคำนวณสด (ไม่มีไฟล์ภาพ): 1 ลายไม้ 2 ไม้เซาะร่องตั้ง 3 กำมะหยี่
-    'float sf=me<.07?floor(me*51.+.5):0.,far=length(uE-vP);if(sf>0.)me=0.;' +
+    // ลายผิวคำนวณสด (ไม่มีไฟล์ภาพ): 1 ลายไม้ 2 ไม้เซาะร่องตั้ง 3 กำมะหยี่ 4 ครีบตะแกรงตั้งห่าง 4.5 ซม. 5 ครีบตื้นสีอ่อน (ไกลจนครีบเล็กกว่าจุดภาพ จะเฉลี่ยเป็นสีเรียบ ไม่กะพริบ)
+    'float sf=me<.105?floor(me*51.+.5):0.,far=length(uE-vP);if(sf>0.)me=0.;' +
     'if(sf==1.||sf==2.){vec2 g=abs(N.x)>.6?vec2(vP.z,vP.y):vec2(vP.y+vP.z,vP.x);if(sf==2.)g=vec2(vP.x+(N.x*N.z>0.?-1.:1.)*vP.z,0.);' +
     'float n=sf==1.?sin(g.x*47.+2.6*sin(g.y*.9+g.x*3.)+1.2*sin(g.y*2.3))*.45+sin(g.x*121.+3.2*sin(g.y*.55+g.x*6.)+g.y)*.35*smoothstep(14.,5.,far)+sin(g.x*317.+g.y*1.7+2.*sin(g.y*.8))*.30*smoothstep(6.,2.,far):sin(g.x*230.)*.9*smoothstep(9.,3.,far);A*=1.+n*(sf==1.?.085:.16);}' +
+    'if(sf>3.5){float q=vP.x*139.63,k=1.-smoothstep(.10,.30,far*uX*22.2/max(abs(dot(N,V)),.12)),f=.5+.5*sin(q);if(sf<4.5){A*=mix(.80,.24+.76*smoothstep(.05,.95,f),k);ao*=mix(.95,.62+.46*f,k);}else A*=mix(.93,.80+.24*smoothstep(.0,.8,f),k);N=normalize(N+vec3((sf<4.5?.30:.12)*k*k*cos(q),0.,0.));}' +
     // ผิวสีรถเงา: แผ่นเหล็กจริงไม่เรียบสนิท เงาสะท้อนจึงเป็นคลื่นเล็กน้อย
     'float pa=step(ro,.16)*step(.08,ro)*(1.-uK.x)*clamp(abs(V.y)*4.,.22,1.);vec2 u=vec2(vP.x+vP.z*.7,vP.y);N=normalize(N+pa*(.007+.005*sin(u.x*.83+2.*u.y))*vec3(sin(u.x*2.3+u.y*3.1)+.6*sin(u.x*5.1-u.y*2.3+1.7),sin(u.x*1.45+u.y*4.6+.6)+.6*sin(u.x*3.7+u.y*1.9),0.));' +
-    'float nv=max(dot(N,V),.001);vec3 F0=mix(vec3(.04),A,me),F=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.)*mix(.55,.42,uK.x);' +
-    'float nl=max(dot(N,uL),0.);vec3 amb=mix(mix(vec3(.40,.39,.38),vec3(.86,.89,.94),N.y*.5+.5),mix(vec3(.80,.77,.72),vec3(1.0,.97,.92),N.y*.5+.5)*(1.-.10*abs(N.x))*uK.w,uK.x);' +
-    'vec3 d=A*(1.-me)*(amb*ao+vec3(1.12,1.08,1.02)*nl*uK.y*mix(ao,1.,.35));' +
-    'vec3 R=reflect(-V,N);float fw=min(length(fwidth(R)),2.);vec3 e=mix(uK.z<.5?vec3(.35):env(R,ro*ro*.5,fw),mix(room(R),vec3(.6,.57,.52),min(ro*1.4,1.)),uK.x);vec3 s=e*F*mix(1.,.45,ro)*mix(ao,1.,.25);' +
+    'float nv=max(dot(N,V),.001);vec3 F0=mix(vec3(vC.a<.995&&uK.x<.5?.10:.04),A,me),F=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.)*mix(.55,.42,uK.x);' +
+    'float nl=max(dot(N,uL),0.);if(uK.x<.5&&vP.y<1.06&&uB.z>0.)nl*=sun(vP,uL);vec3 amb=mix(mix(vec3(.40,.39,.38),vec3(.86,.89,.94),N.y*.5+.5),mix(vec3(.80,.77,.72),vec3(1.0,.97,.92),N.y*.5+.5)*(1.-.10*abs(N.x))*uK.w,uK.x);' +
+    'if(uK.x<.5)amb*=mix(.66,1.04,smoothstep(.7,3.3,vP.y+max(N.y,0.)*2.));vec3 d=A*(1.-me)*(amb*ao+vec3(1.16,1.09,.99)*nl*uK.y*mix(ao,1.,.35*smoothstep(.22,.5,ao)));' +
+    'vec3 R=reflect(-V,N);float fw=min(length(fwidth(R)),2.);vec3 e=mix(uK.z<.5?vec3(.35):env(R,ro*ro*.5,fw)*(vP.y<1.06&&uB.z>0.?.12+.88*sun(vP,R):1.),mix(room(R),vec3(.6,.57,.52),min(ro*1.4,1.)),uK.x);vec3 s=e*F*mix(1.,.45,ro)*mix(ao,1.,.25);' +
     'vec3 Hh=normalize(V+uL);float a=min(max(ro*ro,.012)+fw*.4,1.),q=dot(N,Hh);q=q*q*(a*a-1.)+1.;s+=F*nl*uK.y*min(a*a/(3.14159*q*q),9.)*.35*ao;' +
     'if(sf==3.){float w=sin(vP.x*41.+3.*sin(vP.y*23.+vP.z*17.))*sin(vP.y*37.+2.*sin(vP.z*29.));d*=1.+.10*w*smoothstep(9.,2.,far);d+=A*pow(1.-nv,2.2)*.75*ao;s*=.25;}' +
     'd+=A*vM.b*2.;' +
-    'if(vC.a>.995){gl_FragColor=vec4(pow(tone(d+s),vec3(1./2.2)),1.);}else{float al=vC.a*mix(uK.z,1.,step(.05,ro));gl_FragColor=vec4(pow(tone(d),vec3(1./2.2))*al+pow(s,vec3(1./2.2))*mix(uK.z,1.,.25)*.9,al);}}';
+    'if(vC.a>.995){gl_FragColor=vec4(pow(tone(d+s),vec3(1./2.2)),1.);}else{float al=vC.a*mix(uK.z,1.,step(.05,ro));if(uK.x<.5&&uK.z>.9){float m=smoothstep(.22,.78,1.-nv);al=mix(al,.96,m);s=mix(s,e*.20,m);d*=1.-.6*m;}gl_FragColor=vec4(pow(tone(d),vec3(1./2.2))*al+pow(s,vec3(1./2.2))*mix(uK.z,1.,.25)*.9,al);}}';
   const VG = 'attribute vec2 aP;uniform mat4 uV;uniform vec4 uB;uniform float uY;varying vec2 vP;void main(){vP=aP*(uB.zw+vec2(6.));gl_Position=uV*vec4(uB.x+vP.x,uY,uB.y+vP.y,1.);}';
   const FG = 'precision highp float;varying vec2 vP;uniform vec4 uB;void main(){vec2 q=abs(vP)-uB.zw;float d=length(max(q,0.))+min(max(q.x,q.y),0.);' +
     'float a=(.62*(1.-smoothstep(-1.1,.35,d))+.20*(1.-smoothstep(0.,2.6,d)))*.8;gl_FragColor=vec4(vec3(.10,.105,.11)*a,a);}';
@@ -78,21 +81,28 @@
   const VT = 'attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;uniform mat4 uV;uniform vec3 uT;varying vec3 vP;varying vec3 vN;varying vec4 vC;' +
     'void main(){vP=aP*uT.z;vP.y=vP.y>-.5?-.5+(vP.y+.5)*uT.y:vP.y;vP.x+=uT.x;vN=aN;vC=aC;gl_Position=uV*vec4(vP,1.);}';
   // uO = (ระยะที่วิ่ง, ระยะต่อ 1 ภาพ, ระยะหมอก) · สีที่ alpha 0 = พื้นดิน ลายคำนวณจากระยะจริง
-  const FT = 'precision highp float;varying vec3 vP;varying vec3 vN;varying vec4 vC;uniform vec3 uE;uniform vec3 uO;uniform vec4 uB;' + NOISE +
+  const FT = 'precision highp float;varying vec3 vP;varying vec3 vN;varying vec4 vC;uniform vec3 uE;uniform vec3 uO;uniform vec4 uB;uniform float uX;uniform vec4 uZ;uniform vec3 S;' + SUN + NOISE +
+    'float h3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 o=vec2(0.,1.);return mix(mix(mix(h3(i),h3(i+o.yxx),f.x),mix(h3(i+o.xyx),h3(i+o.yyx),f.x),f.y),mix(mix(h3(i+o.xxy),h3(i+o.yxy),f.x),mix(h3(i+o.xyy),h3(i+o.yyy),f.x),f.y),f.z);}' +
+    // หินโรยทาง: แบ่งเป็นก้อนด้วยจุดสุ่ม แต่ละก้อนสีต่างกัน ด้านรับแดดสว่าง ร่องระหว่างก้อนมืด
+    'float peb(vec2 p){vec2 i=floor(p),f=fract(p),o,q=vec2(0.);float a=9.,b=9.,id=0.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(float(x),float(y)),c=vec2(mod(i.x+g.x,48000.),i.y+g.y);float h=h2(c);o=g+vec2(h,fract(h*57.31))*.8+.1-f;float d=dot(o,o);if(d<a){b=a;a=d;id=h;q=o;}else if(d<b)b=d;}' +
+    'float t=fract(id*91.7),k=id*39.;return (.62+.62*t*t+.12*fract(id*13.3))*(1.-.9*dot(q,S.xz)+.75*dot(q,vec2(sin(k),cos(k))))*mix(.40,1.,smoothstep(.0,.34,sqrt(b)-sqrt(a)))*(1.10-.30*a);}' +
     'float bar(float x,float p,float w){return floor(x/p)*w+min(mod(x,p),w);}' +
-    'void main(){float far=length(uE-vP),X=vP.x+uO.x,z=vP.z,a=abs(z),nr=1./(1.+far*far*.0016),mv=max(uO.y,far*.0012);vec3 c;' +
-    'if(vC.a>.5){vec3 n=normalize(vN);c=vC.rgb*(.66+.16*n.y+.34*max(dot(n,vec3(.42,.78,.46)),0.));}' +
+    'void main(){if(uZ.a>0.&&length(max(abs(vP.xz-uB.xy)-uB.zw,0.))>4.95){gl_FragColor=vec4(uZ.rgb,1.);return;}float far=length(uE-vP),X=vP.x+uO.x,z=vP.z,a=abs(z),nr=1./(1.+far*far*.0016),mv=max(uO.y,far*.0012);vec3 c;' +
+    'if(vC.a>.5){vec3 n=normalize(vN);if(vC.a<.9){vec3 q=vec3(mod(X,240.),vP.y+3.,z+300.);float m=1.-smoothstep(60.,170.,far),l=n3(q*1.7),t=n3(q*6.7),y=mix(.5,n3(q*17.),1.-smoothstep(16.,50.,far)),g=clamp((vC.a-.56)/.24,0.,1.)+(t-.5)*.95+(y-.5)*.55-.30,al=smoothstep(-.10,.10,g);if(al<.12)discard;float k=l*.30+t*.42+y*.28;c=vC.rgb*mix(1.,.52+.96*k,m*.85+.15)*(.80+.40*clamp(g,0.,1.));c*=.60+.24*n.y+.50*max(dot(n,S),0.);c=mix(c,c*vec3(1.12,1.06,.74),.45*smoothstep(.45,.75,k)*max(dot(n,S),0.));gl_FragColor=vec4(mix(H,c,exp(-far*far/(uO.z*uO.z))),al);return;}c=vC.rgb*(.66+.16*n.y+.34*max(dot(n,vec3(.42,.78,.46)),0.));}' +
     'else{' +
     // ทุ่งนาเป็นแปลง มีคันนา
     'float s=z>0.?0.:50.,r=floor((a-9.)/27.),o=h2(vec2(r,s+3.))*40.,u=mod(X+o,2400.)/40.,k=h2(vec2(floor(u),r+s)),w=.35+far*.004;vec2 g=vec2(min(fract(u),1.-fract(u))*40.,min(fract((a-9.)/27.),1.-fract((a-9.)/27.))*27.);' +
     'c=mix(vec3(.50,.63,.31),vec3(.70,.71,.37),k*k);c=mix(c,vec3(.41,.56,.31),step(.72,fract(k*7.3)));c*=.93+.14*ns(vec2(X*.18,z*.18),432.);c*=1.+(ns(vec2(X*2.,z*5.),4800.)-.5)*.22*nr;' +
-    'c=mix(vec3(.46,.55,.30),c,smoothstep(w*.4,w*1.5,min(g.x,g.y)));' +
+    'c=mix(vec3(.46,.55,.30),c,smoothstep(w*.4,w*1.5,min(g.x,g.y)));float gb=1./(1.+mv*mv*60.),gf=1.-smoothstep(.10,.45,far*uX*14./sqrt(max(abs(uE.y-vP.y)/far,.04)));c*=1.+((ns(vec2(X*29.,z*23.),69600.)-.5)*.42+(ns(vec2(X*11.+z*5.,z*47.),26400.)-.5)*.34)*gf*gb;' +
     // หญ้าริมทาง
-    'vec3 v=vec3(.47,.56,.30)*(.84+.32*ns(vec2(X*.7,z*.7),1680.))*(1.+(ns(vec2(X*6.,z*9.),14400.)-.5)*.35*nr/(1.+mv*mv*20.));c=mix(v,c,smoothstep(8.,10.,a+ns(vec2(X*.3,s),720.)*2.));' +
+    'vec3 v=mix(vec3(.45,.51,.27),vec3(.62,.59,.38),smoothstep(.35,.75,ns(vec2(X*.45,z*.6),1080.)))*(.84+.32*ns(vec2(X*.7,z*.7),1680.))*(1.+(ns(vec2(X*6.,z*9.),14400.)-.5)*.45*nr*gb+((ns(vec2(X*31.,z*19.),74400.)-.5)*.75+(ns(vec2(X*13.+z*7.,z*61.),31200.)-.5)*.55)*gf*gb);c=mix(v,c,smoothstep(8.,10.,a+ns(vec2(X*.3,s),720.)*2.));' +
     // หินโรยทางและหมอนคอนกรีต: เบลอตามความเร็ว ลายจึงไม่กะพริบ
-    'float st=1./(1.+mv*mv*260.);vec3 b=vec3(.56,.545,.52)*(1.+(ns(vec2(X*15.,z*15.),36000.)-.5)*.75*st*nr+(ns(vec2(X*.25,z*24.),600.)-.5)*.16*nr);' +
-    'float e=(bar(X+mv*.5,.665557,.25)-bar(X-mv*.5,.665557,.25))/mv;b=mix(b,vec3(.70,.685,.65),clamp(e,0.,1.)*(1.-smoothstep(1.,1.04+far*.002,a)));c=mix(b,c,smoothstep(2.55,2.95,a+ns(vec2(X*1.1,z),2640.)*.25));' +
-    'vec2 q=abs(vP.xz-uB.xy)-uB.zw;float d=length(max(q,0.))+min(max(q.x,q.y),0.);c*=1.-.55*(1.-smoothstep(-1.1,.5,d))-.16*(1.-smoothstep(0.,2.6,d));}' +
+    'float st=1./(1.+mv*mv*260.),fp=far*uX*20./sqrt(max(abs(uE.y-vP.y)/far,.04)),pk=st*(1.-smoothstep(.30,.85,fp));vec3 b=vec3(.565,.54,.505)*(1.+(ns(vec2(X*1.7,z*2.3),4080.)-.5)*.16)*(1.+(ns(vec2(X*15.,z*15.),36000.)-.5)*.75*st*nr*(1.-pk)+(ns(vec2(X*.25,z*24.),600.)-.5)*.16*nr);' +
+    'if(pk>.01&&a<3.1){vec2 g=vec2(X,z)*20.;g+=(vec2(ns(g*.61,29280.),ns(g.yx*.67+7.,29280.))-.5)*.9;b*=mix(1.,.72*peb(g)+.42*(peb(g*1.7+11.3)-.25),pk);}b*=mix(vec3(1.),vec3(.80,.74,.68),(1.-smoothstep(.06,.30,abs(a-.533)))*.8);' +
+    'b=mix(b,b*vec3(.93,.90,.86),1.-smoothstep(1.,1.5,a));float e=(bar(X+mv*.5,.665557,.25)-bar(X-mv*.5,.665557,.25))/mv;b=mix(b,vec3(.66,.645,.61)*(.93+.14*ns(vec2(X*9.,z*3.),21600.)*st),clamp(e,0.,1.)*(1.-smoothstep(1.,1.04+far*.002,a)));c=mix(b,c,smoothstep(2.55,2.95,a+ns(vec2(X*1.1,z),2640.)*.25));' +
+    'vec2 q=abs(vP.xz-uB.xy)-uB.zw;float d=length(max(q,0.))+min(max(q.x,q.y),0.);c*=1.-.42*(1.-smoothstep(-1.1,.5,d))-.12*(1.-smoothstep(0.,2.6,d));}c*=mix(vec3(.50,.54,.62),vec3(1.),sun(vP,S));' +
+    // ฉากพื้นเรียบ (ดูรอบคัน): มีเฉพาะทางรถไฟและหญ้ารอบขบวน แล้วจางเป็นสีพื้นหลังของหน้าเว็บ
+    'if(uZ.a>0.){float q=length(max(abs(vP.xz-uB.xy)-uB.zw,0.))+(ns(vec2(X*.9,z*.9),2160.)-.5)*1.1;gl_FragColor=vec4(mix(c,uZ.rgb,smoothstep(1.5,4.4,q)),1.);return;}' +
     'gl_FragColor=vec4(mix(H,c,exp(-far*far/(uO.z*uO.z))),1.);}';
 
   /* ปั้นของข้างทาง 1 ช่วงยาว 240 ม. (วางซ้ำต่อกัน) คืนชุดจุดและสามเหลี่ยม หน่วยเซนติเมตร */
@@ -112,8 +122,32 @@
     F = F.flatMap(([a, b, c]) => { const x = mid(a, b), y = mid(b, c), z = mid(c, a); return [[a, x, z], [b, y, x], [c, z, y], [x, y, z]]; });
     const blob = (x, y, z, r, h, c, rough) => {                 // พุ่มใบ: ทรงกลมผิวขรุขระ ล่างมืดบนสว่าง
       const i = P.length;
-      for (const v of V) { const k = 1 + rnd(-rough, rough); put([x + v[0] * r * k, y + v[1] * h * k, z + v[2] * r * k], v, c.map(q => q * (.80 + .26 * v[1] + rnd(-.05, .05)))); }
+      for (const v of V) { const k = 1 + rnd(-rough, rough); put([x + v[0] * r * k, y + v[1] * h * k, z + v[2] * r * k], v, c.map(q => q * (.80 + .26 * v[1] + rnd(-.05, .05))), 200); }
       for (const f of F) I.push(i + f[0], i + f[1], i + f[2]);
+    };
+    const unit = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); }, crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const leaf = (o, e1, e2, d, c) => { const i = put(o, d, c, 204); for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) put(o.map((q, j) => q + e1[j] * u + e2[j] * v), d, c, 143); for (let k = 0; k < 4; k++) I.push(i, i + 1 + k, i + 1 + (k + 1) % 4); };
+    const crown = (x, y, z, r, h, c, n) => {                    // พุ่มต้นไม้: แกนทึบเล็กกว่า แล้วโปรยช่อใบรอบนอก
+      blob(x, y, z, r * .80, h * .80, c.map(q => q * .74), .14);
+      for (let i = 0; i < n; i++) {
+        const u = rnd(-.6, 1), a = rnd(0, 6.2832), l = Math.sqrt(1 - u * u), d = [l * Math.cos(a), u, l * Math.sin(a)], m = unit(d.map(q => q + rnd(-.75, .75))), q = r * rnd(.30, .50), e1 = unit(crs(m, Math.abs(m[1]) < .9 ? [0, 1, 0] : [1, 0, 0])), e2 = crs(m, e1), k = .88 + .24 * u + rnd(-.10, .10);
+        leaf([x + d[0] * r * .84, y + d[1] * h * .84, z + d[2] * r * .84], e1.map(w => w * q), e2.map(w => w * q), d, c.map(w => Math.min(255, w * k)));
+      }
+    };
+    const shade = (x, z, a, b) => leaf([x, -.525, z], [a, 0, 0], [0, 0, b], [0, 1, 0], [58, 72, 38]);      // เงาใต้พุ่ม โคนไม้และโคนเสา
+    const bush = (x, z, r, c) => {                              // พุ่มไม้เตี้ย: ช่อใบเล็กถี่คลุมมิดถึงพื้น
+      shade(x, z, r * 1.5, r * 1.25); blob(x, -.55 + r * .32, z, r * .66, r * .52, c.map(q => q * .84), .12);
+      for (let i = 0; i < 34; i++) {
+        const u = rnd(-.1, 1), a = rnd(0, 6.2832), l = Math.sqrt(1 - u * u), d = [l * Math.cos(a), u, l * Math.sin(a)], m = unit(d.map(q => q + rnd(-.6, .6))), q = r * rnd(.22, .36), e1 = unit(crs(m, Math.abs(m[1]) < .9 ? [0, 1, 0] : [1, 0, 0])), e2 = crs(m, e1), k = .92 + .16 * u + rnd(-.08, .08), f = rnd(.62, .84);
+        leaf([x + d[0] * r * f, -.55 + r * .30 + d[1] * r * f * .82, z + d[2] * r * f], e1.map(w => w * q), e2.map(w => w * q), d, c.map(w => Math.min(255, w * k)));
+      }
+    };
+    const fan = (x, y, z, c) => {                               // ยอดต้นตาล: ใบพัดแผ่ออกรอบยอด ใบล่างห้อย
+      blob(x, y, z, .55, .6, c.map(q => q * .7), .2);
+      for (let i = 0; i < 30; i++) {
+        const a = i * 2.4 + rnd(-.2, .2), e = 1.25 - i * .066, d = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)], w = unit(crs(d, [0, 1, 0.001])), q = .78 + rnd(-.1, .1), k = .92 + .22 * d[1] + rnd(-.08, .08);
+        leaf([x + d[0] * 1.35, y + d[1] * 1.25, z + d[2] * 1.35], d.map(v => v * q), w.map(v => v * q * .82), unit([d[0], d[1] + .5, d[2]]), c.map(v => v * k));
+      }
     };
     const trunk = (x, z, h, r, c, lean) => { for (let k = 0; k < 5; k++) { const a = k * 1.2566, b = a + 1.2566, p = (q, y, s) => [x + Math.sin(q) * r * s + (lean || 0) * (y > 0 ? 1 : 0), y, z + Math.cos(q) * r * s]; quad(p(a, -.6, 1.25), p(b, -.6, 1.25), p(b, h, .7), p(a, h, .7), [Math.sin(a + .63), 0, Math.cos(a + .63)], c); } };
     const G = [[104, 138, 70], [122, 150, 74], [90, 126, 72], [136, 156, 82]], parts = [];
@@ -130,16 +164,16 @@
         for (const w of [-.8, 0, .8]) for (let k = 0; k < 6; k++) { const y = q => top - .32 - 1.1 * (1 - Math.pow(q / 3 - 1, 2)), a = x + k * 40 / 6, b = a + 40 / 6; quad([a, y(k), z + w], [b, y(k + 1), z + w], [b, y(k + 1) + .035, z + w], [a, y(k) + .035, z + w], [0, 1, 0], [128, 136, 142]); }
       }
       box(-61.1, -60.9, -.6, .55, s * 3.5 - .1, s * 3.5 + .1, [240, 240, 236]); box(58.9, 59.1, -.6, .55, s * 3.5 - .1, s * 3.5 + .1, [240, 240, 236]);      // หลักบอกระยะ
-      for (let i = 0; i < 15; i++) { const r = rnd(.5, 1.3); blob(rnd(-119, 119), -.55 + r * .45, s * rnd(11, 17), r, r * .75, G[i % 4], .16); }      // พุ่มไม้ริมทาง
+      for (let i = 0; i < 15; i++) { const r = rnd(.5, 1.3); bush(rnd(-119, 119), s * rnd(11, 17), r, G[i % 4]); }      // พุ่มไม้ริมทาง
       for (let i = 0; i < 13; i++) {                            // ต้นไม้ใหญ่ริมคันนา
         const x = -115 + i * 18.4 + rnd(-6, 6), z = s * (i % 3 ? rnd(36, 90) : rnd(22, 30)), h = rnd(2.4, 4), r = rnd(1.8, 3), c = G[Math.floor(rnd(0, 4))];
-        trunk(x, z, h, .22, [118, 100, 82]); blob(x, h + r * .5, z, r, r * .8, c, .14); blob(x + r * .8, h + r * .2, z + rnd(-1, 1), r * .68, r * .55, c, .14); blob(x - r * .7, h + r * .35, z + rnd(-1, 1), r * .72, r * .6, c, .14);
+        shade(x, z, r * 1.7, r * 1.35); trunk(x, z, h + r * .3, .22, [104, 88, 72]); crown(x, h + r * .62, z, r * .86, r * .66, c, 34); for (let j = 0; j < 4; j++) { const a = j * 1.571 + rnd(-.5, .5), k = rnd(.5, .66); crown(x + Math.cos(a) * r * .78, h + r * rnd(.12, .48), z + Math.sin(a) * r * .7, r * k, r * k * .74, c, 16); }
       }
       for (let i = 0; i < 9; i++) {                             // ต้นตาล
         const x = rnd(-118, 118), z = s * rnd(28, 75), h = rnd(8.5, 12);
-        trunk(x, z, h, .20, [122, 112, 100], rnd(-.4, .4)); blob(x, h + .5, z, 1.75, 1.5, [98, 128, 76], .34);
+        trunk(x, z, h, .20, [122, 112, 100], rnd(-.4, .4)); shade(x, z, 1.9, 1.5); fan(x, h + .1, z, [104, 134, 80]);
       }
-      for (const [x, z] of [[-34, 58], [71, 46]]) {             // บ้านกลางนา
+      for (const [x, z] of [[-34, 58], [112, 62]]) {             // บ้านกลางนา
         const q = s * (z + 3), w = s * (z - 3);
         box(x - 4, x + 4, .9, 3.6, Math.min(q, w), Math.max(q, w), [214, 200, 176]); for (const a of [-3.6, 3.6]) for (const b of [q - s * .3, w + s * .3]) box(x + a - .12, x + a + .12, -.6, .9, b - .12, b + .12, [150, 138, 122]);
         for (const k of [q + s * .7, w - s * .7]) quad([x - 4.7, 3.4, k], [x + 4.7, 3.4, k], [x + 4.7, 5.6, s * z], [x - 4.7, 5.6, s * z], [0, .8, k > s * z ? .6 : -.6], [178, 92, 74]);
@@ -558,7 +592,7 @@
       if (now || this.still || !!g.eye !== !!this.v.eye) { cancelAnimationFrame(this.raf); this.raf = 0; this.rest = [0, 0, 0, 0]; this.v = JSON.parse(JSON.stringify(g)); this.draw(); if (this.drive || this.going || this.speed) this.tick(); } else this.tick();
       return this;
     }
-    least() { return this.c.clientWidth < this.c.clientHeight * 1.15 && this.box.hi[0] - this.box.lo[0] > 60 ? 3 : 1; }      // มุมก้มต่ำสุด: จอแนวตั้งดูทั้งขบวนจากไกลมาก ต่ำกว่านี้กล้องจะอยู่ใต้ราง
+    least() { return this.c.clientWidth >= this.c.clientHeight * 1.15 ? 1 : this.box.hi[0] - this.box.lo[0] > 60 ? 3 : 2; }      // มุมก้มต่ำสุด: จอแนวตั้งดูทั้งขบวนจากไกลมาก ต่ำกว่านี้กล้องจะอยู่ใต้ราง
     clear(g) {                                                  // ใกล้ได้แค่ 0.8 ม. จากผิวตัวรถ กล้องจึงไม่ทะลุเข้าไปข้างใน
       const r = Math.PI / 180, c = Math.cos(g.pitch * r), b = this.box;
       return Math.max(5, Math.min(...[c * Math.sin(g.yaw * r), Math.sin(g.pitch * r), c * Math.cos(g.yaw * r)].map((k, i) => Math.abs(k) < 1e-6 ? 1e9 : Math.max(0, ((k > 0 ? b.hi[i] + .8 : b.lo[i] - .8) - g.target[i]) / k))));
@@ -692,7 +726,8 @@
       gl.enable(gl.DEPTH_TEST); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       // เงานุ่มใต้ขบวน
       const b = this.box, B = [(b.lo[0] + b.hi[0]) / 2, 0, (b.hi[0] - b.lo[0]) / 2 - .3, 1.25];
-      if (!scene) {
+      const bed = !scene && eye[1] > -.1, px = 2 * Math.tan(v.fov * r / 2) / h;      // bed = มีทางรถไฟรองใต้รถ · px = ขนาดจุดภาพต่อระยะ 1 ม.
+      if (!scene && !bed) {
       gl.useProgram(this.gnd.p); gl.enable(gl.BLEND); gl.depthMask(false);
       gl.uniformMatrix4fv(this.gnd.u.uV, false, VP); gl.uniform1f(this.gnd.u.uY, -.302);
       gl.uniform4f(this.gnd.u.uB, B[0], B[1], B[2], B[3]);
@@ -703,13 +738,13 @@
       // ตัวรถ: ของทึบก่อน แล้วจึงกระจก
       const s = this.lit; gl.useProgram(s.p);
       const ly = (v.yaw + 38) * r, L = [Math.sin(ly) * .62, .72, Math.cos(ly) * .62], ll = Math.hypot(L[0], L[1], L[2]);
-      gl.uniformMatrix4fv(s.u.uV, false, VP); gl.uniform3f(s.u.uE, eye[0], eye[1], eye[2]); gl.uniform3f(s.u.uL, L[0] / ll, L[1] / ll, L[2] / ll); gl.uniform4f(s.u.uB, B[0], B[1], B[2], B[3]); gl.uniform1f(s.u.uG, scene ? this.trip % 628.3185307 : 0);
+      gl.uniformMatrix4fv(s.u.uV, false, VP); gl.uniform3f(s.u.uE, eye[0], eye[1], eye[2]); gl.uniform3f(s.u.uL, L[0] / ll, L[1] / ll, L[2] / ll); gl.uniform4f(s.u.uB, B[0], B[1], B[2], B[3]); gl.uniform1f(s.u.uX, px); gl.uniform1f(s.u.uG, scene ? this.trip % 628.3185307 : 0);
       const inside = !!v.eye && !v.outside, open = Object.keys(this.hidden).some(k => this.hidden[k] && /_roof$/.test(k));
       for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i);
       for (const blend of [false, true]) {
-        if (blend) { if (scene) { this.outdoors(VP, eye, aim, v.fov * r, asp, B); gl.useProgram(s.p); for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i); } gl.enable(gl.BLEND); gl.depthMask(false); }
+        if (blend) { if (scene || bed) { this.outdoors(VP, eye, aim, v.fov * r, asp, B, px, scene ? null : bg); gl.useProgram(s.p); for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i); } gl.enable(gl.BLEND); gl.depthMask(false); }
         for (const it of blend && !inside ? this.items.slice().sort((a, b) => b.indoor - a.indoor) : this.items) {     // มองจากนอกรถ กระจกในตู้อยู่หลังกระจกหน้าต่าง
-          if (it.b.blend !== blend || !this.seen(it) || scene && /_track$/.test(it.name)) continue;
+          if (it.b.blend !== blend || !this.seen(it) || (scene || bed) && /_track$/.test(it.name)) continue;
           let m = it.m;
           if (it.slide) {                                       // บานเลื่อน: เปิดตามระยะที่เดินเข้าใกล้ · ดูทั้งขบวนจากนอกรถมองไม่เห็น ไม่ต้องวาด
             if (!this.inside && !this.open && !this.car) continue;
@@ -717,7 +752,7 @@
             if (o) { m = m.slice(); m[14] += it.slide * o * o * (3 - 2 * o); }
           }
           gl.uniformMatrix4fv(s.u.uW, false, m);
-          gl.uniform4f(s.u.uK, it.indoor ? 1 : 0, it.indoor ? (open ? .28 : 0) : 1, inside ? .16 : 1, inside ? 1 : open ? .92 : .62);
+          gl.uniform4f(s.u.uK, it.indoor ? 1 : 0, it.indoor ? (open ? .28 : 0) : 1, inside ? .16 : 1, inside ? 1 : open ? .92 : .50);
           gl.bindBuffer(gl.ARRAY_BUFFER, it.b.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, it.b.ib);
           gl.vertexAttribPointer(0, 3, gl.SHORT, false, 20, 0); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 20, 8);
           gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 20, 12); gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, true, 20, 16);
@@ -728,7 +763,7 @@
       if (this.onframe) this.onframe();
     }
 
-    outdoors(VP, eye, aim, fov, asp, B) {                       // ฟ้าและข้างทาง วาดหลังตัวรถ เฉพาะส่วนที่รถไม่บัง
+    outdoors(VP, eye, aim, fov, asp, B, px, plain) {            // ฟ้าและข้างทาง วาดหลังตัวรถ เฉพาะส่วนที่รถไม่บัง · plain = สีพื้นหลัง เมื่อวาดแค่ทางรถไฟรอบขบวน
       const gl = this.gl, mod = (a, n) => ((a % n) + n) % n;
       if (!this.land) {                                         // สร้างครั้งแรกที่ใช้
         const L = this.land = roadside();
@@ -737,17 +772,24 @@
       }
       const L = this.land, s = this.way, far = Math.hypot(eye[0] - Math.max(this.box.lo[0], Math.min(this.box.hi[0], eye[0])), eye[2]), fog = Math.max(430, far * 2.4), reach = Math.max(2, Math.ceil((Math.abs(eye[0]) + fog * 1.7) / L.span));
       gl.useProgram(s.p); gl.disableVertexAttribArray(3);
-      gl.uniformMatrix4fv(s.u.uV, false, VP); gl.uniform3f(s.u.uE, eye[0], eye[1], eye[2]); gl.uniform3f(s.u.uO, mod(this.trip, 2400), Math.max(.004, this.blur || 0), fog); gl.uniform4f(s.u.uB, B[0], B[1], B[2], B[3]);
+      gl.uniformMatrix4fv(s.u.uV, false, VP); gl.uniform3f(s.u.uE, eye[0], eye[1], eye[2]); gl.uniform3f(s.u.uO, mod(this.trip, 2400), Math.max(.004, this.blur || 0), fog); gl.uniform4f(s.u.uB, B[0], B[1], B[2], B[3]); gl.uniform1f(s.u.uX, px); gl.uniform3f(s.u.S, .4208, .7815, .4609 * Math.max(-1, Math.min(1, Math.cos(this.v.yaw * Math.PI / 180) * 4))); gl.uniform4f(s.u.uZ, plain ? plain[0] : 0, plain ? plain[1] : 0, plain ? plain[2] : 0, plain ? 1 : 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, L.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, L.ib);
       gl.vertexAttribPointer(0, 3, gl.SHORT, false, 16, 0); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 16, 8); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 16, 12);
       const part = (i, x, grow, k) => { gl.uniform3f(s.u.uT, x, grow, k); gl.drawElements(gl.TRIANGLES, L.parts[i].n, gl.UNSIGNED_SHORT, L.parts[i].at * 2); };
-      const shift = mod(this.trip, L.span), side = q => { const t = Math.max(0, Math.min(1, (eye[2] * q - 3.5) / 4)); return 1 - t * t * (3 - 2 * t); };      // กล้องอยู่ฝั่งไหน ของฝั่งนั้นยุบลง ไม่บังรถ
+      if (plain) {
+        gl.uniform3f(s.u.uO, 0, .004, 1e5);
+        part(0, B[0], 1, .01); gl.uniform3f(s.u.uT, 0, 1, .1); gl.drawElements(gl.TRIANGLES, L.parts[3].n, gl.UNSIGNED_SHORT, L.parts[3].at * 2);
+        return;
+      }
+      const shift = mod(this.trip, L.span), side = q => { const t = Math.max(0, Math.min(1, (eye[2] * q - 3.5) / 1.6)); return 1 - t * t * (3 - 2 * t); };      // กล้องอยู่ฝั่งไหน ของฝั่งนั้นยุบลง ไม่บังรถ
       const up = [0, side(1), side(-1)];
       for (let k = -reach; k <= reach; k++) {
         const x = k * L.span - shift;
         if (Math.abs(x - eye[0]) - L.span / 2 > fog * 1.8) continue;
         part(0, k * L.span, 1, .01);                            // คันทางและรางยาวเท่ากันตลอด ไม่ต้องเลื่อน
+        gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);                 // ขอบใบไม้เนียนตามจุดย่อยของการลบรอยหยัก
         for (const i of [1, 2]) if (up[i] > .01) part(i, x, up[i], .01);
+        gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
       }
       gl.uniform3f(s.u.uT, 0, 1, .1); gl.drawElements(gl.TRIANGLES, L.parts[3].n, gl.UNSIGNED_SHORT, L.parts[3].at * 2);
       const f = aim.map((q, i) => q - eye[i]), l = Math.hypot(...f), F = f.map(q => q / l), h = Math.hypot(F[0], F[2]) || 1, R = [-F[2] / h, 0, F[0] / h], U = [-R[2] * F[1], R[2] * F[0] - R[0] * F[2], R[0] * F[1]], t = Math.tan(fov / 2);
