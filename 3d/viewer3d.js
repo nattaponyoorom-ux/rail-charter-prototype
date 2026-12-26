@@ -231,7 +231,7 @@
       this.v = { yaw: -135, pitch: 10, dist: 30, target: [0, 1.8, 0], fov: 26, eye: null };
       this.goal = JSON.parse(JSON.stringify(this.v));
       this.hidden = {}; this.rest = [0, 0, 0, 0]; this.car = null; this.spot = -1; this.inside = false; this.drive = null; this.open = false; this.cap = 2; this.off = [];
-      this.run = -1; this.going = false; this.speed = 0; this.trip = 0; this.hitched = { loco_a: false, loco_b: false }; this.quick = false; this.low = false; this.seat = null; this.onscreen = true;
+      this.run = -1; this.going = false; this.speed = 0; this.trip = 0; this.hitched = { loco_a: false, loco_b: false }; this.lent = false; this.heading = 1; this.quick = false; this.low = false; this.seat = null; this.onscreen = true;
       const mq = matchMedia('(prefers-reduced-motion: reduce)');
       const calm = () => { this.still = this.o.still || mq.matches; };
       calm(); this.on(mq, 'change', calm);
@@ -352,21 +352,28 @@
       if (this.run >= 0 && !this.car) { this.shot(2); return; }
       this.inside = false; if (loco) this.open = false; this.halt(); this.apply(); this.home(true);
     }
-    halt() { this.run = -1; this.going = false; this.speed = 0; this.seat = null; this.low = false; }
+    pull() {                                                    // รถวิ่งต้องมีหัวรถจักรลาก: ยังไม่ได้ต่อหัวใด ให้ต่อฝั่งตู้ 5 เอง (lent) แล้วปลดคืนเมื่อเลิกดูรถวิ่ง
+      if (this.hitched.loco_a || this.hitched.loco_b) return false;
+      return this.lent = this.hitched.loco_b = true;
+    }
+    halt() { if (this.lent) this.lent = this.hitched.loco_b = false; this.heading = 1; this.run = -1; this.going = false; this.speed = 0; this.seat = null; this.low = false; }
     roof(on) { this.open = !!on; if (on && this.car && this.car.kind === 'loco') this.car = null; this.spot = -1; this.inside = false; this.drive = null; this.halt(); this.apply(); this.home(); }
     view(mode) {                                                // out ดูรอบคัน · roof เปิดหลังคา · walk เดินในรถ · run รถวิ่ง
       if (mode === 'walk') { if (!this.inside) { this.car = this.cars.includes(this.car) ? this.car : this.cars[0]; this.run = -1; this.stand(0); } return; }
-      if (mode === 'run') { if (this.run >= 0) return; this.car = null; this.open = this.inside = false; this.drive = this.seat = null; this.low = false; this.spot = -1; this.run = 0; this.apply(); if (!this.still) this.going = true; this.shot(0, true); return; }
+      if (mode === 'run') { if (this.run >= 0) return; this.car = null; this.open = this.inside = false; this.drive = this.seat = null; this.low = false; this.spot = -1; this.run = 0; this.pull(); this.apply(); if (!this.still) this.going = true; this.shot(0, true); return; }
       if (this.inside) { this.open = mode === 'roof'; this.leave(); } else this.roof(mode === 'roof');
     }
     couple(id, on) {                                            // ต่อหรือปลดหัวรถจักรทีละฝั่ง รถวิ่งไปทางฝั่งที่มีหัว
       const was = this.dir;
-      this.hitched[id] = !!on; this.apply();
+      this.hitched[id] = !!on; if (id === 'loco_b') this.lent = false;
+      if (!this.hitched.loco_a && !this.hitched.loco_b) { this.going = false; this.heading = was; }      // ปลดหัวสุดท้าย = ขบวนค่อย ๆ หยุดตามทิศเดิม
+      if (was !== this.dir) this.speed = 0;
+      this.apply();
       if (this.run >= 0) this.shot(this.run, was !== this.dir); else if (!this.inside) this.home();
       this.tell();
     }
-    get dir() { return this.hitched.loco_b && !this.hitched.loco_a ? -1 : 1; }
-    travel(on) { this.going = !!on; this.tell(); this.tick(); }
+    get dir() { const h = this.hitched; return h.loco_a ? 1 : h.loco_b ? -1 : this.heading; }
+    travel(on) { const was = this.dir; if (on && this.pull()) { if (was !== this.dir) this.speed = 0; this.apply(); if (this.run >= 0) this.shot(this.run, was !== this.dir); } this.going = !!on; this.tell(); this.tick(); }
     shot(i, now) {                                              // มุมกล้องตอนรถวิ่ง: 0 ข้าง · 1 เฉียงหน้า · 2 ทั้งขบวน · 3 ท้ายขบวน (ปลายที่อยู่ใกล้อยู่ขวาของภาพเสมอ วงกลมหมุนดูจึงไม่บัง)
       const s = this.dir, a = this.c.clientWidth / Math.max(1, this.c.clientHeight), b = this.box, nose = s > 0 ? b.hi[0] : b.lo[0], tail = s > 0 ? b.lo[0] : b.hi[0], ty = Math.tan(13 * Math.PI / 180), w = 15 + 14 * a;
       this.run = i; this.turned = false; this.auto = i === 2;

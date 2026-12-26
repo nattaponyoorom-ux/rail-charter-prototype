@@ -24,6 +24,10 @@ const MENU = {
 // แถบล่างบนมือถือ (ช่องกลางคือปุ่มใหญ่)
 const PILLBAR = [['index.html', 'home', 'หน้าแรก'], ['cars.html', 'train', 'รถ'], ['quote.html', 'plus', 'ขอเช่า'], ['track.html', 'search', 'ติดตาม'], ['info.html', 'help', 'ข้อมูล']];
 
+// ท้ายเว็บ: ปุ่มไอคอน 4 ปุ่มใต้ชื่อเว็บ และคอลัมน์ลิงก์
+const FOOTQUICK = [['info.html#contact', 'phone', 'ติดต่อเจ้าหน้าที่'], ['quote.html', 'calendar', 'ตรวจคิวและราคา'], ['track.html', 'qr', 'ติดตามสถานะ'], ['info.html#faq', 'help', 'คำถามพบบ่อย']];
+const footCol = (head, links, more = '') => `<div><h2>${head}</h2>${links.map(([h, , t]) => `<a href="${h}">${t}</a>`).join('')}${more}</div>`;
+
 // ---------- ตัวช่วย ----------
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -36,8 +40,8 @@ const okBurst = (play = true) => `<span class="okanim${play ? ' play' : ''}" ari
 const nbsp = s => String(s).replace(/ /g, '\u00a0'), plain = s => String(s).replace(/\u00a0/g, ' ');   // plain = ก่อนส่งออกเป็นข้อความล้วน (LINE คัดลอก ปฏิทิน)
 const baht = n => nbsp(Number(n).toLocaleString('th-TH') + ' บาท');
 const telText = () => nbsp(SITE.phone);
-// ผู้ใช้ไม่ต้องการภาพเคลื่อนไหว: ตั้งไว้ในเครื่อง หรือเปิดโหมดอ่านง่ายของเว็บ
-const calm = () => document.documentElement.classList.contains('easy') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+// ผู้ใช้ตั้ง "ลดการเคลื่อนไหว" ไว้ในเครื่อง
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const toDate = s => new Date(s + 'T00:00');
 const thDate = s => nbsp(toDate(s).toLocaleDateString(LOC(), { dateStyle: 'long' }));
@@ -563,7 +567,7 @@ function layout(active) {
     </nav>
     <span class="sync" id="sync"${sbScope === 'config' && SB_ON ? ' hidden' : ''}>กำลังโหลดคิว…</span>
     ${window.I18N ? I18N.switcher() : ''}
-    <button class="iconbtn" id="zoom" aria-label="ขยายตัวอักษร" title="ขยายตัวอักษร">ก+</button>
+    <button type="button" class="iconbtn" id="zoom">ก</button>
     <a class="btn ${cur('quote.html') ? 'line' : 'grad'} cta" href="quote.html">ขอเช่ารถ ${ic('arrow')}</a>
     <button class="iconbtn burger" aria-label="เปิดเมนู" aria-expanded="false" aria-controls="drawer">${ic('menu')}</button>
   </header></div>
@@ -572,7 +576,6 @@ function layout(active) {
       <div class="head"><a class="logo" href="index.html">${MARK()}<b>${esc(SITE.brand)}</b></a>
         <button class="iconbtn" id="closeDrawer" aria-label="ปิดเมนู">${ic('x')}</button></div>
       ${window.I18N ? I18N.switcher('in-drawer') : ''}
-      ${easyBtn}
       ${mi(['index.html', 'home', 'หน้าแรก', 'ภาพรวมบริการ'])}
       <h4>เช่ารถ</h4>${MENU.service.map(mi).join('')}
       <h4>วางแผนเดินทาง</h4>${MENU.plan.map(mi).join('')}
@@ -583,14 +586,20 @@ function layout(active) {
   document.body.insertAdjacentHTML('beforeend', `
   <nav class="pillbar" aria-label="เมนูลัด">${PILLBAR.map(([h, i, t]) =>
     `<a href="${h}"${cur(h)}${i === 'plus' ? ' class="fab"' : ''}>${i === 'plus' ? `<span class="dot">${ic(i)}</span>` : ic(i)}${t}</a>`).join('')}</nav>
-  <footer class="foot"><div class="wrap">
-    <p class="demofoot small">ต้นแบบโครงงานเพื่อการศึกษา ไม่ใช่เว็บไซต์ของการรถไฟแห่งประเทศไทย ไม่สามารถใช้จองจริงได้</p>
-    <div><a class="logo" href="index.html" style="color:var(--ink)">${MARK()}<b>${esc(SITE.brand)}</b></a>
-      <p class="muted small" style="margin-top:10px"><span id="footContact">${esc(SITE.office)}<br>โทร. ${officeTel()}</span><br>ข้อมูลอัตราและเงื่อนไขสรุปจาก railway.co.th · ${esc(SITE.photoCredit)}</p>
-      <a class="school" href="about.html">${MARK(44, 'ตรา' + SITE.school)}<span>โครงงานนักเรียน<br><b>${esc(SITE.school)}</b></span></a>
-      <div>${easyBtn}</div></div>
-    <div><h2>บริการ</h2>${[...MENU.service, MENU.plan[0]].map(([h, , t]) => `<a href="${h}">${t}</a>`).join('')}</div>
-    <div><h2>ข้อมูล</h2>${[...MENU.plan.slice(1), ...MENU.info].map(([h, , t]) => `<a href="${h}">${t}</a>`).join('')}<a href="survey.html" data-survey hidden>ประเมินเว็บไซต์นี้</a></div>
+  <footer class="foot"><div class="wrap footbox">
+    <div class="foot-top">
+      <div class="foot-id"><a class="logo" href="index.html">${MARK()}<b>${esc(SITE.brand)}</b></a>
+        <p class="muted small" id="footContact">${esc(SITE.office)}<br>โทร. ${officeTel()}</p>
+        <div class="foot-quick">${FOOTQUICK.map(([h, i, t]) => `<a class="iconbtn" href="${h}" aria-label="${t}" title="${t}">${ic(i)}</a>`).join('')}</div></div>
+      ${footCol('บริการ', [...MENU.service, MENU.plan[0]])}
+      ${footCol('ข้อมูลการเช่า', [...MENU.plan.slice(1), MENU.info[0]])}
+      ${footCol('โครงงาน', MENU.info.slice(1), '<a href="survey.html" data-survey hidden>ประเมินเว็บไซต์นี้</a>')}
+    </div>
+    <div class="foot-end small">
+      <a class="school" href="about.html">${MARK(32, 'ตรา' + SITE.school)}<span>โครงงานนักเรียน<br><b>${esc(SITE.school)}</b></span></a>
+      <nav aria-label="นโยบายของเว็บไซต์"><a href="info.html#privacy">ข้อมูลส่วนบุคคล</a><a href="info.html#terms">เงื่อนไขการใช้เว็บไซต์</a><a href="info.html#refs">แหล่งอ้างอิง</a></nav>
+      <p class="demofoot">ต้นแบบโครงงานเพื่อการศึกษา ไม่ใช่เว็บไซต์ของการรถไฟแห่งประเทศไทย ไม่สามารถใช้จองจริงได้</p>
+    </div>
   </div></footer>`);
 
   // เปิด/ปิดเมกะเมนูด้วยการคลิก (สำหรับจอสัมผัสและคีย์บอร์ด)
@@ -611,7 +620,6 @@ function layout(active) {
   $('#closeDrawer').onclick = $('.scrim').onclick = () => setDrawer(false);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { setDrawer(false); closeMega(true); } });
   zoomControl();
-  easyControl();
   fitNav();
   addEventListener('resize', () => requestAnimationFrame(fitNav));
   addEventListener('load', fitNav);
@@ -630,24 +638,37 @@ function fitNav() {
   if (over()) root.classList.add('nav-tight');       // ยังไม่พอ: ยุบเมนูเป็นปุ่มสามขีด
 }
 
-// โหมดอ่านง่าย: เส้นขอบเข้ม ลิงก์ขีดเส้นใต้ ปุ่มและช่องกรอกใหญ่ขึ้น ปิดภาพเคลื่อนไหว (จำค่าไว้ในเครื่อง) — ปุ่มอยู่ท้ายหน้าและในเมนูมือถือ
-const easyBtn = '<button type="button" class="easytoggle" aria-pressed="false" title="เส้นขอบเข้ม ลิงก์ขีดเส้นใต้ ปุ่มและช่องกรอกใหญ่ขึ้น ไม่มีภาพเคลื่อนไหว"><span>โหมดอ่านง่าย<small>เส้นขอบเข้ม ลิงก์ขีดเส้นใต้ ปุ่มและช่องกรอกใหญ่ขึ้น ไม่มีภาพเคลื่อนไหว</small></span><b class="st">ปิด</b></button>';
-function easyControl() {
-  let on = false; try { on = localStorage.getItem('charterEasy') === '1'; } catch {}
-  const apply = () => {
-    document.documentElement.classList.toggle('easy', on);
-    $$('.easytoggle').forEach(b => { b.setAttribute('aria-pressed', on); $('.st', b).textContent = on ? 'เปิด' : 'ปิด'; });
-    if (typeof fitNav === 'function') fitNav();
-  };
-  $$('.easytoggle').forEach(b => b.onclick = () => { on = !on; try { localStorage.setItem('charterEasy', on ? '1' : '0'); } catch {} apply(); });
-  apply();
+// ขนาดตัวอักษร: ปุ่ม "ก" เปิดแผงลด/เพิ่มทีละ 10% (90–140%) จำค่าไว้ในเครื่อง · head.js ตั้งขนาดก่อนวาดหน้าด้วยสูตรเดียวกัน
+function textSize() {
+  let v = 100; try { v = +localStorage.getItem('charterZoom') || 0; v = [100, 120, 140][v] || v; } catch {}   // 0 1 2 = ค่าจากปุ่มรุ่นก่อน
+  return Math.min(140, Math.max(90, Math.round(v / 10) * 10 || 100));
 }
 function zoomControl() {
-  const sizes = ['112.5%', '137.5%', '162.5%'];
-  let z = 0; try { z = +localStorage.getItem('charterZoom') || 0; } catch {}
-  z = Math.min(2, Math.max(0, Math.round(z) || 0));
-  const apply = () => { document.documentElement.style.fontSize = sizes[z]; $('#zoom').textContent = ['ก+', 'ก++', 'ก−'][z]; const zl = ['ขยายตัวอักษร', 'ขยายตัวอักษรอีกระดับ', 'ปรับตัวอักษรกลับเป็นขนาดปกติ'][z]; $('#zoom').setAttribute('aria-label', zl); $('#zoom').title = zl; fitNav(); };
-  $('#zoom').onclick = () => { z = (z + 1) % 3; try { localStorage.setItem('charterZoom', z); } catch {} apply(); };
+  const btn = $('#zoom'), pick = document.createElement('div'); pick.className = 'zoompick'; btn.replaceWith(pick); pick.append(btn);
+  btn.textContent = 'ก'; btn.title = 'ขนาดตัวอักษร'; btn.setAttribute('aria-label', 'ขนาดตัวอักษร'); btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'zoomPop');
+  btn.insertAdjacentHTML('afterend', `<div class="zoompop" id="zoomPop" role="group" aria-label="ขนาดตัวอักษร" hidden>
+    <div class="zoomhead"><b>ขนาดตัวอักษร</b><output id="zoomNow"></output></div>
+    <div class="zoomrow"><button type="button" data-z="-10" aria-label="ลดขนาดตัวอักษร"><span>ก</span>−</button><button type="button" data-z="10" aria-label="เพิ่มขนาดตัวอักษร"><span>ก</span>+</button></div>
+    <div class="zoombar" aria-hidden="true">${'<i></i>'.repeat(6)}</div>
+    <button type="button" class="zoomreset" data-z="0">กลับเป็นขนาดปกติ</button></div>`);
+  const pop = $('#zoomPop'), out = $('#zoomNow'); let z = textSize(), dx = 0, dy = 0;
+  const show = on => { pop.hidden = !on; btn.setAttribute('aria-expanded', on); if (on) { dx = dy = 0; pop.style.translate = ''; } };
+  const apply = () => {
+    const a = pop.getBoundingClientRect();
+    document.documentElement.style.fontSize = z * 1.125 + '%'; out.textContent = z + '%';
+    $$('.zoombar i', pop).forEach((b, i) => b.classList.toggle('on', 90 + i * 10 <= z));
+    $$('[data-z]', pop).forEach(b => b.setAttribute('aria-disabled', z === { '-10': 90, 10: 140, 0: 100 }[b.dataset.z]));
+    fitNav();
+    if (!pop.hidden) { const b = pop.getBoundingClientRect(); dx += a.left - b.left; dy += a.top - b.top; pop.style.translate = `${dx}px ${dy}px`; }   // หัวเว็บขยับตามตัวอักษร แต่แผงอยู่ที่เดิม กดซ้ำได้โดยไม่ต้องเล็งใหม่
+  };
+  btn.onclick = () => show(pop.hidden);
+  pop.onclick = e => {
+    const b = e.target.closest('[data-z]'); if (!b || b.getAttribute('aria-disabled') === 'true') return;
+    z = +b.dataset.z ? Math.min(140, Math.max(90, z + +b.dataset.z)) : 100; try { localStorage.setItem('charterZoom', z); } catch {} apply();
+  };
+  document.addEventListener('click', e => { if (!pick.contains(e.target)) show(false); }, true);
+  document.addEventListener('focusin', e => { if (!pick.contains(e.target)) show(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { show(false); btn.focus(); } });
   apply();
 }
 

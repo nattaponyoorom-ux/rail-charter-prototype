@@ -9,7 +9,8 @@
   const NAME = { car1: 'ตู้ 1 Leisure', car2: 'ตู้ 2 เบาะแดง', car3: 'ตู้ 3 เบาะเขียว', car4: 'ตู้ 4 เบาะน้ำเงิน', car5: 'ตู้ 5 Group', loco: 'QSY หัวรถจักร' };
   const ABOUT = {
     all: 'ขบวน 5\u00a0คัน ยาวรวมประมาณ 107\u00a0เมตร เลือกวิธีดูและตู้ที่ต้องการดูได้',
-    run: 'ขบวนวิ่งผ่านทุ่งนา เลือกมุมกล้องได้ใต้ภาพ หรือกด “เดินในรถ” แล้วนั่งชมวิวข้างทาง',
+    idle: 'ขบวนจอดอยู่ ยังไม่มีหัวรถจักร กด “ให้รถวิ่ง” เพื่อต่อหัวรถจักรฝั่งตู้ 5 แล้วออกรถ',
+    run: 'หัวรถจักร QSY ลากขบวนผ่านทุ่งนา เลือกมุมกล้องได้ใต้ภาพ หรือกด “เดินในรถ” แล้วนั่งชมวิวข้างทาง',
     loco: 'หัวรถจักรดีเซลไฟฟ้า QSY (CRRC CDA5B1) ยาว 20.8\u00a0เมตร กำลัง 3,218\u00a0แรงม้า ความเร็วสูงสุด 120\u00a0กม./ชม.',
     seat: 'นั่งอยู่ ลากภาพเพื่อชมวิว กด “ลุก” หรือเดินต่อเพื่อลุกจากเก้าอี้',
     leisure: 'Leisure Car: โต๊ะอาหาร เคาน์เตอร์บาร์ และมุมชมวิวปลายตู้',
@@ -112,9 +113,8 @@
 
     /* แถบปุ่มแป้นพิมพ์ใต้ภาพ (คอมพิวเตอร์) · โปรแกรมอ่านหน้าจอใช้คำอธิบายในหัวข้อวิธีควบคุมแทน */
     const caps = el('div', 't3-caps'), sets = {};
-    caps.setAttribute('aria-hidden', 'true');
     for (const kind in CAPS) {
-      sets[kind] = el('div', 't3-set'); caps.append(sets[kind]);
+      sets[kind] = el('div', 't3-set'); sets[kind].setAttribute('aria-hidden', 'true'); caps.append(sets[kind]);
       for (const [keys, does, or] of CAPS[kind]) {
         const g = el('div', 't3-key'), k = el('span', keys === WASD ? 't3-wasd' : 't3-ks'), t = el('span', 't3-does', does);
         keys.forEach(([name, code]) => { const b = el('kbd', '', name); b.dataset.k = code; k.append(b); });
@@ -122,6 +122,14 @@
       }
     }
     sets.walk.hidden = true;
+    /* เต็มจอ: ย่อแถบเหลือปุ่มเดียวได้ เพื่อเห็นภาพเต็มที่ (จำในเครื่อง) */
+    const fold = button('', () => tidy(!caps.classList.contains('t3-shut'), true)); fold.className = 't3-fold'; caps.append(fold);
+    function tidy(yes, keep) {
+      caps.classList.toggle('t3-shut', yes); fold.textContent = yes ? 'แสดงปุ่มแป้นพิมพ์' : 'ซ่อน'; fold.setAttribute('aria-label', yes ? 'แสดงปุ่มแป้นพิมพ์' : 'ซ่อนปุ่มแป้นพิมพ์'); fold.setAttribute('aria-expanded', String(!yes));
+      if (keep) try { localStorage.setItem('t3caps', yes ? '0' : '1'); } catch (x) { }
+    }
+    let folded = false; try { folded = localStorage.getItem('t3caps') === '0'; } catch (x) { }
+    tidy(folded);
     const esc = caps.querySelector('[data-k=Escape]').parentNode.nextSibling;
     const lit = (code, yes) => caps.querySelectorAll('kbd').forEach(b => { if (!code || b.dataset.k === code || b.dataset.k === SAME[code]) b.classList.toggle('on', yes); });
 
@@ -220,7 +228,7 @@
       wide.querySelector('path').setAttribute('d', big ? SHRINK : GROW); wide.lastChild.textContent = big ? 'ย่อภาพ' : 'เต็มจอ'; wide.setAttribute('aria-label', big ? 'ย่อภาพกลับเป็นขนาดเดิม' : 'ขยายเต็มจอ');
       if (big) for (let n = stage; n.parentElement && n !== document.body && n.tagName !== 'DIALOG'; n = n.parentElement) for (const s of n.parentElement.children) if (s !== n && !s.inert && s.tagName !== 'SCRIPT') { s.inert = true; shut.push(s); }
       if (!big) { shut.forEach(s => { s.inert = false; }); shut = []; if (!pinned()) stage.scrollIntoView({ block: 'nearest' }); }
-      if (stage.contains(now)) now.focus({ preventScroll: true });
+      if (stage.contains(now)) now.focus({ preventScroll: true }); else if (now === fold) wide.focus({ preventScroll: true });
     }
     function ready(ok) { canvas.hidden = !ok; still.hidden = ok; root.querySelectorAll('.t3-row button, .t3-stage button').forEach(b => { b.disabled = !ok; }); hud.hidden = !ok; coach.hidden = true; }
     function tuck(yes) { caps.hidden = mode.hidden = cars.hidden = pad.hidden = side.hidden = top.hidden = locos.hidden = how.hidden = yes; }
@@ -233,7 +241,7 @@
       try { if (!window.TrainViewer) await script(at('viewer3d.js')); } catch (e) { fail(NET, true); return; }
       if (stop.signal.aborted) return;
       try {                                                               // สร้างก่อนโหลดโมเดล เครื่องที่แสดงไม่ได้จะไม่ต้องดาวน์โหลด
-        if (!v) { v = new TrainViewer(canvas, { page: matchMedia('(pointer: coarse), (max-width: 760px)').matches, still: document.documentElement.classList.contains('easy') }); v.onchange = show; v.onframe = track; }
+        if (!v) { v = new TrainViewer(canvas, { page: matchMedia('(pointer: coarse), (max-width: 760px)').matches }); v.onchange = show; v.onframe = track; }
       } catch (e) { fail(NO3D); return; }
       try {
         let buf = model;
@@ -266,7 +274,7 @@
       arrows.forEach((b, i) => b.setAttribute('aria-label', STICK[kind][i])); pad.setAttribute('aria-label', s.inside ? 'เดินและหัน' : 'หมุนดู');
       where.hidden = map.hidden = !s.inside; hint.hidden = !!used[kind]; if (s.seated && !sat) learnt('sit'); sat = s.seated; teach();
       hint.textContent = s.inside ? matchMedia('(hover: hover)').matches ? HINT.keys : HINT.walk : HINT.out;
-      const name = c ? NAME[s.car] : '', t = (c && c.kind !== 'loco' ? name + ' · ' : '') + ABOUT[s.seated ? 'seat' : c ? c.kind : move ? 'run' : 'all']; if (about.textContent !== t) about.textContent = t;
+      const name = c ? NAME[s.car] : '', t = (c && c.kind !== 'loco' ? name + ' · ' : '') + ABOUT[s.seated ? 'seat' : c ? c.kind : move ? (v.hitched.loco_a || v.hitched.loco_b ? 'run' : 'idle') : 'all']; if (about.textContent !== t) about.textContent = t;
       canvas.setAttribute('aria-label', 'แบบจำลอง 3 มิติ ' + (name || 'ทั้งขบวน') + (move ? (s.going ? ' กำลังวิ่งผ่านทุ่งนา' : ' จอดอยู่กลางทุ่งนา') : '') + (s.seated ? ' นั่งบนเก้าอี้ มองจากในตู้' : s.inside ? ' มองจากในตู้' + (s.spot < 0 ? '' : ' บริเวณ' + c.views[s.spot].name) : s.roof ? ' เปิดหลังคาให้เห็นภายใน' : ''));
     }
     function draw(c) {                                                    // แผนที่พื้นที่เดินได้ของตู้ มองจากด้านบน

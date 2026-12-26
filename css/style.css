@@ -107,7 +107,6 @@ dialog .actions #evDel { margin-left: auto; }   /* กล่องแก้ง�
 .feat > * { position: relative; }
 .feat .tag { color: var(--brand); font-weight: 600; font-size: .8rem; }
 .iconbtn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink); }
-#zoom { font-size: 18px; }   /* ก++ ต้องไม่ล้นปุ่ม 44px */
 /* ปุ่มเลือกภาษา (ไทย / English / 中文) — js/lang.js */
 .langpick { position: relative; flex: none; }
 .langbtn, .langopt { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--field); background: #fff; color: var(--ink); font-weight: 500; white-space: nowrap; }
@@ -237,7 +236,7 @@ main > .progress { margin: 0 0 20px; padding: 64px 0 12px; border: 1px solid tra
 .progress li[aria-current=step] { font-weight: 600; }
 @media (max-width: 640px) { .sp { padding: 16px 48px 12px; } .progress li { width: 112px; margin-left: -56px; font-size: .8rem; text-wrap: balance; } }
 @media (max-width: 400px) { .sp { padding: 12px 40px 12px; } .progress li { width: 84px; margin-left: -42px; } }
-a.tellink, .foot a.tellink { display: inline-block; font-weight: 600; white-space: nowrap; line-height: 24px; padding: 10px 2px; margin-block: -10px; vertical-align: baseline; }   /* สูง 44px แต่ไม่ดันระยะบรรทัด */
+a.tellink { display: inline-block; font-weight: 600; white-space: nowrap; line-height: 24px; padding: 10px 2px; margin-block: -10px; vertical-align: baseline; }   /* สูง 44px แต่ไม่ดันระยะบรรทัด */
 /* รายการคำขอของเครื่องนี้ */
 .minelist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .minelist button { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 56px; padding: 8px 12px; border: 1px solid var(--field); border-radius: 10px; background: #fff; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
@@ -546,12 +545,36 @@ td input { margin: 0; padding: 6px 8px; text-align: right; min-width: 90px; }
 .timeline li.now::before { border-color: var(--brand-2); background: var(--brand-2); }
 
 /* ---------- ส่วนท้าย ---------- */
-.foot { margin-top: 40px; padding: 40px 0; background: #fff; border-top: 1px solid var(--line); }
-.foot .wrap { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 24px; }
+.foot { margin-top: 56px; padding: 0 0 88px; }   /* ที่ว่างล่างสุด = ปุ่มน้องรางและปุ่มขึ้นบนไม่ทับการ์ด */
+.footbox { background: #fff; border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 16px 40px #16212D14; padding: 40px 40px 0; }
+.foot .footbox { max-width: min(1148px, 100% - 24px); }
+.foot-top { display: grid; grid-template-columns: 1.7fr 1fr 1fr 1fr; gap: 32px; padding-bottom: 32px; }
+.foot-id { max-width: 300px; }
+.foot-id .logo { display: flex; color: var(--ink); font-size: 1.15rem; white-space: normal; line-height: 1.3; }
+.foot-id .logo b { min-width: 0; overflow-wrap: anywhere; } .foot-id .logo img { flex: none; }
+.foot-id p { margin: 12px 0 0; }
+.foot-quick { display: flex; gap: 12px; margin-top: 20px; }
+.foot-quick .iconbtn { color: var(--ink); text-decoration: none; }
+.foot-top > div { min-width: 0; overflow-wrap: anywhere; }
 .foot h2 { margin: 0 0 8px; font-size: 1rem; }
-.foot a { display: block; text-decoration: none; color: var(--muted); padding: 2px 0; }
-.foot a:hover { color: var(--brand); }
-@media (max-width: 760px) { .foot .wrap { grid-template-columns: 1fr; } }
+.foot-top h2 ~ a, .foot-end nav a { display: flex; align-items: center; min-height: 36px; color: var(--muted); text-decoration: none; line-height: 1.45; }
+.foot a[hidden] { display: none; }
+.foot-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 32px; padding: 16px 0; border-top: 1px solid var(--line); }
+.foot-end nav { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.foot .school { display: flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; line-height: 1.4; }
+.foot .school img { flex: none; }
+.demofoot { flex: 1 0 100%; margin: 0; color: var(--muted); }
+@media (hover: hover) { .foot-top h2 ~ a:hover, .foot-end nav a:hover, .foot .school:hover { color: var(--brand); } .foot-quick .iconbtn:hover { color: var(--brand); border-color: var(--brand); } }
+@media (max-width: 900px) { .foot-top { grid-template-columns: repeat(3, 1fr); } .foot-id { grid-column: 1 / -1; max-width: none; } }
+@media (max-width: 560px) {
+  .foot { padding-bottom: 40px; }
+  .footbox { padding: 24px 20px 0; }
+  .foot-top { grid-template-columns: repeat(auto-fit, minmax(6.5em, 1fr)); gap: 24px 16px; padding-bottom: 20px; }
+  .foot-end { padding: 16px 0 20px; }
+}
+@media (max-width: 374px) { .footbox { padding-inline: 16px; } .foot-top { column-gap: 12px; } }
+@media (pointer: coarse), (max-width: 560px) { .foot-top h2 ~ a, .foot-end nav a { min-height: 44px; } }
+
 
 /* =====================================================================
    หลังบ้าน: แถบด้านข้าง
@@ -930,8 +953,6 @@ html:lang(en) .aday.sel.back::before { content: 'Return'; } html:lang(zh-CN) .ad
 
 /* ---------- ตราโรงเรียน ---------- */
 img.mark { background: none; object-fit: contain; border-radius: 50%; }
-.foot .school { display: flex; align-items: center; gap: 8px; margin-top: 16px; color: var(--ink); font-size: .875rem; line-height: 1.35; }
-.foot .school img { flex: none; }
 .loginhead { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
 
 /* ---------- หลังบ้าน: ปฏิทินงาน ---------- */
@@ -1040,21 +1061,6 @@ dialog::backdrop { background: #16212D66; }
 .stnbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 0 0 12px; }
 .stnbar input { margin: 0; max-width: 360px; }
 
-/* ---------- โหมดอ่านง่าย (ปุ่มท้ายหน้า/ในเมนูมือถือ จำค่าไว้ในเครื่อง) ---------- */
-.easytoggle { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; padding: 8px 16px; min-height: 44px; border: 2px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
-.easytoggle small { display: block; font-size: .8rem; font-weight: 400; color: var(--muted); }
-.easytoggle .st { padding: 2px 8px; border-radius: 6px; background: var(--soft); color: var(--brand); font-size: .875rem; }
-.easytoggle[aria-pressed="true"] { border-color: var(--brand); }
-.easytoggle[aria-pressed="true"] .st { background: var(--brand); color: #fff; }
-.drawer .easytoggle { margin: 4px 0 12px; flex: none; }
-html.easy { --line: #6E777F; --muted: #363F47; }
-html.easy a:not(.btn):not(.logo):not(.school):not(.skip):not(.fab):not(.mi) { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
-html.easy .btn, html.easy .iconbtn, html.easy .tabbtn, html.easy .easytoggle { min-height: 52px; }
-html.easy input:not([type=checkbox]):not([type=radio]), html.easy select, html.easy textarea { min-height: 56px; border-width: 2px; border-color: #323A42; }
-html.easy *, html.easy *::before, html.easy *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-html.easy::view-transition-old(root), html.easy::view-transition-new(root) { animation: none; }
-html.easy :focus-visible { outline: 4px solid var(--brand) !important; outline-offset: 3px !important; box-shadow: 0 0 0 3px #fff !important; }   /* วงขาวชั้นใน: เห็นชัดแม้อยู่บนพื้นเข้ม (น้ำเงินบนแถบ .band ต่างกันเพียง 1.7:1) */
-html.easy option:focus-visible { outline-width: 3px !important; outline-offset: -3px !important; box-shadow: none !important; }   /* ในรายการ: เส้นอยู่ด้านใน ไม่ทับตัวเลือกข้างเคียง */
 
 /* ---------- พิมพ์: เฉพาะกระดาษ (ใบประเมิน · ร่างหนังสือ · ใบงานหลังบ้าน) ----------
    printEl (js/core.js) ทำสำเนากระดาษไปไว้ใน #printRoot ที่เป็นลูกของ body แล้วใส่ class "printing" ให้ body
@@ -1340,7 +1346,6 @@ details[hidden] { display: none; }
   .btn, .btn.small, .pill, .evtype, .tabbtn, .iconbtn, .jump .chip, .slider .sbtn { min-height: 44px; }
   .slider .sbtn { min-width: 44px; }
   input:not([type=radio]):not([type=checkbox]):not([type=range]) { min-height: 44px; }
-  .foot a { padding: 12px 0; }
   details > summary { min-height: 44px; box-sizing: border-box; }
   .logo { position: relative; }
   .stnpick .pk-x { width: 44px; height: 44px; top: calc((var(--fh) - 44px) / 2); right: 2px; }
@@ -1691,10 +1696,8 @@ main[data-sent] #compare { display: none; }
    ชุดสีและลายประจำเว็บ: แถบลายข้างตู้ (--livery) ใช้เฉพาะ 4 ที่ — หัวเว็บ ใบประเมิน การ์ดหลักหน้าแรก และท้ายเว็บ
    ===================================================================== */
 .demo { position: relative; padding-bottom: 12px; }
-.demo::after, .foot::before, .tile.big::after { content: ""; position: absolute; left: 0; right: 0; height: 5px; background: var(--livery); }
+.demo::after, .tile.big::after { content: ""; position: absolute; left: 0; right: 0; height: 5px; background: var(--livery); }
 .demo::after { bottom: 0; }
-.foot { position: relative; }
-.foot::before { top: 0; }
 .tile.big::after { bottom: 0; }
 .quote-head { border-bottom: 0; padding-bottom: 20px; background: var(--livery) left bottom / 100% 5px no-repeat; }
 .grad-text { color: inherit; }
@@ -1710,7 +1713,6 @@ main[data-sent] #compare { display: none; }
 #compare td, #compare th { vertical-align: middle; }
 .place .pad .actions, .place .actions { gap: 8px; }
 .card > .ib { margin-bottom: 8px; }
-.foot .logo { display: flex; }
 
 /* =====================================================================
    หัวเว็บหน้าแรก: รูปเต็มความกว้างเป็นพื้นหลัง (เมนูลอยอยู่บนรูป)
@@ -1781,10 +1783,8 @@ main[data-sent] #compare { display: none; }
 .ill .i-okt { fill: var(--ink); font-size: 18px; font-weight: 600; }
 .ill .i-fly { fill: var(--brand); }
 .i-done, .i-fly { opacity: 0; }
-.illbtn { align-self: center; }
 @media (prefers-reduced-motion: no-preference) {
   .guide .ill *, .howto li::before { animation-duration: 9s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
-  .guide:not(.play) .ill *, .guide:not(.play) .howto li::before { animation-play-state: paused; }
   .ill .i-ring { transform-box: fill-box; transform-origin: center; animation-name: illRing; }
   .ill .i-arrow { animation-name: illArrow; animation-timing-function: linear; }
   .ill .i-fly { animation-name: illFly; }
@@ -2020,6 +2020,33 @@ html:has(.jump.rail) .carsec, html:has(.jump.rail) .gbox, html:has(.jump.rail) .
 }
 /* ปิดแถบแจ้งต้นแบบจากหลังบ้าน: ข้อความย้ายไปท้ายหน้า */
 html.nodemo .demo, html:not(.nodemo) .demofoot { display: none; }
-.demofoot { grid-column: 1 / -1; margin: 0; }
 @media (max-width: 560px) { html.nodemo .hero { --pmax: 200px; } }
 html.nav-tight .nav .logo { min-width: 0; white-space: normal; line-height: 1.3; } html.nav-tight .nav .logo b { overflow-wrap: anywhere; }   /* ชื่อเว็บยาวบนจอกว้าง */
+
+/* ---------- รุ่น 20261226d ---------- */
+/* ปุ่มขนาดตัวอักษร: ใช้หน่วย px ทั้งแผง ปุ่มลดและเพิ่มจึงไม่ขยับขณะกดซ้ำ */
+#zoom { font-size: 20px; font-weight: 600; }
+#zoom[aria-expanded=true] { border-color: var(--brand); color: var(--brand); }
+.zoompick { position: relative; flex: none; }
+.zoompop { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: 232px; padding: 16px 16px 8px; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px #16212D2E; font-size: 16px; line-height: 24px; }
+.zoompop[hidden] { display: none; }
+.zoomhead { display: flex; justify-content: space-between; }
+.zoomhead b { font-weight: 600; } .zoomhead output { color: var(--muted); font-variant-numeric: tabular-nums; }
+.zoomrow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.zoomrow button { display: flex; align-items: center; justify-content: center; gap: 6px; height: 52px; border: 1px solid var(--field); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-size: 20px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+.zoomrow span { font-size: 16px; } .zoomrow button + button span { font-size: 26px; }
+.zoombar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 12px 0 4px; }
+.zoombar i { height: 4px; border-radius: 2px; background: var(--line); } .zoombar i.on { background: var(--brand); }
+.zoomreset { width: 100%; height: 44px; border: 0; background: none; color: var(--brand); font: inherit; font-weight: 600; cursor: pointer; }
+.zoompop [aria-disabled=true] { color: #7F8C99; border-color: var(--line); cursor: default; }
+@media (hover: hover) { .zoomrow button:not([aria-disabled=true]):hover { border-color: var(--brand); background: var(--soft); } }
+/* น้องรางบนจอเล็ก: หน้าด้านหลังหรี่ลงและไม่เลื่อน แตะพื้นหลังเพื่อปิด */
+.bot-log { overscroll-behavior: contain; }
+@media (max-width: 560px), (orientation: landscape) and (max-height: 500px) and (max-width: 1000px) {
+  html.botlock { overflow: hidden; }
+  .bot.open::before { content: ""; position: fixed; inset: 0; z-index: -1; background: #0E1C2C80; }
+}
+/* หน้าแรกบนมือถือ: ค่าตัวแปรมาจาก heroFade() ใน motion.js */
+.hero.fx .herobg { opacity: var(--pic, 1); }
+.hero.fx .hero-in { margin-inline: -8px; padding-inline: 8px; -webkit-mask-image: linear-gradient(180deg, #0000 var(--up), #000 calc(var(--up) + 120px)); mask-image: linear-gradient(180deg, #0000 var(--up), #000 calc(var(--up) + 120px)); }
+.hero.fx { -webkit-mask-image: linear-gradient(0deg, #0000 calc(var(--fade) * .35), #0006 calc(var(--fade) * .6), #000C calc(var(--fade) * .82), #000 var(--fade)); mask-image: linear-gradient(0deg, #0000 calc(var(--fade) * .35), #0006 calc(var(--fade) * .6), #000C calc(var(--fade) * .82), #000 var(--fade)); }

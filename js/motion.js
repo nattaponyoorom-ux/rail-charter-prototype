@@ -90,7 +90,23 @@
     if (railPad !== RAIL0 && location.hash.length > 1 && getComputedStyle(r).position === 'sticky') document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ behavior: 'instant' });   // เปิดจากลิงก์หัวข้อขณะใช้ตัวอักษรใหญ่
   }
 
+  // ---------- หน้าแรกบนมือถือ: เลื่อนลงแล้วภาพจางเข้าพื้นน้ำเงิน ข้อความจางที่ขอบบน และพื้นน้ำเงินจางขึ้นเข้าหาสีหน้าเว็บ (.hero.fx ใน style.css) ----------
+  function heroFade() {
+    const h = document.querySelector('.home .hero'), t = h && h.querySelector('.hero-in'), pic = h && h.querySelector('.herobg'); if (!t || !pic) return;
+    const phone = matchMedia('(max-width: 560px)'), lim = n => Math.min(1, Math.max(0, n)); let tick = false, top = 0, end = 0, inTop = 0, ph = 1;
+    const draw = () => {
+      tick = false; const on = phone.matches && !still(); h.classList.toggle('fx', on); if (!on) return;
+      const y = scrollY, out = lim(((y + innerHeight - end) / innerHeight - .2) / .6), ease = out * out * (3 - 2 * out);
+      h.style.setProperty('--pic', (1 - lim((y - top) / ph) * .9).toFixed(3));
+      h.style.setProperty('--up', Math.round(y - inTop) + 'px');
+      h.style.setProperty('--fade', Math.round(ease * 460) + 'px');
+    };
+    const size = () => { const r = h.getBoundingClientRect(), y = scrollY; top = r.top + y; end = r.bottom + y; inTop = t.getBoundingClientRect().top + y; ph = pic.offsetHeight || 1; draw(); };
+    addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(draw); } }, { passive: true });
+    addEventListener('resize', size); new ResizeObserver(size).observe(document.body); size();
+  }
+
   window.Micro = { reveal };   // ให้ชุดทดสอบเรียกเอง
-  const start = () => { setTimeout(reveal, 200); netBar(); backTop(); prefetch(); rail(); };
+  const start = () => { setTimeout(reveal, 200); heroFade(); netBar(); backTop(); prefetch(); rail(); };
   document.readyState === 'complete' ? start() : addEventListener('load', start);
 })();

@@ -1,6 +1,5 @@
 /* แผงดูรถ 3 มิติ: ใช้สีของเว็บจากตัวแปรใน :root ถ้าไม่มีใช้ค่าหลังเครื่องหมายจุลภาค · ความสูงภาพปรับได้ที่ --t3-h */
 .t3 { --t3-b: 48px; color: var(--ink, #16212D); line-height: 1.65; }
-html.easy .t3 { --t3-b: 52px; }      /* โหมดอ่านง่ายของเว็บ: ปุ่มสูงเท่าปุ่มอื่น คำอธิบายตัวใหญ่ขึ้น */
 .t3 [hidden] { display: none !important; }
 .t3 p { margin: 0; }
 .t3 .t3-about { margin-top: 12px; color: var(--muted, #46525E); min-height: 1.65em; }      /* ภาพอยู่บนสุด คำอธิบายและปุ่มอยู่ใต้ภาพ */
@@ -64,11 +63,21 @@ html.easy .t3 { --t3-b: 52px; }      /* โหมดอ่านง่ายข�
 .t3 kbd.on { color: #fff; background: var(--brand, #17497D); border-color: var(--brand, #17497D); }
 .t3-does { font-size: .875rem; font-weight: 600; line-height: 1.45; }
 .t3-does small { display: block; font-size: .8rem; font-weight: 400; color: var(--muted, #46525E); }
-.t3-big .t3-caps { position: absolute; left: 50%; bottom: 24px; margin: 0; padding: 12px 16px; width: max-content; max-width: calc(100% - 640px); transform: translateX(-50%); background: var(--card, #fff); border: 1px solid var(--line-strong, #BAC4CD); border-radius: 12px; }
-@container (max-width: 1240px) { .t3-big .t3-caps { display: none; } }
-@container (min-width: 1241px) { .t3-big .t3-does small { display: none; } .t3-big .t3-key { gap: 8px; } .t3-big .t3-set { gap: 8px 16px; justify-content: center; } }
+.t3-fold { display: none; }
+@media (hover: hover) and (pointer: fine) and (min-width: 761px) { .t3-big .t3-caps { display: flex; } }
+/* เต็มจอ: แถบเล็กแถวเดียวชิดขอบล่าง ย่อเหลือปุ่มเดียวได้ */
+.t3-big .t3-caps { position: absolute; left: 50%; bottom: 16px; align-items: center; gap: 12px; margin: 0; padding: 4px 4px 4px 12px; width: max-content; max-width: calc(100% - 32px); transform: translateX(-50%); background: var(--card, #fff); border: 1px solid var(--line-strong, #BAC4CD); border-radius: 10px; }
+.t3-big .t3-set { flex-wrap: nowrap; gap: 12px; } .t3-big .t3-key { gap: 6px; } .t3-big .t3-ks, .t3-big .t3-wasd { display: flex; gap: 2px; }
+.t3-big .t3-does { font-size: .8rem; font-weight: 400; white-space: nowrap; } .t3-big .t3-does small { display: none; }
+.t3-big .t3-caps kbd { min-width: 24px; height: 24px; padding: 0 6px; font-size: .8rem; border-bottom-width: 2px; border-radius: 6px; }
+.t3-big .t3-fold { display: block; flex: none; min-height: 32px; padding: 0 12px; font: inherit; font-size: .8rem; font-weight: 600; line-height: 1.4; color: var(--brand, #17497D); background: none; border: 0; border-radius: 7px; cursor: pointer; }
+.t3-big .t3-fold:hover { background: var(--soft, #E7EEF5); }
+.t3-big .t3-shut { padding: 0; } .t3-big .t3-shut .t3-set { display: none; }
+/* เกณฑ์เป็น em เพราะแถบและปุ่มกว้างขึ้นตามขนาดตัวอักษร */
+@container (max-width: 76em) { .t3-big.t3-in .t3-key:nth-child(n+3):nth-child(-n+5) { display: none; } }      /* วิ่ง ย่อตัว นั่ง มีปุ่มบนภาพอยู่แล้ว */
+@container (max-width: 60em) { .t3-big.t3-in .t3-caps { display: none; } }
+@container (max-width: 46em) { .t3-big .t3-caps { display: none; } }
 @media (max-height: 800px) { .t3-wasd { display: flex; } }      /* หน้าต่างเตี้ย: W A S D เรียงแถวเดียว */
-html.easy .t3-does, html.easy .t3-does small, html.easy .t3 kbd { font-size: 1rem; }
 /* ฝึกใช้นิ้วบนมือถือ */
 .t3-coach { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 8px 4px 8px 12px; background: var(--soft, #E7EEF5); border: 1px solid var(--brand, #17497D); border-radius: 10px; font-size: .875rem; line-height: 1.4; }
 .t3-told { flex: 1; min-width: 0; } .t3-told :is(small, strong) { display: block; } .t3-told strong { font-weight: 600; } .t3-told small { font-size: .8rem; color: var(--muted, #46525E); }
@@ -85,8 +94,8 @@ html.easy .t3-does, html.easy .t3-does small, html.easy .t3 kbd { font-size: 1re
 @keyframes t3-in1 { 0%, 100% { transform: none; } 50% { transform: translate(6px, -6px); } }
 @keyframes t3-in2 { 0%, 100% { transform: none; } 50% { transform: translate(-6px, 6px); } }
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.easy) :is(.t3-do-drag, .t3-do-walk, .t3-do-pan) i { animation: t3-swipe 1.6s ease-in-out 3; }
-  html:not(.easy) .t3-do-pinch i { animation: t3-in1 1.6s ease-in-out 3; } html:not(.easy) .t3-do-pinch i + i { animation-name: t3-in2; }
+  :is(.t3-do-drag, .t3-do-walk, .t3-do-pan) i { animation: t3-swipe 1.6s ease-in-out 3; }
+  .t3-do-pinch i { animation: t3-in1 1.6s ease-in-out 3; } .t3-do-pinch i + i { animation-name: t3-in2; }
 }
 /* กรอบเตี้ย (มือถือแนวนอน หน้าต่างเตี้ย): ปุ่มซูมเรียงแนวนอน ป้ายเหลือชื่อตู้ */
 @container (max-height: 280px) { .t3-in .t3-side { display: none; } .t3-in .t3-acts { right: 12px; } .t3-side { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: var(--t3-b); } }
@@ -123,7 +132,6 @@ html.easy .t3-does, html.easy .t3-does small, html.easy .t3 kbd { font-size: 1re
 @media (max-height: 480px) { .t3-stage + .t3-coach { margin-top: 8px; } .t3-told small { display: none; } }
 @container (max-height: 450px) { .t3-big .t3-coach { top: calc(var(--t3-b) + 24px); left: 50%; right: auto; width: 340px; max-width: calc(100% - 32px); transform: translateX(-50%); } }
 .t3-how p + p { margin-top: 4px; } .t3-how .t3-btn { margin: 8px 0; }
-html.easy .t3-how, html.easy .t3-note, html.easy .t3-hud, html.easy .t3-coach, html.easy .t3-coach small, html.easy .t3-cars small { font-size: 1rem; }
 .t3 .t3-about:focus { outline: none; }
 @media (hover: none) and (pointer: coarse) { .t3-mouse, .t3-keys { display: none; } }
 @media not all and (any-pointer: coarse) { .t3-touch { display: none; } }

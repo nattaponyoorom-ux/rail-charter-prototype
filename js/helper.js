@@ -120,6 +120,11 @@
     if (cap && window.IntersectionObserver) new IntersectionObserver(([e]) => $q('#bot').classList.toggle('wait', e.intersectionRatio < 1), { rootMargin: '99999px 0px -160px', threshold: [0, 1] }).observe(cap);
     $q('#botFab').onclick = () => toggle();
     $q('#botX').onclick = () => toggle(false);
+    const small = matchMedia('(max-width: 560px), (orientation: landscape) and (max-height: 500px) and (max-width: 1000px)');
+    $q('#bot').addEventListener('click', e => { if (open && small.matches && e.target.id === 'bot') toggle(false); });   // แตะพื้นหลังที่หรี่ไว้ = ปิด
+    $q('#bot').addEventListener('touchmove', e => {      // iPhone เลื่อนหน้าด้านหลังได้แม้ตั้ง overflow: hidden จึงปล่อยเฉพาะกล่องบทสนทนาที่ยาวเกินกรอบ
+      const l = e.target.closest('.bot-log'); if (open && small.matches && e.cancelable && e.touches.length === 1 && !(window.visualViewport && visualViewport.scale > 1.01) && !(l && l.scrollHeight > l.clientHeight)) e.preventDefault();
+    }, { passive: false });
     $q('#botPanel').addEventListener('keydown', e => { if (e.key === 'Escape') { const b = $q('#bot'), w = b.classList.contains('wait'); b.classList.toggle('wait', false); toggle(false); $q('#botFab').focus(); b.classList.toggle('wait', w); } });
     $q('#botBack').onclick = () => { setMode('bot'); botSay('กลับมาสนทนากับน้องรางแล้วครับ ข้อความที่ส่งถึงเจ้าหน้าที่ยังคงอยู่ครบถ้วน เมื่อเจ้าหน้าที่ตอบกลับ ระบบจะแจ้งเตือนที่ปุ่มน้องราง' , () => menu(false, true)); };
     $q('#botForm').onsubmit = e => {
@@ -145,7 +150,7 @@
   function place() { const p = $q('.pillbar'), on = p && getComputedStyle(p).display !== 'none'; $q('#bot').style.setProperty('--bot-b', on ? '88px' : '20px'); }
   function toggle(o = !open) {
     build(); open = o;
-    $q('#botPanel').hidden = !o; $q('#botFab').setAttribute('aria-expanded', o); $q('#bot').classList.toggle('open', o);
+    $q('#botPanel').hidden = !o; $q('#botFab').setAttribute('aria-expanded', o); $q('#bot').classList.toggle('open', o); document.documentElement.classList.toggle('botlock', o);   // จอเล็ก: หน้าด้านหลังไม่เลื่อน (.botlock ใน style.css)
     if (o && !hist.length) { hello(); }
     if (o && unread && mode !== 'staff') botSay(`เจ้าหน้าที่ตอบข้อความของท่านแล้วครับ${btns([['staff', 'ดูคำตอบของเจ้าหน้าที่', 'staff']])}`);
     if (o) { unread = 0; badge(); if (mode === 'staff') { pending.sort((x, y) => x.id - y.id).forEach(showStaffMsg); pending = []; pull(); } setTimeout(() => $q('#botText')?.focus({ preventScroll: true }), 50); }

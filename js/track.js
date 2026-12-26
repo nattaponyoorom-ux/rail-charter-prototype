@@ -375,8 +375,6 @@ boot('track.html', () => {
     } catch (e) { warn(e && e.message === 'JSQR_LOAD' ? LOADFAIL : 'เปิดภาพนี้ไม่ได้ กรุณาใช้ไฟล์ JPG หรือ PNG'); }
     finally { URL.revokeObjectURL(url); $('#scanFile').value = ''; }
   }
-  // ภาพวิธีติดตาม: หยุด/เล่นต่อได้ (ภาพที่ขยับเกิน 5 วินาทีต้องหยุดได้)
-  $('#illPlay').onclick = e => { const on = $('#guide').classList.toggle('play'); e.target.textContent = on ? 'หยุดภาพเคลื่อนไหว' : 'เล่นภาพเคลื่อนไหว'; e.target.setAttribute('aria-pressed', String(!on)); };
   $('#scanCam').onclick = startCam;
   $('#scanStop').onclick = () => { stopCam(); scanMsg.innerHTML = ''; };
   $('#scanPick').onclick = () => $('#scanFile').click();

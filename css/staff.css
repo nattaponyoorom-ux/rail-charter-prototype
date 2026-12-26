@@ -474,8 +474,6 @@
   dialog { border-radius: 20px; } #askDlg, #actDlg { border-radius: 20px 20px 0 0; }
 }
 @media screen and (max-width: 360px) { .wd .stats { grid-template-columns: 1fr; } }
-/* โหมดใช้งานง่าย: พื้นเรียบ การ์ดขาว ขอบชัด */
-html.easy .app::before { background: var(--bg); } html.easy .app :is(.card, .iconbtn, .findbar, .seg, .tbmeta) { background: #fff; border: 1px solid var(--line); } html.easy .side { background: #fff; border-color: var(--line); }
 @media (forced-colors: active) {
   .side, .app .card, .seg { border: 1px solid CanvasText; } .si[aria-current=true], .seg button[aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -2px; }
   .track > i, .mbar .ok, .stems i::after { forced-color-adjust: none; background: Highlight; } .bdot { background: Highlight; } .dhtip { border: 1px solid CanvasText; }
