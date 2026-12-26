@@ -1942,6 +1942,7 @@ dialog.box3d[open] { --t3-bg: var(--card, #fff); padding-top: 0; }
 .box3d:has(.t3-big) { translate: none; transition: none; }      /* เบราว์เซอร์ที่ไม่มี popover: ให้ปุ่มเต็มจอขยายพ้นกล่อง */
 @media (min-width: 561px) {
   .box3d { width: min(1180px, calc(100vw - 32px)); --t3-h: calc(100vh - 372px); }
+  @media (hover: hover) and (pointer: fine) and (min-width: 761px) { .box3d { --t3-h: calc(100vh - 484px); } }      /* เผื่อที่ให้แถบปุ่มแป้นพิมพ์ */
   .box3d .t3-stage { min-height: clamp(200px, calc(100vh - 300px), 300px); }
 }
 

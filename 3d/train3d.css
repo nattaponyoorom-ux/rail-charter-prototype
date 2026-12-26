@@ -52,6 +52,42 @@ html.easy .t3 { --t3-b: 52px; }      /* โหมดอ่านง่ายข�
 .t3-map { position: relative; width: 213px; max-width: 100%; margin: 4px 0; border: 1px solid var(--line-strong, #BAC4CD); border-radius: 4px; color: #C5D3E0; }
 .t3-map canvas { display: block; width: 100%; height: auto; }
 .t3-me { position: absolute; width: 12px; height: 14px; margin: -7px 0 0 -6px; background: var(--brand, #17497D); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+/* แถบปุ่มแป้นพิมพ์แบบสอนเล่นเกม: เฉพาะคอมพิวเตอร์ (เมาส์หรือแผ่นสัมผัส) · ปุ่มสว่างเมื่อกด */
+.t3-caps { display: none; }
+@media (hover: hover) and (pointer: fine) and (min-width: 761px) { .t3-caps { display: block; margin-top: 12px; } }
+.t3-set { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
+.t3-key { display: flex; align-items: center; gap: 12px; }
+.t3-ks { display: flex; gap: 4px; }
+.t3-wasd { display: grid; grid-template-columns: repeat(3, 32px); gap: 4px; }
+.t3-wasd kbd:first-child { grid-column: 2; } .t3-wasd kbd:nth-child(2) { grid-column: 1; }
+.t3 kbd { display: grid; place-items: center; box-sizing: border-box; min-width: 32px; height: 32px; padding: 0 8px; font-family: inherit; font-size: .875rem; font-weight: 600; line-height: 1; color: var(--ink, #16212D); background: var(--card, #fff); border: 1px solid var(--line-strong, #BAC4CD); border-bottom-width: 3px; border-radius: 8px; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; }
+.t3 kbd.on { color: #fff; background: var(--brand, #17497D); border-color: var(--brand, #17497D); }
+.t3-does { font-size: .875rem; font-weight: 600; line-height: 1.45; }
+.t3-does small { display: block; font-size: .8rem; font-weight: 400; color: var(--muted, #46525E); }
+.t3-big .t3-caps { position: absolute; left: 50%; bottom: 24px; margin: 0; padding: 12px 16px; width: max-content; max-width: calc(100% - 640px); transform: translateX(-50%); background: var(--card, #fff); border: 1px solid var(--line-strong, #BAC4CD); border-radius: 12px; }
+@container (max-width: 1240px) { .t3-big .t3-caps { display: none; } }
+@container (min-width: 1241px) { .t3-big .t3-does small { display: none; } .t3-big .t3-key { gap: 8px; } .t3-big .t3-set { gap: 8px 16px; justify-content: center; } }
+@media (max-height: 800px) { .t3-wasd { display: flex; } }      /* หน้าต่างเตี้ย: W A S D เรียงแถวเดียว */
+html.easy .t3-does, html.easy .t3-does small, html.easy .t3 kbd { font-size: 1rem; }
+/* ฝึกใช้นิ้วบนมือถือ */
+.t3-coach { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 8px 4px 8px 12px; background: var(--soft, #E7EEF5); border: 1px solid var(--brand, #17497D); border-radius: 10px; font-size: .875rem; line-height: 1.4; }
+.t3-told { flex: 1; min-width: 0; } .t3-told :is(small, strong) { display: block; } .t3-told strong { font-weight: 600; } .t3-told small { font-size: .8rem; color: var(--muted, #46525E); }
+.t3-coach .t3-btn { flex: none; min-height: 44px; padding: 4px 10px; border: 0; background: none; color: var(--brand, #17497D); }
+.t3-art { position: relative; flex: none; width: 44px; height: 44px; border-radius: 8px; background: var(--card, #fff); }
+.t3-art i { position: absolute; left: 15px; top: 15px; width: 14px; height: 14px; border-radius: 50%; background: var(--brand, #17497D); }
+.t3-art i + i { display: none; }
+:is(.t3-do-pinch, .t3-do-pan) i + i { display: block; }
+.t3-do-pinch i { left: 7px; top: 23px; } .t3-do-pinch i + i { left: 23px; top: 7px; }
+.t3-do-pan i { left: 15px; top: 7px; } .t3-do-pan i + i { top: 23px; }
+.t3-done i { left: 15px; top: 8px; width: 13px; height: 22px; border-radius: 0; background: none; border: solid var(--brand, #17497D); border-width: 0 3px 3px 0; transform: rotate(45deg); box-sizing: border-box; }
+/* จุดแทนนิ้ว ขยับให้ดูท่าละ 3 รอบแล้วหยุด */
+@keyframes t3-swipe { 0%, 100% { transform: none; } 30% { transform: translateX(-11px); } 70% { transform: translateX(11px); } }
+@keyframes t3-in1 { 0%, 100% { transform: none; } 50% { transform: translate(6px, -6px); } }
+@keyframes t3-in2 { 0%, 100% { transform: none; } 50% { transform: translate(-6px, 6px); } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.easy) :is(.t3-do-drag, .t3-do-walk, .t3-do-pan) i { animation: t3-swipe 1.6s ease-in-out 3; }
+  html:not(.easy) .t3-do-pinch i { animation: t3-in1 1.6s ease-in-out 3; } html:not(.easy) .t3-do-pinch i + i { animation-name: t3-in2; }
+}
 /* กรอบเตี้ย (มือถือแนวนอน หน้าต่างเตี้ย): ปุ่มซูมเรียงแนวนอน ป้ายเหลือชื่อตู้ */
 @container (max-height: 280px) { .t3-in .t3-side { display: none; } .t3-in .t3-acts { right: 12px; } .t3-side { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: var(--t3-b); } }
 @container (max-height: 280px) or (max-height: 18em) { .t3-map { display: none; } }
@@ -82,11 +118,16 @@ html.easy .t3 { --t3-b: 52px; }      /* โหมดอ่านง่ายข�
 .t3-big .t3-hud { left: calc(16px + env(safe-area-inset-left, 0px)); top: calc(16px + env(safe-area-inset-top, 0px)); }
 .t3-how, .t3-note { margin-top: 12px !important; font-size: .875rem; color: var(--muted, #46525E); }
 .t3-how summary { padding-top: 12px; padding-bottom: 12px; font-weight: 600; color: var(--brand, #17497D); cursor: pointer; }      /* ลูกศรของ summary ใช้แบบของหน้าเว็บ */
-.t3-how p + p { margin-top: 4px; }
-html.easy .t3-how, html.easy .t3-note, html.easy .t3-hud, html.easy .t3-cars small { font-size: 1rem; }
+.t3-big .t3-coach { position: absolute; margin: 0; left: calc(16px + env(safe-area-inset-left, 0px)); top: calc(var(--t3-b) + 28px + env(safe-area-inset-top, 0px)); right: calc(16px + env(safe-area-inset-right, 0px)); max-width: 420px; }
+.t3-big:has(> .t3-coach:not([hidden])) .t3-map { display: none; }      /* ระหว่างฝึกตอนเต็มจอ การ์ดอยู่ใต้ชื่อตู้ */
+@media (max-height: 480px) { .t3-stage + .t3-coach { margin-top: 8px; } .t3-told small { display: none; } }
+@container (max-height: 450px) { .t3-big .t3-coach { top: calc(var(--t3-b) + 24px); left: 50%; right: auto; width: 340px; max-width: calc(100% - 32px); transform: translateX(-50%); } }
+.t3-how p + p { margin-top: 4px; } .t3-how .t3-btn { margin: 8px 0; }
+html.easy .t3-how, html.easy .t3-note, html.easy .t3-hud, html.easy .t3-coach, html.easy .t3-coach small, html.easy .t3-cars small { font-size: 1rem; }
 .t3 .t3-about:focus { outline: none; }
 @media (hover: none) and (pointer: coarse) { .t3-mouse, .t3-keys { display: none; } }
 @media not all and (any-pointer: coarse) { .t3-touch { display: none; } }
+@media not all and (hover: none) and (pointer: coarse) { .t3 .t3-redo { display: none; } }
 @media (hover: hover) { .t3-btn:hover:not(:disabled) { border-color: var(--brand, #17497D); } }
 @media (max-width: 760px) {
   .t3-modes { display: grid; margin: 12px 0 0; }
@@ -101,4 +142,4 @@ html.easy .t3-how, html.easy .t3-note, html.easy .t3-hud, html.easy .t3-cars sma
 @media (max-width: 760px) and (max-height: 480px) { .t3-modes { padding: 4px 0; } .t3-modes .t3-btn { flex-direction: row; gap: 6px; } }
 @media (max-width: 760px) and (min-height: 560px) { .t3-stage:not(.t3-big) { position: sticky; top: var(--t3-top, 0px); z-index: 1; box-shadow: 0 0 0 8px var(--t3-bg, #F4F5F3); } }      /* เห็นภาพตลอดขณะเลื่อนกดปุ่มใต้ภาพ */
 @media (max-width: 420px) { .t3-modes .t3-btn { font-size: .9rem; padding: 6px 2px; } .t3-cars .t3-btn { font-size: .9rem; } .t3-stage .t3-top .t3-btn { padding: 0; width: var(--t3-b); } .t3-wide span { display: none; } .t3-stage .t3-hud { max-width: calc(100% - var(--t3-b) * 2 - 48px); } }
-@media (forced-colors: active) { .t3-btn[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; } .t3-knob, .t3-me { forced-color-adjust: none; background: Highlight; } }
+@media (forced-colors: active) { .t3-btn[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; } .t3-knob, .t3-me, .t3-art i, .t3 kbd.on { forced-color-adjust: none; background: Highlight; } .t3 kbd.on { color: HighlightText; } }

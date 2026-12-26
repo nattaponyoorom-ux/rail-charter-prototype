@@ -231,7 +231,7 @@
       this.v = { yaw: -135, pitch: 10, dist: 30, target: [0, 1.8, 0], fov: 26, eye: null };
       this.goal = JSON.parse(JSON.stringify(this.v));
       this.hidden = {}; this.rest = [0, 0, 0, 0]; this.car = null; this.spot = -1; this.inside = false; this.drive = null; this.open = false; this.cap = 2; this.off = [];
-      this.run = -1; this.going = false; this.speed = 0; this.trip = 0; this.hitched = { loco_a: false, loco_b: true }; this.quick = false; this.low = false; this.seat = null; this.onscreen = true;
+      this.run = -1; this.going = false; this.speed = 0; this.trip = 0; this.hitched = { loco_a: false, loco_b: false }; this.quick = false; this.low = false; this.seat = null; this.onscreen = true;
       const mq = matchMedia('(prefers-reduced-motion: reduce)');
       const calm = () => { this.still = this.o.still || mq.matches; };
       calm(); this.on(mq, 'change', calm);
