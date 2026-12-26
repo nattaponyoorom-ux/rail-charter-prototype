@@ -299,7 +299,7 @@ const unsentWarn = () => { const n = unsentMine().length; return n ? ` มีค
 function forgetMine() {
   const refs = new Set(mineRefs()), gone = new Set(unsentMine().map(q => q.ref));
   save(load().filter(q => !gone.has(q.ref)).map(q => { if (!q.pub && !refs.has(q.ref)) return q; const { name, org, phone, msg, dbc, ...rest } = q; return rest; }));
-  try { localStorage.removeItem(MINE); localStorage.removeItem('charterLast'); localStorage.removeItem('railChat'); sessionStorage.removeItem('charterDraft'); sessionStorage.removeItem('charterTrip'); sessionStorage.setItem('charterForgot', Date.now()); } catch {}
+  try { localStorage.removeItem(MINE); localStorage.removeItem('charterRated'); localStorage.removeItem('charterLast'); localStorage.removeItem('railChat'); sessionStorage.removeItem('charterDraft'); sessionStorage.removeItem('charterTrip'); sessionStorage.setItem('charterForgot', Date.now()); } catch {}
   window.helperForget?.();
 }
 // กดย้อนกลับหลังล้างข้อมูล: หน้าที่เบราว์เซอร์เก็บไว้ทั้งหน้าอาจยังแสดงชื่อเดิม จึงโหลดใหม่
@@ -729,7 +729,7 @@ async function boot(active, render) {
   let live, ver = null;
   if (!queue && SB_ON) { applyCached(); siteBits(); live = render(); icons(); watchSlides(); ver = cfgVersion; }
   showSync(await (ver === null ? slowNote(syncAll()) : syncAll()));
-  countVisit();
+  countVisit(active); window.loadReviews?.();   // รีวิว (js/reviews.js) เฉพาะหน้าที่โหลดไฟล์นี้
   if (queue && lastSync.source === 'sberr' && !cfgVersion) applyCached();   // ติดต่อฐานข้อมูลไม่ได้: ใช้อัตราล่าสุดที่จำไว้ ให้ตรงกับหน้าข้อมูล
   if (ver === null || cfgVersion !== ver) {
     const was = $$('#main details').map(d => d.open), had = ver !== null;   // วาดซ้ำแล้วกล่องที่ผู้ใช้เปิดอ่านอยู่ยังเปิด
@@ -839,6 +839,7 @@ function carCard(C, i) {
     ${slider(C.imgs, C.name, { sizes: '210px' })}
     <div class="pad">
       <h3>${esc(C.name)}</h3>
+      ${window.revShort ? `<p class="revline" data-revshort="${i}"${revShort(i) ? '' : ' hidden'}>${revShort(i)}</p>` : ''}
       <p class="muted">${esc(C.use)}</p>
       ${amenList(C.features, 'amen', 4)}
       <p class="pfrom">${from ? `เริ่มต้น <b class="price">${baht(from)}</b> / ${esc(C.unit)}${C.daily ? '<span> ต่อวัน</span>' : ''}` : '<b>สอบถามราคาจากเจ้าหน้าที่</b>'}${C.seats ? ` <span class="small muted">· ${C.seats} ที่นั่ง</span>` : ''}</p>

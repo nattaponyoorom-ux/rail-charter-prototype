@@ -56,6 +56,7 @@ $('#list').innerHTML = cars.map(([C, i]) => `
         <div class="facts">
           <span>${ic('train', 18)} ให้เช่าได้ ${C.cap} ${esc(C.unit)}/วัน</span>
           ${C.seats ? `<span>${ic('seat', 18)} ${C.seats} ที่นั่ง/${esc(C.unit)}</span>` : ''}
+          <span data-revshort="${i}"${revShort(i) ? '' : ' hidden'}>${revShort(i)}</span>
           <span>${ic('baht', 18)} ${startPrice(C) ? `เริ่มต้น ${baht(startPrice(C))}${C.daily ? '<span> ต่อวัน</span>' : ''}` : 'สอบถามราคา'}</span>
         </div>
         <h3>สิ่งอำนวยความสะดวก</h3>
@@ -75,6 +76,7 @@ $('#list').innerHTML = cars.map(([C, i]) => `
       ${stnLists(C, i)}
       ${C.daily ? '<p class="small muted">เหมาทั้งขบวนเป็นรายวัน ราคาเท่ากันทุกวันในสัปดาห์ · นับระยะไปและกลับรวมกันจากสถานีกรุงเทพ · ตามประกาศของการรถไฟฯ</p>' : `<p class="small muted">${C.wait ? `<span>รอที่ปลายทางเกิน ${RULES.waitHours} ชม. ${C.unit.replace(/\s*\(.*\)$/, '')}ละ ${baht(C.wait)} ต่อ 24 ชม.</span> · ` : ''}<a href="#rateNote">วิธีคิดระยะทางและวัน</a></p>`}`
       : `<div class="note info">${ic('phone')}<div>ยังไม่มีตารางอัตราของรถประเภทนี้ในเว็บไซต์ กรุณาสอบถามราคาและวันว่างจากเจ้าหน้าที่ โทร. ${esc(telText())}</div></div>`}
+    <div class="revbox" id="rev${i}" data-revbox="${i}">${revBox(i)}</div>
   </section>`).join('') + `<p class="small muted" style="margin-top:24px">${esc(SITE.photoCredit || '')}</p>`;
 
 // รายชื่อสถานีที่ไปได้: วาดครั้งแรกที่กดเปิด
@@ -89,6 +91,21 @@ $('#list').onclick = e => {
   slideTo(s, +b.dataset.go);
 };
 // ลิงก์ "รายละเอียด" จากหน้าแรก (ครั้งแรกเท่านั้น ไม่กระโดดซ้ำเมื่อข้อมูลอัปเดตสด)
-if (location.hash && !jumped) { jumped = true; setTimeout(() => { let id = location.hash.slice(1); try { id = decodeURIComponent(id); } catch {} document.getElementById(id)?.scrollIntoView(); }, 50); }
+if (location.hash && !jumped) { jumped = true; setTimeout(() => { let id = location.hash.slice(1); try { id = decodeURIComponent(id); } catch {} document.getElementById(id)?.scrollIntoView(); }, 50);
+  // รีวิวโหลดเสร็จระหว่างเลื่อน กล่องด้านบนยาวขึ้น: ไปที่เดิมอีกครั้ง เว้นแต่ผู้ใช้เลื่อนหรือกดเองแล้ว
+  let own = false; ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(t => addEventListener(t, () => { own = true; }, { once: true, passive: true, capture: true }));
+  // เลื่อนโดยไม่มีเหตุการณ์กด เช่น แตะแถบสถานะของ iPhone หรือโปรแกรมอ่านหน้าจอ: ถึงเป้าหมายแล้วแต่หน้าไปที่อื่น = ผู้ใช้เลื่อนเอง
+  let at = -1, last = -1, fixing = false; const goal = () => { let h = location.hash.slice(1); try { h = decodeURIComponent(h); } catch {} return document.getElementById(h); };
+  const settle = setInterval(() => { const e = goal(), top = e ? e.getBoundingClientRect().top : 1e9; if (own || fixing) return clearInterval(settle); if (scrollY === last && Math.abs(top) < 220) { at = scrollY; clearInterval(settle); } last = scrollY; }, 120);
+  addEventListener('scroll', () => { if (at >= 0 && !fixing && Math.abs(scrollY - at) > 2) own = true; }, { passive: true });
+  document.addEventListener('reviews', () => {   // รอให้หน้าหยุดก่อน: สั่งทันทีระหว่างที่ยังเลื่อนอยู่ เบราว์เซอร์จะบวกระยะที่เหลือจนเลยเป้าหมาย
+    if (own) return; fixing = true; let y = -1, ok = 0, n = 0;
+    const id = setInterval(() => {   // หยุดแล้วจึงจัดตำแหน่ง และตรวจซ้ำจนนิ่ง (เครื่องช้าอาจเริ่มเลื่อนทีหลัง) ไม่เกิน 5 วินาที
+      if (own || ok > 4 || ++n > 40) return clearInterval(id);
+      if (scrollY !== y) { y = scrollY; ok = 0; return; }
+      goal()?.scrollIntoView({ behavior: 'instant' }); ok++;
+    }, 120);
+  }, { once: true });
+}
 });
 var jumped;   // ไม่ใส่ค่าเริ่มต้น: หน้าวาดครั้งแรกก่อนถึงบรรทัดนี้แล้ว

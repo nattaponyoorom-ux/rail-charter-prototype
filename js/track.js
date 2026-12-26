@@ -239,15 +239,12 @@ boot('track.html', () => {
     if (!q || !SB_ON || q.st !== 4 || !q.pub) { box.hidden = true; rateFor = null; return; }
     if (rateFor === q.ref) return;
     rateFor = q.ref; box.hidden = false;
-    box.innerHTML = `${rateHead}<p class="small muted">กำลังตรวจสอบ…</p>`;
-    let done;
-    try { done = await withTimeout(sbHasRating(q.ref), 12000); }
-    catch (e) { if (rateFor === q.ref) { box.innerHTML = `${rateHead}<p class="small muted">ยังเปิดแบบประเมินไม่ได้ (${esc(friendly(e.message))}) ระบบจะดำเนินการอีกครั้งเมื่อเปิดหรือโหลดหน้านี้ใหม่</p>`; rateFor = null; } return; }
-    if (rateFor !== q.ref) return;
-    if (done) { box.innerHTML = thanks(); return; }
+    if (ratedRefs().includes(q.ref)) { box.innerHTML = thanks(); return; }
     box.innerHTML = `${rateHead}<p class="small muted" style="margin-top:0">การเดินทางเสร็จสิ้นแล้ว โปรดให้คะแนน 1–5 ดาว (ประเมินได้ครั้งเดียว ใช้เวลาไม่ถึง 1 นาที)</p>
+      <p class="small muted">คะแนนจะนำไปรวมเป็นคะแนนเฉลี่ยของรถประเภทนี้ในหน้าเว็บไซต์เมื่อมีผู้ประเมินครบ 3 ราย โดยไม่ระบุว่าเป็นคะแนนของท่าน</p>
       <form id="rateForm">${RATING_ASPECTS.map((a, k) => starRow('s' + k, a)).join('')}${starRow('overall', 'ความพึงพอใจโดยรวม')}
         <label>ความคิดเห็นเพิ่มเติม <span class="hint">ไม่บังคับ ไม่เกิน 500 ตัวอักษร · ไม่จำเป็นต้องระบุชื่อหรือหมายเลขโทรศัพท์</span><textarea name="comment" rows="3" maxlength="500"></textarea></label>
+        <label class="check"><input type="checkbox" name="pub"> <span>ยินยอมให้แสดงความคิดเห็นนี้พร้อมคะแนนความพึงพอใจโดยรวมของท่านเป็นรีวิวในหน้าเว็บไซต์ <span class="hint">ไม่แสดงชื่อ หมายเลขโทรศัพท์ และเลขอ้างอิง · เจ้าหน้าที่ตรวจข้อความก่อนแสดง · แจ้งยกเลิกได้ทุกเมื่อ</span></span></label>
         ${knownPhone(q) ? '' : `<label>หมายเลขโทรศัพท์ 4 หลักท้ายที่ใช้ส่งคำขอ <span class="hint">ใช้ยืนยันว่าเป็นผู้เช่า</span><input name="last4" inputmode="numeric" autocomplete="off" maxlength="4" required style="max-width:9em"></label>`}
         <div id="rateMsg"></div>
         <div class="actions"><button class="btn grad">${ic('send')} ส่งผลประเมิน</button></div></form>`;
@@ -260,14 +257,14 @@ boot('track.html', () => {
       const last4 = knownPhone(q) || asciiText(fd.get('last4')).replace(/\D/g, '');
       if (last4.length !== 4) { form.last4.focus(); return $('#rateMsg').innerHTML = `<p class="note bad">${ic('alert')}<span>กรุณากรอกหมายเลขโทรศัพท์ 4 หลักท้ายที่ใช้ส่งคำขอ</span></p>`; }
       const btn = e.submitter; if (btn) btn.disabled = true;
-      try { await withTimeout(sbRate(q.ref, scores, overall, cleanText(String(fd.get('comment') || ''), 500) || '', last4), 15000); if (rateFor !== q.ref) return; box.innerHTML = thanks(true); toast('ส่งผลประเมินแล้ว ขอขอบคุณสำหรับความคิดเห็น'); }
+      try { await withTimeout(sbRate(q.ref, scores, overall, cleanText(String(fd.get('comment') || ''), 500) || '', last4, !!fd.get('pub')), 15000); markRated(q.ref); if (rateFor !== q.ref) return; box.innerHTML = thanks(true); toast('ส่งผลประเมินแล้ว ขอขอบคุณสำหรับความคิดเห็น'); }
       catch (err) {
         if (rateFor !== q.ref) return;
-        if (/ประเมินความพึงพอใจแล้ว/.test(err.message)) box.innerHTML = thanks();
+        if (/ประเมินความพึงพอใจแล้ว/.test(err.message)) { markRated(q.ref); box.innerHTML = `${rateHead}<p class="note">${ic('help')}<span>คำขอนี้ได้รับการประเมินไว้แล้ว ระบบคงผลประเมินครั้งแรกและไม่ได้บันทึกคำตอบครั้งนี้ หากต้องการนำความคิดเห็นออกจากหน้ารีวิว กรุณาแจ้งเจ้าหน้าที่</span></p>`; }
         else { $('#rateMsg').innerHTML = `<p class="note bad">${ic('alert')}<span>ส่งไม่สำเร็จ: ${esc(friendly(err.message))}</span></p>`; if (btn) btn.disabled = false; }
       }
     };
-    if (location.hash === '#rate') box.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' });
+    if (location.hash === '#rate') requestAnimationFrame(() => box.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' }));   // รอให้ส่วนด้านบนวาดเสร็จก่อน
   }
 
   let shown = null;   // เลขอ้างอิงที่แสดงอยู่

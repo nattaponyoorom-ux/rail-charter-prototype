@@ -8,31 +8,32 @@
 <title>ระบบเจ้าหน้าที่ · เช่ารถโดยสารจัดเฉพาะ</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="script" href="js/head.js?v=20261226f">
-<link rel="preload" as="script" href="js/guard.js?v=20261226f">
-<link rel="stylesheet" href="css/style.css?v=20261226f">
-<link rel="stylesheet" href="css/staff.css?v=20261226f">
+<link rel="preload" as="script" href="js/head.js?v=20261226g">
+<link rel="preload" as="script" href="js/guard.js?v=20261226g">
+<link rel="stylesheet" href="css/style.css?v=20261226g">
+<link rel="stylesheet" href="css/staff.css?v=20261226g">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
 <!-- ขอไฟล์ทั้งหมดพร้อมกัน: รายชื่อต้องตรงกับ <script defer> ท้ายหน้า (tests/run.py check ตรวจให้) -->
-<link rel="preload" as="script" href="js/stations.js?v=20261226f">
-<link rel="preload" as="script" href="js/data.js?v=20261226f">
-<link rel="preload" as="script" href="js/icons.js?v=20261226f">
-<link rel="preload" as="script" href="js/core.js?v=20261226f">
-<link rel="preload" as="script" href="js/picker.js?v=20261226f">
-<link rel="preload" as="script" href="js/cloud.js?v=20261226f">
-<link rel="preload" as="script" href="js/stats.js?v=20261226f">
-<link rel="preload" as="script" href="js/evaluate.js?v=20261226f">
-<link rel="preload" as="script" href="js/desk.js?v=20261226f">
-<link rel="preload" as="script" href="js/dash.js?v=20261226f">
-<link rel="preload" as="script" href="js/board.js?v=20261226f">
-<link rel="preload" as="script" href="js/pwmeter.js?v=20261226f">
-<link rel="preload" as="script" href="js/okbtn.js?v=20261226f">
-<link rel="preload" as="script" href="js/staff.js?v=20261226f">
+<link rel="preload" as="script" href="js/stations.js?v=20261226g">
+<link rel="preload" as="script" href="js/data.js?v=20261226g">
+<link rel="preload" as="script" href="js/icons.js?v=20261226g">
+<link rel="preload" as="script" href="js/core.js?v=20261226g">
+<link rel="preload" as="script" href="js/picker.js?v=20261226g">
+<link rel="preload" as="script" href="js/cloud.js?v=20261226g">
+<link rel="preload" as="script" href="js/stats.js?v=20261226g">
+<link rel="preload" as="script" href="js/visits.js?v=20261226g">
+<link rel="preload" as="script" href="js/evaluate.js?v=20261226g">
+<link rel="preload" as="script" href="js/desk.js?v=20261226g">
+<link rel="preload" as="script" href="js/dash.js?v=20261226g">
+<link rel="preload" as="script" href="js/board.js?v=20261226g">
+<link rel="preload" as="script" href="js/pwmeter.js?v=20261226g">
+<link rel="preload" as="script" href="js/okbtn.js?v=20261226g">
+<link rel="preload" as="script" href="js/staff.js?v=20261226g">
 <link rel="preconnect" href="https://vrqmzvtslpmfoetushpj.supabase.co" crossorigin>
 <link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous">
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous">
-<script src="js/head.js?v=20261226f"></script>
-<script src="js/guard.js?v=20261226f"></script>
+<script src="js/head.js?v=20261226g"></script>
+<script src="js/guard.js?v=20261226g"></script>
 <link rel="icon" href="photos/school-logo-160.webp">
 </head>
 <body>
@@ -100,6 +101,7 @@
     <button class="si off" data-tab="verify" data-in="requests"><i data-ic="file"></i><span class="lbl">รายละเอียดคำขอ</span></button>
     <button class="si off" data-tab="walk" data-in="requests"><i data-ic="phone"></i><span class="lbl">รับคำขอแทนผู้เช่า</span></button>
     <button class="si off" data-tab="ratings" data-in="reports"><i data-ic="star"></i><span class="lbl">ความพึงพอใจ</span></button>
+    <button class="si off" data-tab="visits" data-in="reports"><i data-ic="eye"></i><span class="lbl">การเข้าชมเว็บไซต์</span></button>
     <button class="si off" data-tab="survey" data-in="reports"><i data-ic="edit"></i><span class="lbl">ประเมินโครงงาน</span></button>
     <a class="si" href="index.html"><i data-ic="home"></i><span class="lbl">กลับหน้าเว็บไซต์ลูกค้า</span></a>
     <div class="side-card" id="ghCard"></div>
@@ -464,7 +466,7 @@
 
       <!-- รายงาน -->
       <section class="tab" id="t-reports" hidden>
-        <div class="tabs subtabs"><button type="button" class="tabbtn" aria-pressed="true">การเช่ารถ</button><button type="button" class="tabbtn" aria-pressed="false" data-show="ratings">ความพึงพอใจ</button><button type="button" class="tabbtn" aria-pressed="false" data-show="survey">ประเมินโครงงาน</button></div>
+        <div class="tabs subtabs"><button type="button" class="tabbtn" aria-pressed="true">การเช่ารถ</button><button type="button" class="tabbtn" aria-pressed="false" data-show="ratings">ความพึงพอใจ</button><button type="button" class="tabbtn" aria-pressed="false" data-show="survey">ประเมินโครงงาน</button><button type="button" class="tabbtn" aria-pressed="false" data-show="visits">การเข้าชมเว็บไซต์</button></div>
         <div id="statNote"></div>
         <form class="reqfilters" id="statForm" aria-label="เลือกข้อมูลที่แสดง">
           <label>ช่วงที่ส่งคำขอ <select name="days"><option value="30">30 วันล่าสุด</option><option value="90" selected>90 วันล่าสุด</option><option value="365">1 ปีล่าสุด</option><option value="0">ทั้งหมด</option></select></label>
@@ -501,7 +503,7 @@
 
       <!-- ความพึงพอใจ -->
       <section class="tab" id="t-ratings" hidden>
-        <div class="tabs subtabs"><button type="button" class="tabbtn" aria-pressed="false" data-show="reports">การเช่ารถ</button><button type="button" class="tabbtn" aria-pressed="true">ความพึงพอใจ</button><button type="button" class="tabbtn" aria-pressed="false" data-show="survey">ประเมินโครงงาน</button></div>
+        <div class="tabs subtabs"><button type="button" class="tabbtn" aria-pressed="false" data-show="reports">การเช่ารถ</button><button type="button" class="tabbtn" aria-pressed="true">ความพึงพอใจ</button><button type="button" class="tabbtn" aria-pressed="false" data-show="survey">ประเมินโครงงาน</button><button type="button" class="tabbtn" aria-pressed="false" data-show="visits">การเข้าชมเว็บไซต์</button></div>
         <div id="rtNote"></div>
         <div id="rtBody">
           <div class="stats" id="rtStats"></div>
@@ -519,9 +521,28 @@
         </div>
       </section>
 
+      <!-- การเข้าชมเว็บไซต์ (js/visits.js) ดูได้อย่างเดียว -->
+      <section class="tab" id="t-visits" hidden>
+        <div class="tabs subtabs"><button type="button" class="tabbtn" aria-pressed="false" data-show="reports">การเช่ารถ</button><button type="button" class="tabbtn" aria-pressed="false" data-show="ratings">ความพึงพอใจ</button><button type="button" class="tabbtn" aria-pressed="false" data-show="survey">ประเมินโครงงาน</button><button type="button" class="tabbtn" aria-pressed="true">การเข้าชมเว็บไซต์</button></div>
+        <form class="reqfilters" id="vsForm" aria-label="เลือกช่วงเวลา">
+          <label>ช่วงเวลา <select name="days"><option value="7">7 วันล่าสุด</option><option value="30" selected>30 วันล่าสุด</option><option value="90">90 วันล่าสุด</option><option value="365">1 ปีล่าสุด</option></select></label>
+          <button type="button" class="btn line" id="vsReload"><i data-ic="refresh"></i> โหลดใหม่</button>
+        </form>
+        <div id="vsNote"></div>
+        <div id="vsBody" hidden>
+          <div class="stats" id="vsStats"></div>
+          <section class="card" aria-labelledby="vsH"><h2 id="vsH">จำนวนครั้งที่เข้าชม</h2><div id="vsChart"></div></section>
+          <div class="grid" id="vsGrid">
+            <div class="card"><h3 aria-level="2">หน้าที่เปิดมากที่สุด</h3><div class="occ" id="vsPages"></div></div>
+            <div class="card"><h3 aria-level="2">อุปกรณ์ที่ใช้</h3><div class="occ" id="vsDev"></div></div>
+          </div>
+          <p class="small muted" id="vsSince"></p>
+        </div>
+      </section>
+
       <!-- แบบประเมินโครงงาน (js/evaluate.js) -->
       <section class="tab" id="t-survey" hidden>
-        <div class="tabs subtabs"><button type="button" class="tabbtn" aria-pressed="false" data-show="reports">การเช่ารถ</button><button type="button" class="tabbtn" aria-pressed="false" data-show="ratings">ความพึงพอใจ</button><button type="button" class="tabbtn" aria-pressed="true">ประเมินโครงงาน</button></div>
+        <div class="tabs subtabs"><button type="button" class="tabbtn" aria-pressed="false" data-show="reports">การเช่ารถ</button><button type="button" class="tabbtn" aria-pressed="false" data-show="ratings">ความพึงพอใจ</button><button type="button" class="tabbtn" aria-pressed="true">ประเมินโครงงาน</button><button type="button" class="tabbtn" aria-pressed="false" data-show="visits">การเข้าชมเว็บไซต์</button></div>
         <div id="pjNote"></div>
         <div id="pjBody" hidden>
           <div class="grid pjtop">
@@ -963,20 +984,21 @@
   <div id="findRes" role="listbox" aria-label="ผลการค้นหา"></div>
   <p class="small muted findkeys"><kbd>↑</kbd><kbd>↓</kbd> เลือก <kbd>Enter</kbd> เปิด <kbd>Esc</kbd> ปิด</p>
 </dialog>
-<script defer src="js/stations.js?v=20261226f"></script>
-<script defer src="js/data.js?v=20261226f"></script>
-<script defer src="js/icons.js?v=20261226f"></script>
+<script defer src="js/stations.js?v=20261226g"></script>
+<script defer src="js/data.js?v=20261226g"></script>
+<script defer src="js/icons.js?v=20261226g"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-<script defer src="js/core.js?v=20261226f"></script>
-<script defer src="js/picker.js?v=20261226f"></script>
-<script defer src="js/cloud.js?v=20261226f"></script>
-<script defer src="js/stats.js?v=20261226f"></script>
-<script defer src="js/evaluate.js?v=20261226f"></script>
-<script defer src="js/desk.js?v=20261226f"></script>
-<script defer src="js/dash.js?v=20261226f"></script>
-<script defer src="js/board.js?v=20261226f"></script>
-<script defer src="js/pwmeter.js?v=20261226f"></script>
-<script defer src="js/okbtn.js?v=20261226f"></script>
-<script defer src="js/staff.js?v=20261226f"></script>
+<script defer src="js/core.js?v=20261226g"></script>
+<script defer src="js/picker.js?v=20261226g"></script>
+<script defer src="js/cloud.js?v=20261226g"></script>
+<script defer src="js/stats.js?v=20261226g"></script>
+<script defer src="js/visits.js?v=20261226g"></script>
+<script defer src="js/evaluate.js?v=20261226g"></script>
+<script defer src="js/desk.js?v=20261226g"></script>
+<script defer src="js/dash.js?v=20261226g"></script>
+<script defer src="js/board.js?v=20261226g"></script>
+<script defer src="js/pwmeter.js?v=20261226g"></script>
+<script defer src="js/okbtn.js?v=20261226g"></script>
+<script defer src="js/staff.js?v=20261226g"></script>
 </body>
 </html>

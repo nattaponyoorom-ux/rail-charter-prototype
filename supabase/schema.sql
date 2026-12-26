@@ -10,7 +10,7 @@
 --    staff             บัญชีที่เป็นเจ้าหน้าที่ (รหัสพนักงาน/ชื่อผู้ใช้ + ชื่อ-นามสกุล) · อ่านผ่าน API ไม่ได้ ใช้ผ่าน staff_list
 --    changes           ประวัติการแก้ไข (ใคร ทำอะไร เมื่อไร) · เฉพาะเจ้าหน้าที่
 --    staff_events      ปฏิทินงานของเจ้าหน้าที่ (นัดหมาย ประชุม) · เฉพาะเจ้าหน้าที่
---    ratings           ผลประเมินความพึงพอใจหลังเดินทาง · เฉพาะเจ้าหน้าที่อ่านได้
+--    ratings           ผลประเมินความพึงพอใจหลังเดินทาง · เฉพาะเจ้าหน้าที่อ่านได้ · หน้าลูกค้าเห็นเฉพาะยอดรวมและความคิดเห็นที่อนุญาต ผ่าน car_reviews
 --    booking_payments  สมุดรับเงินรายคำขอ · เฉพาะเจ้าหน้าที่ · เขียนผ่าน add_payment / void_payment
 --    survey_responses  คำตอบแบบประเมินโครงงาน (ไม่ระบุตัวตน) · อ่านได้เฉพาะเจ้าหน้าที่ · เขียนผ่าน submit_survey / survey_skip
 --    chat_threads / chat_messages  แชทผู้เช่ากับเจ้าหน้าที่ (ผู้เช่าเข้าผ่าน chat_send / chat_fetch เท่านั้น)
@@ -120,6 +120,10 @@ create table if not exists public.ratings (
 
 -- true = ผู้ประเมินยืนยันด้วยเบอร์โทร 4 ตัวท้ายที่ตรงกับคำขอ · false = ผลประเมินเก่าก่อนมีการยืนยัน
 alter table public.ratings add column if not exists checked boolean not null default false;
+-- รีวิวในหน้าลูกค้า · pub: ผู้เช่ายินยอมให้แสดงความคิดเห็น (true) ให้เฉพาะคะแนน (false) · ว่าง = ประเมินก่อนมีการแจ้งเรื่องรีวิว จึงไม่นำมาใช้
+-- shown: ผู้ดูแลระบบตรวจความคิดเห็นแล้ว ให้แสดง (true) ไม่ให้แสดง (false) · ว่าง = รอตรวจ
+alter table public.ratings add column if not exists pub boolean;
+alter table public.ratings add column if not exists shown boolean;
 
 -- นับจำนวนครั้งต่อผู้ส่ง กันคนเดียวใช้โควตาของทุกคน
 create table if not exists public.rate_hits (
@@ -566,8 +570,10 @@ end $$;
 -- ประเมินได้เมื่อเดินทางเสร็จสิ้น (สถานะ 4) ครั้งเดียวต่อคำขอ · คะแนนแต่ละด้าน 1–5
 -- เลขอ้างอิงเปิดเผยอยู่ในคิว จึงต้องยืนยันว่าเป็นผู้เช่าด้วยเบอร์โทร 4 ตัวท้าย
 --   คืน 'OK' | 'BAD_PHONE' ไม่ตรง | 'LOCKED' ผิดครบ 5 ครั้งใน 1 ชั่วโมง | 'NO_CONTACT' ไม่มีเบอร์ในระบบแล้ว · หน้าเว็บรุ่นเก่าที่ไม่ส่งเบอร์มา = NEED_PHONE (ไม่บันทึก)
+--   p_pub = ยินยอมให้แสดงความคิดเห็นในหน้ารีวิว (หน้าเว็บรุ่นเก่าไม่ส่งมา = ว่าง ไม่นำไปแสดง)
 drop function if exists public.submit_rating(text, jsonb, int, text);
-create or replace function public.submit_rating(p_ref text, p_scores jsonb, p_overall int, p_comment text default '', p_phone text default null)
+drop function if exists public.submit_rating(text, jsonb, int, text, text);
+create or replace function public.submit_rating(p_ref text, p_scores jsonb, p_overall int, p_comment text default '', p_phone text default null, p_pub boolean default null)
 returns text
 language plpgsql security definer set search_path = '' as $$
 declare v_st int; v_bad int; v_phone text; v_last text := right(regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g'), 4);
@@ -584,7 +590,6 @@ begin
   if v_bad > 0 or p_overall is null or p_overall not between 1 and 5 or length(coalesce(p_comment, '')) > 500 then
     raise exception 'BAD_RATING value' using errcode = '22023';
   end if;
-  if exists (select 1 from public.ratings r where r.ref = p_ref) then raise exception 'DUP_RATING' using errcode = '23505'; end if;
   if (select count(*) from public.ratings r where r.created_at > now() - interval '10 minutes') >= 60 then raise exception 'BUSY' using errcode = '53400'; end if;
   if public.too_many('rating', public.client_hash(), 20) then raise exception 'BUSY' using errcode = '53400'; end if;
   if length(v_last) <> 4 then raise exception 'NEED_PHONE' using errcode = '22023'; end if;
@@ -596,19 +601,66 @@ begin
     insert into public.rate_hits (k, h) values ('ratefail', p_ref);
     return 'BAD_PHONE';
   end if;
+  -- บอกว่าประเมินแล้วหลังยืนยันเบอร์เท่านั้น (คนนอกใช้เลขอ้างอิงในคิวไล่ถามไม่ได้ว่าใครประเมินแล้ว)
+  if exists (select 1 from public.ratings r where r.ref = p_ref) then raise exception 'DUP_RATING' using errcode = '23505'; end if;
   begin
-    insert into public.ratings (ref, scores, overall, comment, checked) values (p_ref, p_scores, p_overall, btrim(coalesce(p_comment, '')), true);
+    insert into public.ratings (ref, scores, overall, comment, checked, pub) values (p_ref, p_scores, p_overall, btrim(coalesce(p_comment, '')), true, p_pub);
   exception when unique_violation then
     raise exception 'DUP_RATING' using errcode = '23505';
   end;
   return 'OK';
 end $$;
 
--- คำขอนี้ประเมินแล้วหรือยัง (ไม่เปิดเผยคะแนน)
+-- เดิมบอกทุกคนว่าคำขอใดประเมินแล้ว ซึ่งใช้จับคู่คะแนนในหน้ารีวิวกับคำขอได้ · ตั้งแต่ฐานข้อมูลรุ่น 20261227 ตอบ false เสมอ คงไว้ให้หน้าเว็บรุ่นเก่าทำงานต่อ
 create or replace function public.has_rating(p_ref text) returns boolean
 language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.ratings where ref = p_ref);
+  select false;
 $$;
+
+-- รีวิวในหน้าลูกค้า (ทุกคนอ่านได้): คะแนนนับทุกรายที่ยืนยันแล้ว ไม่ว่าความคิดเห็นจะแสดงหรือไม่ จึงซ่อนคะแนนต่ำไม่ได้
+--   คะแนนของรายเดียวต้องเดาไม่ได้: ปรับคะแนนครั้งละ 3 ราย (รายที่ 4–5 รอจนครบ 6) จึงเทียบก่อนและหลังเพื่อหาคะแนนรายล่าสุดไม่ได้ · ไม่ครบ 3 รายไม่ส่งแม้จำนวน · ครบ 6 รายจึงส่งสัดส่วนและคะแนนรายด้าน
+--   ความคิดเห็นแสดงเฉพาะที่ผู้เช่ายินยอมและผู้ดูแลระบบตรวจแล้ว (ล่าสุด 20 รายการต่อรถ) · ไม่ส่งเลขอ้างอิงและวันเดินทาง บอกเพียงเดือนที่ประเมิน
+create or replace function public.car_reviews() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  with r as (
+    select b.car, x.ref, x.overall, x.scores, x.comment, x.created_at, (x.pub and x.shown is true and x.comment <> '') as open
+    from public.ratings x join public.bookings b on b.ref = x.ref where x.checked and x.pub is not null
+  ), b as (   -- เฉพาะชุดที่ครบ 3 ราย เรียงตามเวลาที่ประเมิน
+    select * from (select r.*, row_number() over (partition by r.car order by r.created_at, r.ref) as k, count(*) over (partition by r.car) as total from r) z where z.k <= z.total / 3 * 3
+  ), asp as (
+    select r.car, e.ord, round(avg((e.v)::text::numeric), 4) as m from b r, jsonb_array_elements(r.scores) with ordinality e(v, ord) group by r.car, e.ord
+  ), cars as (
+    select r.car, count(*)::int as n, round(avg(r.overall), 4) as m,
+      jsonb_build_array(count(*) filter (where r.overall = 1), count(*) filter (where r.overall = 2), count(*) filter (where r.overall = 3), count(*) filter (where r.overall = 4), count(*) filter (where r.overall = 5)) as d
+    from b r group by r.car
+  ), txt as (
+    select r.*, row_number() over (partition by r.car order by r.created_at desc, r.ref) as i from r where r.open
+  )
+  select jsonb_build_object(
+    'cars', coalesce((select jsonb_object_agg(c.car::text, jsonb_build_object('n', c.n, 'avg', c.m, 'd', case when c.n >= 6 then c.d end, 'a', case when c.n >= 6 then (select jsonb_agg(a.m order by a.ord) from asp a where a.car = c.car) end)) from cars c), '{}'::jsonb),
+    'list', coalesce((select jsonb_agg(jsonb_build_object('car', t.car, 's', t.overall, 't', t.comment, 'm', to_char(t.created_at at time zone 'Asia/Bangkok', 'YYYY-MM')) order by t.created_at desc, t.ref) from txt t where t.i <= 20), '[]'::jsonb));
+$$;
+
+-- ผู้ดูแลระบบตรวจความคิดเห็น: แสดงหรือไม่แสดงในหน้าลูกค้า (ไม่เปลี่ยนคะแนนและข้อความ)
+create or replace function public.set_review(p_ref text, p_show boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'NOT_ADMIN' using errcode = '42501'; end if;
+  if p_show is null then raise exception 'BAD_INPUT' using errcode = '22023'; end if;
+  update public.ratings r set shown = p_show where r.ref = p_ref and r.pub and r.comment <> '';
+  if not found then raise exception 'NO_CONSENT' using errcode = '22023'; end if;
+  insert into public.changes (message) values (left(p_ref || case when p_show then ' แสดงความคิดเห็นในหน้ารีวิว' else ' ไม่แสดงความคิดเห็นในหน้ารีวิว' end, 200));
+end $$;
+
+-- ผู้เช่าขอถอนความยินยอม: นำความคิดเห็นออกจากหน้ารีวิวถาวร (set_review เปิดกลับไม่ได้อีก) · คะแนนยังนับรวม
+create or replace function public.withdraw_review(p_ref text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'NOT_ADMIN' using errcode = '42501'; end if;
+  update public.ratings r set pub = false, shown = false where r.ref = p_ref and r.pub;
+  if not found then raise exception 'NO_CONSENT' using errcode = '22023'; end if;
+  insert into public.changes (message) values (left(p_ref || ' ผู้เช่าถอนความยินยอมให้แสดงความคิดเห็นในหน้ารีวิว', 200));
+end $$;
 
 -- ---------- บัญชีเจ้าหน้าที่: เข้าสู่ระบบด้วยรหัสพนักงานหรือชื่อผู้ใช้ (ไม่ต้องใช้อีเมลจริง) ----------
 --  Supabase Auth ระบุบัญชีด้วยอีเมล จึงให้หน้าเว็บแปลงรหัสพนักงาน/ชื่อผู้ใช้เป็น "อีเมลภายใน" แล้วเก็บใน auth.users.email
@@ -867,14 +919,20 @@ revoke all on function public.bookings_guard_check(jsonb, jsonb) from public, an
 revoke all on function public.undo_booking_status(text, text, text) from public, anon;
 grant execute on function public.bookings_guard_check(jsonb, jsonb) to authenticated;   -- เรียกจาก trigger ตอนเจ้าหน้าที่เขียนตรง
 grant execute on function public.undo_booking_status(text, text, text) to authenticated;
-revoke all on function public.submit_rating(text, jsonb, int, text, text) from public;
+revoke all on function public.submit_rating(text, jsonb, int, text, text, boolean) from public;
+revoke all on function public.car_reviews() from public;
+revoke all on function public.set_review(text, boolean) from public, anon;
+revoke all on function public.withdraw_review(text) from public, anon;
 revoke all on function public.has_rating(text) from public;
 grant execute on function public.is_staff() to anon, authenticated;
 grant execute on function public.submit_request(jsonb) to anon, authenticated;
 grant execute on function public.set_booking_status(text, int, text, int, text) to authenticated;
 grant execute on function public.save_config(jsonb, int, text) to authenticated;
 grant execute on function public.log_change(text) to authenticated;
-grant execute on function public.submit_rating(text, jsonb, int, text, text) to anon, authenticated;
+grant execute on function public.submit_rating(text, jsonb, int, text, text, boolean) to anon, authenticated;
+grant execute on function public.car_reviews() to anon, authenticated;
+grant execute on function public.set_review(text, boolean) to authenticated;
+grant execute on function public.withdraw_review(text) to authenticated;
 grant execute on function public.has_rating(text) to anon, authenticated;
 
 -- ---------- แชทระหว่างผู้เช่ากับเจ้าหน้าที่ (ผู้ช่วย "น้องราง" ส่งต่อมาที่นี่) ----------
@@ -1053,13 +1111,16 @@ begin
 end $$;
 
 -- ---------- ตัวนับรวมรายวัน (หน้าสถิติหลังบ้าน) ----------
---   เก็บเฉพาะจำนวนครั้งต่อวัน ไม่มีข้อมูลบุคคล: visit = เข้าเว็บ, check = ตรวจคิวและราคา, full:<ลำดับรถ> = ตรวจแล้วไม่ว่าง
+--   เก็บเฉพาะจำนวนครั้งต่อวัน ไม่มีข้อมูลบุคคล: visit = เข้าเว็บ, check = ตรวจคิวและราคา, full:<ลำดับรถ> = ตรวจแล้วไม่ว่าง, page:<หน้า> = เปิดหน้านั้น, dev:<อุปกรณ์> = อุปกรณ์ที่ใช้
+--   เจ้าหน้าที่ทุกระดับดูได้อย่างเดียว ไม่มีสิทธิ์เพิ่ม แก้ไข หรือลบผ่าน API
 create table if not exists public.site_stats (
   day date not null,
-  k   text not null check (k ~ '^(visit|check|full:[0-9]{1,2})$'),
+  k   text not null,
   n   int  not null default 0 check (n >= 0),
   primary key (day, k)
 );
+alter table public.site_stats drop constraint if exists site_stats_k_check;
+alter table public.site_stats add constraint site_stats_k_check check (k ~ '^(visit|check|full:[0-9]{1,2}|page:(index|about|info|places|cars|quote|track|survey)|dev:(phone|tablet|desktop))$');
 alter table public.site_stats enable row level security;
 revoke all on public.site_stats from public, anon, authenticated;
 grant select on public.site_stats to authenticated;
@@ -1069,8 +1130,8 @@ create policy "staff reads site stats" on public.site_stats for select to authen
 create or replace function public.bump_stat(p_k text) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
-  if p_k is null or p_k !~ '^(visit|check|full:[0-9]{1,2})$' then raise exception 'BAD_INPUT' using errcode = '22023'; end if;
-  if public.too_many('stat', public.client_hash(), 120) then return; end if;   -- ผู้ส่งรายเดียวเปิดซ้ำจำนวนมาก: ไม่นับ
+  if p_k is null or p_k !~ '^(visit|check|full:[0-9]{1,2}|page:(index|about|info|places|cars|quote|track|survey)|dev:(phone|tablet|desktop))$' then raise exception 'BAD_INPUT' using errcode = '22023'; end if;
+  if public.too_many(case when p_k ~ '^(page|dev):' then 'page' else 'stat' end, public.client_hash(), case when p_k ~ '^(page|dev):' then 400 else 120 end) then return; end if;   -- ผู้ส่งรายเดียวเปิดซ้ำจำนวนมาก: ไม่นับ
   insert into public.site_stats as s (day, k, n) values ((now() at time zone 'Asia/Bangkok')::date, p_k, 1)
   on conflict (day, k) do update set n = s.n + 1 where s.n < 1000000;
 end $$;
@@ -1305,7 +1366,7 @@ grant execute on function public.save_my_overview(jsonb) to authenticated;
 
 -- ---------- เลขรุ่นของโครงสร้างฐานข้อมูล (แก้ไฟล์นี้ให้เพิ่มเลข และแก้ SCHEMA_VER ใน js/cloud.js ให้ตรงกัน) ----------
 create or replace function public.schema_version() returns int
-language sql immutable set search_path = '' as $$ select 20261226 $$;
+language sql immutable set search_path = '' as $$ select 20261227 $$;
 revoke all on function public.schema_version() from public;
 grant execute on function public.schema_version() to anon, authenticated;
 

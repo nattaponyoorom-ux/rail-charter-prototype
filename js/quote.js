@@ -154,6 +154,10 @@ boot('quote.html', () => {
   document.addEventListener('click', e => { if (!tbSheet.hidden && !e.target.closest('#tripBar')) tbOpen(false); });
 
   // ---------- เทียบรถทุกแบบ: เส้นทาง วัน และจำนวนคนเดียวกัน ----------
+  document.addEventListener('reviews', () => {
+    const on = document.activeElement?.closest?.('#compare [data-car], #compare [data-cmp]'), k = on && (on.dataset.car != null ? `[data-car="${on.dataset.car}"]` : `[data-cmp="${on.dataset.cmp}"]`); compare();
+    if (k && !document.activeElement?.closest?.('#compare')) $('#compare ' + k)?.focus({ preventScroll: true });   // วาดตารางใหม่แล้วโฟกัสอยู่ที่เดิม
+  });   // โหลดคะแนนรีวิวเสร็จ
   let cmpDrawn = '';   // วาดตารางใหม่เฉพาะเมื่อเนื้อหาเปลี่ยน (ไม่ให้ปุ่มหายระหว่างกด)
   function compare() {
     const box = $('#compare'); if (!box) return;
@@ -187,13 +191,13 @@ boot('quote.html', () => {
       const [cls, txt] = status(r), cur = +f.car.value === r.i, priced = r.price != null;
       const per = priced && (r.units > 1 || !r.seatsOk) ? `<span class="small muted">ต่อ 1 ${esc(r.C.unit)}${r.seatsOk ? ` ${baht(r.price)}` : ''}</span>` : '';
       return `<tr${cur ? ' class="cur"' : ''} style="--c:${esc(r.C.color)}">
-        <th scope="row"><div class="ccar">${pic(r.C)}<div><b>${esc(r.C.name)}</b><span class="small muted">${r.C.seats ? `${r.C.seats} ที่นั่ง/${esc(r.C.unit)}` : 'ไม่ระบุจำนวนที่นั่ง'}</span>${r === best && rows.length > 1 && rows.every(x => x.price == null || x.seatsOk) ? '<span class="badge ok">ราคาต่ำสุดที่ใช้ได้</span>' : ''}</div></div></th>
+        <th scope="row"><div class="ccar">${pic(r.C)}<div><b>${esc(r.C.name)}</b><span class="small muted">${r.C.seats ? `${r.C.seats} ที่นั่ง/${esc(r.C.unit)}` : 'ไม่ระบุจำนวนที่นั่ง'}</span>${revShort(r.i, false)}${r === best && rows.length > 1 && rows.every(x => x.price == null || x.seatsOk) ? '<span class="badge ok">ราคาต่ำสุดที่ใช้ได้</span>' : ''}</div></div></th>
         <td data-label="ต้องใช้">${r.seatsOk ? `${r.units} ${esc(r.C.unit)}` : 'สอบถาม'}</td>
         <td data-label="คิว"><span class="avail ${cls}">${esc(txt)}</span></td>
         <td class="num sum" data-label="รวมประมาณ"><b class="total">${priced ? baht(r.total) : 'สอบถามราคา'}</b>${per}${priced && r.seatsOk && people > 1 ? `<span class="small muted">คนละประมาณ ${baht(Math.ceil(r.total / people))}</span>` : ''}</td>
         <td class="act">${priced
           ? `<button type="button" class="btn small ${cur ? 'line' : 'soft'}" data-car="${r.i}" aria-pressed="${cur}" aria-label="${cur ? 'เลือกแล้ว' : 'เลือกรถนี้'} · ${esc(r.C.name)}">${cur ? ic('ok', 16) + ' เลือกแล้ว' : 'เลือกรถนี้'}</button>`
-          : `<a class="btn small line" href="cars.html#car${r.i}" aria-label="รายละเอียด ${esc(r.C.name)}">รายละเอียด</a>`}</td></tr>`;
+          : `<a class="btn small line" href="cars.html#car${r.i}" data-cmp="${r.i}" aria-label="รายละเอียด ${esc(r.C.name)}">รายละเอียด</a>`}</td></tr>`;
     }).join('')}</tbody>`;
     if (html !== cmpDrawn) $('#cmpTable').innerHTML = cmpDrawn = html;
     $('#cmpNote').textContent = [date ? '' : 'ยังไม่ได้เลือกวัน จึงแสดงอัตราวันจันทร์–ศุกร์',

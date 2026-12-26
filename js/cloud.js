@@ -148,7 +148,7 @@ const okSrc = s => Array.isArray(s) && s.length === 2 && cleanText(s[0], 120) &&
 const MAX_DESTS = 40, MAX_PLACES = 40, MAX_STATIONS = 1500;
 // เพดานของเงื่อนไข (กันพิมพ์ผิดจนระบบนับวันไม่จบ เช่น ยื่นล่วงหน้า 1,000,000 วัน)
 const RULE_MAX = { leadWorkdays: 120, depositPct: 100, payDays: 60, cancelDays: 120, cancelPct: 100, cancelMin: 1e6, changeFee: 1e6, soundFee: 1e6, waitHours: 240, replyDays: 30, keepDays: 3650 };
-const SCHEMA_VER = 20261226;   // รุ่นของ supabase/schema.sql ที่หน้าเว็บรุ่นนี้ต้องการ (ฟังก์ชัน schema_version ในฐานข้อมูลต้องไม่ต่ำกว่านี้)
+const SCHEMA_VER = 20261227;   // รุ่นของ supabase/schema.sql ที่หน้าเว็บรุ่นนี้ต้องการ (ฟังก์ชัน schema_version ในฐานข้อมูลต้องไม่ต่ำกว่านี้)
 
 const cleanNames = a => [...new Set(a.map(n => cleanText(n, 60)).filter(Boolean))].slice(0, MAX_STATIONS);
 // ชื่อสถานีที่ใช้อยู่ตอนนี้ (ชื่อเดิม aka → ชื่อปัจจุบัน) เช่น หาดใหญ่ → ชุมทางหาดใหญ่
@@ -448,6 +448,7 @@ const SB_ERR = [
   [/MFA_SELF/, 'กรุณายกเลิกการยืนยันตัวตนของบัญชีตนเองที่เมนู บัญชีของท่าน โดยใช้รหัส 6 หลัก'],
   [/aal2|insufficient_aal/i, 'ต้องยืนยันตัวตนขั้นที่สองก่อน กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่'],
   [/mfa.*(disabled|not enabled)/i, 'โปรเจกต์ Supabase ปิดการยืนยันตัวตนสองขั้นไว้ (Authentication → Multi-Factor)'],
+  [/NO_CONSENT/, 'ผู้เช่าไม่ได้ยินยอมให้แสดงความคิดเห็นนี้'],
   [/NOT_ADMIN/, 'เฉพาะผู้ดูแลระบบเท่านั้นที่ทำรายการนี้ได้'],
   [/LAST_ADMIN/, 'ต้องมีผู้ดูแลระบบอย่างน้อย 1 คน กรุณากำหนดเจ้าหน้าที่ท่านอื่นเป็นผู้ดูแลระบบก่อน'],
   [/BAD_ROLE/, 'ระดับเจ้าหน้าที่ไม่ถูกต้อง'],
@@ -820,6 +821,7 @@ async function sbPublish(q, message) {
   q.pub = true;
 }
 // ---------- ตัวนับรวมรายวัน (site_stats) สำหรับหน้าสถิติหลังบ้าน ----------
+//   page:<หน้า> = เปิดหน้านั้น · dev:<อุปกรณ์> = อุปกรณ์ที่ใช้เข้าเว็บ (โทรศัพท์ แท็บเล็ต คอมพิวเตอร์)
 //   นับแค่จำนวนครั้ง ไม่ส่งข้อมูลว่าใครหรือเลือกอะไร: visit = เข้าเว็บ (ครั้งเดียวต่อการเปิดเบราว์เซอร์) · check = ตรวจคิวและราคา · full:<รถ> = ตรวจแล้วไม่ว่าง
 //   ฐานข้อมูลที่ยังไม่ได้รัน schema.sql รุ่นนี้: ไม่แจ้งผู้ใช้ และไม่ลองซ้ำจนถึงวันถัดไป
 function sbBump(k) {
@@ -841,11 +843,16 @@ function bumpOnce(k) {
   try { const n = 'charterBump_' + k; if (sessionStorage.getItem(n)) return; sessionStorage.setItem(n, '1'); } catch { return; }
   sbBump(k);
 }
-const countVisit = () => bumpOnce('visit');
-async function sbSiteStats() { const sb = await sbInit(); 
-  const out = [];   // ฐานข้อมูลส่งให้ครั้งละไม่เกิน 1,000 แถว: อ่านทีละหน้า ใหม่สุดก่อน สูงสุด 1 ปี
-  for (let i = 0; i < 10; i++) {
-    const part = sbData(await sb.from('site_stats').select('day,k,n').gte('day', iso(addDays(today(), -366))).order('day', { ascending: false }).order('k').range(i * 1000, i * 1000 + 999)) || [];
+const devKind = () => !matchMedia('(pointer: coarse)').matches ? 'desktop' : Math.min(screen.width, screen.height) < 600 ? 'phone' : 'tablet';
+function countVisit(page) {   // page = ชื่อไฟล์ของหน้า เช่น cars.html
+  bumpOnce('visit'); bumpOnce('dev:' + devKind());
+  if (page && lastSync.source !== 'sberr') sbBump('page:' + page.replace('.html', ''));
+}
+const STATS_DAYS = 400;
+async function sbSiteStats() { const sb = await sbInit();
+  const out = [];   // ฐานข้อมูลส่งให้ครั้งละไม่เกิน 1,000 แถว: อ่านทีละหน้า ใหม่สุดก่อน · 1 ปีกับเศษของเดือนแรก (กราฟรายเดือนต้องได้เดือนเต็ม)
+  for (let i = 0; i < 14; i++) {
+    const part = sbData(await sb.from('site_stats').select('day,k,n').gte('day', iso(addDays(today(), -STATS_DAYS))).order('day', { ascending: false }).order('k').range(i * 1000, i * 1000 + 999)) || [];
     out.push(...part); if (part.length < 1000) break;
   }
   return out.reverse();
@@ -940,19 +947,28 @@ async function deleteEvent(ev) {
 }
 
 // ---------- ประเมินความพึงพอใจ (Supabase เท่านั้น) ----------
-async function sbHasRating(ref) {
-  const sb = await sbInit();
-  return sbData(await sb.rpc('has_rating', { p_ref: ref })) === true;
-}
+//   ฐานข้อมูลไม่บอกว่าคำขอใดประเมินแล้ว (ใช้จับคู่กับคะแนนรีวิวได้) เครื่องที่ส่งจึงจำเอง · เครื่องอื่นส่งซ้ำจะได้คำตอบว่าประเมินแล้วหลังยืนยันเบอร์
+const RATED = 'charterRated';
+const ratedRefs = () => { try { const l = JSON.parse(localStorage.getItem(RATED)); return Array.isArray(l) ? l.filter(x => typeof x === 'string') : []; } catch { return []; } };
+const markRated = ref => { try { localStorage.setItem(RATED, JSON.stringify([...new Set([...ratedRefs(), ref])].slice(-50))); } catch {} };
 //   phone = เบอร์โทร 4 ตัวท้าย ยืนยันว่าเป็นผู้เช่า (เลขอ้างอิงอย่างเดียวไม่พอ เพราะคิวเปิดให้ทุกคนอ่าน)
 const RATE_FAIL = { BAD_PHONE: 'หมายเลขโทรศัพท์ 4 หลักท้ายไม่ตรงกับหมายเลขที่ใช้ส่งคำขอ', LOCKED: 'กรอกหมายเลขโทรศัพท์ไม่ตรงหลายครั้ง กรุณาลองอีกครั้งในอีก 1 ชั่วโมง',
   NO_CONTACT: 'คำขอนี้ไม่มีหมายเลขโทรศัพท์ในระบบแล้ว จึงยืนยันตัวผู้เช่าไม่ได้ กรุณาแจ้งเจ้าหน้าที่' };
-async function sbRate(ref, scores, overall, comment, phone) {
+async function sbRate(ref, scores, overall, comment, phone, pub = false) {
   const sb = await sbInit(), p = { p_ref: ref, p_scores: scores, p_overall: overall, p_comment: comment };
-  let r = await sb.rpc('submit_rating', { ...p, p_phone: phone });
-  if (r.error && /could not find|schema cache|does not exist/i.test(r.error.message || '')) r = await sb.rpc('submit_rating', p);   // ฐานข้อมูลที่ยังไม่ได้รัน schema.sql รุ่น 20261224
+  const oldDb = r => r.error && /could not find|schema cache|does not exist/i.test(r.error.message || '');   // ฐานข้อมูลที่ยังไม่ได้รัน schema.sql รุ่นล่าสุด: ส่งแบบเดิม
+  let r = await sb.rpc('submit_rating', { ...p, p_phone: phone, p_pub: pub });
+  if (oldDb(r)) r = await sb.rpc('submit_rating', { ...p, p_phone: phone });
+  if (oldDb(r)) r = await sb.rpc('submit_rating', p);
   const v = sbData(r); if (RATE_FAIL[v]) throw new Error(RATE_FAIL[v]);
 }
+// รีวิวในหน้าลูกค้า (js/reviews.js) · set_review = ผู้ดูแลระบบเลือกแสดงหรือไม่แสดงความคิดเห็น
+async function sbReviews() {
+  if (sbLite()) { const r = await sbRest('rpc/car_reviews', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
+  return sbData(await (await sbInit()).rpc('car_reviews'));
+}
+async function sbSetReview(ref, show) { return sbData(await (await sbInit()).rpc('set_review', { p_ref: ref, p_show: show })); }
+async function sbWithdrawReview(ref) { return sbData(await (await sbInit()).rpc('withdraw_review', { p_ref: ref })); }   // ผู้เช่าขอถอนความยินยอม
 async function sbRatings() {
   const sb = await sbInit();
   return sbData(await sb.from('ratings').select('*').order('created_at', { ascending: false }).limit(2000));
@@ -1011,6 +1027,7 @@ async function sbDiagnose() {
   }, fix);
   await probe('ฟังก์ชันส่งคำขอ (submit_request)', () => sb.rpc('submit_request', { p: { ref: 'x' } }), /BAD_INPUT/);
   await probe('ฟังก์ชันประเมินความพึงพอใจ (submit_rating)', () => sb.rpc('submit_rating', { p_ref: 'x', p_scores: [], p_overall: 0, p_comment: '' }), /BAD_RATING/);
+  await step('รีวิวในหน้าลูกค้า (car_reviews)', async () => { sbData(await sb.rpc('car_reviews')); return 'พร้อมใช้งาน'; }, fix);
   await step('ตารางผลประเมิน (ratings)', async () => { sbData(await sb.rpc('has_rating', { p_ref: 'DEMO-0000' })); return 'พร้อมใช้งาน'; }, fix);
   await probe('ฟังก์ชันจัดการบัญชีเจ้าหน้าที่ (staff_list)', () => sb.rpc('staff_list'), /NOT_STAFF|NOT_ADMIN/);
   if (sbStaff) add(!!sbProfile?.role, 'ระดับเจ้าหน้าที่ (ผู้ดูแลระบบ / เจ้าหน้าที่)', sbProfile?.role ? 'พร้อมใช้งาน' : `ยังไม่มี → ${fix}`);

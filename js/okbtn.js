@@ -10,7 +10,7 @@ function okButton(btn) {
   const S = (x, k, c) => ({ x, v: 0, t: x, k, c }), lim = (v, a, b) => Math.max(a, Math.min(b, v));
   const W = S(0, 300, 22), T = S(1, 400, 30), P = S(0, 300, 28), D = S(0, 220, 20), G = S(0, 200, 30), K = S(0, 120, 20), all = [W, T, P, D, G, K];
   let raf = 0, last = 0, rot = 0, full = 0, h = 0, r0 = 0, tickT = 0;
-  const still = () => window.NO_ANIM || calm();
+  const still = () => window.NO_ANIM || calm() || matchMedia('(forced-colors: active)').matches;   // โหมดสีคมชัดของระบบ: ใช้ข้อความ วงกลมหมุนมองไม่เห็น
   const stop = () => { cancelAnimationFrame(raf); raf = 0; };
   // ปุ่มของเรากว้างกว่าต้นแบบ (168 → 56) ระยะเด้งเกินจึงย่อให้เท่าต้นแบบ ไม่ให้วงกลมแฟบหรือปุ่มล้นขอบจอ
   const width = () => { const f = Math.min(1, 112 / Math.max(1, full - h)); return W.x < h ? h - (h - W.x) * f : W.x > full ? full + (W.x - full) * f : W.x; };
@@ -40,7 +40,7 @@ function okButton(btn) {
     load() {
       btn.setAttribute('aria-busy', 'true'); txt.dataset.wait = btn.dataset.wait || '';
       if (still()) { rest(); btn.classList.add('on', 'calm'); return; }
-      if (!btn.classList.contains('on')) { full = btn.offsetWidth; h = btn.getBoundingClientRect().height; r0 = parseFloat(getComputedStyle(btn).borderTopLeftRadius) || 0; W.x = full; btn.style.height = h + 'px'; btn.classList.add('on'); }
+      if (!btn.classList.contains('on')) { full = btn.offsetWidth; h = parseFloat(getComputedStyle(btn).height); r0 = parseFloat(getComputedStyle(btn).borderTopLeftRadius) || 0; W.x = full; btn.style.height = h + 'px'; btn.classList.add('on'); }
       T.t = 0; W.t = h; P.t = 1; D.t = G.t = K.t = 0; run();
     },
     done() {   // รอด้วย setTimeout ไม่ใช่เฟรมภาพ: แท็บที่อยู่เบื้องหลังไม่วาดเฟรม แต่ต้องเข้าระบบได้

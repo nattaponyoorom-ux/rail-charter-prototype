@@ -33,6 +33,7 @@ function show(tab, pop) {
   if (tab === 'ratings' && SB_ON && sbStaff && !RATINGS) loadRatings().then(() => { ratingsView(); alerts(); });
   if (tab === 'reports') { openStats(); monthFill(); }
   if (tab === 'survey') pjOpen();
+  if (tab === 'visits') openVisits();
   if (tab === 'settings') heroPrev();   // วัดความกว้างได้เมื่อแท็บแสดงแล้ว
   if (tab === 'sb') {
     backupNote();
@@ -1891,7 +1892,7 @@ function alertItems() {
   (RATINGS || []).forEach(r => {
     if (new Date(r.created_at) < ago30) return;
     if (r.overall <= 2) add('rate:' + r.ref, 'rating', 'bad', 'star', `${r.ref} ให้คะแนนความพึงพอใจ ${r.overall}/5 (${RATING_WORDS[r.overall]})`, r.comment || 'ไม่มีความคิดเห็น', { ref: r.ref });
-    else add('rate:' + r.ref, 'rating', 'info', 'star', `ผลประเมินใหม่ ${r.ref}: ${r.overall}/5`, r.comment || 'ไม่มีความคิดเห็น', { tab: 'ratings' });
+    else add('rate:' + r.ref, 'rating', 'info', 'star', `ผลประเมินใหม่ ${r.ref}: ${r.overall}/5${revWait(r) ? ' · มีความคิดเห็นรอตรวจ' : ''}`, r.comment || 'ไม่มีความคิดเห็น', { tab: 'ratings' });
   });
   // รายการวันหยุดใกล้หมด: คำขอที่เดินทางอีก 90 วันข้างหน้าตกปีที่ยังไม่มีวันหยุดรายปีเลย = วันทำการและกำหนดยื่นหนังสือจะคลาดเคลื่อน
   const hy = String(addDays(today(), 90).getFullYear());
@@ -1953,6 +1954,14 @@ const avg = a => a.length ? a.reduce((s, n) => s + n, 0) / a.length : 0;
 const sdOf = a => { const m = avg(a); return a.length > 1 ? Math.sqrt(a.reduce((s, n) => s + (n - m) ** 2, 0) / (a.length - 1)) : null; };   // ส่วนเบี่ยงเบนมาตรฐานของกลุ่มตัวอย่าง (หารด้วย n − 1)
 const fix2 = n => n.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fix1 = n => n.toLocaleString('th-TH', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+// ความคิดเห็นในหน้ารีวิวของลูกค้า: pub = ผู้เช่ายินยอม · shown = ผู้ดูแลระบบให้แสดง (ว่าง = รอตรวจ)
+const revWait = r => r.pub === true && !!r.comment && r.checked !== false && r.shown == null;
+function revState(r) {
+  if (r.pub == null || !r.comment) return '';
+  if (!r.pub) return '<br><span class="small muted">ผู้เช่าไม่ได้ยินยอมหรือถอนความยินยอมให้แสดงความคิดเห็นในหน้ารีวิว</span>';
+  const [cls, t] = r.shown == null ? ['warn', 'รอตรวจก่อนแสดง'] : r.shown ? ['ok', 'แสดงในหน้ารีวิว'] : ['muted', 'ไม่แสดงในหน้ารีวิว'], btn = (on, l) => `<button type="button" class="btn small line" data-rev="${esc(r.ref)}" data-on="${on}" aria-label="${l}ความคิดเห็นของ ${esc(r.ref)} ในหน้ารีวิว">${l}</button>`;
+  return `<div class="revact"><span class="badge ${cls}">${t}</span>${isAdmin() ? (r.shown ? '' : btn(1, 'แสดง')) + (r.shown === false ? '' : btn(0, 'ไม่แสดง')) + `<button type="button" class="btn small line" data-revoff="${esc(r.ref)}" aria-label="ถอนความยินยอม ความคิดเห็นของ ${esc(r.ref)}">ถอนความยินยอม</button>` : ''}</div>`;
+}
 function ratingsView() {
   const off = !SB_ON ? 'แบบประเมินความพึงพอใจใช้งานได้เมื่อเชื่อมต่อฐานข้อมูล Supabase (ผู้เช่าประเมินในหน้าติดตามสถานะหลังเดินทางเสร็จสิ้น)'
     : !sbStaff ? 'เข้าสู่ระบบเจ้าหน้าที่ (เมนู เจ้าหน้าที่และระบบ) เพื่อดูผลประเมิน' : ratingsErr ? `โหลดผลประเมินไม่สำเร็จ: ${ratingsErr} — หากเพิ่งปรับปรุงเว็บไซต์ กรุณารัน supabase/schema.sql ใหม่ทั้งไฟล์` : '';
@@ -1979,16 +1988,34 @@ function ratingsView() {
   }).join('') || '<p class="muted">ยังไม่มีข้อมูล</p>';
   const maxN = Math.max(1, ...[5, 4, 3, 2, 1].map(k => R.filter(r => r.overall === k).length));
   $('#rtDist').innerHTML = [5, 4, 3, 2, 1].map(k => bar(`${stars(k)} ${RATING_WORDS[k]}`, R.filter(r => r.overall === k).length, maxN, 'var(--brand)', ' คน')).join('');
-  $('#rtList').innerHTML = R.length ? R.slice(0, 50).map(r => {
+  const wait = R.filter(revWait);
+  if (wait.length) $('#rtNote').innerHTML += note('warn', 'star', `<b>มีความคิดเห็นรอตรวจก่อนแสดงในหน้ารีวิว ${wait.length} รายการ</b><br>${isAdmin() ? 'ไม่แสดงเฉพาะข้อความที่มีข้อมูลส่วนบุคคล คำไม่สุภาพ หรือไม่เกี่ยวกับการเช่า คะแนนยังนับรวมทุกราย' : 'ผู้ดูแลระบบเป็นผู้ตรวจและเลือกแสดง'}`);
+  $('#rtList').innerHTML = R.length ? [...wait, ...R.filter(r => !revWait(r))].slice(0, 50).map(r => {
     const q = byRef.get(r.ref);
     return `<div class="evrow" style="--c:${r.overall >= 4 ? 'var(--ok)' : r.overall === 3 ? '#D97706' : 'var(--bad)'}">
       <span class="stars" aria-label="${r.overall} จาก 5">${stars(r.overall)}</span>
       <div style="flex:1;min-width:0"><b>${r.overall}/5 ${RATING_WORDS[r.overall]}</b> · <span class="small muted">${esc(new Date(r.created_at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }))}${q ? ' · ' + esc(CARS[q.car].name) + ' · เดินทาง ' + thDate(q.date) : ''}</span>
-        ${r.comment ? `<br>“${esc(r.comment)}”` : '<br><span class="small muted">ไม่มีความคิดเห็น</span>'}</div>
+        ${r.comment ? `<br>“${esc(r.comment)}”` : '<br><span class="small muted">ไม่มีความคิดเห็น</span>'}${revState(r)}</div>
       <button type="button" class="btn small line" data-rref="${r.ref}">${r.ref}</button></div>`;
   }).join('') : '<p class="muted">ยังไม่มีผู้ประเมิน · เมื่อปิดงานแล้ว กดปุ่ม "ลิงก์แบบประเมิน" ที่คำขอนั้นในหน้าคำขอเช่ารถ แล้วส่งให้ผู้เช่า</p>';
 }
-$('#rtList').onclick = e => { const b = e.target.closest('[data-rref]'); if (b) openRef(b.dataset.rref); };
+$('#rtList').onclick = async e => {
+  const b = e.target.closest('[data-rref]'), v = e.target.closest('[data-rev]'), w = e.target.closest('[data-revoff]'); if (b) return openRef(b.dataset.rref);
+  if (w) {
+    const ref = w.dataset.revoff;
+    if (!(await ask({ title: 'บันทึกว่าผู้เช่าถอนความยินยอมหรือไม่?', ok: 'บันทึกการถอนความยินยอม', body: `ความคิดเห็นของ ${esc(ref)} จะไม่แสดงในหน้ารีวิวอีก และเปิดกลับไม่ได้ ส่วนคะแนนยังนับรวม` }))) return;
+    $$(`#rtList [data-rev="${ref}"], #rtList [data-revoff="${ref}"]`).forEach(x => x.disabled = true);
+    try { await withTimeout(sbWithdrawReview(ref), 12000); const r = RATINGS?.find(x => x.ref === ref); if (r) r.pub = r.shown = false; toast('บันทึกการถอนความยินยอมแล้ว'); }
+    catch (err) { toast('บันทึกไม่สำเร็จ: ' + err.message, true); }
+    ratingsView(); alerts(); $(`#rtList [data-rref="${ref}"]`)?.focus({ preventScroll: true }); return;
+  }
+  if (!v) return;
+  const ref = v.dataset.rev, show = v.dataset.on === '1'; $$(`#rtList [data-rev="${ref}"], #rtList [data-revoff="${ref}"]`).forEach(x => x.disabled = true);
+  try { await withTimeout(sbSetReview(ref, show), 12000); const r = RATINGS?.find(x => x.ref === ref); if (r) r.shown = show; toast(show ? 'แสดงความคิดเห็นในหน้ารีวิวแล้ว' : 'ไม่แสดงความคิดเห็นนี้แล้ว'); }
+  catch (err) { toast('บันทึกไม่สำเร็จ: ' + err.message, true); }
+  ratingsView(); alerts();
+  $(`#rtList [data-rev="${ref}"]`)?.focus({ preventScroll: true });
+};
 $('#rtReload').onclick = async () => { await loadRatings(); ratingsView(); alerts(); toast('โหลดผลประเมินล่าสุดแล้ว'); };
 // ช่องข้อความที่ขึ้นต้นด้วย = + - @ โปรแกรมตารางจะรันเป็นสูตร (ชื่อผู้เช่าเป็นข้อความที่คนนอกส่งมา) → นำหน้าด้วย ' ให้เป็นข้อความ
 const csvCell = c => {
@@ -2084,9 +2111,12 @@ function showGate(msg) {
 }
 // ระหว่างรอ: ปุ่มหมุน (js/okbtn.js) และบอกโปรแกรมอ่านหน้าจอด้วยข้อความที่มองไม่เห็น · เกิน 8 วินาทีจึงแสดงข้อความ
 function gateBusy(btn, res, text) {
-  const b = okButton(btn); btn.disabled = true; b.load(); res.innerHTML = `<span class="sronly">${text}</span>`;
+  const b = okButton(btn); btn.disabled = true; b.load();
+  // ข้อความเดิมยังกินที่อยู่แบบมองไม่เห็น: ปุ่มไม่เลื่อน คนที่กดสองครั้งติดกันจึงไม่ไปโดนลิงก์ข้างล่าง
+  const say = t => { const old = $('.note', res); res.innerHTML = `<span class="sronly">${t}</span>`; if (old) { old.style.visibility = 'hidden'; res.append(old); } };
+  say(text);
   const slow = setTimeout(() => { res.innerHTML = note('', 'refresh', 'ใช้เวลานานกว่าปกติ กรุณารอสักครู่ หรือตรวจสอบการเชื่อมต่ออินเทอร์เน็ต'); icons(res); }, 8000);
-  return { ok() { clearTimeout(slow); res.innerHTML = `<span class="sronly">${btn.dataset.ok}</span>`; return b.done(); }, end() { clearTimeout(slow); btn.disabled = false; b.reset(); } };
+  return { ok() { clearTimeout(slow); say(btn.dataset.ok); return b.done(); }, end() { clearTimeout(slow); btn.disabled = false; b.reset(); } };
 }
 $('#gateForm').onsubmit = async e => {
   e.preventDefault();
@@ -2110,14 +2140,15 @@ $('#mfaGate').onsubmit = async e => {
   e.preventDefault();
   const i = $('#mfaCode'), code = codeOf(i), res = $('#mfaRes');
   if (code.length !== 6) { i.focus(); return res.innerHTML = note('bad', 'alert', 'กรุณากรอกรหัส 6 หลัก'); }
-  const busy = gateBusy($('#mfaGate .okbtn'), res, 'กำลังตรวจสอบรหัส…');
+  const busy = gateBusy($('#mfaGate .okbtn'), res, 'กำลังตรวจสอบรหัส…'), back = $('#mfaBack');
+  back.disabled = true;   // เปลี่ยนบัญชีระหว่างตรวจรหัสจะออกจากระบบทั้งที่หลังบ้านกำลังเปิด
   try {
     const ok = await sbMfaVerify(code);
     await sbLogLogin('login');
     if (!ok) { await sbLogout(); showGate('บัญชีนี้ยังไม่ได้รับสิทธิ์เจ้าหน้าที่ กรุณาติดต่อผู้ดูแลระบบ'); return; }
     await startApp(busy.ok());
   } catch (err) { res.innerHTML = note('bad', 'alert', esc(err.message)); icons(res); i.select(); }
-  finally { busy.end(); }
+  finally { busy.end(); back.disabled = false; }
 };
 $('#mfaBack').onclick = async () => { try { await sbLogout(); } catch {} sbNeedMfa = false; showGate(); };
 
@@ -2673,7 +2704,7 @@ function startStaffLive() {
 async function startApp(hello) {   // hello = รอปุ่มแสดงผลสำเร็จ · เริ่มดึงข้อมูลไปพร้อมกันจึงไม่เข้าช้าลง
   if (SB_ON) save(load().filter(q => !isSample(q)));   // ข้อมูลตัวอย่างค้างจากรุ่นก่อน ห้ามปนคิวจริง
   const sync = syncAll();
-  if (hello) await hello;
+  if (hello) { await hello; if (SB_ON && !sbStaff) return showGate(); }   // ออกจากระบบไปแล้วระหว่างรอ
   $('#gate').hidden = true; $('.app').hidden = false;
   sbPanel();
   showSync(await sync);
