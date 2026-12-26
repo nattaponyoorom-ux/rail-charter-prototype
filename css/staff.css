@@ -46,6 +46,24 @@
 .ndline summary { cursor: pointer; }
 .gatebox .pw input { padding-right: 60px; }
 #gateForm { margin-top: 20px; }
+/* ปุ่มเข้าสู่ระบบ: หุบเป็นวงกลมหมุน แล้วกางเป็นปุ่มเขียวพร้อมเครื่องหมายถูก (js/okbtn.js) */
+.gatebox .actions .okbtn { position: relative; align-self: center; overflow: hidden; border: 0; padding-block: 14px; }
+.okbtn.on { padding: 0; min-height: 0; transition: none; }
+.okbtn.on:disabled { opacity: 1; cursor: progress; }
+.okb-t { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.okb-g, .okb-s, .okb-d { position: absolute; opacity: 0; pointer-events: none; }
+.okbtn.on:not(.calm) .okb-t, .okb-d { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
+.okb-g { inset: 0; background: var(--ok); }
+.okb-d { inset: 0 auto 0 50%; translate: -50% 0; }
+.okb-d svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.okb-s { left: 50%; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: conic-gradient(#fff0 0 10%, #fff 85%, #fff0 85%); -webkit-mask: radial-gradient(circle closest-side, #0000 68%, #000 72%); mask: radial-gradient(circle closest-side, #0000 68%, #000 72%); }
+/* เครื่องที่ตั้งลดการเคลื่อนไหว: ไม่หุบไม่หมุน เปลี่ยนเป็นข้อความแทน */
+.okbtn.calm { padding: 14px 20px; }
+.okbtn.calm .okb-t > * { display: none; }
+.okbtn.calm .okb-t { font-size: 0; }
+.okbtn.calm .okb-t::after { content: attr(data-wait); font-size: 1rem; }
+.okbtn.calm.ok .okb-t { opacity: 0; }
+.okbtn.calm.ok :is(.okb-g, .okb-d) { opacity: 1; }
 .gatebox .actions .btn.line:hover { background: var(--soft); color: var(--brand); }
 #actDlg, #t-sb { overflow-wrap: anywhere; }
 .req-steps li.done { border-color: var(--ok); color: var(--ok); font-weight: 500; }

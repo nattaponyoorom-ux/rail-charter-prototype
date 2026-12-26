@@ -2082,38 +2082,42 @@ function showGate(msg) {
   window.appReady?.();
   $(sbNeedMfa ? '#mfaCode' : '#gateId').focus();
 }
+// ระหว่างรอ: ปุ่มหมุน (js/okbtn.js) และบอกโปรแกรมอ่านหน้าจอด้วยข้อความที่มองไม่เห็น · เกิน 8 วินาทีจึงแสดงข้อความ
+function gateBusy(btn, res, text) {
+  const b = okButton(btn); btn.disabled = true; b.load(); res.innerHTML = `<span class="sronly">${text}</span>`;
+  const slow = setTimeout(() => { res.innerHTML = note('', 'refresh', 'ใช้เวลานานกว่าปกติ กรุณารอสักครู่ หรือตรวจสอบการเชื่อมต่ออินเทอร์เน็ต'); icons(res); }, 8000);
+  return { ok() { clearTimeout(slow); res.innerHTML = `<span class="sronly">${btn.dataset.ok}</span>`; return b.done(); }, end() { clearTimeout(slow); btn.disabled = false; b.reset(); } };
+}
 $('#gateForm').onsubmit = async e => {
   e.preventDefault();
-  const f = e.target, btn = e.submitter, login = f.login.value.trim();
+  const f = e.target, login = f.login.value.trim();
   if (!login || !f.password.value) return $('#gateRes').innerHTML = note('bad', 'alert', 'กรุณากรอกรหัสพนักงาน/ชื่อผู้ใช้ และรหัสผ่าน');
-  if (btn) btn.disabled = true;
-  $('#gateRes').innerHTML = note('', 'refresh', 'กำลังเข้าสู่ระบบ…');
-  icons($('#gate'));
+  const busy = gateBusy($('#gateForm .okbtn'), $('#gateRes'), 'กำลังเข้าสู่ระบบ…');
   try {
     const ok = await sbLogin(login, f.password.value);
     f.password.value = '';
     if (sbNeedMfa) { showGate(); return icons($('#gate')); }   // เปิดยืนยันสองขั้นไว้: ถามรหัส 6 หลักก่อน
     await sbLogLogin('login');   // บัญชีที่ไม่ใช่เจ้าหน้าที่ ฐานข้อมูลบันทึกเป็น "ถูกปฏิเสธ"
     if (!ok) { await sbLogout(); throw new Error('บัญชีนี้ยังไม่ได้รับสิทธิ์เจ้าหน้าที่ กรุณาติดต่อผู้ดูแลระบบ'); }
+    await startApp(busy.ok());
     $('#gateRes').innerHTML = '';
-    await startApp();
   } catch (err) { $('#gateRes').innerHTML = note('bad', 'alert', esc(err.message)); icons($('#gate')); }
-  finally { if (btn) btn.disabled = false; }
+  finally { busy.end(); }
 };
 // รหัส 6 หลัก: รับเลขไทย เว้นวรรคหรือขีดที่ติดมาจากการวาง
 const codeOf = i => asciiText(i.value).replace(/\D/g, '');
 $('#mfaGate').onsubmit = async e => {
   e.preventDefault();
-  const i = $('#mfaCode'), code = codeOf(i), btn = $('#mfaGate .btn.grad'), res = $('#mfaRes');
+  const i = $('#mfaCode'), code = codeOf(i), res = $('#mfaRes');
   if (code.length !== 6) { i.focus(); return res.innerHTML = note('bad', 'alert', 'กรุณากรอกรหัส 6 หลัก'); }
-  btn.disabled = true; res.innerHTML = note('', 'refresh', 'กำลังตรวจสอบรหัส…'); icons(res);
+  const busy = gateBusy($('#mfaGate .okbtn'), res, 'กำลังตรวจสอบรหัส…');
   try {
     const ok = await sbMfaVerify(code);
     await sbLogLogin('login');
     if (!ok) { await sbLogout(); showGate('บัญชีนี้ยังไม่ได้รับสิทธิ์เจ้าหน้าที่ กรุณาติดต่อผู้ดูแลระบบ'); return; }
-    await startApp();
+    await startApp(busy.ok());
   } catch (err) { res.innerHTML = note('bad', 'alert', esc(err.message)); icons(res); i.select(); }
-  finally { btn.disabled = false; }
+  finally { busy.end(); }
 };
 $('#mfaBack').onclick = async () => { try { await sbLogout(); } catch {} sbNeedMfa = false; showGate(); };
 
@@ -2666,11 +2670,13 @@ function startStaffLive() {
   });
 }
 // ---------- เริ่มต้น ----------
-async function startApp() {
+async function startApp(hello) {   // hello = รอปุ่มแสดงผลสำเร็จ · เริ่มดึงข้อมูลไปพร้อมกันจึงไม่เข้าช้าลง
+  if (SB_ON) save(load().filter(q => !isSample(q)));   // ข้อมูลตัวอย่างค้างจากรุ่นก่อน ห้ามปนคิวจริง
+  const sync = syncAll();
+  if (hello) await hello;
   $('#gate').hidden = true; $('.app').hidden = false;
   sbPanel();
-  if (SB_ON) save(load().filter(q => !isSample(q)));   // ข้อมูลตัวอย่างค้างจากรุ่นก่อน ห้ามปนคิวจริง
-  showSync(await syncAll());
+  showSync(await sync);
   await Promise.all([loadEvents(), loadRatings(), loadChanges(), loadChats(), loadPays(), ovLoad()]);
   rateForm(currentRates()); destForm(); placeForm(true); setForm(); walkInit();
   render();

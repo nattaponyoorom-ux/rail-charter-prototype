@@ -8,30 +8,31 @@
 <title>ระบบเจ้าหน้าที่ · เช่ารถโดยสารจัดเฉพาะ</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="script" href="js/head.js?v=20261226e">
-<link rel="preload" as="script" href="js/guard.js?v=20261226e">
-<link rel="stylesheet" href="css/style.css?v=20261226e">
-<link rel="stylesheet" href="css/staff.css?v=20261226e">
+<link rel="preload" as="script" href="js/head.js?v=20261226f">
+<link rel="preload" as="script" href="js/guard.js?v=20261226f">
+<link rel="stylesheet" href="css/style.css?v=20261226f">
+<link rel="stylesheet" href="css/staff.css?v=20261226f">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
 <!-- ขอไฟล์ทั้งหมดพร้อมกัน: รายชื่อต้องตรงกับ <script defer> ท้ายหน้า (tests/run.py check ตรวจให้) -->
-<link rel="preload" as="script" href="js/stations.js?v=20261226e">
-<link rel="preload" as="script" href="js/data.js?v=20261226e">
-<link rel="preload" as="script" href="js/icons.js?v=20261226e">
-<link rel="preload" as="script" href="js/core.js?v=20261226e">
-<link rel="preload" as="script" href="js/picker.js?v=20261226e">
-<link rel="preload" as="script" href="js/cloud.js?v=20261226e">
-<link rel="preload" as="script" href="js/stats.js?v=20261226e">
-<link rel="preload" as="script" href="js/evaluate.js?v=20261226e">
-<link rel="preload" as="script" href="js/desk.js?v=20261226e">
-<link rel="preload" as="script" href="js/dash.js?v=20261226e">
-<link rel="preload" as="script" href="js/board.js?v=20261226e">
-<link rel="preload" as="script" href="js/pwmeter.js?v=20261226e">
-<link rel="preload" as="script" href="js/staff.js?v=20261226e">
+<link rel="preload" as="script" href="js/stations.js?v=20261226f">
+<link rel="preload" as="script" href="js/data.js?v=20261226f">
+<link rel="preload" as="script" href="js/icons.js?v=20261226f">
+<link rel="preload" as="script" href="js/core.js?v=20261226f">
+<link rel="preload" as="script" href="js/picker.js?v=20261226f">
+<link rel="preload" as="script" href="js/cloud.js?v=20261226f">
+<link rel="preload" as="script" href="js/stats.js?v=20261226f">
+<link rel="preload" as="script" href="js/evaluate.js?v=20261226f">
+<link rel="preload" as="script" href="js/desk.js?v=20261226f">
+<link rel="preload" as="script" href="js/dash.js?v=20261226f">
+<link rel="preload" as="script" href="js/board.js?v=20261226f">
+<link rel="preload" as="script" href="js/pwmeter.js?v=20261226f">
+<link rel="preload" as="script" href="js/okbtn.js?v=20261226f">
+<link rel="preload" as="script" href="js/staff.js?v=20261226f">
 <link rel="preconnect" href="https://vrqmzvtslpmfoetushpj.supabase.co" crossorigin>
 <link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous">
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous">
-<script src="js/head.js?v=20261226e"></script>
-<script src="js/guard.js?v=20261226e"></script>
+<script src="js/head.js?v=20261226f"></script>
+<script src="js/guard.js?v=20261226f"></script>
 <link rel="icon" href="photos/school-logo-160.webp">
 </head>
 <body>
@@ -51,7 +52,7 @@
         <div class="pw"><input id="gatePw" name="password" type="password" autocomplete="current-password" enterkeyhint="go" maxlength="72" required>
           <button type="button" class="pwtoggle" aria-label="แสดงรหัสผ่าน" aria-pressed="false"></button></div></div>
         <div id="gateRes" role="alert"></div>
-        <div class="actions gi" style="--d:500"><button class="btn grad"><i data-ic="shield"></i> เข้าสู่ระบบ</button><a class="btn line" href="index.html">กลับหน้าเว็บไซต์ลูกค้า</a></div>
+        <div class="actions gi" style="--d:500"><button class="btn grad okbtn" data-wait="กำลังเข้าสู่ระบบ…" data-ok="เข้าสู่ระบบสำเร็จ"><span class="okb-t"><i data-ic="shield"></i> เข้าสู่ระบบ</span></button><a class="btn line" href="index.html">กลับหน้าเว็บไซต์ลูกค้า</a></div>
         <p class="small muted gi" style="margin:20px 0 0;--d:600">หากลืมรหัสผ่าน กรุณาติดต่อผู้ดูแลระบบเพื่อตั้งรหัสผ่านใหม่</p>
       </form>
       <form id="mfaGate" hidden novalidate>
@@ -59,7 +60,7 @@
         <label for="mfaCode">รหัส 6 หลัก</label>
         <input id="mfaCode" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required class="codein">
         <div id="mfaRes" role="alert"></div>
-        <div class="actions"><button class="btn grad"><i data-ic="shield"></i> ยืนยัน</button><button type="button" class="btn line" id="mfaBack">ใช้บัญชีอื่น</button></div>
+        <div class="actions"><button class="btn grad okbtn" data-wait="กำลังตรวจสอบรหัส…" data-ok="ยืนยันตัวตนสำเร็จ"><span class="okb-t"><i data-ic="shield"></i> ยืนยัน</span></button><button type="button" class="btn line" id="mfaBack">ใช้บัญชีอื่น</button></div>
         <p class="small muted" style="margin:20px 0 0">หากโทรศัพท์สูญหายหรือไม่มีแอปพลิเคชันแล้ว กรุณาติดต่อผู้ดูแลระบบท่านอื่นเพื่อยกเลิกการยืนยันสองขั้น</p>
       </form>
     </div>
@@ -962,19 +963,20 @@
   <div id="findRes" role="listbox" aria-label="ผลการค้นหา"></div>
   <p class="small muted findkeys"><kbd>↑</kbd><kbd>↓</kbd> เลือก <kbd>Enter</kbd> เปิด <kbd>Esc</kbd> ปิด</p>
 </dialog>
-<script defer src="js/stations.js?v=20261226e"></script>
-<script defer src="js/data.js?v=20261226e"></script>
-<script defer src="js/icons.js?v=20261226e"></script>
+<script defer src="js/stations.js?v=20261226f"></script>
+<script defer src="js/data.js?v=20261226f"></script>
+<script defer src="js/icons.js?v=20261226f"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-<script defer src="js/core.js?v=20261226e"></script>
-<script defer src="js/picker.js?v=20261226e"></script>
-<script defer src="js/cloud.js?v=20261226e"></script>
-<script defer src="js/stats.js?v=20261226e"></script>
-<script defer src="js/evaluate.js?v=20261226e"></script>
-<script defer src="js/desk.js?v=20261226e"></script>
-<script defer src="js/dash.js?v=20261226e"></script>
-<script defer src="js/board.js?v=20261226e"></script>
-<script defer src="js/pwmeter.js?v=20261226e"></script>
-<script defer src="js/staff.js?v=20261226e"></script>
+<script defer src="js/core.js?v=20261226f"></script>
+<script defer src="js/picker.js?v=20261226f"></script>
+<script defer src="js/cloud.js?v=20261226f"></script>
+<script defer src="js/stats.js?v=20261226f"></script>
+<script defer src="js/evaluate.js?v=20261226f"></script>
+<script defer src="js/desk.js?v=20261226f"></script>
+<script defer src="js/dash.js?v=20261226f"></script>
+<script defer src="js/board.js?v=20261226f"></script>
+<script defer src="js/pwmeter.js?v=20261226f"></script>
+<script defer src="js/okbtn.js?v=20261226f"></script>
+<script defer src="js/staff.js?v=20261226f"></script>
 </body>
 </html>
