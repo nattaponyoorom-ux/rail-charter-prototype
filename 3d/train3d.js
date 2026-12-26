@@ -6,12 +6,13 @@
   'use strict';
   const here = document.currentScript.src, at = name => new URL(name, here).href + new URL(here).search;      // ไฟล์ข้างเคียง ใช้เลขรุ่น ?v= เดียวกับไฟล์นี้
   const MARKS = true;                                       // false = ซ่อนตราและตัวอักษรของการรถไฟฯ ทั้งขบวน (ระหว่างรออนุญาต)
-  const NAME = { car1: 'ตู้ 1 Leisure', car2: 'ตู้ 2 เบาะแดง', car3: 'ตู้ 3 เบาะเขียว', car4: 'ตู้ 4 เบาะน้ำเงิน', car5: 'ตู้ 5 Group', loco: 'QSY หัวรถจักร' };
+  const NAME = { car1: 'ตู้ 1 Leisure', car2: 'ตู้ 2 เบาะแดง', car3: 'ตู้ 3 เบาะเขียว', car4: 'ตู้ 4 เบาะน้ำเงิน', car5: 'ตู้ 5 Group', power: 'Power ตู้ปั่นไฟ', loco: 'QSY หัวรถจักร' };
   const ABOUT = {
     all: 'ขบวน 5\u00a0คัน ยาวรวมประมาณ 107\u00a0เมตร เลือกวิธีดูและตู้ที่ต้องการดูได้',
     idle: 'ขบวนจอดอยู่ ยังไม่มีหัวรถจักร กด “ให้รถวิ่ง” เพื่อต่อหัวรถจักรฝั่งตู้ 5 แล้วออกรถ',
     run: 'หัวรถจักร QSY ลากขบวนผ่านทุ่งนา เลือกมุมกล้องได้ใต้ภาพ หรือกด “เดินในรถ” แล้วนั่งชมวิวข้างทาง',
     loco: 'หัวรถจักรดีเซลไฟฟ้า QSY (CRRC CDA5B1) ยาว 20.8\u00a0เมตร กำลัง 3,218\u00a0แรงม้า ความเร็วสูงสุด 120\u00a0กม./ชม.',
+    power: 'ตู้ปั่นไฟ (Power Car บฟก.ป.) ผลิตไฟฟ้าจ่ายให้ตู้โดยสาร กด “รถวิ่ง” เพื่อดูตอนต่อกับขบวน สัดส่วนวัดจากภาพถ่ายรถจริง',
     seat: 'นั่งอยู่ ลากภาพเพื่อชมวิว กด “ลุก” หรือเดินต่อเพื่อลุกจากเก้าอี้',
     leisure: 'Leisure Car: โต๊ะอาหาร เคาน์เตอร์บาร์ และมุมชมวิวปลายตู้',
     passenger: 'Passenger Car: 52\u00a0ที่นั่ง พร้อมเคาน์เตอร์ริมหน้าต่างและโซนเก้าอี้เดี่ยว VVIP',
@@ -21,7 +22,7 @@
   const SIGN = {                                                           // รูปบนปุ่มวิธีดู: ลูกศรวน รถไฟ กล่องเปิดฝา คนเดิน
     out: 'M20.5 12a8.5 8.5 0 1 1-2.6-6.1M20.5 3v5h-5', run: 'M8 3.5h8a3 3 0 0 1 3 3V14a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6.5a3 3 0 0 1 3-3zM5 10.5h14M9 13.8h.01M15 13.8h.01M8.5 17L6 20.5M15.5 17l2.5 3.5',
     roof: 'M4 11.5V20h16v-8.5zM3.5 8L19 3.5', walk: 'M13 3.3a1.3 1.3 0 1 0 .01 0M8.5 20.5l2.5-5.5 1.5-6-3.5 2v3M12.5 9l2 2.8 3 .7M11 15l3.5 2 .5 3.5' };
-  const SHOT = ['ด้านข้าง', 'เฉียงหน้า', 'ทั้งขบวน', 'ท้ายขบวน'], COUPLE = { loco_a: 'ต่อฝั่งตู้ 1', loco_b: 'ต่อฝั่งตู้ 5' };
+  const SHOT = ['ด้านข้าง', 'เฉียงหน้า', 'ทั้งขบวน', 'ท้ายขบวน'], COUPLE = { a: 'ต่อฝั่งตู้ 1', b: 'ต่อฝั่งตู้ 5' };
   const STICK = { out: ['ขยับมุมมองขึ้น', 'หมุนไปทางขวา', 'ขยับมุมมองลง', 'หมุนไปทางซ้าย'], walk: ['เดินหน้า', 'หันขวา', 'ถอยหลัง', 'หันซ้าย'] };
   const HINT = { out: 'ลากภาพเพื่อหมุนดู', walk: 'ดันวงกลมเพื่อเดิน แตะเก้าอี้เพื่อนั่ง', keys: 'กดลูกศรหรือ W\u00a0A\u00a0S\u00a0D เพื่อเดิน คลิกเก้าอี้เพื่อนั่ง' };
   /* แถบปุ่มใต้ภาพบนคอมพิวเตอร์: [ปุ่ม (ชื่อบนปุ่ม รหัสแป้น), คำอธิบาย] ปุ่มสว่างเมื่อกดแป้น และคลิกที่ปุ่มแทนได้ */
@@ -41,6 +42,7 @@
     ['', 'ภายในรถเดินถึงกันได้ทั้ง 5\u00a0ตู้ ประตูเชื่อมตู้เปิดเองเมื่อเดินเข้าใกล้ กด “วิ่ง” เพื่อเคลื่อนที่เร็วขึ้น “ย่อตัว” เพื่อมองจากระดับต่ำ และแตะเก้าอี้หรือกด “นั่ง” เพื่อนั่ง'],
     ['', 'ปุ่ม “ให้รถวิ่ง” มุมขวาบนของภาพ: กดเพื่อให้ขบวนวิ่งหรือหยุด ใช้ได้ทั้งนอกรถและขณะนั่งอยู่ในรถ'],
     ['', 'หัวรถจักร QSY: กดปุ่ม “ต่อฝั่งตู้ 1” หรือ “ต่อฝั่งตู้ 5” เพื่อเพิ่ม กดซ้ำเพื่อนำออก ขบวนวิ่งไปทางฝั่งที่ต่อหัวรถจักรไว้'],
+    ['', 'ตู้ปั่นไฟ (Power Car): ขึ้นเองเมื่อกด “รถวิ่ง” อยู่ระหว่างหัวรถจักรกับตู้โดยสาร เลือกย้ายฝั่งหรือนำออกได้ด้วยปุ่มแถว “เพิ่มตู้ปั่นไฟ”'],
     ['t3-mouse', 'เมาส์: ลากภาพเพื่อหมุนหรือหันมอง คลิกที่ภาพแล้วเลื่อนล้อเพื่อซูม'],
     ['t3-touch', 'จอสัมผัส: ลากภาพเพื่อหมุนหรือหันมอง ถ่างหรือหุบสองนิ้วเพื่อซูม เลื่อนสองนิ้วพร้อมกันเพื่อดูตามขบวน'],
     ['t3-keys', 'แป้นพิมพ์ในรถ: ลูกศรขึ้นลงหรือ W\u00a0S เพื่อเดิน ลูกศรซ้ายขวาเพื่อหัน A\u00a0D เพื่อก้าวข้าง Shift เพื่อวิ่ง C เพื่อย่อตัว E เพื่อนั่งหรือลุก Page\u00a0Up และ Page\u00a0Down เพื่อเงยและก้ม Esc เพื่อออกจากรถ'],
@@ -70,7 +72,8 @@
     }));
     const nod = group('t3-row t3-nod', 'มองและซูม', [['มองขึ้น', () => v.turn(0, -12)], ['มองลง', () => v.turn(0, 12)], ['ซูมเข้า', () => v.zoom(1.25)], ['ซูมออก', () => v.zoom(1 / 1.25)]].map(([s, f]) => button(s, f)));
     const shots = group('t3-row t3-shots', 'มุมกล้อง', [el('span', '', 'มุมกล้อง'), ...SHOT.map((s, i) => button(s, () => { v.shot(i); seek(); }))]);
-    const locos = group('t3-row t3-locos', 'เพิ่มหัวรถจักร QSY ต่อได้ทั้งสองฝั่ง', [el('span', '', 'เพิ่มหัวรถจักร'), ...Object.keys(COUPLE).map(id => button(COUPLE[id], () => { v.couple(id, !v.hitched[id]); seek(); }))]);
+    const joint = (kind, label, name) => group('t3-row t3-' + kind + 's', label + ' ต่อได้ทั้งสองฝั่ง', [el('span', '', name), ...Object.keys(COUPLE).map(e => { const id = kind + '_' + e, b = button(COUPLE[e], () => { v.couple(id, !v.hitched[id]); seek(true); }, COUPLE[e] + ' ' + (kind === 'loco' ? 'หัวรถจักร' : 'ตู้ปั่นไฟ')); b.dataset.id = id; return b; })]);
+    const locos = joint('loco', 'เพิ่มหัวรถจักร QSY', 'เพิ่มหัวรถจักร'), powers = joint('power', 'เพิ่มตู้ปั่นไฟ (Power Car)', 'เพิ่มตู้ปั่นไฟ');
     const spots = group('t3-row t3-spots', 'ไปที่จุดอื่นในตู้นี้', []), again = button('ลองอีกครั้ง', start), stage = el('div', 't3-stage'), root = el('div', 't3');
 
     /* จอยสติ๊ก: ดันค้างไว้ = เคลื่อนต่อเนื่อง · แตะลูกศรหรือกด Enter = ทีละจังหวะ */
@@ -175,7 +178,7 @@
     how.append(el('summary', '', 'วิธีควบคุม'), ...HOW.map(h => el('p', h[0], h[1]))); how.lastChild.id = 't3-keys'; how.append(redo); spots.hidden = nod.hidden = shots.hidden = acts.hidden = go.hidden = again.hidden = true;
     about.setAttribute('role', 'status'); canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-describedby', 't3-keys'); canvas.setAttribute('aria-label', 'แบบจำลอง 3 มิติ');
     still.alt = 'ภาพนิ่งแบบจำลองขบวน SRT Royal Blossom 5 คัน สีแดงคาดทอง มองเฉียงจากปลายขบวน'; still.loading = 'lazy'; still.src = at('royal-blossom.jpg');
-    stage.append(still, canvas, hud, pad, acts, side, top); root.append(stage, coach, caps, about, mode, cars, el('div', 't3-cut'), shots, locos, spots, nod, again, how, el('p', 't3-note', NOTE));
+    stage.append(still, canvas, hud, pad, acts, side, top); root.append(stage, coach, caps, about, mode, cars, el('div', 't3-cut'), shots, locos, powers, spots, nod, again, how, el('p', 't3-note', NOTE));
 
     /* แป้นพิมพ์: W A S D หมุนดูนอกรถและเดินในรถ · ใช้ตำแหน่งปุ่ม จึงกดได้แม้ตั้งแป้นเป็นภาษาไทย · ฟังทั้งหน้า เพราะ Safari ไม่ย้ายโฟกัสมาที่ปุ่มที่คลิก */
     const down = new Set(), WALK = { ArrowUp: [1, 0, 0], KeyW: [1, 0, 0], ArrowDown: [-1, 0, 0], KeyS: [-1, 0, 0], ArrowLeft: [0, -1, 0], ArrowRight: [0, 1, 0], KeyA: [0, 0, -1], KeyD: [0, 0, 1] };
@@ -214,8 +217,9 @@
     box.replaceChildren(root);
 
     const pinned = () => getComputedStyle(stage).position === 'sticky';
-    function seek() {                                                     // กดปุ่มแล้วเห็นภาพเสมอ แม้จอเตี้ย · เว้นที่ให้หัวกล่อง (--t3-top) · มือถือตรึงภาพไว้แล้ว ไม่ต้องเลื่อน
+    function seek(soft) {                                                  // กดปุ่มแล้วเห็นภาพเสมอ แม้จอเตี้ย · เว้นที่ให้หัวกล่อง (--t3-top) · มือถือตรึงภาพไว้แล้ว ไม่ต้องเลื่อน
       if (big || pinned()) return;
+      if (soft) { const r = stage.getBoundingClientRect(); if (Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) > r.height * .55) return; }      // ปุ่มต่อรถ: เห็นภาพเกินครึ่งแล้วไม่เลื่อน ปุ่มที่กดจึงไม่หายไปจากจอ
       const top = parseFloat(getComputedStyle(root).getPropertyValue('--t3-top')) || 0;
       stage.style.scrollMargin = top + 8 + 'px 0 8px';
       stage.scrollIntoView({ block: 'nearest', behavior: 'instant' });
@@ -231,7 +235,7 @@
       if (stage.contains(now)) now.focus({ preventScroll: true }); else if (now === fold) wide.focus({ preventScroll: true });
     }
     function ready(ok) { canvas.hidden = !ok; still.hidden = ok; root.querySelectorAll('.t3-row button, .t3-stage button').forEach(b => { b.disabled = !ok; }); hud.hidden = !ok; coach.hidden = true; }
-    function tuck(yes) { caps.hidden = mode.hidden = cars.hidden = pad.hidden = side.hidden = top.hidden = locos.hidden = how.hidden = yes; }
+    function tuck(yes) { caps.hidden = mode.hidden = cars.hidden = pad.hidden = side.hidden = top.hidden = locos.hidden = powers.hidden = how.hidden = yes; }
     function fail(text, retry) { fill(false); ready(false); tuck(true); spots.hidden = nod.hidden = shots.hidden = acts.hidden = true; again.hidden = !retry; about.textContent = text; }
 
     async function start() {
@@ -260,9 +264,9 @@
       const c = v.car, move = s.run >= 0, now = s.inside ? 'walk' : move ? 'run' : s.roof ? 'roof' : 'out', kind = s.inside ? 'walk' : 'out';
       modes.forEach((m, i) => mode.children[i].setAttribute('aria-pressed', String(m === now)));
       [...cars.children].forEach((b, i) => b.setAttribute('aria-pressed', String(ids[i] === s.car)));
-      spots.hidden = nod.hidden = acts.hidden = !s.inside; shots.hidden = !move; locos.hidden = s.inside || !!c; go.hidden = !s.inside && !move; stage.classList.toggle('t3-in', s.inside); spare();
+      spots.hidden = nod.hidden = acts.hidden = !s.inside; shots.hidden = !move; locos.hidden = powers.hidden = s.inside || !!c; go.hidden = !s.inside && !move; stage.classList.toggle('t3-in', s.inside); spare();
       SHOT.forEach((t, i) => shots.children[i + 1].setAttribute('aria-pressed', String(i === s.run && !v.turned)));
-      Object.keys(COUPLE).forEach((id, i) => locos.children[i + 1].setAttribute('aria-pressed', String(!!v.hitched[id])));
+      for (const b of root.querySelectorAll('[data-id]')) b.setAttribute('aria-pressed', String(!!v.hitched[b.dataset.id]));
       run.setAttribute('aria-pressed', String(s.quick)); duck.setAttribute('aria-pressed', String(s.low)); seat.textContent = s.seated ? 'ลุก' : 'นั่ง'; seat.setAttribute('aria-label', s.seated ? 'ลุกจากเก้าอี้' : 'นั่งเก้าอี้ที่ใกล้ที่สุด');
       go.querySelector('path').setAttribute('d', s.going ? PAUSE : PLAY); go.lastChild.textContent = s.going ? 'หยุดรถ' : 'ให้รถวิ่ง'; go.setAttribute('aria-label', go.lastChild.textContent);
       if (s.inside) {
@@ -274,7 +278,7 @@
       arrows.forEach((b, i) => b.setAttribute('aria-label', STICK[kind][i])); pad.setAttribute('aria-label', s.inside ? 'เดินและหัน' : 'หมุนดู');
       where.hidden = map.hidden = !s.inside; hint.hidden = !!used[kind]; if (s.seated && !sat) learnt('sit'); sat = s.seated; teach();
       hint.textContent = s.inside ? matchMedia('(hover: hover)').matches ? HINT.keys : HINT.walk : HINT.out;
-      const name = c ? NAME[s.car] : '', t = (c && c.kind !== 'loco' ? name + ' · ' : '') + ABOUT[s.seated ? 'seat' : c ? c.kind : move ? (v.hitched.loco_a || v.hitched.loco_b ? 'run' : 'idle') : 'all']; if (about.textContent !== t) about.textContent = t;
+      const name = c ? NAME[s.car] : '', t = (c && NAME[c.id] ? name + ' · ' : '') + ABOUT[s.seated ? 'seat' : c ? c.kind : move ? (v.hitched.loco_a || v.hitched.loco_b ? 'run' : 'idle') : 'all']; if (about.textContent !== t) about.textContent = t;
       canvas.setAttribute('aria-label', 'แบบจำลอง 3 มิติ ' + (name || 'ทั้งขบวน') + (move ? (s.going ? ' กำลังวิ่งผ่านทุ่งนา' : ' จอดอยู่กลางทุ่งนา') : '') + (s.seated ? ' นั่งบนเก้าอี้ มองจากในตู้' : s.inside ? ' มองจากในตู้' + (s.spot < 0 ? '' : ' บริเวณ' + c.views[s.spot].name) : s.roof ? ' เปิดหลังคาให้เห็นภายใน' : ''));
     }
     function draw(c) {                                                    // แผนที่พื้นที่เดินได้ของตู้ มองจากด้านบน

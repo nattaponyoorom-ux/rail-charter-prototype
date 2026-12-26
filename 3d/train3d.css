@@ -23,7 +23,7 @@
 .t3-cars { display: inline-flex; vertical-align: top; }
 .t3-modes, .t3-cars { align-items: stretch; }
 :is(.t3-modes, .t3-cars) .t3-btn { min-height: calc(var(--t3-b) + 4px); }
-.t3-spots, .t3-nod, .t3-shots, .t3-locos { display: inline-flex; vertical-align: top; margin-right: 24px; }
+.t3-spots, .t3-nod, .t3-shots, .t3-locos, .t3-powers { display: inline-flex; vertical-align: top; margin-right: 24px; }
 .t3-cars { gap: 4px; }
 .t3-cars .t3-btn { padding: 4px 8px; min-width: var(--t3-b); }
 .t3-cars small { display: block; font-size: .8rem; font-weight: 400; }
@@ -137,10 +137,16 @@
 @media not all and (any-pointer: coarse) { .t3-touch { display: none; } }
 @media not all and (hover: none) and (pointer: coarse) { .t3 .t3-redo { display: none; } }
 @media (hover: hover) { .t3-btn:hover:not(:disabled) { border-color: var(--brand, #17497D); } }
+@media (min-width: 1160px) {      /* กล่องกว้างเต็มที่: วิธีดูกับปุ่มเลือกตู้อยู่แถวเดียว มุมกล้องกับปุ่มต่อรถอยู่แถวเดียว ภาพจึงไม่ถูกดันขึ้น */
+  .t3-modes, .t3-shots, .t3-locos { margin-right: 14px; }
+  .t3-modes .t3-btn { min-width: 0; padding: 8px 10px; }
+  .t3-cars .t3-btn { padding: 4px 7px; }
+  :is(.t3-shots, .t3-locos, .t3-powers) .t3-btn { padding-left: 10px; padding-right: 10px; }
+}
 @media (max-width: 760px) {
   .t3-modes { display: grid; margin: 12px 0 0; }
   .t3-modes .t3-btn { flex-direction: column; gap: 2px; min-width: 0; padding: 6px 4px; }
-  .t3-cars { display: flex; margin-top: 8px; }      /* 7 ปุ่มแถวเดียว ชื่อเต็มของตู้แสดงใต้ภาพเมื่อเลือก */
+  .t3-cars { display: flex; margin-top: 8px; }      /* ปุ่มแถวเดียว ชื่อเต็มของตู้แสดงใต้ภาพเมื่อเลือก */
   .t3-cars .t3-btn { flex: 1 0 auto; min-width: 40px; padding: 4px; }
   .t3-cars small { display: none; }
   .t3-nod { display: flex; margin-right: 0; }
@@ -149,5 +155,11 @@
 }
 @media (max-width: 760px) and (max-height: 480px) { .t3-modes { padding: 4px 0; } .t3-modes .t3-btn { flex-direction: row; gap: 6px; } }
 @media (max-width: 760px) and (min-height: 560px) { .t3-stage:not(.t3-big) { position: sticky; top: var(--t3-top, 0px); z-index: 1; box-shadow: 0 0 0 8px var(--t3-bg, #F4F5F3); } }      /* เห็นภาพตลอดขณะเลื่อนกดปุ่มใต้ภาพ */
+@media (max-width: 480px) {
+  .t3-cars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }      /* 8 ปุ่ม = 2 แถว แถวละ 4 */
+  .t3-cars .t3-btn { min-width: 0; }
+  .t3-locos, .t3-powers { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; margin-right: 0; }      /* ชื่อแถวอยู่บน ปุ่มสองฝั่งอยู่คู่กัน */
+  .t3-locos > span, .t3-powers > span { grid-column: 1 / -1; }
+}
 @media (max-width: 420px) { .t3-modes .t3-btn { font-size: .9rem; padding: 6px 2px; } .t3-cars .t3-btn { font-size: .9rem; } .t3-stage .t3-top .t3-btn { padding: 0; width: var(--t3-b); } .t3-wide span { display: none; } .t3-stage .t3-hud { max-width: calc(100% - var(--t3-b) * 2 - 48px); } }
 @media (forced-colors: active) { .t3-btn[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; } .t3-knob, .t3-me, .t3-art i, .t3 kbd.on { forced-color-adjust: none; background: Highlight; } .t3 kbd.on { color: HighlightText; } }

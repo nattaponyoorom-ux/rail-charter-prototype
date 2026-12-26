@@ -3,7 +3,7 @@
      const v = new TrainViewer(canvas, { page: true });      // page: true = อยู่ในหน้าเว็บที่เลื่อนได้
      v.load(await (await fetch('royal-blossom.glb')).arrayBuffer());
      v.select('car5')  เลือกตู้ (null = ทั้งขบวน) · v.roof(true)  เปิดหลังคา · v.stand(0)  ยืนในตู้ที่จุด 0 · v.leave()  ออกจากตู้
-     v.view('run')  รถวิ่งผ่านทุ่งนา · v.shot(0)  มุมกล้องตอนวิ่ง · v.travel(true)  ให้รถวิ่งหรือหยุด · v.couple('loco_a', true)  ต่อหัวรถจักร (a = ฝั่งตู้ 1, b = ฝั่งตู้ 5)
+     v.view('run')  รถวิ่งผ่านทุ่งนา · v.shot(0)  มุมกล้องตอนวิ่ง · v.travel(true)  ให้รถวิ่งหรือหยุด · v.couple('loco_a', true)  ต่อหัวรถจักร (a = ฝั่งตู้ 1, b = ฝั่งตู้ 5) · v.couple('power_a', true)  ต่อตู้ปั่นไฟ
      v.quick = true  เดินเร็ว · v.crouch(true)  ย่อตัว · v.sit()  นั่งเก้าอี้ใกล้ที่สุด · v.rise()  ลุก
      v.zoom(1.25) · v.turn(15, 0) · v.home() · v.destroy() · v.onchange = state => {}
    ถ้าเครื่องแสดง 3 มิติไม่ได้ constructor จะ throw ให้แสดงภาพนิ่งแทน */
@@ -58,16 +58,16 @@
     // ผิวสีรถเงา: แผ่นเหล็กจริงไม่เรียบสนิท เงาสะท้อนจึงเป็นคลื่นเล็กน้อย
     'float pa=step(ro,.16)*step(.08,ro)*(1.-uK.x)*clamp(abs(V.y)*4.,.22,1.);vec2 u=vec2(vP.x+vP.z*.7,vP.y);N=normalize(N+pa*(.007+.005*sin(u.x*.83+2.*u.y))*vec3(sin(u.x*2.3+u.y*3.1)+.6*sin(u.x*5.1-u.y*2.3+1.7),sin(u.x*1.45+u.y*4.6+.6)+.6*sin(u.x*3.7+u.y*1.9),0.));' +
     'float nv=max(dot(N,V),.001);vec3 F0=mix(vec3(vC.a<.995&&uK.x<.5?.10:.04),A,me),F=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.)*mix(.55,.42,uK.x);' +
-    'float nl=max(dot(N,uL),0.);if(uK.x<.5&&vP.y<1.06&&uB.z>0.)nl*=sun(vP,uL);vec3 amb=mix(mix(vec3(.40,.39,.38),vec3(.86,.89,.94),N.y*.5+.5),mix(vec3(.80,.77,.72),vec3(1.0,.97,.92),N.y*.5+.5)*(1.-.10*abs(N.x))*uK.w,uK.x);' +
+    'bool lo=vP.y<1.06&&uB.z>0.&&!(abs(N.x)>.9&&abs(vP.x-uB.x)>uB.z-.45);float nl=max(dot(N,uL),0.);if(uK.x<.5&&lo)nl*=sun(vP,uL);vec3 amb=mix(mix(vec3(.40,.39,.38),vec3(.86,.89,.94),N.y*.5+.5),mix(vec3(.80,.77,.72),vec3(1.0,.97,.92),N.y*.5+.5)*(1.-.10*abs(N.x))*uK.w,uK.x);' +
     'if(uK.x<.5)amb*=mix(.66,1.04,smoothstep(.7,3.3,vP.y+max(N.y,0.)*2.));vec3 d=A*(1.-me)*(amb*ao+vec3(1.16,1.09,.99)*nl*uK.y*mix(ao,1.,.35*smoothstep(.22,.5,ao)));' +
-    'vec3 R=reflect(-V,N);float fw=min(length(fwidth(R)),2.);vec3 e=mix(uK.z<.5?vec3(.35):env(R,ro*ro*.5,fw)*(vP.y<1.06&&uB.z>0.?.12+.88*sun(vP,R):1.),mix(room(R),vec3(.6,.57,.52),min(ro*1.4,1.)),uK.x);vec3 s=e*F*mix(1.,.45,ro)*mix(ao,1.,.25);' +
+    'vec3 R=reflect(-V,N);float fw=min(length(fwidth(R)),2.);vec3 e=mix(uK.z<.5?vec3(.35):env(R,ro*ro*.5,fw)*(lo?.12+.88*sun(vP,R):1.),mix(room(R),vec3(.6,.57,.52),min(ro*1.4,1.)),uK.x);vec3 s=e*F*mix(1.,.45,ro)*mix(ao,1.,.25);' +
     'vec3 Hh=normalize(V+uL);float a=min(max(ro*ro,.012)+fw*.4,1.),q=dot(N,Hh);q=q*q*(a*a-1.)+1.;s+=F*nl*uK.y*min(a*a/(3.14159*q*q),9.)*.35*ao;' +
     'if(sf==3.){float w=sin(vP.x*41.+3.*sin(vP.y*23.+vP.z*17.))*sin(vP.y*37.+2.*sin(vP.z*29.));d*=1.+.10*w*smoothstep(9.,2.,far);d+=A*pow(1.-nv,2.2)*.75*ao;s*=.25;}' +
     'd+=A*vM.b*2.;' +
     'if(vC.a>.995){gl_FragColor=vec4(pow(tone(d+s),vec3(1./2.2)),1.);}else{float al=vC.a*mix(uK.z,1.,step(.05,ro));if(uK.x<.5&&uK.z>.9){float m=smoothstep(.22,.78,1.-nv);al=mix(al,.96,m);s=mix(s,e*.20,m);d*=1.-.6*m;}gl_FragColor=vec4(pow(tone(d),vec3(1./2.2))*al+pow(s,vec3(1./2.2))*mix(uK.z,1.,.25)*.9,al);}}';
   const VG = 'attribute vec2 aP;uniform mat4 uV;uniform vec4 uB;uniform float uY;varying vec2 vP;void main(){vP=aP*(uB.zw+vec2(6.));gl_Position=uV*vec4(uB.x+vP.x,uY,uB.y+vP.y,1.);}';
-  const FG = 'precision highp float;varying vec2 vP;uniform vec4 uB;void main(){vec2 q=abs(vP)-uB.zw;float d=length(max(q,0.))+min(max(q.x,q.y),0.);' +
-    'float a=(.62*(1.-smoothstep(-1.1,.35,d))+.20*(1.-smoothstep(0.,2.6,d)))*.8;gl_FragColor=vec4(vec3(.10,.105,.11)*a,a);}';
+  const FG = 'precision highp float;varying vec2 vP;uniform vec4 uB;void main(){vec2 q=abs(vP)-uB.zw,m=1.-smoothstep(-1.1,.35,q),w=1.-smoothstep(-.6,2.6,q);' +
+    'float a=(.62*m.x*m.y+.24*w.x*w.y)*.8;gl_FragColor=vec4(vec3(.10,.105,.11)*a,a);}';
 
   /* ฉากข้างทาง: ฟ้า เมฆ ภูเขา และแนวไม้ไกลคำนวณในโปรแกรมลงสี · พื้น ราง และต้นไม้ใกล้เลื่อนผ่านตามระยะที่รถวิ่ง จึงไม่มีไฟล์เพิ่ม */
   const HAZE = 'const vec3 H=vec3(.875,.915,.93);float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}',
@@ -81,13 +81,13 @@
   const VT = 'attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;uniform mat4 uV;uniform vec3 uT;varying vec3 vP;varying vec3 vN;varying vec4 vC;' +
     'void main(){vP=aP*uT.z;vP.y=vP.y>-.5?-.5+(vP.y+.5)*uT.y:vP.y;vP.x+=uT.x;vN=aN;vC=aC;gl_Position=uV*vec4(vP,1.);}';
   // uO = (ระยะที่วิ่ง, ระยะต่อ 1 ภาพ, ระยะหมอก) · สีที่ alpha 0 = พื้นดิน ลายคำนวณจากระยะจริง
-  const FT = 'precision highp float;varying vec3 vP;varying vec3 vN;varying vec4 vC;uniform vec3 uE;uniform vec3 uO;uniform vec4 uB;uniform float uX;uniform vec4 uZ;uniform vec3 S;' + SUN + NOISE +
+  const FT = 'precision highp float;varying vec3 vP;varying vec3 vN;varying vec4 vC;uniform vec3 uE;uniform vec3 uO;uniform vec4 uB;uniform float uX;uniform vec3 S;' + SUN + NOISE +
     'float h3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 o=vec2(0.,1.);return mix(mix(mix(h3(i),h3(i+o.yxx),f.x),mix(h3(i+o.xyx),h3(i+o.yyx),f.x),f.y),mix(mix(h3(i+o.xxy),h3(i+o.yxy),f.x),mix(h3(i+o.xyy),h3(i+o.yyy),f.x),f.y),f.z);}' +
     // หินโรยทาง: แบ่งเป็นก้อนด้วยจุดสุ่ม แต่ละก้อนสีต่างกัน ด้านรับแดดสว่าง ร่องระหว่างก้อนมืด
     'float peb(vec2 p){vec2 i=floor(p),f=fract(p),o,q=vec2(0.);float a=9.,b=9.,id=0.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(float(x),float(y)),c=vec2(mod(i.x+g.x,48000.),i.y+g.y);float h=h2(c);o=g+vec2(h,fract(h*57.31))*.8+.1-f;float d=dot(o,o);if(d<a){b=a;a=d;id=h;q=o;}else if(d<b)b=d;}' +
     'float t=fract(id*91.7),k=id*39.;return (.62+.62*t*t+.12*fract(id*13.3))*(1.-.9*dot(q,S.xz)+.75*dot(q,vec2(sin(k),cos(k))))*mix(.40,1.,smoothstep(.0,.34,sqrt(b)-sqrt(a)))*(1.10-.30*a);}' +
     'float bar(float x,float p,float w){return floor(x/p)*w+min(mod(x,p),w);}' +
-    'void main(){if(uZ.a>0.&&length(max(abs(vP.xz-uB.xy)-uB.zw,0.))>4.95){gl_FragColor=vec4(uZ.rgb,1.);return;}float far=length(uE-vP),X=vP.x+uO.x,z=vP.z,a=abs(z),nr=1./(1.+far*far*.0016),mv=max(uO.y,far*.0012);vec3 c;' +
+    'void main(){float far=length(uE-vP),X=vP.x+uO.x,z=vP.z,a=abs(z),nr=1./(1.+far*far*.0016),mv=max(uO.y,far*.0012);vec3 c;' +
     'if(vC.a>.5){vec3 n=normalize(vN);if(vC.a<.9){vec3 q=vec3(mod(X,240.),vP.y+3.,z+300.);float m=1.-smoothstep(60.,170.,far),l=n3(q*1.7),t=n3(q*6.7),y=mix(.5,n3(q*17.),1.-smoothstep(16.,50.,far)),g=clamp((vC.a-.56)/.24,0.,1.)+(t-.5)*.95+(y-.5)*.55-.30,al=smoothstep(-.10,.10,g);if(al<.12)discard;float k=l*.30+t*.42+y*.28;c=vC.rgb*mix(1.,.52+.96*k,m*.85+.15)*(.80+.40*clamp(g,0.,1.));c*=.60+.24*n.y+.50*max(dot(n,S),0.);c=mix(c,c*vec3(1.12,1.06,.74),.45*smoothstep(.45,.75,k)*max(dot(n,S),0.));gl_FragColor=vec4(mix(H,c,exp(-far*far/(uO.z*uO.z))),al);return;}c=vC.rgb*(.66+.16*n.y+.34*max(dot(n,vec3(.42,.78,.46)),0.));}' +
     'else{' +
     // ทุ่งนาเป็นแปลง มีคันนา
@@ -101,8 +101,6 @@
     'if(pk>.01&&a<3.1){vec2 g=vec2(X,z)*20.;g+=(vec2(ns(g*.61,29280.),ns(g.yx*.67+7.,29280.))-.5)*.9;b*=mix(1.,.72*peb(g)+.42*(peb(g*1.7+11.3)-.25),pk);}b*=mix(vec3(1.),vec3(.80,.74,.68),(1.-smoothstep(.06,.30,abs(a-.533)))*.8);' +
     'b=mix(b,b*vec3(.93,.90,.86),1.-smoothstep(1.,1.5,a));float e=(bar(X+mv*.5,.665557,.25)-bar(X-mv*.5,.665557,.25))/mv;b=mix(b,vec3(.66,.645,.61)*(.93+.14*ns(vec2(X*9.,z*3.),21600.)*st),clamp(e,0.,1.)*(1.-smoothstep(1.,1.04+far*.002,a)));c=mix(b,c,smoothstep(2.55,2.95,a+ns(vec2(X*1.1,z),2640.)*.25));' +
     'vec2 q=abs(vP.xz-uB.xy)-uB.zw;float d=length(max(q,0.))+min(max(q.x,q.y),0.);c*=1.-.42*(1.-smoothstep(-1.1,.5,d))-.12*(1.-smoothstep(0.,2.6,d));}c*=mix(vec3(.50,.54,.62),vec3(1.),sun(vP,S));' +
-    // ฉากพื้นเรียบ (ดูรอบคัน): มีเฉพาะทางรถไฟและหญ้ารอบขบวน แล้วจางเป็นสีพื้นหลังของหน้าเว็บ
-    'if(uZ.a>0.){float q=length(max(abs(vP.xz-uB.xy)-uB.zw,0.))+(ns(vec2(X*.9,z*.9),2160.)-.5)*1.1;gl_FragColor=vec4(mix(c,uZ.rgb,smoothstep(1.5,4.4,q)),1.);return;}' +
     'gl_FragColor=vec4(mix(H,c,exp(-far*far/(uO.z*uO.z))),1.);}';
 
   /* ปั้นของข้างทาง 1 ช่วงยาว 240 ม. (วางซ้ำต่อกัน) คืนชุดจุดและสามเหลี่ยม หน่วยเซนติเมตร */
@@ -231,13 +229,13 @@
       this.v = { yaw: -135, pitch: 10, dist: 30, target: [0, 1.8, 0], fov: 26, eye: null };
       this.goal = JSON.parse(JSON.stringify(this.v));
       this.hidden = {}; this.rest = [0, 0, 0, 0]; this.car = null; this.spot = -1; this.inside = false; this.drive = null; this.open = false; this.cap = 2; this.off = [];
-      this.run = -1; this.going = false; this.speed = 0; this.trip = 0; this.hitched = { loco_a: false, loco_b: false }; this.lent = false; this.heading = 1; this.quick = false; this.low = false; this.seat = null; this.onscreen = true;
+      this.run = -1; this.going = false; this.speed = 0; this.trip = 0; this.hitched = { loco_a: false, loco_b: false }; this.hitched.power_a = this.hitched.power_b = false; this.lent = false; this.spare = ''; this.mine = false; this.heading = 1; this.quick = false; this.low = false; this.seat = null; this.onscreen = true;
       const mq = matchMedia('(prefers-reduced-motion: reduce)');
       const calm = () => { this.still = this.o.still || mq.matches; };
       calm(); this.on(mq, 'change', calm);
       this.init();
       this.on(canvas, 'webglcontextlost', e => { e.preventDefault(); this.lost = true; });
-      this.on(canvas, 'webglcontextrestored', () => { this.lost = false; this.init(); if (this.buf) this.upload(this.buf); this.draw(); });
+      this.on(canvas, 'webglcontextrestored', () => { this.lost = false; this.init(); if (this.buf) { this.upload(this.buf); this.apply(); } this.draw(); });
       this.size = new ResizeObserver(() => {                      // หมุนจอหรือย่อหน้าต่าง: จัดให้พอดีกรอบใหม่ แต่คงมุมที่ผู้ใช้หมุนไว้
         const g = this.goal, k = this.wide(62);
         if (!canvas.clientWidth || !this.items) return;
@@ -306,9 +304,10 @@
       const bits = m => Object.fromEntries(Object.entries(m || {}).map(([k, s]) => [k, Uint8Array.from(atob(s), c => c.charCodeAt(0))]));
       this.walk = W ? Object.assign({}, W, { free: bits(W.free), see: bits(W.see) }) : null;      // free = เดินได้ · see = ไม่มีผนังบังที่ระดับสายตา
       this.cars = J.nodes.filter(n => n.extras && n.extras.kind).map(n => ({ id: n.name, title: n.extras.title, kind: n.extras.kind, x: (n.translation || [0])[0], back: !!n.rotation, views: n.extras.views || [] }));
-      this.engines = J.nodes.filter(n => n.extras && n.extras.engine).map(n => ({ id: n.name, kind: 'loco', x: n.translation[0], back: !!n.rotation, views: [] }));
+      const extra = (key, kind) => J.nodes.filter(n => n.extras && n.extras[key]).map(n => { const own = this.items.filter(it => it.path.includes(n.name)); return { id: n.name, kind, side: n.extras[key], x: n.translation[0], back: !!n.rotation, views: [], out: 0, own: [new Set(own.map(it => it.m)), new Set(own.map(it => it.box))] }; });
+      this.engines = extra('engine', 'loco'); this.powers = extra('power', 'power');      // หัวรถจักรและตู้ปั่นไฟ อย่างละ 2 ฝั่ง
       this.seats = (J.asset.extras && J.asset.extras.seats) || {};
-      if (this.car) this.car = this.cars.concat(this.engines).find(c => c.id === this.car.id) || null;
+      if (this.car) this.car = this.cars.concat(this.engines, this.powers).find(c => c.id === this.car.id) || null;
       gl.bindBuffer(gl.ARRAY_BUFFER, null);
     }
 
@@ -323,7 +322,7 @@
         let v = 0, q = 0;
         for (const p of ps) {
           const P = J.at(p.attributes.POSITION), N = J.at(p.attributes.NORMAL), C = p.attributes.COLOR_0 !== undefined ? J.at(p.attributes.COLOR_0) : null, X = J.at(p.indices);
-          const M = J.materials[p.material], b = M.pbrMetallicRoughness || {}, bc = b.baseColorFactor || [1, 1, 1, 1], em = Math.max.apply(0, M.emissiveFactor || [0]), top = Math.max(bc[0], bc[1], bc[2], .001), sf = (M.extras && M.extras.surface) || 0;
+          const M = J.materials[p.material], b = M.pbrMetallicRoughness || {}, bc = b.baseColorFactor || [1, 1, 1, 1], em = Math.max.apply(0, M.emissiveFactor || [0]), top = Math.max(bc[0], bc[1], bc[2], .001), sf = (M.extras && M.extras.surface) || 0, m8 = byte(b.metallicFactor === undefined ? 1 : b.metallicFactor), me = m8 && m8 < 28 ? 28 : m8;      // ค่าต่ำกว่า 28 เป็นรหัสลายผิว (sf) โลหะจริงต้องไม่ตกในช่วงนั้น ไม่อย่างนั้นตัวอักษรทองจะมีลายริ้ว
           for (let i = 0; i < P.n; i++) {
             const k = (v + i) * 20, a = C ? [C.get(i, 0) / C.norm, C.get(i, 1) / C.norm, C.get(i, 2) / C.norm] : [1, 1, 1], ao = Math.max(a[0], a[1], a[2]);
             for (let r = 0; r < 3; r++) {
@@ -331,7 +330,7 @@
               u8[k + 12 + r] = byte(Math.sqrt(bc[r] * (ao ? a[r] / ao : 1)));
             }
             u8[k + 15] = byte(bc[3]);
-            u8[k + 16] = byte(b.roughnessFactor === undefined ? 1 : b.roughnessFactor); u8[k + 17] = sf ? sf * 5 : byte(b.metallicFactor === undefined ? 1 : b.metallicFactor); u8[k + 18] = byte(em / top / 2); u8[k + 19] = byte(ao);
+            u8[k + 16] = byte(b.roughnessFactor === undefined ? 1 : b.roughnessFactor); u8[k + 17] = sf ? sf * 5 : me; u8[k + 18] = byte(em / top / 2); u8[k + 19] = byte(ao);
           }
           for (let i = 0; i < X.n; i++) ix[q + i] = X.get(i, 0) + v;
           v += P.n; q += X.n;
@@ -346,26 +345,33 @@
 
     /* ---------- เลือกตู้ เปิดหลังคา ยืนในตู้ ---------- */
     select(id) {
-      const loco = id === 'loco' ? this.engines.find(e => this.hitched[e.id]) || this.engines[0] : null;
-      this.car = loco || this.cars.find(c => c.id === id) || null; this.spot = -1; this.drive = null;
-      if (this.inside && this.car && !loco) { this.stand(0); return; }      // กำลังเดินอยู่ = ย้ายไปเดินในตู้นั้น
+      const set = id === 'loco' ? this.engines : id === 'power' ? this.powers : null, one = set && (set.find(e => this.hitched[e.id]) || set[0]);      // หัวรถจักรหรือตู้ปั่นไฟ ดูได้เฉพาะภายนอก
+      this.car = one || this.cars.find(c => c.id === id) || null; this.spot = -1; this.drive = null;
+      if (this.inside && this.car && !one) { this.stand(0); return; }      // กำลังเดินอยู่ = ย้ายไปเดินในตู้นั้น
       if (this.run >= 0 && !this.car) { this.shot(2); return; }
-      this.inside = false; if (loco) this.open = false; this.halt(); this.apply(); this.home(true);
+      this.inside = false; if (one) this.open = false; this.halt(); this.apply(); this.home(true);
     }
-    pull() {                                                    // รถวิ่งต้องมีหัวรถจักรลาก: ยังไม่ได้ต่อหัวใด ให้ต่อฝั่งตู้ 5 เอง (lent) แล้วปลดคืนเมื่อเลิกดูรถวิ่ง
-      if (this.hitched.loco_a || this.hitched.loco_b) return false;
-      return this.lent = this.hitched.loco_b = true;
+    pull() {                                                    // รถวิ่งต้องมีหัวรถจักรลาก: ยังไม่ได้ต่อหัวใด ให้ต่อฝั่งตู้ 5 เอง (lent) แล้วปลดคืนเมื่อเลิกดูรถวิ่ง · ตู้ปั่นไฟต่อให้ฝั่งเดียวกับหัว (berth)
+      const h = this.hitched, need = !h.loco_a && !h.loco_b;
+      if (need) this.lent = h.loco_b = true;
+      return this.berth() || need;
     }
-    halt() { if (this.lent) this.lent = this.hitched.loco_b = false; this.heading = 1; this.run = -1; this.going = false; this.speed = 0; this.seat = null; this.low = false; }
-    roof(on) { this.open = !!on; if (on && this.car && this.car.kind === 'loco') this.car = null; this.spot = -1; this.inside = false; this.drive = null; this.halt(); this.apply(); this.home(); }
+    berth() {                                                   // ตู้ปั่นไฟที่ต่อให้เอง (spare) อยู่ฝั่งเดียวกับหัวรถจักรเสมอ · ผู้ใช้ต่อเอง หรือถอดออกระหว่างรถวิ่ง (mine) ระบบไม่ย้ายและไม่เพิ่มให้
+      const h = this.hitched, to = this.dir > 0 ? 'power_a' : 'power_b';
+      if (this.mine || h[to] && this.spare !== to || this.spare === to) return false;
+      if (this.spare) h[this.spare] = false;
+      return h[this.spare = to] = true;
+    }
+    halt() { if (this.lent) this.lent = this.hitched.loco_b = false; if (this.spare) { this.hitched[this.spare] = false; this.spare = ''; } this.heading = 1; this.run = -1; this.going = false; this.speed = 0; this.seat = null; this.low = false; }
+    roof(on) { this.open = !!on; if (on && !this.cars.includes(this.car)) this.car = null; this.spot = -1; this.inside = false; this.drive = null; this.halt(); this.apply(); this.home(); }
     view(mode) {                                                // out ดูรอบคัน · roof เปิดหลังคา · walk เดินในรถ · run รถวิ่ง
       if (mode === 'walk') { if (!this.inside) { this.car = this.cars.includes(this.car) ? this.car : this.cars[0]; this.run = -1; this.stand(0); } return; }
       if (mode === 'run') { if (this.run >= 0) return; this.car = null; this.open = this.inside = false; this.drive = this.seat = null; this.low = false; this.spot = -1; this.run = 0; this.pull(); this.apply(); if (!this.still) this.going = true; this.shot(0, true); return; }
       if (this.inside) { this.open = mode === 'roof'; this.leave(); } else this.roof(mode === 'roof');
     }
-    couple(id, on) {                                            // ต่อหรือปลดหัวรถจักรทีละฝั่ง รถวิ่งไปทางฝั่งที่มีหัว
+    couple(id, on) {                                            // ต่อหรือปลดหัวรถจักรหรือตู้ปั่นไฟทีละฝั่ง รถวิ่งไปทางฝั่งที่มีหัว
       const was = this.dir;
-      this.hitched[id] = !!on; if (id === 'loco_b') this.lent = false;
+      this.hitched[id] = !!on; if (id === 'loco_b') this.lent = false; if (/^power/.test(id)) { this.mine = this.run >= 0 || this.going || this.hitched.power_a || this.hitched.power_b; if (id === this.spare) this.spare = ''; } else if (this.spare && (this.hitched.loco_a || this.hitched.loco_b)) this.berth();
       if (!this.hitched.loco_a && !this.hitched.loco_b) { this.going = false; this.heading = was; }      // ปลดหัวสุดท้าย = ขบวนค่อย ๆ หยุดตามทิศเดิม
       if (was !== this.dir) this.speed = 0;
       this.apply();
@@ -446,11 +452,15 @@
         this.hidden[c.id] = !!this.car && this.car !== c;
         this.hidden[c.id + '_roof'] = this.open && !this.inside;
       }
-      for (const e of this.engines) this.hidden[e.id] = this.inside ? !(this.hitched[e.id] && Math.abs(e.x - this.car.x) < 22) : this.car ? this.car !== e : !this.hitched[e.id];      // เดินอยู่: เห็นหัวรถจักรจากตู้ที่ติดกันเท่านั้น
+      for (const e of this.engines) {                           // ฝั่งที่มีตู้ปั่นไฟ หัวรถจักรเลื่อนออกไปอีก 1 ช่วงตู้
+        const p = this.powers.find(q => q.side === e.side), to = p && this.hitched[p.id] ? e.side * Math.abs(this.cars[0].x - this.cars[1].x) : 0, d = to - e.out;
+        if (d) { e.out = to; e.x += d; e.own[0].forEach(m => { m[12] += d; }); e.own[1].forEach(b => { b.lo[0] += d; b.hi[0] += d; }); }
+      }
+      for (const e of this.engines.concat(this.powers)) this.hidden[e.id] = this.inside ? !(this.hitched[e.id] && Math.abs(e.x - this.car.x) < 22) : this.car ? this.car !== e : !this.hitched[e.id];      // เดินอยู่: เห็นจากตู้ที่ติดกันเท่านั้น
       this.bound(); this.near = null;
     }
     tell() {
-      if (this.onchange) this.onchange({ car: this.car ? (this.car.kind === 'loco' ? 'loco' : this.car.id) : null, roof: this.open, spot: this.spot, inside: this.inside, run: this.run, going: this.going, seated: this.seat !== null, low: this.low, quick: this.quick });
+      if (this.onchange) this.onchange({ car: this.car ? (this.cars.includes(this.car) ? this.car.id : this.car.kind) : null, roof: this.open, spot: this.spot, inside: this.inside, run: this.run, going: this.going, seated: this.seat !== null, low: this.low, quick: this.quick });
     }
 
     /* ---------- เดินในรถ ---------- */
@@ -556,10 +566,10 @@
       if (this.run >= 0) { this.shot(this.run, now); return; }
       const tall = this.c.clientWidth < this.c.clientHeight * 1.15, one = !!this.car;
       let yaw = one ? -138 : tall ? -112 : -125;
-      if (!one && this.hitched.loco_a) yaw += 180;              // ให้หัวรถจักรอยู่ด้านใกล้
+      if (!one && (this.hitched.loco_a || this.hitched.power_a && !this.hitched.loco_b)) yaw += 180;      // ให้หัวรถจักรอยู่ด้านใกล้
       const pitch = this.open ? (one ? 50 : 21) : one ? 11 : 9, fov = 26;
       if (one && this.open) yaw = [-140, -152, -164].reduce((a, b) => this.fit(b, pitch, fov).dist < this.fit(a, pitch, fov).dist ? b : a);     // เปิดหลังคา: มุมที่เห็นรถใหญ่ที่สุดในกรอบนี้
-      if (one && this.car.back) yaw += 180;
+      if (one && this.car.back !== (this.car.kind === 'power')) yaw += 180;      // ตู้ปั่นไฟ: หันปลายสีเหลืองมาด้านใกล้
       yaw += 360 * Math.round((this.goal.yaw - yaw) / 360);     // กลับทางใกล้ ไม่หมุนย้อนทุกรอบที่ผ่านมา
       this.max = 0;
       for (const y of [0, 45, 90, 135, 180]) this.max = Math.max(this.max, this.fit(y, pitch, fov).dist * 1.15);
@@ -713,9 +723,9 @@
     }
 
     seen(it) { return !it.path.some(n => this.hidden[n]); }
-    bound() {                                                   // กรอบรวมของชิ้นที่มองเห็น ไม่นับราง
+    bound() {                                                   // กรอบรวมของชิ้นที่มองเห็น
       const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
-      for (const it of this.items) if (this.seen(it) && !/_track$/.test(it.name)) for (let r = 0; r < 3; r++) { lo[r] = Math.min(lo[r], it.box.lo[r]); hi[r] = Math.max(hi[r], it.box.hi[r]); }
+      for (const it of this.items) if (this.seen(it)) for (let r = 0; r < 3; r++) { lo[r] = Math.min(lo[r], it.box.lo[r]); hi[r] = Math.max(hi[r], it.box.hi[r]); }
       this.box = { lo, hi };
     }
     show(name, on) { this.hidden[name] = !on; if (this.items) this.bound(); this.draw(); }
@@ -733,10 +743,10 @@
       gl.enable(gl.DEPTH_TEST); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       // เงานุ่มใต้ขบวน
       const b = this.box, B = [(b.lo[0] + b.hi[0]) / 2, 0, (b.hi[0] - b.lo[0]) / 2 - .3, 1.25];
-      const bed = !scene && eye[1] > -.1, px = 2 * Math.tan(v.fov * r / 2) / h;      // bed = มีทางรถไฟรองใต้รถ · px = ขนาดจุดภาพต่อระยะ 1 ม.
-      if (!scene && !bed) {
+      const px = 2 * Math.tan(v.fov * r / 2) / h;                // ขนาดจุดภาพต่อระยะ 1 ม.
+      if (!scene) {                                             // ดูรอบคัน: มีแค่ตัวรถกับเงาจาง ๆ ใต้ล้อ ไม่มีราง หิน หรือหญ้า
       gl.useProgram(this.gnd.p); gl.enable(gl.BLEND); gl.depthMask(false);
-      gl.uniformMatrix4fv(this.gnd.u.uV, false, VP); gl.uniform1f(this.gnd.u.uY, -.302);
+      gl.uniformMatrix4fv(this.gnd.u.uV, false, VP); gl.uniform1f(this.gnd.u.uY, -.03);
       gl.uniform4f(this.gnd.u.uB, B[0], B[1], B[2], B[3]);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.quad); gl.enableVertexAttribArray(0); for (let i = 1; i < 4; i++) gl.disableVertexAttribArray(i);
       gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -749,9 +759,9 @@
       const inside = !!v.eye && !v.outside, open = Object.keys(this.hidden).some(k => this.hidden[k] && /_roof$/.test(k));
       for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i);
       for (const blend of [false, true]) {
-        if (blend) { if (scene || bed) { this.outdoors(VP, eye, aim, v.fov * r, asp, B, px, scene ? null : bg); gl.useProgram(s.p); for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i); } gl.enable(gl.BLEND); gl.depthMask(false); }
+        if (blend) { if (scene) { this.outdoors(VP, eye, aim, v.fov * r, asp, B, px); gl.useProgram(s.p); for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i); } gl.enable(gl.BLEND); gl.depthMask(false); }
         for (const it of blend && !inside ? this.items.slice().sort((a, b) => b.indoor - a.indoor) : this.items) {     // มองจากนอกรถ กระจกในตู้อยู่หลังกระจกหน้าต่าง
-          if (it.b.blend !== blend || !this.seen(it) || (scene || bed) && /_track$/.test(it.name)) continue;
+          if (it.b.blend !== blend || !this.seen(it)) continue;
           let m = it.m;
           if (it.slide) {                                       // บานเลื่อน: เปิดตามระยะที่เดินเข้าใกล้ · ดูทั้งขบวนจากนอกรถมองไม่เห็น ไม่ต้องวาด
             if (!this.inside && !this.open && !this.car) continue;
@@ -770,7 +780,7 @@
       if (this.onframe) this.onframe();
     }
 
-    outdoors(VP, eye, aim, fov, asp, B, px, plain) {            // ฟ้าและข้างทาง วาดหลังตัวรถ เฉพาะส่วนที่รถไม่บัง · plain = สีพื้นหลัง เมื่อวาดแค่ทางรถไฟรอบขบวน
+    outdoors(VP, eye, aim, fov, asp, B, px) {                   // ฟ้าและข้างทาง วาดหลังตัวรถ เฉพาะส่วนที่รถไม่บัง
       const gl = this.gl, mod = (a, n) => ((a % n) + n) % n;
       if (!this.land) {                                         // สร้างครั้งแรกที่ใช้
         const L = this.land = roadside();
@@ -779,15 +789,10 @@
       }
       const L = this.land, s = this.way, far = Math.hypot(eye[0] - Math.max(this.box.lo[0], Math.min(this.box.hi[0], eye[0])), eye[2]), fog = Math.max(430, far * 2.4), reach = Math.max(2, Math.ceil((Math.abs(eye[0]) + fog * 1.7) / L.span));
       gl.useProgram(s.p); gl.disableVertexAttribArray(3);
-      gl.uniformMatrix4fv(s.u.uV, false, VP); gl.uniform3f(s.u.uE, eye[0], eye[1], eye[2]); gl.uniform3f(s.u.uO, mod(this.trip, 2400), Math.max(.004, this.blur || 0), fog); gl.uniform4f(s.u.uB, B[0], B[1], B[2], B[3]); gl.uniform1f(s.u.uX, px); gl.uniform3f(s.u.S, .4208, .7815, .4609 * Math.max(-1, Math.min(1, Math.cos(this.v.yaw * Math.PI / 180) * 4))); gl.uniform4f(s.u.uZ, plain ? plain[0] : 0, plain ? plain[1] : 0, plain ? plain[2] : 0, plain ? 1 : 0);
+      gl.uniformMatrix4fv(s.u.uV, false, VP); gl.uniform3f(s.u.uE, eye[0], eye[1], eye[2]); gl.uniform3f(s.u.uO, mod(this.trip, 2400), Math.max(.004, this.blur || 0), fog); gl.uniform4f(s.u.uB, B[0], B[1], B[2], B[3]); gl.uniform1f(s.u.uX, px); gl.uniform3f(s.u.S, .4208, .7815, .4609 * Math.max(-1, Math.min(1, Math.cos(this.v.yaw * Math.PI / 180) * 4)));
       gl.bindBuffer(gl.ARRAY_BUFFER, L.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, L.ib);
       gl.vertexAttribPointer(0, 3, gl.SHORT, false, 16, 0); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 16, 8); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 16, 12);
       const part = (i, x, grow, k) => { gl.uniform3f(s.u.uT, x, grow, k); gl.drawElements(gl.TRIANGLES, L.parts[i].n, gl.UNSIGNED_SHORT, L.parts[i].at * 2); };
-      if (plain) {
-        gl.uniform3f(s.u.uO, 0, .004, 1e5);
-        part(0, B[0], 1, .01); gl.uniform3f(s.u.uT, 0, 1, .1); gl.drawElements(gl.TRIANGLES, L.parts[3].n, gl.UNSIGNED_SHORT, L.parts[3].at * 2);
-        return;
-      }
       const shift = mod(this.trip, L.span), side = q => { const t = Math.max(0, Math.min(1, (eye[2] * q - 3.5) / 1.6)); return 1 - t * t * (3 - 2 * t); };      // กล้องอยู่ฝั่งไหน ของฝั่งนั้นยุบลง ไม่บังรถ
       const up = [0, side(1), side(-1)];
       for (let k = -reach; k <= reach; k++) {
