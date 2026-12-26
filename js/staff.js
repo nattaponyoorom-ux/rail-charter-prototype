@@ -80,9 +80,11 @@ const SAMPLE = [['คุณสมชาย', 'บริษัท ตัวอย
 const samplePhone = k => '08' + String(10000000 + k * 1234567).slice(0, 8);
 const isSample = q => !q.pub && (q.demo === true || SAMPLE.some(([n], k) => q.name === n && q.phone === samplePhone(k)));
 
+const resetSaid = s => s.source === 'sberr' ? toast('ยกเลิกการแก้ไขแล้ว แต่โหลดค่าล่าสุดไม่สำเร็จ กรุณาลองอีกครั้ง', true, 'reload') : (toastOff('reload'), toast('โหลดค่าล่าสุดแล้ว'));
+const savedKind = text => /ไม่สำเร็จ/.test(text) || (/เครื่องนี้/.test(text) ? 'info' : '');   // บันทึกไม่ถึงฐานข้อมูล ห้ามขึ้นเครื่องหมายสำเร็จ
 async function publish(q, msg) {
-  if (isSample(q)) { toast('ข้อมูลตัวอย่าง บันทึกในเครื่องนี้เท่านั้น'); return false; }
-  if (!canWrite()) { toast(`บันทึกในเครื่องนี้แล้ว (${SB_ON ? 'ยังไม่ได้เข้าสู่ระบบ' : 'ยังไม่ได้เชื่อมต่อ GitHub'})`); return false; }
+  if (isSample(q)) { toast('ข้อมูลตัวอย่าง บันทึกในเครื่องนี้เท่านั้น', 'info'); return false; }
+  if (!canWrite()) { toast(`บันทึกในเครื่องนี้แล้ว (${SB_ON ? 'ยังไม่ได้เข้าสู่ระบบ' : 'ยังไม่ได้เชื่อมต่อ GitHub'})`, 'info'); return false; }
   try { await publishRecord(q, msg); setFlags(q.ref, { pub: true, retry: false }); toast(`บันทึกลง${CLOUD}แล้ว`); return true; }
   catch (e) { setFlags(q.ref, { retry: true }); toast(`บันทึกลง${CLOUD}ไม่สำเร็จ: ${e.message} (ระบบจะส่งซ้ำโดยอัตโนมัติ)`, true); return false; }
 }
@@ -798,7 +800,7 @@ $('#priceForm').onsubmit = async e => {
     const text = await applyPrice(priceRef, n, why);
     const ref = priceRef;
     $('#priceDlg').close(); render(); if (normRef($('#vf').ref.value) === ref) verify(ref);
-    icons(); toast(`ปรับราคาเป็น ${baht(n)} แล้ว · ${text}`);
+    icons(); toast(`ปรับราคาเป็น ${baht(n)} แล้ว · ${text}`, savedKind(text));
   } catch (err) { res.innerHTML = note('bad', 'alert', 'ปรับราคาไม่สำเร็จ: ' + esc(err.message)); }
   finally { priceBusy = false; if (btn) btn.disabled = false; }
 };
@@ -999,7 +1001,7 @@ $('#actOk').onclick = async () => {
     }
     reqDone = { ref, st, text };
     $('#actDlg').close();
-    toast(`${ref}: ${statusName(st)}`);
+    toast(savedKind(text) ? `${ref}: ${statusName(st)} · ${text}` : `${ref}: ${statusName(st)}`, savedKind(text));
     render(); icons();
     loadChanges().then(() => { requests(); });
     if (normRef($('#vf').ref.value) === ref) { verify(ref); icons(); }
@@ -1144,7 +1146,7 @@ $('#walkForm').onsubmit = async e => {
     reqDone = { ref: rec.ref, st: 0, text: done ? `รับทาง${via} บันทึกลง${CLOUD}แล้ว` : `รับทาง${via} บันทึกในเครื่องนี้ (ระบบจะส่งซ้ำโดยอัตโนมัติ)` };
     reqTab = '0'; reqQuick = ''; reqLine = ''; resetReqExtra(); $('#q').value = '';
     walkReset(); render(); show('requests'); icons();
-    toast(`บันทึกคำขอ ${rec.ref} แล้ว`);
+    if (done) toast(`บันทึกคำขอ ${rec.ref} แล้ว`);   // ไม่ถึงฐานข้อมูล: publish แจ้งไว้แล้ว ไม่แทนที่
   } catch (err) { bad('บันทึกไม่สำเร็จ: ' + err.message); }
   finally { walkBusy = false; btn.disabled = false; }
 };
@@ -1229,7 +1231,7 @@ function rateForm(src) {
     </tbody></table></div></div>`).join('');
 }
 const currentRates = () => ({ cars: CARS.map(c => ({ cap: c.cap, rates: c.rates })), holidays: HOLIDAYS.extra, rateVersion: SITE.rateVersion });
-$('#rateReset').onclick = async () => { if (!(await dropEdits('rateForm'))) return; showSync(await syncAll()); rateForm(currentRates()); toast('โหลดค่าล่าสุดแล้ว'); };
+$('#rateReset').onclick = async () => { if (!(await dropEdits('rateForm'))) return; const s = await syncAll(); showSync(s); rateForm(currentRates()); resetSaid(s); };
 $('#rateForm').onsubmit = async e => {
   e.preventDefault();
   const f = e.target, num = n => f.elements.namedItem(n) ? Math.max(0, Math.round(+f.elements.namedItem(n).value || 0)) : null;
@@ -1367,15 +1369,19 @@ function upHint() {
   $('#upHint').textContent = on ? `ภาพจะอัปโหลดไปยัง${SB_ON ? 'พื้นที่จัดเก็บไฟล์' : ' repo '}ทันที แต่ต้องกด "บันทึกและเผยแพร่" ภาพจึงจะแสดงในข้อมูลรถ` : '— ' + needLogin();
 }
 $('#imgFile').onchange = async e => {
-  const files = [...e.target.files]; e.target.value = '';
+  const files = [...e.target.files], d = draft; e.target.value = '';
   if (!canWrite()) return toast(needLogin(), true);
+  const fail = [];
   for (const file of files) {
-    if (draft.imgs.length >= 12) { toast('เพิ่มภาพได้สูงสุด 12 ภาพต่อรถ', true); break; }
+    if (draft !== d) break;   // ปิดฟอร์มหรือเปิดรถคันอื่นระหว่างอัปโหลด
+    if (d.imgs.length >= 12) { toast('เพิ่มภาพได้สูงสุด 12 ภาพต่อรถ', true); break; }
     $('#upHint').textContent = `กำลังปรับขนาดและอัปโหลด ${file.name}…`;
-    try { const { path, dataUrl } = await uploadCarImage(file); localPrev[path] = dataUrl; draft.imgs.push(path); thumbs(); preview(); }
-    catch (err) { toast(`อัปโหลด ${file.name} ไม่สำเร็จ: ${err.message}`, true); }
+    try { const { path, dataUrl } = await uploadCarImage(file); localPrev[path] = dataUrl; if (draft === d) { d.imgs.push(path); thumbs(); preview(); } }
+    catch (err) { fail.push([file.name, err.message]); }
   }
-  upHint();
+  const one = fail.every(x => x[1] === fail[0][1]);   // สาเหตุเดียวกันบอกครั้งเดียว ต่างกันบอกทีละไฟล์
+  if (fail.length) toast(fail.length === 1 ? `อัปโหลด ${fail[0][0]} ไม่สำเร็จ: ${fail[0][1]}` : `อัปโหลดไม่สำเร็จ ${fail.length} ไฟล์: ` + (one ? `${fail.map(x => x[0]).join(', ')} (${fail[0][1]})` : fail.map(x => x.join(': ')).join(' · ')), true);
+  if (draft) upHint();
 };
 $('#addImgUrl').onclick = () => {
   const u = $('#imgUrlIn').value.trim();
@@ -1565,7 +1571,7 @@ $('#addPlace').onclick = () => {
   placeDraft.push({ icon: '📍', name: '', stn: shownStations()[0]?.name || '', desc: '' }); placeForm();
   $(`[data-p="${placeDraft.length - 1}"] [data-k=name]`).focus();
 };
-$('#resetPlaces').onclick = async () => { if (!(await dropEdits('t-places'))) return; showSync(await syncAll()); placeForm(true); toast('โหลดค่าล่าสุดแล้ว'); };
+$('#resetPlaces').onclick = async () => { if (!(await dropEdits('t-places'))) return; const s = await syncAll(); showSync(s); placeForm(true); resetSaid(s); };
 $('#savePlaces').onclick = async () => {
   const res = $('#placeRes'), list = placeDraft.map(cleanPlace);
   const bad = list.findIndex(p => !p);
@@ -1704,23 +1710,23 @@ function setForm() {
   heroDraft = (SITE.heroes || []).slice(0, 1); heroThumbs();
   SF('noticeOn').checked = NOTICE.on; SF('noticeLevel').value = NOTICE.level; SF('noticeText').value = NOTICE.text;
   SF('phone').value = SITE.phone; SF('office').value = SITE.office;
-  SF('brand').value = SITE.brand; SF('demoOn').checked = SITE.demo;
+  SF('brand').value = SITE.brand; SF('demoOn').checked = SITE.demo; SF('footStyle').value = SITE.foot;
   $('#ruleInputs').innerHTML = Object.keys(RULES).map(k => `<label>${RULE_LABELS[k] || k} <span class="hint">0–${(RULE_MAX[k] ?? 1e6).toLocaleString('th-TH')}</span><input type="number" min="0" max="${RULE_MAX[k] ?? 1e6}" step="1" name="rule_${k}" value="${RULES[k]}" required></label>`).join('');
   noticePrev(); heroPrev();
   setBase = setParts();
 }
 // ค่าในฟอร์มแยกเป็นส่วน · setBase = ค่าตอนเปิดฟอร์ม ใช้ดูว่าส่วนไหนถูกแก้ (เผยแพร่เฉพาะส่วนนั้น ไม่ทับส่วนที่เครื่องอื่นเพิ่งแก้)
 let setBase = {};
-const PART_NAMES = { notice: 'ประกาศ', rules: 'เงื่อนไขการเช่า', contact: 'ข้อมูลติดต่อ', hero: 'ข้อความบนภาพหน้าแรก', home: 'ข้อความส่วนอื่นของหน้าแรก', faq: 'คำถามที่พบบ่อย', site: 'ชื่อเว็บไซต์และแถบแจ้งต้นแบบ', heroes: 'ภาพส่วนหัวของหน้าแรก' };
+const PART_NAMES = { notice: 'ประกาศ', rules: 'เงื่อนไขการเช่า', contact: 'ข้อมูลติดต่อ', hero: 'ข้อความบนภาพหน้าแรก', home: 'ข้อความส่วนอื่นของหน้าแรก', faq: 'คำถามที่พบบ่อย', site: 'ชื่อเว็บไซต์ แถบแจ้งต้นแบบ และส่วนท้ายเว็บไซต์', heroes: 'ภาพส่วนหัวของหน้าแรก' };
 // ค่าที่ใช้อยู่จริงตอนนี้ แยกส่วนและจัดรูปเดียวกับ setParts (ใช้ดูว่าเครื่องอื่นแก้ส่วนเดียวกันไปแล้วหรือไม่)
-const partsNow = () => ({ notice: { on: NOTICE.on, level: NOTICE.level === 'warn' ? 'warn' : 'info', text: cleanText(NOTICE.text, 300) || '' }, rules: { ...RULES }, contact: { phone: cleanText(SITE.phone, 40), office: cleanText(SITE.office, 200) }, site: { brand: SITE.brand, demo: SITE.demo },
+const partsNow = () => ({ notice: { on: NOTICE.on, level: NOTICE.level === 'warn' ? 'warn' : 'info', text: cleanText(NOTICE.text, 300) || '' }, rules: { ...RULES }, contact: { phone: cleanText(SITE.phone, 40), office: cleanText(SITE.office, 200) }, site: { brand: SITE.brand, demo: SITE.demo, foot: SITE.foot },
   hero: { t1: HERO.t1, t2: HERO.t2, lead: HERO.lead }, home: cleanHome(HOME), faq: FAQ.map(([q, a]) => [q, a]), heroes: (SITE.heroes || []).filter(okImg).slice(0, 1) });
 const askOver = what => ask({ title: 'มีการแก้ไขส่วนเดียวกันจากเครื่องอื่น', ok: 'ใช้ข้อมูลของท่าน', no: 'ยังไม่เผยแพร่', body: `ส่วนที่แก้ไขซ้ำกัน: <b>${esc(what)}</b><br>หากใช้ข้อมูลของท่าน ค่าที่เครื่องอื่นเพิ่งเผยแพร่จะถูกแทนที่ · หากต้องการตรวจสอบก่อน กรุณาคัดลอกข้อความของท่านไว้ แล้วกด "ยกเลิกการแก้ไข" เพื่อโหลดค่าล่าสุด` });
 const setParts = () => Object.fromEntries(Object.entries({
   notice: { on: SF('noticeOn').checked, level: SF('noticeLevel').value === 'warn' ? 'warn' : 'info', text: cleanText(SF('noticeText').value, 300) || '' },
   rules: Object.fromEntries(Object.keys(RULES).map(k => [k, Math.max(0, Math.round(+SF('rule_' + k).value || 0))])),
   contact: { phone: cleanText(SF('phone').value, 40), office: cleanText(SF('office').value, 200) },
-  site: { brand: cleanText(SF('brand').value, 40) || '', demo: SF('demoOn').checked },
+  site: { brand: cleanText(SF('brand').value, 40) || '', demo: SF('demoOn').checked, foot: SF('footStyle').value === 'box' ? 'box' : 'full' },
   hero: heroVal(), home: homeVal(), faq: faqVal(), heroes: heroDraft.filter(okImg).slice(0, 1),
 }).map(([k, v]) => [k, JSON.stringify(v)]));
 function noticePrev() {
@@ -1731,7 +1737,7 @@ function noticePrev() {
 }
 $('#setForm').addEventListener('input', () => { noticePrev(); heroPrev(); faqPrev(); });
 $('#setForm').addEventListener('invalid', e => { const d = e.target.closest('details'); if (d) d.open = true; }, true);   // ช่องที่ผิดอยู่ในกล่องที่พับ ให้กางก่อน
-$('#resetSet').onclick = async () => { if (!(await dropEdits('setForm'))) return; showSync(await syncAll()); setForm(); toast('โหลดค่าล่าสุดแล้ว'); };
+$('#resetSet').onclick = async () => { if (!(await dropEdits('setForm'))) return; const s = await syncAll(); showSync(s); setForm(); resetSaid(s); };
 $('#setForm').onsubmit = async e => {
   e.preventDefault();
   const res = $('#setRes');
@@ -1945,6 +1951,8 @@ $('#alertsRead').onclick = () => { ALERTS.forEach(a => seen.add(a.id)); saveSeen
 
 // ---------- ความพึงพอใจ ----------
 let RATINGS = null, ratingsErr = '';
+// ปุ่ม "โหลดใหม่": สำเร็จ = บอกที่ปุ่ม (ไม่มีข้อความลอยทับข้อมูล) · ไม่สำเร็จ = ข้อความแจ้ง 1 กล่อง
+const reloaded = (b, err) => err ? toast('โหลดข้อมูลไม่สำเร็จ กรุณาลองอีกครั้ง', true, 'reload') : (toastOff('reload'), copied(b, 'ข้อมูลล่าสุดแล้ว'));
 async function loadRatings() {
   if (!SB_ON || !sbStaff) { RATINGS = null; ratingsErr = ''; return; }
   try { RATINGS = await withTimeout(sbRatings(), 12000); ratingsErr = ''; }
@@ -2016,7 +2024,7 @@ $('#rtList').onclick = async e => {
   ratingsView(); alerts();
   $(`#rtList [data-rev="${ref}"]`)?.focus({ preventScroll: true });
 };
-$('#rtReload').onclick = async () => { await loadRatings(); ratingsView(); alerts(); toast('โหลดผลประเมินล่าสุดแล้ว'); };
+$('#rtReload').onclick = async () => { await loadRatings(); ratingsView(); alerts(); reloaded($('#rtReload'), ratingsErr); };
 // ช่องข้อความที่ขึ้นต้นด้วย = + - @ โปรแกรมตารางจะรันเป็นสูตร (ชื่อผู้เช่าเป็นข้อความที่คนนอกส่งมา) → นำหน้าด้วย ' ให้เป็นข้อความ
 const csvCell = c => {
   const s = typeof c === 'string' && /^[\t\r\n]|^\s*[=+\-@＝＋－＠]/.test(c) ? "'" + c : String(c ?? '');
@@ -2620,7 +2628,7 @@ function chatLive(kind, r) {
   if (kind === 'chatThread') {
     CHATS = [r, ...(CHATS || []).filter(x => x.id !== r.id)].sort((a, b) => String(b.last_at).localeCompare(String(a.last_at)));
   } else if (kind === 'chatMsg') {
-    if (r.who === 'customer') { const c = (CHATS || []).find(x => x.id === r.thread); toast(`ข้อความใหม่จาก${c?.name ? ' ' + c.name : 'ผู้เช่า'}: ${String(r.body).slice(0, 40)}`); }
+    if (r.who === 'customer') { const c = (CHATS || []).find(x => x.id === r.thread); toast(`ข้อความใหม่จาก${c?.name ? ' ' + c.name : 'ผู้เช่า'}: ${String(r.body).slice(0, 40)}`, 'info', 'live'); }
     if (r.thread === chatSel && !chatMsgs.some(m => m.id === r.id)) chatMsgs = [...chatMsgs, r];
   }
   if (curTab === 'chat') {
@@ -2694,7 +2702,7 @@ function startStaffLive() {
   sbLiveStaff((kind, r) => {
     if (kind === 'ratings' && r?.ref) {
       RATINGS = [r, ...(RATINGS || []).filter(x => x.ref !== r.ref)];
-      toast(`ได้รับผลประเมินใหม่ ${r.ref}: ${r.overall}/5`);
+      toast(`ได้รับผลประเมินใหม่ ${r.ref}: ${r.overall}/5`, 'info', 'live');
     }
     if (kind === 'chatThread' || kind === 'chatMsg') return chatLive(kind, r);
     liveRender();
@@ -2718,9 +2726,9 @@ async function startApp(hello) {   // hello = รอปุ่มแสดงผ�
     // อัปเดตสด: คำขอใหม่จากผู้เช่า การยืนยันของเจ้าหน้าที่คนอื่น และการแก้ค่าเว็บ
     let seenCfg = cfgVersion;
     sbLive((kind, r, was) => {
-      if (kind === 'bookings' && !was && r.st === 0) toast(`มีคำขอใหม่ ${r.ref}`);
+      if (kind === 'bookings' && !was && r.st === 0) { const n = (+$('#toasts [data-n]')?.dataset.n || 0) + 1; toast(n > 1 ? `มีคำขอใหม่ ${n} รายการ` : `มีคำขอใหม่ ${r.ref}`, 'info', 'newreq').dataset.n = n; }
       if (kind === 'bookings') loadChanges().then(liveRender);
-      if (kind === 'config' && !r?.mine) toast('มีการแก้ไขข้อมูลเว็บไซต์จากเครื่องอื่น');
+      if (kind === 'config' && !r?.mine) toast('มีการแก้ไขข้อมูลเว็บไซต์จากเครื่องอื่น', 'info', 'live');
       if (kind === 'config' && !r?.mine) { destForm(); cfgChanged(); icons(); }
       if (kind === 'resync' && seenCfg !== cfgVersion) { destForm(); cfgChanged(); }   // ระหว่างที่หลุดการเชื่อมต่อ มีคนแก้ค่าเว็บ
       seenCfg = cfgVersion;

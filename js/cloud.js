@@ -321,7 +321,7 @@ function applyConfig(cfg) {
     if (p) SITE.phone = p; if (o) SITE.office = o;
   }
   const site = cfg.site && typeof cfg.site === 'object' ? cfg.site : {};
-  SITE.brand = cleanText(site.brand, 40) || SITE.brand0; SITE.demo = site.demo !== false;
+  SITE.brand = cleanText(site.brand, 40) || SITE.brand0; SITE.demo = site.demo !== false; SITE.foot = site.foot === 'box' ? 'box' : 'full';
   siteName();
 }
 // จำค่าเว็บล่าสุดไว้ในเครื่อง: เปิดหน้าครั้งต่อไปแสดงได้ทันทีโดยไม่ต้องรอฐานข้อมูล แล้วค่อยปรับเมื่อมีรุ่นใหม่ (เป็นข้อมูลสาธารณะ ไม่มีชื่อหรือเบอร์)
@@ -340,7 +340,7 @@ function buildConfig(over = {}) {
   const cfg = {
     updated: new Date().toISOString(), rateVersion: SITE.rateVersion,
     cars: CARS, stations: STATIONS, places: PLACES, holidaysExtra: HOLIDAYS.extra, closures: CLOSURES,
-    notice: NOTICE, rules: RULES, contact: { phone: SITE.phone, office: SITE.office }, site: { brand: SITE.brand, demo: SITE.demo }, heroes: SITE.heroes || [], heroSec: SITE.heroSec, hero: HERO, home: HOME, faq: FAQ, survey: SURVEY, ...over,
+    notice: NOTICE, rules: RULES, contact: { phone: SITE.phone, office: SITE.office }, site: { brand: SITE.brand, demo: SITE.demo, foot: SITE.foot }, heroes: SITE.heroes || [], heroSec: SITE.heroSec, hero: HERO, home: HOME, faq: FAQ, survey: SURVEY, ...over,
   };
   const full = cfg.stations.map(cleanStation).filter(Boolean);   // รายชื่อสถานีทั้งหมดตอนนี้
   cfg.dests = groupsOf(full);

@@ -574,6 +574,17 @@ td input { margin: 0; padding: 6px 8px; text-align: right; min-width: 90px; }
 }
 @media (max-width: 374px) { .footbox { padding-inline: 16px; } .foot-top { column-gap: 12px; } }
 @media (pointer: coarse), (max-width: 560px) { .foot-top h2 ~ a, .foot-end nav a { min-height: 44px; } }
+/* ท้ายเว็บแบบเต็มความกว้าง (ค่าเริ่มต้น) · หลังบ้านเลือกแบบกล่องได้ = html.footcard (head.js, siteName) ใช้ชุดด้านบนตามเดิม
+   เงาขนาดใหญ่ + clip-path = ระบายสีต่อลงไปถึงขอบล่างของจอ (หน้าสั้น และที่ว่างของแถบเมนูมือถือ) โดยหน้าไม่ยาวขึ้น */
+html:not(.footcard) .foot { --ink: #fff; --muted: #C9D5E1; --line: #FFFFFF2E; --brand: #fff; margin-top: 72px; padding-bottom: 72px; background: var(--dark); color: var(--ink); box-shadow: 0 0 0 100vmax var(--dark); clip-path: inset(0 0 -100vmax 0); }
+html:not(.footcard) .footbox { max-width: 1180px; padding: 56px 16px 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+html:not(.footcard) .foot-top { padding-bottom: 40px; }
+html:not(.footcard) .foot-quick .iconbtn { background: #FFFFFF14; }
+html:not(.footcard) .foot :focus-visible { outline-color: #fff; }
+@media (hover: hover) { html:not(.footcard) :is(.foot-top h2 ~ a, .foot-end nav a, .foot .school):hover { text-decoration: underline; text-underline-offset: 4px; } html:not(.footcard) .foot-quick .iconbtn:hover { background: #fff; color: var(--dark); border-color: #fff; } }
+@media (max-width: 560px) { html:not(.footcard) .foot { margin-top: 48px; padding-bottom: 40px; } html:not(.footcard) .footbox { padding: 40px 16px 0; } html:not(.footcard) .foot-top { padding-bottom: 24px; } }
+@media print { html:not(.footcard) .foot { --ink: #16212D; --muted: #46525E; --line: #DFE3E3; --brand: #17497D; background: none; box-shadow: none; clip-path: none; } }   /* พิมพ์หน้าเว็บ: ไม่เปลืองหมึก */
+@media (min-width: 1640px) { html:not(.footcard) .foot { padding-bottom: 16px; } }   /* จอกว้าง: ปุ่มลอยอยู่นอกแนวเนื้อหา ไม่ต้องเว้นที่ */
 
 
 /* =====================================================================
@@ -662,9 +673,18 @@ td input { margin: 0; padding: 6px 8px; text-align: right; min-width: 90px; }
 .occ { display: grid; gap: 12px; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .toolbar label { flex: 1 1 220px; }
-#toasts { position: fixed; right: 20px; bottom: 20px; z-index: 80; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: 360px; pointer-events: none; }   /* ข้อความแจ้งผลซ้อนเป็นแถว ไม่ทับกัน */
-.toast { background: var(--dark); color: #fff; border-radius: 10px; padding: 12px 16px; box-shadow: 0 14px 30px #16212D40; max-width: 360px; pointer-events: auto; cursor: pointer; }
-.toast.bad { background: var(--bad); }
+#toasts { position: fixed; left: 0; right: 0; bottom: 24px; z-index: 80; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 16px; pointer-events: none; }   /* กลางล่าง ไม่ทับปุ่มน้องราง · หลังบ้านอยู่ขวาล่าง (staff.css) */
+.toast { display: flex; align-items: flex-start; gap: 12px; max-width: 440px; padding: 8px 8px 8px 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: #fff; color: var(--ink); line-height: 1.5; box-shadow: 0 12px 32px #16212D33; pointer-events: auto; cursor: pointer; }
+.toast-ic { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--ok-bg); color: var(--ok); }
+.toast.info .toast-ic { background: var(--soft); color: var(--brand); }
+.toast.bad .toast-ic { background: var(--bad-bg); color: var(--bad); }
+.toast-msg { flex: 1; min-width: 0; padding: 4px 0; overflow-wrap: anywhere; }
+.toast-x { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
+@media (hover: hover) { .toast-x:hover { background: var(--bg); color: var(--ink); } }
+@media (pointer: coarse) { .toast { align-items: center; } .toast-x { width: 44px; height: 44px; } }
+@media (prefers-reduced-motion: no-preference) { .toast:not(.again) { animation: toastIn .18s ease-out; } .toast.again .toast-ic { animation: toastAgain .3s ease-out; } }
+@keyframes toastIn { from { opacity: 0; transform: translateY(8px); } }
+@keyframes toastAgain { from { opacity: .2; } }
 .swatch { display: flex; align-items: center; gap: 12px; }
 .swatch i { width: 44px; height: 44px; border-radius: 8px; background: var(--c); border: 1px solid var(--line); flex: none; }
 .flow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.25fr) auto minmax(0, 1fr) auto minmax(0, .8fr); align-items: stretch; gap: 8px; }
@@ -1224,7 +1244,7 @@ table.rt td.dt { white-space: nowrap; }
   @keyframes sheetIn { from { transform: translateY(60px); opacity: .4; } }
   .gate-form { padding: 20px 16px; align-items: flex-start; }
   .loginhead { flex-direction: column; align-items: flex-start; gap: 8px; }
-  #toasts { left: 12px; right: 12px; bottom: 12px; max-width: none; align-items: stretch; }
+  #toasts { bottom: 12px; padding: 0 12px; align-items: stretch; }
   .toast { max-width: none; }
   /* กลุ่มรถ: แถบเลื่อนซ้าย-ขวาแถวเดียว (ไม่กินที่แนวตั้ง) */
   .pills { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 8px; padding: 4px 16px 12px; gap: 8px; scroll-snap-type: x proximity; scroll-padding-inline: 16px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
@@ -1612,6 +1632,8 @@ main:focus { outline: none; }
 .backtop { position: fixed; left: 12px; bottom: 96px; z-index: 44; width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: #fff; color: var(--ink); box-shadow: 0 8px 20px #16212D26; cursor: pointer; touch-action: manipulation; }
 .backtop:active { transform: scale(.94); }
 @media (hover: hover) and (pointer: fine) and (min-width: 700px) { .backtop { bottom: 24px; left: 20px; } }
+@media (min-width: 1001px) { html:not(.nav-tight) .backtop { bottom: 20px; } }   /* จอสัมผัสกว้างหรือแนวนอนไม่มีแถบเมนูล่าง: ลงมาอยู่ในที่ว่างท้ายเว็บ ไม่ทับตราโรงเรียน */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1000px) { .backtop { bottom: 20px; } }
 @media print { .netbar, .backtop { display: none !important; } }
 
 /* =====================================================================
@@ -1693,7 +1715,7 @@ main[data-sent] #compare { display: none; }
 @media (min-width: 1101px) { .infotop > div { position: sticky; top: 104px; } }   /* ข้อมูลติดต่อเลื่อนตามข้างรายการเงื่อนไขที่ยาวกว่า */
 
 /* =====================================================================
-   ชุดสีและลายประจำเว็บ: แถบลายข้างตู้ (--livery) ใช้เฉพาะ 4 ที่ — หัวเว็บ ใบประเมิน การ์ดหลักหน้าแรก และท้ายเว็บ
+   ชุดสีและลายประจำเว็บ: แถบลายข้างตู้ (--livery) ใช้เฉพาะ 3 ที่ — หัวเว็บ ใบประเมิน การ์ดหลักหน้าแรก (ท้ายเว็บไม่มี) และท้ายเว็บ
    ===================================================================== */
 .demo { position: relative; padding-bottom: 12px; }
 .demo::after, .tile.big::after { content: ""; position: absolute; left: 0; right: 0; height: 5px; background: var(--livery); }

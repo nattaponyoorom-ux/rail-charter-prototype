@@ -155,17 +155,20 @@ boot('track.html', () => {
     forgetMine(); shown = null; $('#result').hidden = true; $('#guide').hidden = false; $('#msg').innerHTML = ''; rateBox(null); nextSteps(null); drawMine(); toast('ล้างรายการจากเครื่องนี้แล้ว');
   };
 
+  let sent = { ref: '', until: 0 };   // คำขอที่กำลังส่งซ้ำ: เหตุการณ์สดของรายการนี้ไม่ต้องแจ้งซ้ำ จนถึง 10 วินาทีหลังส่งสำเร็จ
   // คำขอที่ส่งไม่สำเร็จ: ส่งซ้ำจากหน้านี้ได้ด้วยเลขอ้างอิงเดิม (ฐานข้อมูลรับซ้ำไม่ได้ จึงไม่เกิด 2 รายการ)
   const canResend = q => SB_ON && !q.pub && q.st === 0 && !!q.name && !!q.phone && q.date > iso(today());
   $('#msg').addEventListener('click', async e => {
     const b = e.target.closest('[data-resend]'), q = b && findRef(shown); if (!q) return;
     b.disabled = true; b.textContent = 'กำลังส่ง…';
     try {
-      await sbSubmit(q);
+      sent = { ref: q.ref, until: Infinity };
+      await sbSubmit(q); sent.until = Date.now() + 10000;
       const l = load(), x = l.find(r => r.ref === q.ref); if (x) { x.pub = true; save(l); }
       if (shown === q.ref) show(q.ref); else drawMine();
       toast('ส่งคำขอให้เจ้าหน้าที่แล้ว');
     } catch (err) {
+      sent = { ref: '', until: 0 };
       if (shown !== q.ref || !$('#resendRes')) return toast(`ส่งคำขอ ${q.ref} ไม่สำเร็จ กรุณาลองอีกครั้ง`, true);
       b.disabled = false; b.innerHTML = `${ic('send')} ส่งคำขออีกครั้ง`;
       $('#resendRes').innerHTML = `<br>${esc(sbErr(err))} หากส่งไม่ได้ กรุณาโทรศัพท์ติดต่อ ${officeTel()} หรือ<a href="${esc(repeatLink(q))}">สร้างคำขอใหม่</a>`;
@@ -390,6 +393,9 @@ boot('track.html', () => {
     const prev = seenRef === id ? seenSt : undefined;
     if (r || kinds.has('config') || kinds.has('resync')) show(shown);
     const cur = findRef(id)?.st; seenRef = id; seenSt = cur;
-    if (r) toast(r.deleted ? 'คำขอนี้ถูกลบออกจากระบบแล้ว' : prev !== undefined && cur === prev ? 'ข้อมูลคำขอมีการปรับปรุง' : `ปรับปรุงสถานะแล้ว: ${statusName(r.st)}`);
+    if (!r) return;
+    const same = !r.deleted && prev !== undefined && cur === prev;
+    if (same && sent.ref === id && Date.now() < sent.until) return;
+    toast(r.deleted ? 'คำขอนี้ถูกลบออกจากระบบแล้ว' : same ? 'ข้อมูลคำขอมีการปรับปรุง' : `ปรับปรุงสถานะแล้ว: ${statusName(r.st)}`, r.deleted || r.st < 0 || 'info', 'live');
   };
 });

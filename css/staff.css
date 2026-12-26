@@ -510,3 +510,16 @@
 .vs .fc-col:last-child small { left: auto; right: 0; transform: none; }
 .vs .fc-cols { margin-bottom: 28px; }
 .revact { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+/* ข้อความแจ้งผล: ขวาล่าง เพราะแถบปุ่มเผยแพร่ (.savebar) อยู่ซ้ายล่าง */
+@media (min-width: 561px) { #toasts { align-items: flex-end; padding: 0 24px; } }
+/* เลือกรูปแบบส่วนท้ายเว็บไซต์ */
+.footpick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; max-width: 640px; }
+.footpick label { position: relative; display: grid; gap: 12px; align-content: start; margin: 0; padding: 12px; border: 1px solid var(--field); border-radius: 12px; font-weight: 400; cursor: pointer; }
+.footpick input { position: absolute; top: 20px; right: 20px; width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: var(--brand); }
+.footpick svg { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.footpick .pg { fill: var(--bg); } .footpick .dk { fill: var(--dark); } .footpick .bx { fill: #fff; stroke: var(--line-strong); }
+.footpick .ln, .footpick .lt { fill: none; stroke: var(--line-strong); stroke-width: 3; stroke-linecap: round; } .footpick .lt { stroke: #FFFFFF99; }
+.footpick b { display: block; font-weight: 600; } .footpick small { color: var(--muted); }
+.footpick label:has(input:checked) { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); background: var(--soft); }
+.footpick label:has(input:focus-visible) { outline: 3px solid var(--brand); outline-offset: 2px; } .footpick input:focus-visible { outline: none; }
+@media (hover: hover) { .footpick label:hover { border-color: var(--brand); } }

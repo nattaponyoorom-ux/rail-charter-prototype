@@ -267,7 +267,8 @@ boot('quote.html', () => {
   $('#flexRow').onclick = e => {
     const b = e.target.closest('[data-day]'); if (!b) return;
     const d = b.dataset.day;
-    if (b.getAttribute('aria-disabled') === 'true') return toast(`${thDate(d)} ${b.classList.contains('st-closed') ? 'ปิดให้เช่า' : 'เต็มแล้ว'} กรุณาเลือกวันอื่น`, true);
+    if (b.getAttribute('aria-disabled') === 'true') return toast(`${thDate(d)} ${b.classList.contains('st-closed') ? 'ปิดให้เช่า' : 'เต็มแล้ว'} กรุณาเลือกวันอื่น`, true, 'day');
+    toastOff('day');
     const len = f.trip.value === '1' && f.date.value && f.back.value >= f.date.value ? Math.round((toDate(f.back.value) - toDate(f.date.value)) / 864e5) : 0;
     f.date.value = d;
     if (f.trip.value === '1') f.back.value = iso(addDays(toDate(d), Math.min(len, MAX_TRIP_DAYS)));
@@ -340,15 +341,15 @@ boot('quote.html', () => {
   };
   $('#acal').onclick = e => {
     const b = e.target.closest('[data-day]'); if (!b) return;
-    if (b.getAttribute('aria-disabled') === 'true') return toast(`${thDate(b.dataset.day)} ${b.classList.contains('closed') ? 'ปิดให้เช่า' : 'เต็มแล้ว'} กรุณาเลือกวันอื่น`, true);
+    if (b.getAttribute('aria-disabled') === 'true') return toast(`${thDate(b.dataset.day)} ${b.classList.contains('closed') ? 'ปิดให้เช่า' : 'เต็มแล้ว'} กรุณาเลือกวันอื่น`, true, 'day');
     const day = b.dataset.day, rt = f.trip.value === '1';
     if (rt && pickBack && f.date.value && day >= f.date.value) {
-      if (Math.round((toDate(day) - toDate(f.date.value)) / 864e5) > MAX_TRIP_DAYS) return toast(`วันกลับต้องไม่เกิน ${MAX_TRIP_DAYS} วันหลังวันไป`, true);
-      f.back.value = day; pickBack = false; unmark(holderOf(f.date)); clear(); availCal();
+      if (Math.round((toDate(day) - toDate(f.date.value)) / 864e5) > MAX_TRIP_DAYS) return toast(`วันกลับต้องไม่เกิน ${MAX_TRIP_DAYS} วันหลังวันไป`, true, 'day');
+      toastOff('day'); f.back.value = day; pickBack = false; unmark(holderOf(f.date)); clear(); availCal();
       $(`#acal [data-day="${day}"]`)?.focus({ preventScroll: true });
       return;
     }
-    f.date.value = day; f.back.value = day; pickBack = rt; syncBack(); unmark(holderOf(f.date)); clear(); availCal();
+    toastOff('day'); f.date.value = day; f.back.value = day; pickBack = rt; syncBack(); unmark(holderOf(f.date)); clear(); availCal();
     $(`#acal [data-day="${b.dataset.day}"]`)?.focus({ preventScroll: true });   // วาดปฏิทินใหม่แล้ว โฟกัสกลับมาที่วันที่เลือก
   };
   f.car.addEventListener('change', () => { availCal(); kmHint(); });
@@ -713,6 +714,6 @@ boot('quote.html', () => {
     const fd = document.activeElement?.closest?.('#acal') ? document.activeElement.dataset.day : null;
     availCal();
     if (fd) $(`#acal [data-day="${fd}"]`)?.focus({ preventScroll: true });
-    if (kinds.has('config')) toast('ข้อมูลรถหรืออัตรามีการปรับปรุง ระบบจะคำนวณราคาใหม่เมื่อกดตรวจคิว');
+    if (kinds.has('config')) toast('ข้อมูลรถหรืออัตรามีการปรับปรุง ระบบจะคำนวณราคาใหม่เมื่อกดตรวจคิว', 'info', 'live');
   };
 });

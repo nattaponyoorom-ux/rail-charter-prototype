@@ -263,7 +263,7 @@ $('#t-survey').addEventListener('click', e => {
   else if (b.dataset.pjprint) pjPrint(b.dataset.pjprint);
   else if (b.id === 'pjMoreBtn') { pjMore += 20; surveyView(); }
 });
-Object.entries({ pjToggle, pjCopy, pjLink: pjLinkOpen, pjEditBtn: pjEditOpen, pjCsvBtn: () => pjCsv(), pjPoster, pjKeyClose, pjReload: async () => { await pjLoad(); surveyView(); toast('โหลดคำตอบล่าสุดแล้ว'); },
+Object.entries({ pjToggle, pjCopy, pjLink: pjLinkOpen, pjEditBtn: pjEditOpen, pjCsvBtn: () => pjCsv(), pjPoster, pjKeyClose, pjReload: async () => { await pjLoad(); surveyView(); reloaded($('#pjReload'), pjErr); },
   pjEditClose: () => $('#pjEditDlg').close(), pjLinkClose: () => $('#pjLinkDlg').close(), pjLinkCopy: async () => { try { await navigator.clipboard.writeText(pjUrl()); toast('คัดลอกลิงก์แล้ว'); } catch { $('#pjLinkUrl').select(); } } })
   .forEach(([id, f]) => $('#' + id).addEventListener('click', f));
 $('#pjGrp').onchange = e => { pjGrp = e.target.value; surveyView(); };

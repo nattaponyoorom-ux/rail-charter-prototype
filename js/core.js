@@ -108,17 +108,29 @@ function fareOf(q) {
   return { band: pts.some(p => fareBand(C, p) === 'far') ? 'far' : 'near', km, daily: !!C?.daily };
 }
 const fareText = q => { const f = fareOf(q); return !f ? '' : `${f.km == null ? '' : f.daily ? `ระยะไป-กลับรวม ${kmText(f.km * 2)} · ` : `ระยะคิดค่าเช่า ${kmText(f.km)} · `}อัตราช่วง ${BAND_NAME[f.band]}${!f.daily && f.band === 'far' && f.km != null && f.km <= FARE_KM ? ' (ตามตารางของการรถไฟฯ สำหรับชุมพรลงไปทางใต้)' : ''}`; };
-// ข้อความแจ้งผลซ้อนเป็นแถว (ไม่ทับกัน) · ข้อความผิดพลาดค้างนานกว่า (10 วินาที) และอ่านออกเสียงทันที · แตะเพื่อปิดได้
-function toast(msg, bad) {
+// ข้อความแจ้งผล · kind: ไม่ใส่ = สำเร็จ, 'info' = แจ้งให้ทราบ, true = ผิดพลาด
+//   เรื่องเดียวกัน (key เดียวกัน) แทนที่กัน: ผลของสิ่งที่กดมี 1 กล่อง เหตุการณ์สด (key 'live') มี 1 กล่อง ข้อผิดพลาดไม่เกิน 2 · รวมไม่เกิน 3
+function toastDrop(t) {
+  const back = t.contains(document.activeElement) && t.parentNode?.from; t.remove();
+  if (back && back.isConnected) back.focus({ preventScroll: true });   // ปิดด้วยแป้นพิมพ์แล้วกลับไปที่เดิม
+}
+function toast(msg, kind, key = '') {
   let box = document.getElementById('toasts');
   if (!box) { box = document.createElement('div'); box.id = 'toasts'; document.body.append(box); }
+  const bad = kind === true, k = key || (bad ? String(msg) : 'done'), same = [...box.children].find(e => e.dataset.k === k);
   const t = document.createElement('div');
-  t.className = 'toast' + (bad ? ' bad' : ''); t.setAttribute('role', bad ? 'alert' : 'status'); t.textContent = msg;
-  t.onclick = () => t.remove();
-  box.append(t);
-  while (box.children.length > 4) (box.querySelector('.toast:not(.bad)') || box.firstElementChild).remove();   // เกิน 4 ข้อความ: เอาข้อความธรรมดาที่เก่าสุดออกก่อน ข้อความผิดพลาดอยู่ต่อ
-  setTimeout(() => t.remove(), bad ? 10000 : Math.min(9000, 3500 + String(msg).length * 40));
+  t.className = 'toast' + (bad ? ' bad' : kind === 'info' ? ' info' : '') + (same ? ' again' : ''); t.dataset.k = k; t.setAttribute('role', bad ? 'alert' : 'status');
+  t.innerHTML = `<span class="toast-ic">${ic(bad ? 'alert' : kind === 'info' ? 'bell' : 'ok', 20)}</span><span class="toast-msg">${esc(msg)}</span><button type="button" class="toast-x" aria-label="ปิด">${ic('x', 18)}</button>`;
+  t.onclick = () => toastDrop(t);
+  t.addEventListener('focusin', e => { if (e.relatedTarget && !box.contains(e.relatedTarget)) box.from = e.relatedTarget; });
+  if (same) { const on = same.contains(document.activeElement); same.replaceWith(t); if (on) t.querySelector('button').focus({ preventScroll: true }); } else box.append(t);
+  const errs = box.querySelectorAll('.toast.bad'); if (errs.length > 2) toastDrop(errs[0]);
+  if (box.children.length > 3) toastDrop([...box.children].find(e => e !== t && !e.classList.contains('bad')));
+  const end = () => { if (t.matches(':hover, :focus-within')) setTimeout(end, 2000); else t.remove(); };   // กำลังชี้หรืออยู่ที่ปุ่มปิด: ยังไม่หาย
+  setTimeout(end, bad ? 10000 : Math.min(9000, 3500 + String(msg).length * 40));
+  return t;
 }
+const toastOff = key => document.querySelectorAll('#toasts .toast').forEach(e => { if (e.dataset.k === key) toastDrop(e); });   // ทำถูกต้องแล้ว ไม่ต้องเตือนเรื่องเดิมต่อ
 
 // คัดลอกแล้ว: บอกผลที่ปุ่มที่กด 2 วินาทีแล้วกลับเป็นข้อความเดิม (ไม่มีข้อความลอยทับเนื้อหา) · โปรแกรมอ่านหน้าจออ่านจาก #sayLive
 function copied(b, text = 'คัดลอกลิงก์แล้ว') {
@@ -530,7 +542,7 @@ function printEl(el, name = '', ref = '') {
   if (performance.now() - t0 > 400) arm(); else setTimeout(arm, 2500);
   // เบราว์เซอร์ในแอป (LINE/Facebook/Instagram ฯลฯ) มักสั่งพิมพ์ไม่ได้และไม่แจ้งอะไร
   if (/\bLine\/|FBAN|FBAV|FB_IAB|Instagram|MicroMessenger|TikTok|; wv\)/i.test(navigator.userAgent))
-    toast('หากหน้าต่างพิมพ์ไม่แสดง กรุณาเปิดหน้านี้ด้วย Chrome หรือ Safari แล้วสั่งพิมพ์อีกครั้ง', true);
+    toast('หากหน้าต่างพิมพ์ไม่แสดง กรุณาเปิดหน้านี้ด้วย Chrome หรือ Safari แล้วสั่งพิมพ์อีกครั้ง', 'info');
 }
 
 // ---------- ส่วนหัว เมนู และส่วนท้าย (หน้าบ้าน) ----------
@@ -686,11 +698,12 @@ function showSync(info) {
 }
 
 // ชื่อเว็บและแถบแจ้งต้นแบบตามที่ตั้งจากหลังบ้าน · จำไว้ในเครื่อง หน้าถัดไปจึงวาดชื่อถูกตั้งแต่แรก (แถบ: head.js ซ่อนก่อนวาด)
-try { SITE.brand = (localStorage.getItem('charterBrand') || '').slice(0, 40) || SITE.brand; SITE.demo = localStorage.getItem('charterDemo') !== '0'; } catch {}
+try { SITE.brand = (localStorage.getItem('charterBrand') || '').slice(0, 40) || SITE.brand; SITE.demo = localStorage.getItem('charterDemo') !== '0'; SITE.foot = localStorage.getItem('charterFoot') === 'box' ? 'box' : 'full'; } catch {}
 function siteName() {
   $$('.logo b, [data-brand]').forEach(e => { if (e.textContent !== SITE.brand) e.textContent = SITE.brand; });
   document.documentElement.classList.toggle('nodemo', !SITE.demo);
-  try { localStorage.setItem('charterDemo', SITE.demo ? '1' : '0'); localStorage.setItem('charterBrand', SITE.brand); } catch {}
+  document.documentElement.classList.toggle('footcard', SITE.foot === 'box');   // ท้ายเว็บ: เต็มความกว้าง (ค่าเริ่มต้น) หรือแบบกล่อง
+  try { localStorage.setItem('charterDemo', SITE.demo ? '1' : '0'); localStorage.setItem('charterBrand', SITE.brand); localStorage.setItem('charterFoot', SITE.foot); } catch {}
 }
 // ประกาศจากหลังบ้าน (แสดงใต้เมนูทุกหน้า) และข้อมูลติดต่อที่อาจถูกแก้จาก config
 function siteBits() {

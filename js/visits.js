@@ -72,4 +72,4 @@ async function openVisits() {
 }
 $('#vsForm').onchange = visitsView;
 $('#vsForm').onsubmit = e => e.preventDefault();
-$('#vsReload').onclick = async () => { await openVisits(); toast(visitsErr ? 'โหลดสถิติไม่สำเร็จ' : 'โหลดสถิติล่าสุดแล้ว', !!visitsErr); };
+$('#vsReload').onclick = async () => { await openVisits(); reloaded($('#vsReload'), visitsErr); };
