@@ -603,7 +603,7 @@ function layout(active) {
       <div class="foot-id"><a class="logo" href="index.html">${MARK()}<b>${esc(SITE.brand)}</b></a>
         <p class="muted small" id="footContact">${esc(SITE.office)}<br>โทร. ${officeTel()}</p>
         <div class="foot-quick">${FOOTQUICK.map(([h, i, t]) => `<a class="iconbtn" href="${h}" aria-label="${t}" title="${t}">${ic(i)}</a>`).join('')}</div></div>
-      ${footCol('บริการ', [...MENU.service, MENU.plan[0]])}
+      ${footCol('บริการ', [...MENU.service, ['places.html', 'map', 'สถานที่ท่องเที่ยว']])}
       ${footCol('ข้อมูลการเช่า', [...MENU.plan.slice(1), MENU.info[0]])}
       ${footCol('โครงงาน', MENU.info.slice(1), '<a href="survey.html" data-survey hidden>ประเมินเว็บไซต์นี้</a>')}
     </div>

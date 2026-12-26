@@ -55,7 +55,7 @@ boot('quote.html', () => {
     $('#calCar').textContent = `${C.name} · ให้เช่าได้ ${C.cap} ${C.unit} ต่อวัน${lastSync.source === 'sberr' ? ' · เชื่อมต่อฐานข้อมูลไม่ได้ สถานะว่าง/เต็มอาจไม่เป็นปัจจุบัน' : ''}`;
     const limit = addDays(today(), MAX_AHEAD_DAYS), monthEnd = new Date(calView.getFullYear(), calView.getMonth() + 1, 0);   // limit = วันสุดท้ายที่รับคำขอล่วงหน้า
     $('#calNext').disabled = monthEnd >= limit;
-    $('#leadNote').innerHTML = monthEnd > limit ? `รับคำขอล่วงหน้าไม่เกิน ${MAX_AHEAD_DAYS} วัน เลือกได้ถึง <b>${thDate(iso(limit))}</b>` : `วันสีเทา (พ้นกำหนดจอง) · เริ่มจองได้ตั้งแต่ <b>${thDate(iso(first))}</b> · คิวนับเฉพาะคำขอที่เจ้าหน้าที่ยืนยันแล้ว`
+    $('#leadNote').innerHTML = monthEnd >= limit ? `รับคำขอล่วงหน้าไม่เกิน ${MAX_AHEAD_DAYS} วัน เลือกได้ถึง <b>${thDate(iso(limit))}</b>` : `วันสีเทา (พ้นกำหนดจอง) · เริ่มจองได้ตั้งแต่ <b>${thDate(iso(first))}</b> · คิวนับเฉพาะคำขอที่เจ้าหน้าที่ยืนยันแล้ว`
       + (calView < new Date(first.getFullYear(), first.getMonth(), 1) ? ` <button type="button" class="btn small soft" id="goFirst">ไปยังเดือนที่เริ่มจองได้</button>` : '');
     $('#calMonth').innerHTML = `<span class="mo">${calView.toLocaleDateString(LOC(), { month: 'long' })}</span> <span class="yr">${calView.toLocaleDateString(LOC(), { year: 'numeric' })}</span>`;
     const ym = iso(calView).slice(0, 7), days = new Date(calView.getFullYear(), calView.getMonth() + 1, 0).getDate();
