@@ -379,7 +379,7 @@ function quoteHTML(q) {
   return `<article class="quote">
     <div class="quote-head">
       <div>
-        <div class="logo" style="font-size:1rem">${MARK(28, 'ตรา' + SITE.school)}${SITE.brand}</div>
+        <div class="logo" style="font-size:1rem">${MARK(28, 'ตรา' + SITE.school)}${esc(SITE.brand)}</div>
         <h2 style="margin-top:8px">ใบประเมินราคาเบื้องต้น</h2>
         <p class="muted small">ตัวอย่างเพื่อการศึกษา · ยังไม่ใช่การจองและไม่ใช่ใบเสร็จ</p>
       </div>
@@ -542,7 +542,7 @@ function layout(active) {
   <a class="skip" href="#main">ข้ามไปเนื้อหา</a>
   <div class="demo">ต้นแบบโครงงานเพื่อการศึกษา ไม่ใช่เว็บไซต์ของการรถไฟแห่งประเทศไทย ไม่สามารถใช้จองจริงได้</div>
   <div class="nav-wrap"><header class="nav">
-    <a class="logo" href="index.html">${MARK(34, 'ตรา' + SITE.school)}<b>${SITE.brand}</b></a>
+    <a class="logo" href="index.html">${MARK(34, 'ตรา' + SITE.school)}<b>${esc(SITE.brand)}</b></a>
     <nav class="links" aria-label="เมนูหลัก">
       <a href="index.html"${cur('index.html')}>หน้าแรก</a>
       <div class="has-mega"><button class="link" aria-expanded="false"${within('cars.html', 'quote.html')}>บริการ ${ic('down')}</button>
@@ -569,7 +569,7 @@ function layout(active) {
   </header></div>
   <div class="drawer" id="drawer"><div class="scrim"></div>
     <nav class="panel" aria-label="เมนู">
-      <div class="head"><a class="logo" href="index.html">${MARK()}<b>${SITE.brand}</b></a>
+      <div class="head"><a class="logo" href="index.html">${MARK()}<b>${esc(SITE.brand)}</b></a>
         <button class="iconbtn" id="closeDrawer" aria-label="ปิดเมนู">${ic('x')}</button></div>
       ${window.I18N ? I18N.switcher('in-drawer') : ''}
       ${easyBtn}
@@ -584,7 +584,8 @@ function layout(active) {
   <nav class="pillbar" aria-label="เมนูลัด">${PILLBAR.map(([h, i, t]) =>
     `<a href="${h}"${cur(h)}${i === 'plus' ? ' class="fab"' : ''}>${i === 'plus' ? `<span class="dot">${ic(i)}</span>` : ic(i)}${t}</a>`).join('')}</nav>
   <footer class="foot"><div class="wrap">
-    <div><a class="logo" href="index.html" style="color:var(--ink)">${MARK()}<b>${SITE.brand}</b></a>
+    <p class="demofoot small">ต้นแบบโครงงานเพื่อการศึกษา ไม่ใช่เว็บไซต์ของการรถไฟแห่งประเทศไทย ไม่สามารถใช้จองจริงได้</p>
+    <div><a class="logo" href="index.html" style="color:var(--ink)">${MARK()}<b>${esc(SITE.brand)}</b></a>
       <p class="muted small" style="margin-top:10px"><span id="footContact">${esc(SITE.office)}<br>โทร. ${officeTel()}</span><br>ข้อมูลอัตราและเงื่อนไขสรุปจาก railway.co.th · ${esc(SITE.photoCredit)}</p>
       <a class="school" href="about.html">${MARK(44, 'ตรา' + SITE.school)}<span>โครงงานนักเรียน<br><b>${esc(SITE.school)}</b></span></a>
       <div>${easyBtn}</div></div>
@@ -663,6 +664,13 @@ function showSync(info) {
   fitNav();
 }
 
+// ชื่อเว็บและแถบแจ้งต้นแบบตามที่ตั้งจากหลังบ้าน · จำไว้ในเครื่อง หน้าถัดไปจึงวาดชื่อถูกตั้งแต่แรก (แถบ: head.js ซ่อนก่อนวาด)
+try { SITE.brand = (localStorage.getItem('charterBrand') || '').slice(0, 40) || SITE.brand; SITE.demo = localStorage.getItem('charterDemo') !== '0'; } catch {}
+function siteName() {
+  $$('.logo b, [data-brand]').forEach(e => { if (e.textContent !== SITE.brand) e.textContent = SITE.brand; });
+  document.documentElement.classList.toggle('nodemo', !SITE.demo);
+  try { localStorage.setItem('charterDemo', SITE.demo ? '1' : '0'); localStorage.setItem('charterBrand', SITE.brand); } catch {}
+}
 // ประกาศจากหลังบ้าน (แสดงใต้เมนูทุกหน้า) และข้อมูลติดต่อที่อาจถูกแก้จาก config
 function siteBits() {
   const old = $('#notice'); if (old) old.remove();

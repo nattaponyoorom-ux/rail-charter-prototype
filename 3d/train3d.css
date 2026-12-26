@@ -3,7 +3,8 @@
 html.easy .t3 { --t3-b: 52px; }      /* โหมดอ่านง่ายของเว็บ: ปุ่มสูงเท่าปุ่มอื่น คำอธิบายตัวใหญ่ขึ้น */
 .t3 [hidden] { display: none !important; }
 .t3 p { margin: 0; }
-.t3-about { color: var(--muted, #46525E); min-height: 1.65em; }
+.t3 .t3-about { margin-top: 12px; color: var(--muted, #46525E); min-height: 1.65em; }      /* ภาพอยู่บนสุด คำอธิบายและปุ่มอยู่ใต้ภาพ */
+.t3-cut { height: 0; }
 .t3-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 .t3-btn { font: inherit; font-weight: 600; line-height: 1.3; color: var(--ink, #16212D); background: var(--card, #fff); border: 1px solid var(--line-strong, #BAC4CD); border-radius: 10px; min-height: var(--t3-b); padding: 8px 16px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 /* ความเด่น 3 ชั้น: สีทึบ = วิธีดูที่ใช้อยู่ และปุ่มนั่ง · กรอบน้ำเงินพื้นอ่อน = ตัวเลือกย่อยที่เลือกอยู่ · ขาว = เลือกได้ */
@@ -15,17 +16,19 @@ html.easy .t3 { --t3-b: 52px; }      /* โหมดอ่านง่ายข�
 .t3 svg { display: block; width: 24px; height: 24px; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 /* วิธีดู 4 แบบ: ปุ่มติดกันเป็นแถบเดียว */
 .t3-modes { display: inline-grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-right: 24px; vertical-align: top; }
-.t3-modes .t3-btn { display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 0; margin-left: -1px; min-width: 136px; padding: 8px 16px; }
+.t3-modes .t3-btn { display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 0; margin-left: -1px; min-width: 120px; padding: 8px 12px; }
 .t3-modes svg { flex: none; margin: 0; stroke-width: 2; }
 .t3-modes .t3-btn:first-child { border-radius: 10px 0 0 10px; margin-left: 0; }
 .t3-modes .t3-btn:last-child { border-radius: 0 10px 10px 0; }
 .t3-modes .t3-btn:focus-visible { position: relative; }
 .t3-cars { display: inline-flex; vertical-align: top; }
 .t3-modes, .t3-cars { align-items: stretch; }
+:is(.t3-modes, .t3-cars) .t3-btn { min-height: calc(var(--t3-b) + 4px); }
 .t3-spots, .t3-nod, .t3-shots, .t3-locos { display: inline-flex; vertical-align: top; margin-right: 24px; }
-.t3-cars .t3-btn { padding: 8px 12px; }
-.t3-cars small { font-size: .875rem; font-weight: 400; }
-.t3-stage { position: relative; margin-top: 16px; height: var(--t3-h, calc(100vh - 372px)); min-height: min(300px, 60vh); border: 1px solid var(--line, #DFE3E3); border-radius: 12px; overflow: hidden; background: #F4F5F3; container-type: size; }
+.t3-cars { gap: 4px; }
+.t3-cars .t3-btn { padding: 4px 8px; min-width: var(--t3-b); }
+.t3-cars small { display: block; font-size: .8rem; font-weight: 400; }
+.t3-stage { position: relative; height: var(--t3-h, calc(100vh - 372px)); min-height: min(300px, 60vh); border: 1px solid var(--line, #DFE3E3); border-radius: 12px; overflow: hidden; background: #F4F5F3; container-type: size; }
 .t3-stage canvas, .t3-still { display: block; width: 100%; height: 100%; }
 .t3-still { object-fit: contain; }
 .t3-stage canvas:focus-visible { outline-offset: -4px !important; border-radius: 12px; }      /* เส้นโฟกัสต้องอยู่ในกรอบ แม้ในโหมดอ่านง่าย */
@@ -56,6 +59,18 @@ html.easy .t3 { --t3-b: 52px; }      /* โหมดอ่านง่ายข�
 @container (max-height: 250px) and (min-width: 480px) { .t3-hud { left: calc(var(--t3-b) * 3 + 24px); max-width: calc(100% - var(--t3-b) * 3 - 168px - 9rem); } }
 /* กรอบแคบ: ในรถใช้ปุ่มท่าทางแทนปุ่มซูม (ซูมด้วยสองนิ้ว หรือปุ่มใต้ภาพ) */
 @container (max-width: 520px) { .t3-in .t3-side { display: none; } .t3-in .t3-acts { flex-direction: column; right: 12px; } .t3-big.t3-in .t3-acts { right: calc(16px + env(safe-area-inset-right, 0px)); } }
+/* กรอบแคบ นอกรถ: ปุ่มหมุนซ้ายขวาและซูมเรียงเป็นแถวล่างแถวเดียว ไม่บังตัวรถ */
+@container (max-width: 520px) {
+  .t3-stage:not(.t3-in) .t3-pad { display: flex; gap: 4px; width: auto; height: auto; border: 0; border-radius: 0; background: none; }
+  .t3-stage:not(.t3-in) .t3-pad .t3-btn { width: var(--t3-b); height: var(--t3-b); background: var(--card, #fff); border: 1px solid var(--line-strong, #BAC4CD); border-radius: 10px; }
+  .t3-stage:not(.t3-in) .t3-pad .t3-btn:nth-child(4) { order: -1; }
+  .t3-stage:not(.t3-in) :is(.t3-pad .t3-btn:nth-child(odd), .t3-knob) { display: none; }
+  .t3-stage:not(.t3-in) .t3-side { gap: 4px; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: var(--t3-b); }
+}
+@container (max-width: 300px) {
+  .t3-stage:not(.t3-in) :is(.t3-pad, .t3-side) { gap: 2px; bottom: 6px; }
+  .t3-stage:not(.t3-in) .t3-pad { left: 6px; } .t3-stage:not(.t3-in) .t3-side { right: 6px; }
+}
 @container (max-width: 640px) { .t3-go span { display: none; } .t3-hud { max-width: calc(100% - 156px - 3.8rem); } }
 @supports not (container-type: size) { @media (max-width: 760px) { .t3-in .t3-side { display: none; } .t3-in .t3-acts { flex-direction: column; right: 12px; } } }      /* เบราว์เซอร์เก่าที่ไม่รู้จัก @container */
 /* เต็มจอ */
@@ -74,15 +89,16 @@ html.easy .t3-how, html.easy .t3-note, html.easy .t3-hud, html.easy .t3-cars sma
 @media not all and (any-pointer: coarse) { .t3-touch { display: none; } }
 @media (hover: hover) { .t3-btn:hover:not(:disabled) { border-color: var(--brand, #17497D); } }
 @media (max-width: 760px) {
-  .t3-modes { display: grid; margin: 0; padding: 12px 0 8px; position: sticky; top: var(--t3-top, 0px); z-index: 1; background: var(--t3-bg, #F4F5F3); }      /* จอแคบ: เปลี่ยนวิธีดูได้ตลอดแม้เลื่อนลง */
-  .t3-cars { margin-top: 4px; }
+  .t3-modes { display: grid; margin: 12px 0 0; }
   .t3-modes .t3-btn { flex-direction: column; gap: 2px; min-width: 0; padding: 6px 4px; }
-  .t3-cars { display: grid; grid-template-columns: repeat(4, 1fr); }
-  .t3-cars .t3-btn { padding: 6px 4px; }
-  .t3-cars small { display: block; }
-  .t3-stage { height: var(--t3-h, 100vw); min-height: min(330px, 70vh); max-height: 80vh; }
+  .t3-cars { display: flex; margin-top: 8px; }      /* 7 ปุ่มแถวเดียว ชื่อเต็มของตู้แสดงใต้ภาพเมื่อเลือก */
+  .t3-cars .t3-btn { flex: 1 0 auto; min-width: 40px; padding: 4px; }
+  .t3-cars small { display: none; }
+  .t3-nod { display: flex; margin-right: 0; }
+  .t3-nod .t3-btn { flex: 1; padding: 8px 4px; }
+  .t3-stage { height: var(--t3-h, 100vw); min-height: min(240px, 60vh); max-height: 80vh; }
 }
 @media (max-width: 760px) and (max-height: 480px) { .t3-modes { padding: 4px 0; } .t3-modes .t3-btn { flex-direction: row; gap: 6px; } }
-@media (min-width: 561px) and (max-width: 760px) { .t3-cars { grid-template-columns: repeat(7, 1fr); } }
-@media (max-width: 420px) { .t3-modes .t3-btn { font-size: .9rem; padding: 6px 2px; } .t3-cars .t3-btn { padding: 6px 2px; } .t3-cars small { font-size: .8rem; } .t3-stage .t3-top .t3-btn { padding: 0; width: var(--t3-b); } .t3-wide span { display: none; } .t3-stage .t3-hud { max-width: calc(100% - var(--t3-b) * 2 - 48px); } }
+@media (max-width: 760px) and (min-height: 560px) { .t3-stage:not(.t3-big) { position: sticky; top: var(--t3-top, 0px); z-index: 1; box-shadow: 0 0 0 8px var(--t3-bg, #F4F5F3); } }      /* เห็นภาพตลอดขณะเลื่อนกดปุ่มใต้ภาพ */
+@media (max-width: 420px) { .t3-modes .t3-btn { font-size: .9rem; padding: 6px 2px; } .t3-cars .t3-btn { font-size: .9rem; } .t3-stage .t3-top .t3-btn { padding: 0; width: var(--t3-b); } .t3-wide span { display: none; } .t3-stage .t3-hud { max-width: calc(100% - var(--t3-b) * 2 - 48px); } }
 @media (forced-colors: active) { .t3-btn[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; } .t3-knob, .t3-me { forced-color-adjust: none; background: Highlight; } }

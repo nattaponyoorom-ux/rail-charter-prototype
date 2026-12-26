@@ -122,7 +122,7 @@ dialog .actions #evDel { margin-left: auto; }   /* กล่องแก้ง�
 @media (max-width: 1440px) { .langbtn { padding: 0 8px; } .langbtn span { display: none; } }   /* เหลือที่ให้เมนูหลัก: ปุ่มเป็นธงอย่างเดียว ชื่อภาษาอยู่ในรายการ */
 @media (max-width: 560px) { .langbtn { padding: 0 8px; } .langbtn span, .langbtn::after { display: none; } }   /* จอเล็ก: เหลือธง · ในเมนูลิ้นชักมีปุ่มเต็ม */
 @media (max-width: 359px) { .nav .logo b { font-size: min(1em, 19px); } }
-@media (max-width: 400px) { .nav .logo { min-width: 0; white-space: normal; line-height: 1.3; } .nav .logo img, .nav .logo svg { flex: none; } }   /* จอแคบ+ขยายตัวอักษร: ชื่อเว็บตัดบรรทัด ปุ่มไม่ล้นจอ */
+@media (max-width: 1000px) { .nav .logo { min-width: 0; white-space: normal; line-height: 1.3; } .nav .logo b { min-width: 0; overflow-wrap: anywhere; } .nav .logo img, .nav .logo svg { flex: none; } .nav > :not(.logo) { flex: none; } }   /* จอแคบ+ขยายตัวอักษร: ชื่อเว็บตัดบรรทัด ปุ่มไม่ล้นจอ */
 @media (max-width: 400px) { .split > * { min-width: 0; overflow-wrap: anywhere; } main a[href^="http"] { overflow-wrap: anywhere; } }   /* การ์ดสองคอลัมน์และลิงก์ยาวไม่ดันหน้าให้ล้น */
 html:lang(zh-CN) body { font-family: Sarabun, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif; }
 .burger { display: none; }
@@ -1756,15 +1756,15 @@ main[data-sent] #compare { display: none; }
   .hero-stats { gap: 12px 24px; }
 }
 @media (max-width: 560px) {
-  @supports (height: 1svh) { .hero { --ph: clamp(112px, 100svh - 484px, 208px); } }   /* 484 = หัวข้อ+คำอธิบาย+ปุ่ม (276) + แถบบน (56) + ปุ่มน้องรางและแถบล่าง (152) */
-  @supports (height: 1svh) { html:lang(en) .hero { --ph: clamp(96px, 100svh - 540px, 208px); } }   /* อังกฤษ: แถบบนและคำอธิบายยาวกว่าอย่างละ 1 บรรทัด */
+  @supports (height: 1svh) { .hero { --pmax: 136px; --ph: clamp(32px, 100svh - 552px, var(--pmax)); } }   /* 552 = แถบบน (127) + หัวข้อ คำอธิบาย และปุ่มหลัก (308) + แถบล่าง (117) */
+  @supports (height: 1svh) { html:lang(en) .hero { --ph: clamp(32px, 100svh - 608px, var(--pmax)); } }   /* อังกฤษ: แถบบนและคำอธิบายยาวกว่าอย่างละ 1 บรรทัด */
   .hero h1 { font-size: min(2.1rem, 9.1vw); }   /* 2 บรรทัดได้ตั้งแต่จอกว้าง 320px */
   html:lang(en) .hero h1 { font-size: min(2.1rem, 8.8vw); }   /* หัวข้ออังกฤษยาวกว่า */
   .hero-cap { font-size: .8rem; }
   .hero .btn { padding-inline: 12px; }   /* 2 ปุ่มอยู่แถวเดียวกันตั้งแต่จอกว้าง 360px */
   .hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; font-size: .875rem; text-wrap: balance; }
 }
-@media (max-width: 374px) { @supports (height: 1svh) { html:not(:lang(en)) .hero { --ph: clamp(112px, 100svh - 508px, 208px); } } }
+@media (max-width: 374px) { @supports (height: 1svh) { html:not(:lang(en)) .hero { --ph: clamp(32px, 100svh - 576px, var(--pmax)); } } }
 @media (max-width: 359px) { .hero .btn { padding-inline: 8px; } }
 @media (forced-colors: active) { .hero { color: CanvasText; } .herobg { display: none; } }
 @media (prefers-reduced-motion: no-preference) { .herobg { animation: heroIn .6s cubic-bezier(.2, .7, .2, 1); } .hero-in > * { animation: riseIn .6s cubic-bezier(.2, .7, .2, 1) backwards; } .hero-in > :nth-child(2) { animation-delay: .07s; } .hero-in > :nth-child(3) { animation-delay: .14s; } .hero-in > :nth-child(4) { animation-delay: .21s; } .hero-in > :nth-child(5) { animation-delay: .28s; } .hero-in > :nth-child(6) { animation-delay: .35s; } }
@@ -1935,9 +1935,13 @@ dialog.box3d[open] { --t3-bg: var(--card, #fff); padding-top: 0; }
 .box3d-next { display: none; margin: 16px 0 0; }
 @media (max-width: 760px) { .box3d-acts .btn.grad { display: none; } .box3d-next { display: grid; } }      /* จอแคบ: ปุ่มไปขอเช่าอยู่ท้ายกล่อง หัวกล่องจึงไม่บังภาพ */
 @media (max-width: 760px) { .box3d-head h2 { font-size: 1.15rem; } }
+@media (max-width: 560px) {      /* มือถือ: กล่องเต็มจอ ภาพรถอยู่บน ปุ่มอยู่ล่าง */
+  dialog.box3d[open] { width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; --t3-h: clamp(220px, 50vh, 100vw); }
+  .box3d-head { padding: 8px 0; }
+}
 .box3d:has(.t3-big) { translate: none; transition: none; }      /* เบราว์เซอร์ที่ไม่มี popover: ให้ปุ่มเต็มจอขยายพ้นกล่อง */
 @media (min-width: 561px) {
-  .box3d { width: min(1180px, calc(100vw - 32px)); --t3-h: calc(100vh - 400px); }
+  .box3d { width: min(1180px, calc(100vw - 32px)); --t3-h: calc(100vh - 372px); }
   .box3d .t3-stage { min-height: clamp(200px, calc(100vh - 300px), 300px); }
 }
 
@@ -2002,3 +2006,19 @@ html:has(.jump.rail) .carsec, html:has(.jump.rail) .gbox, html:has(.jump.rail) .
 .cmp-box + p { margin-top: 12px; }
 @media (prefers-reduced-motion: reduce) { .tripbar, .tripbar.on, .tb-sum .ic, #f .tripbox .seg::before, .jump.rail .chip { transition: none; } }
 @media print { .tripbar, .jump.rail { display: none !important; } }
+
+/* ---------- รุ่น 20261226b ---------- */
+/* มือถือ: แถบเมนูติดขอบบนและเลื่อนไปพร้อมหน้า ไม่ลอยบังภาพ (เมนูหลักอยู่ที่แถบล่างตลอด) · ภาพหน้าแรกเริ่มใต้แถบ */
+@media (max-width: 560px) {
+  .nav-wrap, .home .nav-wrap { position: relative; padding: 0; background: #fff; border-bottom: 1px solid var(--line); }
+  .nav { border: 0; border-radius: 0; box-shadow: none; }
+  .hero { margin-top: -24px; }
+  html, html.nav-tight { scroll-padding-top: 12px; }
+  html:has(.jump.rail) { scroll-padding-top: var(--railpad, 74px); }
+  .jump.rail { top: calc(var(--railtop, 0px) - 12px); }
+}
+/* ปิดแถบแจ้งต้นแบบจากหลังบ้าน: ข้อความย้ายไปท้ายหน้า */
+html.nodemo .demo, html:not(.nodemo) .demofoot { display: none; }
+.demofoot { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 560px) { html.nodemo .hero { --pmax: 200px; } }
+html.nav-tight .nav .logo { min-width: 0; white-space: normal; line-height: 1.3; } html.nav-tight .nav .logo b { overflow-wrap: anywhere; }   /* ชื่อเว็บยาวบนจอกว้าง */

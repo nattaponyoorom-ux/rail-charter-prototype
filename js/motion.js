@@ -64,7 +64,7 @@
   // ---------- แถบหัวข้อของหน้ายาว (ประเภทรถ เงื่อนไข): ติดใต้หัวเว็บ บอกส่วนที่กำลังดู และเลื่อนชิปนั้นมากลางแถบ ----------
   function rail() {
     const r = document.querySelector('.jump.rail'); if (!r) return;
-    const nav = document.querySelector('.nav-wrap'); let tick = false, lock = 0, railPad = 152;
+    const nav = document.querySelector('.nav-wrap'); let tick = false, lock = 0, RAIL0 = matchMedia('(max-width: 560px)').matches ? 74 : 152, railPad = RAIL0;
     const links = () => [...r.querySelectorAll('a[href^="#"]')].map(a => [a, document.getElementById(decodeURIComponent(a.hash.slice(1)))]).filter(([, el]) => el && el.offsetParent);
     const mark = a => {
       if (a.getAttribute('aria-current') === 'true') return;
@@ -87,7 +87,7 @@
     new MutationObserver(later).observe(r, { childList: true });
     const ro = new ResizeObserver(later); ro.observe(r); if (nav) ro.observe(nav);
     upd();
-    if (railPad !== 152 && location.hash.length > 1 && getComputedStyle(r).position === 'sticky') document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ behavior: 'instant' });   // เปิดจากลิงก์หัวข้อขณะใช้ตัวอักษรใหญ่
+    if (railPad !== RAIL0 && location.hash.length > 1 && getComputedStyle(r).position === 'sticky') document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ behavior: 'instant' });   // เปิดจากลิงก์หัวข้อขณะใช้ตัวอักษรใหญ่
   }
 
   window.Micro = { reveal };   // ให้ชุดทดสอบเรียกเอง

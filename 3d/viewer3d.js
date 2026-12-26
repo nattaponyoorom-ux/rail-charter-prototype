@@ -231,7 +231,7 @@
       this.v = { yaw: -135, pitch: 10, dist: 30, target: [0, 1.8, 0], fov: 26, eye: null };
       this.goal = JSON.parse(JSON.stringify(this.v));
       this.hidden = {}; this.rest = [0, 0, 0, 0]; this.car = null; this.spot = -1; this.inside = false; this.drive = null; this.open = false; this.cap = 2; this.off = [];
-      this.run = -1; this.going = false; this.speed = 0; this.trip = 0; this.hitched = { loco_a: true, loco_b: false }; this.quick = false; this.low = false; this.seat = null; this.onscreen = true;
+      this.run = -1; this.going = false; this.speed = 0; this.trip = 0; this.hitched = { loco_a: false, loco_b: true }; this.quick = false; this.low = false; this.seat = null; this.onscreen = true;
       const mq = matchMedia('(prefers-reduced-motion: reduce)');
       const calm = () => { this.still = this.o.still || mq.matches; };
       calm(); this.on(mq, 'change', calm);
@@ -566,7 +566,7 @@
       const { lo, hi } = this.box, r = Math.PI / 180, cp = Math.cos(pitch * r), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
       const f = [-cp * Math.sin(yaw * r), -Math.sin(pitch * r), -cp * Math.cos(yaw * r)], R = [Math.cos(yaw * r), 0, -Math.sin(yaw * r)];
       const U = [R[1] * f[2] - R[2] * f[1], R[2] * f[0] - R[0] * f[2], R[0] * f[1] - R[1] * f[0]];
-      const ty = Math.tan(fov * r / 2), tx = ty * Math.max(1, this.c.clientWidth) / Math.max(1, this.c.clientHeight) * (this.c.clientHeight < 360 ? 1 - 152 / Math.max(400, this.c.clientWidth) : .93), up = this.c.clientWidth < this.c.clientHeight * 1.15 && !this.open ? .2 : 0, tv = ty * (.86 - up), m = [-1e9, -1e9, -1e9, -1e9], pts = [];
+      const ty = Math.tan(fov * r / 2), tx = ty * Math.max(1, this.c.clientWidth) / Math.max(1, this.c.clientHeight) * (this.c.clientHeight < 360 && this.c.clientWidth > 520 ? 1 - 152 / Math.max(400, this.c.clientWidth) : .93), up = this.c.clientWidth < this.c.clientHeight * 1.15 && !this.open ? .2 : 0, tv = ty * (.86 - up), m = [-1e9, -1e9, -1e9, -1e9], pts = [];
       for (let k = 0; k < 8; k++) {
         const p = [k & 1 ? hi[0] : lo[0], k & 2 ? hi[1] : lo[1], k & 4 ? hi[2] : lo[2]], x = dot(p, R), y = dot(p, U), z = dot(p, f);
         pts.push([x, y, z]);

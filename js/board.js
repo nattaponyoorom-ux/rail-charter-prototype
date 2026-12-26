@@ -83,7 +83,7 @@ async function ovLoad() {
 }
 
 // ---------- วางกล่องในตาราง 12 ส่วน ----------
-$('#ovbar').insertAdjacentHTML('afterend', '<div class="ovgrid" id="ovGrid"></div><p class="card muted" id="ovNone" hidden>ยังไม่มีกล่องในหน้านี้ เลือก "จัดหน้านี้" แล้วเลือก "เพิ่มกล่อง"</p>');
+$('#ovbar').insertAdjacentHTML('afterend', '<div class="ovwait" id="ovWait" role="status"><span class="sronly">กำลังโหลดข้อมูล…</span><i class="skel cell"></i><i class="skel cell"></i><i class="skel cell"></i></div><div class="ovgrid" id="ovGrid" hidden></div><p class="card muted" id="ovNone" hidden>ยังไม่มีกล่องในหน้านี้ เลือก "จัดหน้านี้" แล้วเลือก "เพิ่มกล่อง"</p>');
 OV.forEach(([k, , sel]) => { const w = document.createElement('div'); w.className = 'wd'; w.dataset.k = k; w.append($(sel)); $('#ovGrid').append(w); });
 const ovBox = k => $(`#ovGrid > [data-k="${k}"]`);
 const ovNums = () => ovPref.statOrder.filter(j => !ovPref.statOff.includes(j));
@@ -128,6 +128,7 @@ function ovPlace(keys) {
   return out;
 }
 function ovLayout(dom = true) {
+  $('#ovWait')?.remove(); $('#ovGrid').hidden = false;   // ก่อนข้อมูลมาครบแสดงโครงรอ ไม่แสดงกล่องที่ยังไม่ได้จัดให้พอดีจอ
   ovCols = ovColsNow();
   if (!ovPref.own) ovPref.order = ovOrder();
   const g = $('#ovGrid'), keys = ovShown();

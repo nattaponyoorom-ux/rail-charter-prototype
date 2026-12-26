@@ -812,7 +812,7 @@ function handoverHTML(q) {
   const row = t => `<tr><td>${t}</td><td>${box} ปกติ ${box} ผิดปกติ</td><td>${box} ปกติ ${box} ผิดปกติ</td><td></td></tr>`;
   return `<article class="quote handover">
     <div class="quote-head"><div>
-      <div class="logo" style="font-size:1rem">${MARK(28, 'ตรา' + SITE.school)}${SITE.brand}</div>
+      <div class="logo" style="font-size:1rem">${MARK(28, 'ตรา' + SITE.school)}${esc(SITE.brand)}</div>
       <h2 style="margin-top:8px">ใบตรวจรับ-ส่งมอบรถโดยสาร</h2>
       <p class="muted small">เอกสารตัวอย่างเพื่อการศึกษา · ใช้ภายในของเจ้าหน้าที่</p></div></div>
     <dl class="meta">
@@ -1654,6 +1654,7 @@ function heroPrev() {
   if (box.clientWidth) { box.style.height = Math.round(860 * k) + 'px'; fr.style.left = Math.max(0, (box.clientWidth - heroW * k) / 2) + 'px'; }
   if (!fr.dataset.ok || !d?.querySelector('.hero h1')) return;
   d.querySelector('.hero h1').innerHTML = heroTitle(h);
+  d.documentElement.classList.toggle('nodemo', !SF('demoOn').checked); d.querySelector('.logo b').textContent = cleanText(SF('brand').value, 40) || SITE.brand;
   const lead = d.querySelector('.lead'); lead.textContent = h.lead; lead.hidden = !h.lead;
   const bg = d.querySelector('.herobg'); if (bg.getAttribute('src') !== img) bg.src = img;
   d.querySelector('.hero-cap').hidden = !!heroDraft[0];
@@ -1702,21 +1703,23 @@ function setForm() {
   heroDraft = (SITE.heroes || []).slice(0, 1); heroThumbs();
   SF('noticeOn').checked = NOTICE.on; SF('noticeLevel').value = NOTICE.level; SF('noticeText').value = NOTICE.text;
   SF('phone').value = SITE.phone; SF('office').value = SITE.office;
+  SF('brand').value = SITE.brand; SF('demoOn').checked = SITE.demo;
   $('#ruleInputs').innerHTML = Object.keys(RULES).map(k => `<label>${RULE_LABELS[k] || k} <span class="hint">0–${(RULE_MAX[k] ?? 1e6).toLocaleString('th-TH')}</span><input type="number" min="0" max="${RULE_MAX[k] ?? 1e6}" step="1" name="rule_${k}" value="${RULES[k]}" required></label>`).join('');
   noticePrev(); heroPrev();
   setBase = setParts();
 }
 // ค่าในฟอร์มแยกเป็นส่วน · setBase = ค่าตอนเปิดฟอร์ม ใช้ดูว่าส่วนไหนถูกแก้ (เผยแพร่เฉพาะส่วนนั้น ไม่ทับส่วนที่เครื่องอื่นเพิ่งแก้)
 let setBase = {};
-const PART_NAMES = { notice: 'ประกาศ', rules: 'เงื่อนไขการเช่า', contact: 'ข้อมูลติดต่อ', hero: 'ข้อความบนภาพหน้าแรก', home: 'ข้อความส่วนอื่นของหน้าแรก', faq: 'คำถามที่พบบ่อย', heroes: 'ภาพส่วนหัวของหน้าแรก' };
+const PART_NAMES = { notice: 'ประกาศ', rules: 'เงื่อนไขการเช่า', contact: 'ข้อมูลติดต่อ', hero: 'ข้อความบนภาพหน้าแรก', home: 'ข้อความส่วนอื่นของหน้าแรก', faq: 'คำถามที่พบบ่อย', site: 'ชื่อเว็บไซต์และแถบแจ้งต้นแบบ', heroes: 'ภาพส่วนหัวของหน้าแรก' };
 // ค่าที่ใช้อยู่จริงตอนนี้ แยกส่วนและจัดรูปเดียวกับ setParts (ใช้ดูว่าเครื่องอื่นแก้ส่วนเดียวกันไปแล้วหรือไม่)
-const partsNow = () => ({ notice: { on: NOTICE.on, level: NOTICE.level === 'warn' ? 'warn' : 'info', text: cleanText(NOTICE.text, 300) || '' }, rules: { ...RULES }, contact: { phone: cleanText(SITE.phone, 40), office: cleanText(SITE.office, 200) },
+const partsNow = () => ({ notice: { on: NOTICE.on, level: NOTICE.level === 'warn' ? 'warn' : 'info', text: cleanText(NOTICE.text, 300) || '' }, rules: { ...RULES }, contact: { phone: cleanText(SITE.phone, 40), office: cleanText(SITE.office, 200) }, site: { brand: SITE.brand, demo: SITE.demo },
   hero: { t1: HERO.t1, t2: HERO.t2, lead: HERO.lead }, home: cleanHome(HOME), faq: FAQ.map(([q, a]) => [q, a]), heroes: (SITE.heroes || []).filter(okImg).slice(0, 1) });
 const askOver = what => ask({ title: 'มีการแก้ไขส่วนเดียวกันจากเครื่องอื่น', ok: 'ใช้ข้อมูลของท่าน', no: 'ยังไม่เผยแพร่', body: `ส่วนที่แก้ไขซ้ำกัน: <b>${esc(what)}</b><br>หากใช้ข้อมูลของท่าน ค่าที่เครื่องอื่นเพิ่งเผยแพร่จะถูกแทนที่ · หากต้องการตรวจสอบก่อน กรุณาคัดลอกข้อความของท่านไว้ แล้วกด "ยกเลิกการแก้ไข" เพื่อโหลดค่าล่าสุด` });
 const setParts = () => Object.fromEntries(Object.entries({
   notice: { on: SF('noticeOn').checked, level: SF('noticeLevel').value === 'warn' ? 'warn' : 'info', text: cleanText(SF('noticeText').value, 300) || '' },
   rules: Object.fromEntries(Object.keys(RULES).map(k => [k, Math.max(0, Math.round(+SF('rule_' + k).value || 0))])),
   contact: { phone: cleanText(SF('phone').value, 40), office: cleanText(SF('office').value, 200) },
+  site: { brand: cleanText(SF('brand').value, 40) || '', demo: SF('demoOn').checked },
   hero: heroVal(), home: homeVal(), faq: faqVal(), heroes: heroDraft.filter(okImg).slice(0, 1),
 }).map(([k, v]) => [k, JSON.stringify(v)]));
 function noticePrev() {
@@ -1739,6 +1742,7 @@ $('#setForm').onsubmit = async e => {
   if (notice.on && !notice.text) return res.innerHTML = note('bad', 'alert', 'กรุณากรอกข้อความประกาศ หรือนำเครื่องหมาย "แสดงประกาศ" ออก');
   const contact = { phone: cleanText(SF('phone').value, 40), office: cleanText(SF('office').value, 200) };
   if (!contact.phone || !contact.office) return res.innerHTML = note('bad', 'alert', 'กรุณากรอกหมายเลขโทรศัพท์และสำนักงาน');
+  if (!cleanText(SF('brand').value, 40)) { SF('brand').focus(); return res.innerHTML = note('bad', 'alert', 'กรุณากรอกชื่อเว็บไซต์'); }
   const hero = heroVal(), faq = faqVal();
   if (!hero.t1) { SF('heroT1').focus(); return res.innerHTML = note('bad', 'alert', 'กรุณากรอกหัวข้อบรรทัดที่ 1 ของข้อความบนภาพหน้าแรก'); }
   const half = faq.findIndex(([q, a]) => !q || !a);
@@ -2070,6 +2074,7 @@ function sbPanel() {
 // หลังบ้านต้องเข้าสู่ระบบก่อน (โหมด Supabase)
 //   ★ ด่านนี้กันที่หน้าเว็บ ส่วนที่กันจริงคือสิทธิ์ในฐานข้อมูล (RLS): ไม่เข้าสู่ระบบอ่านชื่อ/เบอร์โทรและแก้ข้อมูลไม่ได้
 function showGate(msg) {
+  siteName();
   dropContacts(q => q.dbc);
   $('#gate').hidden = false; $('.app').hidden = true;
   $('#gateWait').hidden = true; $('#gateForm').hidden = sbNeedMfa; $('#mfaGate').hidden = !sbNeedMfa;

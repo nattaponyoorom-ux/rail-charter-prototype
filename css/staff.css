@@ -357,7 +357,8 @@
   .cardrop .pill[aria-pressed=true] { background: var(--soft); border-color: transparent; color: var(--brand); } .cardrop .pill[aria-pressed=true] b { background: #fff; color: var(--ink); }
 
   /* ตารางกล่อง 12 ส่วน: ตำแหน่งและความกว้างกำหนดจาก js/board.js */
-  .ovgrid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+  .ovgrid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; } .ovgrid[hidden] { display: none; } .ovgrid > .wd { grid-column: 1 / -1; }
+  .ovwait { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 16px; } .ovwait .skel { height: 220px; border-radius: 20px; }
   .wd { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; position: relative; }
   .wd > * { min-width: 0; margin: 0; }
   .ovbar.on { position: sticky; top: 8px; z-index: 30; }

@@ -5,6 +5,7 @@
   const z = Math.min(2, Math.max(0, Math.round(+get('charterZoom')) || 0));
   if (z && !document.querySelector('meta[name="robots"]')) root.style.fontSize = ['112.5%', '137.5%', '162.5%'][z];
   if (get('charterEasy') === '1') root.classList.add('easy');
+  if (get('charterDemo') === '0') root.classList.add('nodemo');   // แถบแจ้งต้นแบบที่ปิดจากหลังบ้าน (siteName ใน core.js)
   // อังกฤษ/จีน: ขอไฟล์คำแปลล่วงหน้า (js/lang.js เป็นผู้ใช้)
   const q = new URLSearchParams(location.search).get('lang'), lang = ['th', 'en', 'zh'].includes(q) ? q : get('charterLang');
   if ((lang === 'en' || lang === 'zh') && !document.querySelector('meta[name="robots"]')) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'script', href: document.currentScript.src.replace('head.js', 'lang-data.js') }));
