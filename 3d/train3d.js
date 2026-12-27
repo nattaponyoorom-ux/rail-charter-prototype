@@ -5,6 +5,9 @@
 (function () {
   'use strict';
   const here = document.currentScript.src, at = name => new URL(name, here).href + new URL(here).search;      // ไฟล์ข้างเคียง ใช้เลขรุ่น ?v= เดียวกับไฟล์นี้
+  /* ภาพนิ่งระหว่างโหลด: ถ่ายจากโมเดลด้วยมุมเริ่มต้นเดียวกัน แยกตามสัดส่วนกรอบ (still-<สัดส่วน x 100>.webp · ทำใหม่ด้วย source/make_still.py) */
+  const STEPS = { tall: [.89, 1], wide: [1.15, 1.32, 1.5, 1.7, 1.88, 2.1, 2.35, 2.55, 2.76] };
+  const steps = (w, h, a) => STEPS[w < h * 1.15 ? 'tall' : 'wide'].filter(s => s <= a).pop();
   const MARKS = true;                                       // false = ซ่อนตราและตัวอักษรของการรถไฟฯ ทั้งขบวน (ระหว่างรออนุญาต)
   const NAME = { car1: 'ตู้ 1 Leisure', car2: 'ตู้ 2 เบาะแดง', car3: 'ตู้ 3 เบาะเขียว', car4: 'ตู้ 4 เบาะน้ำเงิน', car5: 'ตู้ 5 Group', power: 'Power ตู้ปั่นไฟ', loco: 'QSY หัวรถจักร' };
   const ABOUT = {
@@ -68,7 +71,7 @@
     const mode = group('t3-row t3-modes', 'วิธีดู', modes.map(m => { const b = icon(SIGN[m], 0, () => { v.view(m); seek(); }); b.append(el('span', '', MODE[m])); return b; }));
     const cars = group('t3-row t3-cars', 'เลือกตู้ที่จะดู', ids.map(id => {
       const b = button('', () => { v.select(id); seek(); }), [, n, sub] = id ? NAME[id].match(/^(\S+ \d|\S+) (.+)$/) : [0, 'ทั้งขบวน', '5\u00a0คัน'];
-      b.append(el('span', '', n), ' ', el('small', '', sub)); b.title = n + ' ' + sub; b.setAttribute('aria-label', b.title); return b;
+      b.append(el('span', '', n), ' ', el('small', '', sub)); b.setAttribute('aria-label', n + ' ' + sub); return b;
     }));
     const nod = group('t3-row t3-nod', 'มองและซูม', [['มองขึ้น', () => v.turn(0, -12)], ['มองลง', () => v.turn(0, 12)], ['ซูมเข้า', () => v.zoom(1.25)], ['ซูมออก', () => v.zoom(1 / 1.25)]].map(([s, f]) => button(s, f)));
     const shots = group('t3-row t3-shots', 'มุมกล้อง', [el('span', '', 'มุมกล้อง'), ...SHOT.map((s, i) => button(s, () => { v.shot(i); seek(); }))]);
@@ -144,8 +147,8 @@
     coach.setAttribute('role', 'group'); coach.setAttribute('aria-label', 'ฝึกใช้นิ้ว'); told.setAttribute('role', 'status'); art.setAttribute('aria-hidden', 'true'); art.append(el('i'), el('i'));
     coach.append(art, told, button('ข้าม', () => { if (lesson) finish(lesson); teach(); canvas.focus({ preventScroll: true }); }, 'ข้ามการฝึกใช้นิ้ว')); coach.hidden = true;
     function teach() {
-      const k = !v || !v.items || !finger.matches ? null : v.inside ? 'walk' : v.run >= 0 ? null : 'out', step = k && !over[k] ? LEARN[k].findIndex(s => !did[k].has(s[0])) : -1;
-      lesson = step < 0 ? null : k; coach.hidden = !lesson && !praise;
+      const set = !!v && !!v.items, k = !finger.matches ? null : !set ? 'out' : v.inside ? 'walk' : v.run >= 0 ? null : 'out', step = k && !over[k] ? LEARN[k].findIndex(s => !did[k].has(s[0])) : -1;
+      lesson = step < 0 ? null : k; coach.hidden = !lesson && !praise; coach.inert = !set;      // ระหว่างโหลด: การ์ดอยู่ในที่ของตนแล้ว (สีจาง กดไม่ได้) ปุ่มข้างล่างจึงไม่เลื่อนลงเมื่อโหลดเสร็จ
       if (lesson && !praise) {
         const [move, name, why] = LEARN[k][step], line = 'ลอง' + name;
         if (coach.dataset.move !== k + move) { coach.dataset.move = k + move; art.className = 't3-art t3-do-' + move; told.replaceChildren(el('small', '', 'ท่าที่ ' + (step + 1) + ' จาก ' + LEARN[k].length), el('strong', '', line), why); }
@@ -177,7 +180,7 @@
 
     how.append(el('summary', '', 'วิธีควบคุม'), ...HOW.map(h => el('p', h[0], h[1]))); how.lastChild.id = 't3-keys'; how.append(redo); spots.hidden = nod.hidden = shots.hidden = acts.hidden = go.hidden = again.hidden = true;
     about.setAttribute('role', 'status'); canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-describedby', 't3-keys'); canvas.setAttribute('aria-label', 'แบบจำลอง 3 มิติ');
-    still.alt = 'ภาพนิ่งแบบจำลองขบวน SRT Royal Blossom 5 คัน สีแดงคาดทอง มองเฉียงจากปลายขบวน'; still.loading = 'lazy'; still.src = at('royal-blossom.jpg');
+    still.alt = 'ภาพนิ่งแบบจำลองขบวน SRT Royal Blossom 5 คัน สีแดงคาดทอง มองเฉียงจากปลายขบวน'; still.decoding = 'async';
     stage.append(still, canvas, hud, pad, acts, side, top); root.append(stage, coach, caps, about, mode, cars, el('div', 't3-cut'), shots, locos, powers, spots, nod, again, how, el('p', 't3-note', NOTE));
 
     /* แป้นพิมพ์: W A S D หมุนดูนอกรถและเดินในรถ · ใช้ตำแหน่งปุ่ม จึงกดได้แม้ตั้งแป้นเป็นภาษาไทย · ฟังทั้งหน้า เพราะ Safari ไม่ย้ายโฟกัสมาที่ปุ่มที่คลิก */
@@ -234,24 +237,30 @@
       if (!big) { shut.forEach(s => { s.inert = false; }); shut = []; if (!pinned()) stage.scrollIntoView({ block: 'nearest' }); }
       if (stage.contains(now)) now.focus({ preventScroll: true }); else if (now === fold) wide.focus({ preventScroll: true });
     }
-    function ready(ok) { canvas.hidden = !ok; still.hidden = ok; root.querySelectorAll('.t3-row button, .t3-stage button').forEach(b => { b.disabled = !ok; }); hud.hidden = !ok; coach.hidden = true; }
+    function pose() {                                                       // เลือกภาพนิ่งที่ตรงกับมุมกล้องของกรอบขนาดนี้
+      const w = stage.clientWidth, h = stage.clientHeight; if (still.hidden || !w || !h) return;
+      const a = w / h * (h < 360 && w > 520 ? 1 - 152 / Math.max(400, w) : .93) / .93, s = steps(w, h, a), src = at('still-' + Math.round((s || STEPS[w < h * 1.15 ? 'tall' : 'wide'][0]) * 100) + '.webp');
+      still.classList.toggle('t3-fit', !s); if (still.src !== src) still.src = src;
+    }
+    function ready(ok) { canvas.hidden = !ok; root.querySelectorAll('.t3-row button, .t3-stage button').forEach(b => { b.disabled = !ok; }); hud.hidden = !ok; coach.hidden = true; }
     function tuck(yes) { caps.hidden = mode.hidden = cars.hidden = pad.hidden = side.hidden = top.hidden = locos.hidden = powers.hidden = how.hidden = yes; }
-    function fail(text, retry) { fill(false); ready(false); tuck(true); spots.hidden = nod.hidden = shots.hidden = acts.hidden = true; again.hidden = !retry; about.textContent = text; }
+    function fail(text, retry) { fill(false); ready(false); still.hidden = false; pose(); tuck(true); spots.hidden = nod.hidden = shots.hidden = acts.hidden = true; again.hidden = !retry; about.textContent = text; }
 
     async function start() {
       if (document.activeElement === again) { about.tabIndex = -1; about.focus(); }      // ปุ่มลองใหม่กำลังจะหายไป ย้ายโฟกัสไปที่ข้อความสถานะ
       ready(false); tuck(false); again.hidden = true;
-      about.textContent = 'กำลังโหลดแบบจำลอง 3 มิติ…'; still.hidden = !!model;
+      about.textContent = 'กำลังโหลดแบบจำลอง 3 มิติ…'; canvas.classList.remove('t3-live'); still.hidden = !!model; pose(); if (finger.matches) { teach(); hud.hidden = true; }
       try { if (!window.TrainViewer) await script(at('viewer3d.js')); } catch (e) { fail(NET, true); return; }
       if (stop.signal.aborted) return;
       try {                                                               // สร้างก่อนโหลดโมเดล เครื่องที่แสดงไม่ได้จะไม่ต้องดาวน์โหลด
-        if (!v) { v = new TrainViewer(canvas, { page: matchMedia('(pointer: coarse), (max-width: 760px)').matches }); v.onchange = show; v.onframe = track; }
+        if (!v) { v = new TrainViewer(canvas, { page: matchMedia('(pointer: coarse), (max-width: 760px)').matches, steps }); v.onchange = show; v.onframe = track; }
       } catch (e) { fail(NO3D); return; }
       try {
         let buf = model;
         if (!buf) { const r = await fetch(at('royal-blossom.glb'), { signal: stop.signal }); if (!r.ok) throw new Error(r.status); buf = await r.arrayBuffer(); }
         if (stop.signal.aborted) return;
         ready(true); v.load(buf); if (!MARKS) v.names.forEach(n => { if (/_marks/.test(n)) v.show(n, false); });
+        requestAnimationFrame(() => { canvas.classList.add('t3-live'); setTimeout(() => { if (canvas.classList.contains('t3-live')) still.hidden = true; }, 300); });      // โมเดลค่อย ๆ ปรากฏทับภาพนิ่งที่ตรงกัน ไม่มีจังหวะว่าง
         const r = stage.getBoundingClientRect(), seen = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!seen || !stage.contains(seen)) seek();      // จอเตี้ยหรืออักษรใหญ่: เลื่อนให้เห็นภาพเมื่อโหลดเสร็จ
       } catch (e) { if (!stop.signal.aborted) fail(NET, true); }
     }
@@ -259,7 +268,7 @@
     function spare() { const twice = getComputedStyle(side).display !== 'none'; nod.children[2].hidden = nod.children[3].hidden = twice;      // ปุ่มซูมอยู่ในภาพแล้ว ไม่ต้องซ้ำใต้ภาพ
       const d = root.closest('dialog'); if (d) d.style.scrollPaddingTop = pinned() ? stage.offsetHeight + (parseFloat(getComputedStyle(root).getPropertyValue('--t3-top')) || 0) + 8 + 'px' : '';      // ภาพตรึงอยู่: ปุ่มที่โฟกัสด้วย Tab ต้องไม่อยู่ใต้ภาพ
     }
-    const sized = new ResizeObserver(spare); sized.observe(stage);
+    const sized = new ResizeObserver(() => { spare(); pose(); }); sized.observe(stage);
     function show(s) {
       const c = v.car, move = s.run >= 0, now = s.inside ? 'walk' : move ? 'run' : s.roof ? 'roof' : 'out', kind = s.inside ? 'walk' : 'out';
       modes.forEach((m, i) => mode.children[i].setAttribute('aria-pressed', String(m === now)));

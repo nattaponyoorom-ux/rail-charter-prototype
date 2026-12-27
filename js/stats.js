@@ -125,7 +125,7 @@ function forecastCard(F, rate, avgRent) {
   const step = Math.ceil(max / 4), top = step * 4, h = v => (v / top * 100).toFixed(1) + '%';
   const peak = past.reduce((a, b) => b.v > a.v ? b : a, past[0]);
   const col = (x, i, fc) => {
-    const tip = fc ? `${P.label(x.s)}: คาด ${num(x.v)} (ช่วง ${x.lo}–${x.hi})` : `${P.label(x.s)}: ${x.v} คำขอ`;
+    const tip = fc ? `${P.label(x.s)}|คาด ${num(x.v)} คำขอ|ช่วงที่เป็นไปได้ ${x.lo}–${x.hi}` : `${P.label(x.s)}|${x.v} คำขอ`;
     const [d1, d2] = P.label(x.s).split(/\s/);   // ป้ายใต้แท่ง 2 บรรทัด: เดือน/ปี หรือ วัน/เดือน
     return `<div class="fc-col${fc ? ' next' : i < past.length - 6 ? ' old' : ''}" data-tip="${tip}"><div class="fc-plot"><span class="fc-bar" style="height:${h(x.v)}"></span>${fc ? `<span class="fc-range" style="bottom:${h(x.lo)};height:${h(x.hi - x.lo)}"></span>` : ''}
       ${fc || x === peak || i === past.length - 1 ? `<b style="bottom:${h(fc ? x.hi : x.v)}">${num(x.v)}</b>` : ''}</div><small>${d1}<br>${d2}</small></div>`;

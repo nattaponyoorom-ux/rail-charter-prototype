@@ -2802,7 +2802,6 @@ async function startApp(hello) {   // hello = รอปุ่มแสดงผ�
 }
 (async () => {
   icons();
-  $$('.side .si').forEach(b => { b.title = $('.lbl', b)?.textContent || ''; });
   zoomControl();
   // เมนูตามที่เก็บข้อมูลที่ใช้ (Supabase หรือ GitHub)
   $('.si[data-tab="github"]').hidden = SB_ON;

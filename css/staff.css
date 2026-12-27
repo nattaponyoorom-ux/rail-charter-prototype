@@ -178,9 +178,6 @@
 .fc-plot b { position: absolute; left: 50%; transform: translate(-50%, -2px); font-size: .8rem; line-height: 1.2; }
 .fc-col small { display: block; margin-top: 6px; font-size: .8rem; line-height: 1.25; text-align: center; color: var(--muted); overflow-wrap: anywhere; }
 .fc-col.next small { color: var(--ink); font-weight: 600; }
-.fc-col:hover::after { content: attr(data-tip); position: absolute; z-index: 3; left: 50%; bottom: calc(100% - 20px); transform: translateX(-50%); width: max-content; max-width: 200px; background: var(--ink); color: #fff; border-radius: 8px; padding: 6px 8px; font-size: .8rem; line-height: 1.4; pointer-events: none; }
-.fc-col:first-child:hover::after, .fc-col:nth-child(2):hover::after { left: 0; transform: none; }
-.fc-col:last-child:hover::after, .fc-col:nth-last-child(2):hover::after { left: auto; right: 0; transform: none; }
 @media (max-width: 600px) { .reqmore > summary .small { display: none; } }
 @media (min-width: 1000px) { #rstats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .evtypes .evtype { flex: none; }
@@ -513,7 +510,7 @@
 #vsGrid { margin-top: 20px; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); align-items: start; }
 #vsSince { margin: 16px 0 0; }
 .vs .fc-col small { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); white-space: nowrap; }
-.vs .fc-col:last-child small { left: auto; right: 0; transform: none; }
+.vs.many .fc-col:last-child small { left: auto; right: 0; transform: none; }
 .vs .fc-cols { margin-bottom: 28px; }
 .revact { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 /* ข้อความแจ้งผล: ขวาล่าง เพราะแถบปุ่มเผยแพร่ (.savebar) อยู่ซ้ายล่าง */

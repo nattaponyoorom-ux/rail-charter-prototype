@@ -98,15 +98,20 @@ function dashStart() {
     const menu = el.matches('.si'), t = menu ? [$('.lbl', el).textContent] : el.dataset.tip.split('|'); on = el;
     tip.innerHTML = t.length === 1 ? `<b>${esc(t[0])}</b>` : `<span>${esc(t[0])}</span><b>${esc(t[1])}</b>${t[2] ? `<span>${esc(t[2])}</span>` : ''}`;
     tip.hidden = false;
-    const r = (el.querySelector('.mbar .ok') || el).getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
-    const x = menu ? r.right + 12 : r.left + r.width / 2 - w / 2, y = menu ? r.top + r.height / 2 - h / 2 : r.top - h - 10;
+    const r = (el.querySelector('.mbar .ok, .fc-plot b') || el.querySelector('.fc-bar') || el).getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = menu ? r.right + 12 : r.left + r.width / 2 - w / 2, y = menu ? r.top + r.height / 2 - h / 2 : r.top - h - 10;
+    const plot = el.matches('.fc-col') && el.closest('.fc').getBoundingClientRect();
+    if (plot && y < plot.top) { const bar = $('.fc-bar', el).getBoundingClientRect(); y = plot.top; x = bar.right + 12 + w > plot.right ? bar.left - w - 12 : bar.right + 12; }   // แท่งสูง: วางข้างแท่ง ไม่ทับหัวข้อและตัวเลขบนแท่ง
     tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, x)) + 'px'; tip.style.top = Math.max(8, y) + 'px';
   };
   const find = t => { const e = t.closest?.('[data-tip], .side.mini .si'); return e && (e.dataset.tip || innerWidth > 900) ? e : null; };
+  let touch = false;
+  document.addEventListener('pointerdown', e => { touch = e.pointerType === 'touch'; }, true);
   document.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const el = find(e.target); if (el) { if (el !== on) showTip(el); } else if (on) hide(); });
   document.addEventListener('focusin', e => { const el = find(e.target); if (el && el.matches(':focus-visible')) showTip(el); else hide(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
-  document.addEventListener('scroll', hide, { passive: true, capture: true }); document.addEventListener('click', hide);
+  document.addEventListener('scroll', hide, { passive: true, capture: true });
+  document.addEventListener('click', e => { const el = touch && e.target.closest?.('.fc-col[data-tip]'); if (el && el !== on) showTip(el); else hide(); });   // จอสัมผัส: แตะแท่งกราฟเพื่อดูค่า แตะซ้ำเพื่อปิด
 
   $('#monKind').onclick = e => { const b = e.target.closest('[data-kind]'); if (b) { dhKind = b.dataset.kind; dhSel = null; overview(); icons(); } };
   const choose = i => { dhSel = Math.max(0, Math.min(11, i)); overview(); icons(); $(`#monBody [data-mi="${dhSel}"]`)?.focus(); };

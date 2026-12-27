@@ -583,7 +583,7 @@
       const { lo, hi } = this.box, r = Math.PI / 180, cp = Math.cos(pitch * r), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
       const f = [-cp * Math.sin(yaw * r), -Math.sin(pitch * r), -cp * Math.cos(yaw * r)], R = [Math.cos(yaw * r), 0, -Math.sin(yaw * r)];
       const U = [R[1] * f[2] - R[2] * f[1], R[2] * f[0] - R[0] * f[2], R[0] * f[1] - R[1] * f[0]];
-      const ty = Math.tan(fov * r / 2), tx = ty * Math.max(1, this.c.clientWidth) / Math.max(1, this.c.clientHeight) * (this.c.clientHeight < 360 && this.c.clientWidth > 520 ? 1 - 152 / Math.max(400, this.c.clientWidth) : .93), up = this.c.clientWidth < this.c.clientHeight * 1.15 && !this.open ? .2 : 0, tv = ty * (.86 - up), m = [-1e9, -1e9, -1e9, -1e9], pts = [];
+      const ty = Math.tan(fov * r / 2), tx = ty * .93 * this.step(), up = this.c.clientWidth < this.c.clientHeight * 1.15 && !this.open ? .2 : 0, tv = ty * (.86 - up), m = [-1e9, -1e9, -1e9, -1e9], pts = [];
       for (let k = 0; k < 8; k++) {
         const p = [k & 1 ? hi[0] : lo[0], k & 2 ? hi[1] : lo[1], k & 4 ? hi[2] : lo[2]], x = dot(p, R), y = dot(p, U), z = dot(p, f);
         pts.push([x, y, z]);
@@ -600,6 +600,11 @@
       const eye = lo.map((v, i) => R[i] * cr + U[i] * cu + f[i] * cf), mid = lo.map((v, i) => (v + hi[i]) / 2 - eye[i]);
       const d = Math.abs(f[2]) > .3 ? -eye[2] / f[2] : Math.abs(f[0]) > .5 ? ((f[0] > 0 ? lo[0] : hi[0]) - eye[0]) / f[0] : dot(mid, f);     // จุดหมุนอยู่บนแนวกลางขบวน ถ้ามองจากหัวท้ายอยู่ที่ปลายด้านใกล้
       return { target: eye.map((v, i) => v + f[i] * d), dist: d };
+    }
+    step() {                                                    // สัดส่วนกว้างต่อสูงของกรอบที่ใช้จัดภาพ · ทั้งขบวน 5 คัน: ปัดลงให้เท่าสัดส่วนของภาพนิ่ง (o.steps) ภาพนิ่งตอนโหลดกับโมเดลจึงซ้อนกันพอดี
+      const w = Math.max(1, this.c.clientWidth), h = Math.max(1, this.c.clientHeight), a = w / h * (h < 360 && w > 520 ? 1 - 152 / Math.max(400, w) : .93) / .93;
+      if (!this.o.steps || this.car || this.open || this.run >= 0) return a;
+      return this.o.steps(w, h, a) || a;
     }
     look(v, now) {
       Object.assign(this.goal, v);
