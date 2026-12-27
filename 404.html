@@ -12,8 +12,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; }
-  html { background: #F4F5F3; }
-  body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #F4F5F3; color: #16212D; font-family: Sarabun, -apple-system, "Segoe UI", Tahoma, sans-serif; font-size: 18px; line-height: 1.6; overflow-x: hidden; }
+  html { font-size: 112.5%; background: #F4F5F3; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #F4F5F3; color: #16212D; font-family: Sarabun, -apple-system, "Segoe UI", Tahoma, sans-serif; font-size: 1rem; line-height: 1.6; overflow-x: hidden; }
   a { color: inherit; text-decoration: none; }
   a:focus-visible { outline: 4px solid #C8641E; outline-offset: 2px; }
   header { width: 100%; max-width: 1180px; margin: 0 auto; padding: 20px 16px; display: flex; align-items: center; gap: 24px; }
@@ -22,7 +22,7 @@
   header nav { display: flex; gap: 8px; }
   header nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #46525E; font-size: 1rem; font-weight: 500; }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 24px; border: 2px solid #17497D; border-radius: 10px; background: #17497D; color: #fff; font-weight: 600; line-height: 1.3; }
-  .btn.line { background: #fff; border-color: #8593A1; color: #16212D; }
+  .btn.line { background: #fff; border-color: #BAC4CD; color: #16212D; }
   .btn:active { transform: translateY(1px) scale(.97); }
   .btn svg { width: 20px; height: 20px; flex: none; }
   @media (hover: hover) { header nav a:hover { color: #17497D; background: #E7EDF5; } .btn:hover { background: #123B66; } .btn.line:hover { background: #F9FCFE; border-color: #17497D; } }
@@ -44,7 +44,7 @@
   @media (prefers-reduced-motion: no-preference) { .run { animation: run 2.6s cubic-bezier(.16, .8, .3, 1) .2s both; } }
   @keyframes run { from { transform: translateX(-1250px); } }
   @media (max-width: 900px) { header nav { display: none; } }
-  @media (max-width: 560px) { body { font-size: 16px; } header { padding: 12px 16px; } header .btn { padding: 8px 16px; } h1 { font-size: 1.7rem; margin-top: 20px; } .land svg { width: 1120px; height: 182px; margin-left: -560px; } .go { align-self: stretch; } .go .btn { flex: 1 1 100%; } .land { margin-top: -16px; } }
+  @media (max-width: 560px) { header { padding: 12px 16px; } header .btn { padding: 8px 16px; } h1 { margin-top: 20px; } .land svg { width: 1120px; height: 182px; margin-left: -560px; } .go { align-self: stretch; } .go .btn { flex: 1 1 100%; } .land { margin-top: -16px; } }
   @media (max-height: 760px) { .land { margin-top: 0; } }
   @media (max-height: 560px) { .land { height: 116px; margin-top: 0; } .land svg { width: 1120px; height: 182px; min-height: 0; margin-left: -560px; left: 50%; } main { justify-content: flex-start; } .n404 { width: min(320px, 100%); } h1 { margin-top: 12px; } }
   @media print { .land, header nav, header .btn { display: none; } }
@@ -79,7 +79,7 @@
     <g class="br"><path d="M-7 258h14l5 102h-24Z"/><path d="M193 258h14l5 102h-24Z"/><path d="M393 258h14l5 102h-24Z"/><path d="M593 258h14l5 102h-24Z"/><path d="M793 258h14l5 102h-24Z"/><path d="M993 258h14l5 102h-24Z"/><path d="M1193 258h14l5 102h-24Z"/><path d="M1393 258h14l5 102h-24Z"/><path d="M1593 258h14l5 102h-24Z"/><rect y="246" width="1600" height="12"/></g><g fill="none" stroke="#2B3A49" stroke-width="3"><path d="M0 250Q100 162 200 250"/><path d="M25 230V250M50 217V250M75 208V250M100 206V250M125 208V250M150 217V250M175 230V250M25 230L50 250M50 217L75 250M75 208L100 250M100 206L75 250M125 208L100 250M150 217L125 250M175 230L150 250"/><path d="M200 250Q300 162 400 250"/><path d="M225 230V250M250 217V250M275 208V250M300 206V250M325 208V250M350 217V250M375 230V250M225 230L250 250M250 217L275 250M275 208L300 250M300 206L275 250M325 208L300 250M350 217L325 250M375 230L350 250"/><path d="M400 250Q500 162 600 250"/><path d="M425 230V250M450 217V250M475 208V250M500 206V250M525 208V250M550 217V250M575 230V250M425 230L450 250M450 217L475 250M475 208L500 250M500 206L475 250M525 208L500 250M550 217L525 250M575 230L550 250"/><path d="M600 250Q700 162 800 250"/><path d="M625 230V250M650 217V250M675 208V250M700 206V250M725 208V250M750 217V250M775 230V250M625 230L650 250M650 217L675 250M675 208L700 250M700 206L675 250M725 208L700 250M750 217L725 250M775 230L750 250"/><path d="M800 250Q900 162 1000 250"/><path d="M825 230V250M850 217V250M875 208V250M900 206V250M925 208V250M950 217V250M975 230V250M825 230L850 250M850 217L875 250M875 208L900 250M900 206L875 250M925 208L900 250M950 217L925 250M975 230L950 250"/><path d="M1000 250Q1100 162 1200 250"/><path d="M1025 230V250M1050 217V250M1075 208V250M1100 206V250M1125 208V250M1150 217V250M1175 230V250M1025 230L1050 250M1050 217L1075 250M1075 208L1100 250M1100 206L1075 250M1125 208L1100 250M1150 217L1125 250M1175 230L1150 250"/><path d="M1200 250Q1300 162 1400 250"/><path d="M1225 230V250M1250 217V250M1275 208V250M1300 206V250M1325 208V250M1350 217V250M1375 230V250M1225 230L1250 250M1250 217L1275 250M1275 208L1300 250M1300 206L1275 250M1325 208L1300 250M1350 217L1325 250M1375 230L1350 250"/><path d="M1400 250Q1500 162 1600 250"/><path d="M1425 230V250M1450 217V250M1475 208V250M1500 206V250M1525 208V250M1550 217V250M1575 230V250M1425 230L1450 250M1450 217L1475 250M1475 208L1500 250M1500 206L1475 250M1525 208L1500 250M1550 217L1525 250M1575 230L1550 250"/></g>
   </svg>
 </div>
-<link rel="preload" as="script" href="js/lost.js?v=20261227b">
-<script defer src="js/lost.js?v=20261227b"></script>
+<link rel="preload" as="script" href="js/lost.js?v=20261227c">
+<script defer src="js/lost.js?v=20261227c"></script>
 </body>
 </html>

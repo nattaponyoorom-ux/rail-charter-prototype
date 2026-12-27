@@ -13,7 +13,7 @@ const MENU = {
   plan: [
     ['places.html', 'map', 'สถานที่ท่องเที่ยวตามเส้นทาง', 'จุดหมายและราคาเริ่มต้น'],
     ['info.html#rules', 'file', 'เงื่อนไขการเช่า', 'มัดจำ ยกเลิก เปลี่ยนแปลง'],
-    ['info.html#faq', 'help', 'คำถามพบบ่อย', 'คำตอบสำหรับข้อสงสัยที่พบบ่อย'],
+    ['info.html#faq', 'help', 'คำถามที่พบบ่อย', 'คำตอบสำหรับข้อสงสัยทั่วไป'],
   ],
   info: [
     ['info.html#contact', 'phone', 'ติดต่อเจ้าหน้าที่', 'ที่อยู่ หมายเลขโทรศัพท์ ช่องทางยื่นหนังสือ'],
@@ -25,7 +25,7 @@ const MENU = {
 const PILLBAR = [['index.html', 'home', 'หน้าแรก'], ['cars.html', 'train', 'รถ'], ['quote.html', 'plus', 'ขอเช่า'], ['track.html', 'search', 'ติดตาม'], ['info.html', 'help', 'ข้อมูล']];
 
 // ท้ายเว็บ: ปุ่มไอคอน 4 ปุ่มใต้ชื่อเว็บ และคอลัมน์ลิงก์
-const FOOTQUICK = [['info.html#contact', 'phone', 'ติดต่อเจ้าหน้าที่'], ['quote.html', 'calendar', 'ตรวจคิวและราคา'], ['track.html', 'qr', 'ติดตามสถานะ'], ['info.html#faq', 'help', 'คำถามพบบ่อย']];
+const FOOTQUICK = [['info.html#contact', 'phone', 'ติดต่อเจ้าหน้าที่'], ['quote.html', 'calendar', 'ตรวจคิวและราคา'], ['track.html', 'qr', 'ติดตามสถานะ'], ['info.html#faq', 'help', 'คำถามที่พบบ่อย']];
 const footCol = (head, links, more = '') => `<div><h2>${head}</h2>${links.map(([h, , t]) => `<a href="${h}">${t}</a>`).join('')}${more}</div>`;
 
 // ---------- ตัวช่วย ----------
@@ -864,7 +864,7 @@ function carCard(C, i) {
       ${window.revShort ? `<p class="revline" data-revshort="${i}"${revShort(i) ? '' : ' hidden'}>${revShort(i)}</p>` : ''}
       <p class="muted">${esc(C.use)}</p>
       ${amenList(C.features, 'amen', 4)}
-      <p class="pfrom">${from ? `เริ่มต้น <b class="price">${baht(from)}</b> / ${esc(C.unit)}${C.daily ? '<span> ต่อวัน</span>' : ''}` : '<b>สอบถามราคาจากเจ้าหน้าที่</b>'}${C.seats ? ` <span class="small muted">· ${C.seats} ที่นั่ง</span>` : ''}</p>
+      <p class="pfrom"><span>${from ? `เริ่มต้น <b class="price">${baht(from)}</b> / ${esc(C.unit)}${C.daily ? '<span> ต่อวัน</span>' : ''}` : '<b>สอบถามราคาจากเจ้าหน้าที่</b>'}</span>${C.seats ? ` <span class="small muted">${C.seats} ที่นั่ง</span>` : ''}</p>
       <div class="actions" style="margin:12px 0 0"><a class="btn grad" href="quote.html?car=${i}" aria-label="ดูวันว่าง · ${esc(C.name)}">ดูวันว่าง ${ic('arrow')}</a>
         <a class="btn line" href="cars.html#car${i}" aria-label="รายละเอียด ${esc(C.name)}">รายละเอียด</a></div>
     </div>
@@ -893,7 +893,7 @@ function placeCard(p, first = false) {
     <div class="pad">
       <h3>${name}</h3>
       <p class="muted">${esc(p.desc)}</p>
-      <p class="small">${ic('map')} สถานีปลายทาง ${esc(p.stn)}${st?.km != null ? ` · ${kmText(st.km)}` : ''}</p>
+      <p class="small stnline">${ic('map')}<span><span>${esc(sName(p.stn))}</span>${st?.km != null ? ` <span class="nw muted">${kmText(st.km)}</span>` : ''}</span></p>
       ${prices.length ? `<p class="small pfrom">เริ่มต้น <b class="price">${baht(Math.min(...prices))}</b></p>` : ''}
       ${typeof placeTrip === 'function' ? placeTrip(p.name) : ''}
       <div class="actions">

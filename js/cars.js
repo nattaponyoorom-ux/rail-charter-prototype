@@ -71,7 +71,7 @@ $('#list').innerHTML = cars.map(([C, i]) => `
           `<button type="button" data-go="${n}" aria-label="ดูภาพที่ ${n + 1}" aria-current="${!n}"><img src="${esc(thumbImg(f))}" alt="" loading="lazy" fetchpriority="low"></button>`).join('')}</div>` : ''}
       </div>
     </div>
-    <h3 style="margin-top:24px">อัตราค่าเช่า (บาท ต่อ${esc(C.unit)}) ต้นทางกรุงเทพ</h3>
+    <h3 class="rateh">อัตราค่าเช่า ต้นทางกรุงเทพ <span class="small muted nw">บาทต่อ${esc(C.unit)}</span></h3>
     ${startPrice(C) ? `<div class="scroll"><table class="ratetable" aria-label="อัตราค่าเช่า ${esc(C.name)}"><thead>${C.daily ? '<tr><th>ระยะทาง</th><th class="num">บาทต่อวัน</th></tr>' : RATE_HEAD}</thead><tbody>${rateRows(C)}</tbody></table></div>
       ${stnLists(C, i)}
       ${C.daily ? '<p class="small muted">เหมาทั้งขบวนเป็นรายวัน ราคาเท่ากันทุกวันในสัปดาห์ · นับระยะไปและกลับรวมกันจากสถานีกรุงเทพ · ตามประกาศของการรถไฟฯ</p>' : `<p class="small muted">${C.wait ? `<span>รอที่ปลายทางเกิน ${RULES.waitHours} ชม. ${C.unit.replace(/\s*\(.*\)$/, '')}ละ ${baht(C.wait)} ต่อ 24 ชม.</span> · ` : ''}<a href="#rateNote">วิธีคิดระยะทางและวัน</a></p>`}`

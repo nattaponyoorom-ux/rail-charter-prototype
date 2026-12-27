@@ -11,13 +11,13 @@ const dhPct = (v, max) => (max ? Math.max(0, Math.min(100, v / max * 100)) : 0).
 let dhKind = 'm', dhSel = null;   // ช่วงของกราฟแท่ง (m = เดือน, w = สัปดาห์) และแท่งที่เลือก
 
 // ---------- ยอดค่าเช่าที่สำรองรถแล้ว: ยอดสะสม 90 วัน ----------
-function dashRent(a, now, owe) {
+function dashRent(a) {
   const held = a.filter(q => q.st >= 1 && q.st < 4), total = dhSum(held), days = 90, step = 2;
   const pts = Array.from({ length: days / step + 1 }, (_, k) => iso(addDays(today(), k * step - days)));
   const vals = pts.map(d => dhSum(held.filter(q => { const m = madeOn(q); return !m || m <= d; })));   // คำขอเก่าที่ไม่มีวันยื่น นับตั้งแต่ต้นช่วง
-  const fresh = a.filter(q => madeOn(q) >= iso(addDays(today(), -29))).length, max = Math.max(1, ...vals);
+  const max = Math.max(1, ...vals);
   $('#rentBody').innerHTML = `<p class="dh-big">${dhNum(total)} <small>บาท</small></p>
-    <p class="small muted dh-sub">${held.length ? `จาก ${held.length} คำขอ · ยังรอรับชำระ ${baht(owe)}` : 'ยังไม่มีคำขอที่สำรองรถแล้ว'}${fresh ? ` · คำขอใหม่ใน 30 วัน ${fresh} รายการ` : ''}</p>
+    <p class="small muted dh-sub">${held.length ? `จาก ${held.length} คำขอ` : 'ยังไม่มีคำขอที่สำรองรถแล้ว'}</p>
     ${total ? `<div class="stems" role="img" aria-label="ยอดค่าเช่าสะสม 90 วันล่าสุด จาก ${dhNum(vals[0])} บาท เป็น ${dhNum(total)} บาท">${pts.map((d, i) =>
       `<i ${dhTip(thDate(d), baht(vals[i]))} style="--h:${dhPct(vals[i], max)}"${i === pts.length - 1 ? ' class="now"' : ''}></i>`).join('')}</div>
     <div class="axis" aria-hidden="true"><span>${thShort(pts[0])}</span><span>${thShort(pts[pts.length >> 1])}</span><b>วันนี้</b></div>
@@ -61,7 +61,7 @@ function dashFlow(a) {
   const dec = a.filter(q => q.st !== 0), ok = a.filter(holds);
   $('#flowN').textContent = `${a.length} คำขอ`;
   $('#flowBody').innerHTML = rows.map((r, i) => `<button type="button" class="flowrow" data-flow="${r.k}" style="--i:${i}">
-      <span class="fl">${r.label} <small>${r.l.length} คำขอ</small></span><b>${r.k === 'off' ? '' : baht(dhSum(r.l))}</b><span class="track" aria-hidden="true"><i style="width:${dhPct(r.l.length, max)}"></i></span></button>`).join('') +
+      <span class="fl">${r.label}${r.k === 'off' ? '' : ` <small>${baht(dhSum(r.l))}</small>`}</span><b>${r.l.length} คำขอ</b><span class="track" aria-hidden="true"><i style="width:${dhPct(r.l.length, max)}"></i></span></button>`).join('') +
     `<div class="dh-duo"><div><b>${dec.length ? `${ok.length} จาก ${dec.length}` : '–'}</b><span>คำขอที่ตอบแล้วและได้รับรถ</span></div><div><b>${ok.length ? baht(Math.round(dhSum(ok) / ok.length)) : '–'}</b><span>ค่าเช่าเฉลี่ยต่อคำขอ</span></div></div>`;
 }
 
@@ -83,10 +83,10 @@ function dashCap(j, a, now, owe) {
   return '';
 }
 
-function dashboard(all, a, now, owe) {
+function dashboard(all, a) {
   const only = pick >= 0 ? `เฉพาะ${/^[A-Za-z]/.test(CARS[pick].name) ? ' ' : ''}${CARS[pick].name}` : '';
   $$('.dh-only').forEach(e => { e.textContent = only; e.hidden = !only; });
-  dashRent(a, now, owe); dashMonths(a); dashFlow(a); dashTop(all);
+  dashRent(a); dashMonths(a); dashFlow(a); dashTop(all);
 }
 
 // ---------- ป้ายบอกค่า และชื่อเมนูตอนย่อแถบข้าง ----------

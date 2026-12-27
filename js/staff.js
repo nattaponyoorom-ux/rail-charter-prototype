@@ -210,7 +210,7 @@ function overview() {
     const i2 = sum.indexOf(j);   // กำลังจัดหน้า: แต่ละตัวเลขมีปุ่มนำออกและเลื่อนลำดับ
     return `<div class="sw${sum.length % 2 && i2 === sum.length - 1 ? ' odd' : ''}" data-k="${j}">${b}${ovBtn('del', j, `นำตัวเลข ${t} ออก`, 'minus')}<span class="wdm">${ovBtn('prev', j, `เลื่อน ${t} ไปก่อนหน้า`, 'left', !i2)}${ovBtn('next', j, `เลื่อน ${t} ไปถัดไป`, 'right', i2 === sum.length - 1)}</span></div>`; }).join('');
   if (sfoc) ovFocus(...sfoc);
-  dashboard(all.filter(q => q.st != null), live, now, owe);
+  dashboard(all.filter(q => q.st != null), live);
   todayCard(all, now);
   if (!ovDone) { ovDone = true; ovLayout(); }
 
@@ -274,7 +274,7 @@ function todayCard(all, now) {
       <span class="dot">${ic(a.icon, 18)}</span><span style="flex:1;min-width:0"><b>${esc(a.title)}</b><br><span class="small muted">${esc(a.detail)}</span></span>
       <span class="small go">เปิดดู ${ic('arrow', 14)}</span></button>`).join('')}</div>`
     : `<p class="small" style="margin:12px 0 0;color:var(--ok)">${ic('ok', 16)} ไม่มีคำขอรอยืนยันหรือเรื่องเร่งด่วนในขณะนี้</p>`;
-  $('#todayAll').hidden = todo.length <= shown.length; $('#todayAll').textContent = `ดูทั้งหมด (${todo.length})`;
+  $('#todayAll').hidden = todo.length <= shown.length;
 }
 // แถวงาน 1 รายการ (ใช้ในงานวันนี้และงานที่จะถึง)
 function itemRow(x, withDay) {
@@ -981,7 +981,7 @@ function act(ref, kind) {
     ${st < 0 ? reasonBlock(kind, kind === 'reject' && freeSpan(q.car, q.date, lastDay(q), q.ref).left <= 0 ? 0 : -1) : ''}
     <p class="small muted">${st < 0 ? 'คำขอนี้จะไม่สำรองรถ' : st === 1 ? 'ระบบจะสำรองรถทันที' : 'บันทึกความคืบหน้าของคำขอ'} · ผู้เช่าเห็นสถานะใหม่ทันที · ${SB_ON && q.pub ? 'หากกดผิด ผู้ดูแลระบบแก้ไขได้ภายใน 24 ชั่วโมง' : '<b>ไม่สามารถเปลี่ยนกลับได้</b>'}</p>`;
   const ok = $('#actOk');
-  ok.className = `btn ${st < 0 ? 'danger' : 'grad'}`;
+  ok.className = `btn ${st < 0 ? 'danger solid' : 'grad'}`;
   ok.textContent = st === -1 ? 'ปฏิเสธคำขอ' : st === -2 ? 'ยกเลิกคิว' : st === 1 ? 'ยืนยันคิว' : 'บันทึก';
   ok.disabled = blocked || early || ackPrice; ok.hidden = false;
   if (early) $('#actEnded').onchange = e => { ok.disabled = !e.target.checked; };
@@ -1252,7 +1252,7 @@ function rateForm(src) {
   f.holidays.value = src.holidays.join('\n');
   $('#rateCars').innerHTML = CARS.map((C, i) => `<div class="card" style="margin-top:20px">
     <div class="toolbar"><div style="flex:1 1 260px"><h3 aria-level="2" style="margin:0">${C.name}</h3><span class="small muted">${[C.group, C.code].filter(Boolean).join(' · ')}</span></div>
-      <label style="flex:0 1 220px">จำนวนที่ให้เช่าได้ต่อวัน (${C.unit}) <input type="number" min="0" max="99" name="cap${i}" value="${src.cars[i].cap}"></label></div>
+      <label style="flex:0 1 220px">จำนวนที่ให้เช่าได้ต่อวัน <span class="hint nw">${C.unit}</span> <input type="number" min="0" max="99" name="cap${i}" value="${src.cars[i].cap}"></label></div>
     <div class="scroll shadow" style="margin-top:12px"><table class="ratetable" aria-label="อัตราค่าเช่า ${esc(C.name)}"><thead>${rateHead(C)}</thead><tbody>
     ${['near', 'far'].map(z => `<tr><td style="white-space:nowrap">${BAND_NAME[z]}</td>${src.cars[i].rates[z].slice(0, C.daily ? 1 : 4).map((n, k) => `<td data-label="${rateCols(C)[k]}"><input type="number" min="0" step="1" name="r${i}${z}${k}" value="${n}" aria-label="${C.name} ${BAND_NAME[z]} ${rateCols(C)[k]}"></td>`).join('')}</tr>`).join('')}
     </tbody></table></div></div>`).join('');
@@ -1382,7 +1382,7 @@ function thumbs() {
   $('#thumbs').innerHTML = draft.imgs.length ? draft.imgs.map((f, k) => `<div class="thumb ${k ? '' : 'main'}">
     <img src="${esc(prevSrc(f))}" alt="ภาพที่ ${k + 1}">
     <div class="row">${k ? `<button type="button" class="btn small line" data-img="main" data-k="${k}">${ic('star', 16)} ตั้งเป็นภาพหลัก</button>`
-      : `<span class="small" style="padding:4px 6px;font-weight: 600;flex:1">${ic('star', 14)} ภาพหลัก</span>`}
+      : `<span class="small">${ic('star', 16)} ภาพหลัก</span>`}
       <button type="button" class="btn small danger" data-img="del" data-k="${k}" aria-label="นำออก · ภาพที่ ${k + 1}">${ic('x', 16)} นำออก</button></div></div>`).join('')
     : '<p class="muted" style="margin:0">ยังไม่มีภาพ</p>';
 }
@@ -1553,7 +1553,7 @@ $('#destList').addEventListener('click', async e => {
   const b = e.target.closest('[data-del]'); if (!b) return;
   const name = b.closest('[data-s]').dataset.s, n = stnUse(name);
   if (!(await ask({ title: `ลบสถานี ${name} หรือไม่?`, ok: 'ลบสถานี',
-    body: n ? `มีคำขอ <b>${n} รายการ</b>ใช้สถานีนี้ หากลบจะไม่สามารถตรวจสอบราคาของคำขอเหล่านั้นได้ (แนะนำให้ทำเครื่องหมาย “ซ่อน” แทน)` : 'เมื่อลบแล้ว ลูกค้าจะไม่สามารถเลือกสถานีนี้ได้' }))) return;
+    body: n ? `มีคำขอ <b>${n} รายการ</b>ใช้สถานีนี้ หากลบจะไม่สามารถตรวจสอบราคาของคำขอเหล่านั้นได้ (แนะนำให้เปิด “ซ่อน” แทน)` : 'เมื่อลบแล้ว ลูกค้าจะไม่สามารถเลือกสถานีนี้ได้' }))) return;
   saveStations(v => { v.stations = v.stations.filter(s => s.name !== name); v.cars.forEach(c => c.noStn = (c.noStn || []).filter(x => x !== name)); }, `ลบสถานี ${name}`);
 });
 
@@ -1763,7 +1763,7 @@ function noticePrev() {
   const t = cleanText(SF('noticeText').value, 300), w = SF('noticeLevel').value === 'warn';
   $('#noticePrev').innerHTML = SF('noticeOn').checked && t
     ? `<div class="notice ${w ? 'warn' : ''}" style="border-radius:14px">${ic(w ? 'alert' : 'megaphone')}<span>${esc(t)}</span></div>`
-    : '<p class="muted">ไม่แสดงประกาศ (ทำเครื่องหมาย "แสดงประกาศ" และกรอกข้อความ)</p>';
+    : '<p class="muted">ไม่แสดงประกาศ (เปิด "แสดงประกาศ" และกรอกข้อความ)</p>';
 }
 $('#setForm').addEventListener('input', () => { noticePrev(); heroPrev(); faqPrev(); });
 $('#setForm').addEventListener('invalid', e => { const d = e.target.closest('details'); if (d) d.open = true; }, true);   // ช่องที่ผิดอยู่ในกล่องที่พับ ให้กางก่อน
@@ -2001,6 +2001,7 @@ async function loadRatings() {
 const avg = a => a.length ? a.reduce((s, n) => s + n, 0) / a.length : 0;
 const sdOf = a => { const m = avg(a); return a.length > 1 ? Math.sqrt(a.reduce((s, n) => s + (n - m) ** 2, 0) / (a.length - 1)) : null; };   // ส่วนเบี่ยงเบนมาตรฐานของกลุ่มตัวอย่าง (หารด้วย n − 1)
 const fix2 = n => n.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const outOf5 = s => `<b class="nw">${s.length ? `${fix2(avg(s))} / 5` : '–'}</b>`;
 const fix1 = n => n.toLocaleString('th-TH', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 // ความคิดเห็นในหน้ารีวิวของลูกค้า: pub = ผู้เช่ายินยอม · shown = ผู้ดูแลระบบให้แสดง (ว่าง = รอตรวจ)
 const revWait = r => r.pub === true && !!r.comment && r.checked !== false && r.shown == null;
@@ -2028,11 +2029,11 @@ function ratingsView() {
   ].map(([i, t, n, d]) => `<div class="card"><span class="ib">${ic(i)}</span><span class="sl">${t}</span><strong>${n}</strong>${d ? `<small class="sd">${d}</small>` : ''}</div>`).join('');
   $('#rtAspects').innerHTML = RATING_ASPECTS.map((a, k) => {
     const s = R.map(r => r.scores?.[k]).filter(n => Number.isInteger(n));
-    return bar(`${esc(a)} <span class="small muted">(${s.length} คน${sdOf(s) == null ? '' : ` · SD ${fix2(sdOf(s))}`})</span>`, s.length ? +avg(s).toFixed(2) : 0, 5, s.length && avg(s) < 3 ? 'var(--bad)' : 'var(--brand)', ' / 5');
+    return bar(`${esc(a)} <span class="small muted nw">(${s.length} คน${sdOf(s) == null ? '' : ` · SD ${fix2(sdOf(s))}`})</span>`, s.length ? avg(s) : 0, 5, s.length && avg(s) < 3 ? 'var(--bad)' : 'var(--brand)', '', outOf5(s));
   }).join('');
   $('#rtCars').innerHTML = CARS.map((c, i) => {
     const s = R.filter(r => byRef.get(r.ref)?.car === i).map(r => r.overall);
-    return s.length ? bar(`${esc(c.name)} <span class="small muted">(${s.length} คน)</span>`, +avg(s).toFixed(1), 5, 'var(--brand)', ' / 5') : '';
+    return s.length ? bar(`${esc(c.name)} <span class="small muted nw">(${s.length} คน)</span>`, avg(s), 5, 'var(--brand)', '', outOf5(s)) : '';
   }).join('') || '<p class="muted">ยังไม่มีข้อมูล</p>';
   const maxN = Math.max(1, ...[5, 4, 3, 2, 1].map(k => R.filter(r => r.overall === k).length));
   $('#rtDist').innerHTML = [5, 4, 3, 2, 1].map(k => bar(`${stars(k)} ${RATING_WORDS[k]}`, R.filter(r => r.overall === k).length, maxN, 'var(--brand)', ' คน')).join('');
@@ -2086,10 +2087,10 @@ $('#rtCsv').onclick = () => {
 let found = [], foundSel = 0, findKind = '';
 function findRender() {
   const t = $('#findIn').value.trim().toLowerCase();
-  const tabs = $$('.si[data-tab]').filter(b => !b.hidden && b.dataset.tab !== 'verify').map(b => [b.dataset.tab, $('.lbl', b).textContent])
-    .filter(([, l]) => !t || l.toLowerCase().includes(t)).map(([tab, l]) => ({ tab, html: `${ic('grid', 16)} ไปที่เมนู <b>${esc(l)}</b>` }));
+  const tabs = $$('.si[data-tab]').filter(b => !b.hidden && b.dataset.tab !== 'verify').map(b => [b.dataset.tab, $('.lbl', b).textContent, $('svg', b).outerHTML])
+    .filter(([, l]) => !t || l.toLowerCase().includes(t)).map(([tab, l, icon]) => ({ tab, html: `${icon} <b>${esc(l)}</b>` }));
   const reqs = t ? load().filter(q => q.st != null && [q.ref, q.name, q.org, q.phone, q.ori, q.stn].join(' ').toLowerCase().includes(t) || phoneHit(q, t)).slice(0, 8)
-    .map(q => ({ ref: q.ref, html: `${ic('file', 16)} <b>${q.ref}</b> ${badge(q.st)} <span class="small muted">${esc(q.org || q.name || '')} · ${esc(CARS[q.car].name)}${q.stn ? ' · ' + esc(routeName(q)) : ''} · ${thDate(q.date)}</span>` })) : [];
+    .map(q => ({ ref: q.ref, html: `${ic('file')} <b>${q.ref}</b> ${badge(q.st)} <span class="small muted">${esc(q.org || q.name || '')} · ${esc(CARS[q.car].name)}${q.stn ? ' · ' + esc(routeName(q)) : ''} · ${thDate(q.date)}</span>` })) : [];
   found = [...(findKind === 'tab' ? [] : reqs), ...(findKind === 'req' ? [] : tabs)].slice(0, findKind ? 20 : 12); foundSel = 0;
   $('#findRes').innerHTML = found.length ? found.map((f, i) => `${!i || !f.ref !== !found[i - 1].ref ? `<p class="fgrp" role="presentation">${f.ref ? 'คำขอเช่ารถ' : 'เมนู'}</p>` : ''}<button type="button" class="found" role="option" aria-selected="${i === foundSel}" data-found="${i}">${f.html}</button>`).join('')
     : `<p class="muted">${findKind === 'req' && !t ? 'กรอกเลขอ้างอิง ชื่อ หน่วยงาน หรือหมายเลขโทรศัพท์' : 'ไม่พบข้อมูล'}</p>`;
@@ -2363,7 +2364,7 @@ const staffRow = a => {
   const id = esc(a.user_id), name = esc(staffName(a));
   return `<li class="person" data-id="${id}">
     <span class="ava" aria-hidden="true">${esc(initial(staffName(a)))}</span>
-    <div class="who2"><b>${name}</b>${a.role ? ` <span class="badge ${a.role === 'admin' ? 'info' : 'muted'}">${a.role === 'admin' ? 'ผู้ดูแลระบบ' : 'เจ้าหน้าที่'}</span>` : ''}${a.is_me ? ' <span class="badge ok">ท่าน</span>' : ''}${a.mfa ? ' <span class="fact">ยืนยันสองขั้น</span>' : ''}
+    <div class="who2"><b>${name}</b>${a.role ? ` <span class="badge ${a.role === 'admin' ? 'info' : 'muted'}">${a.role === 'admin' ? 'ผู้ดูแลระบบ' : 'เจ้าหน้าที่'}</span>` : ''}${a.is_me ? ' <span class="badge ok">ท่าน</span>' : ''}${a.mfa ? ' <span class="fact">ยืนยันตัวตนสองขั้น</span>' : ''}
       <div class="small muted">รหัสพนักงาน <span class="idtag">${esc(a.login)}</span> · ${a.last_sign_in_at ? `เข้าสู่ระบบล่าสุด ${dateTime(a.last_sign_in_at)}` : 'ยังไม่เคยเข้าสู่ระบบ'}</div></div>
     <div class="pbtns">
       <button type="button" class="btn small line" data-pw="${id}" aria-label="ตั้งรหัสผ่านใหม่ · ${name}">${ic('key', 16)} ตั้งรหัสผ่านใหม่</button>
@@ -2503,8 +2504,8 @@ $('#sfRemove').onclick = async () => {
 $('#sfMfaOff').onclick = async () => {
   const a = staffEdit; if (!a) return;
   $('#staffDlg').close();
-  if (!(await ask({ title: 'ยกเลิกการยืนยันสองขั้นหรือไม่?', ok: 'ยืนยันการยกเลิก', body: `<p><b>${esc(staffName(a))}</b> จะเข้าสู่ระบบได้ด้วยรหัสผ่านเพียงอย่างเดียวจนกว่าจะเปิดใช้งานอีกครั้ง และต้องเข้าสู่ระบบใหม่ทุกเครื่อง</p><p>กรุณาตรวจสอบให้แน่ใจว่าผู้ขอเป็นเจ้าของบัญชีจริง เช่น สอบถามทางโทรศัพท์หรือพบด้วยตนเอง</p>` }))) return;
-  try { await sbResetMfa(a.user_id); toast(`ยกเลิกการยืนยันสองขั้นของ ${staffName(a)} แล้ว`); } catch (err) { toast('ดำเนินการไม่สำเร็จ: ' + err.message, true); }
+  if (!(await ask({ title: 'ยกเลิกการยืนยันตัวตนสองขั้นหรือไม่?', ok: 'ยืนยันการยกเลิก', body: `<p><b>${esc(staffName(a))}</b> จะเข้าสู่ระบบได้ด้วยรหัสผ่านเพียงอย่างเดียวจนกว่าจะเปิดใช้งานอีกครั้ง และต้องเข้าสู่ระบบใหม่ทุกเครื่อง</p><p>กรุณาตรวจสอบให้แน่ใจว่าผู้ขอเป็นเจ้าของบัญชีจริง เช่น สอบถามทางโทรศัพท์หรือพบด้วยตนเอง</p>` }))) return;
+  try { await sbResetMfa(a.user_id); toast(`ยกเลิกการยืนยันตัวตนสองขั้นของ ${staffName(a)} แล้ว`); } catch (err) { toast('ดำเนินการไม่สำเร็จ: ' + err.message, true); }
   await accountViews();
 };
 $('#sbMyPw').onclick = async () => {
@@ -2646,7 +2647,7 @@ function chatPane() {
         <button type="button" class="btn small danger" data-chatdel="${esc(c.id)}">${ic('x', 16)} ลบสนทนา</button></div></div>
     <div class="chat-log" id="chLog" role="log" aria-label="บทสนทนา" aria-live="polite" tabindex="0">${chatMsgs.map(m => `<div class="chat-m ${m.who}${m.wait ? ' wait' : ''}"><span class="chat-by">${m.who === 'staff' ? esc(m.by_name || 'เจ้าหน้าที่') : esc(c.name || 'ผู้เช่า')} · ${m.wait ? 'กำลังส่ง' : chatTime(m.created_at)}</span>${esc(m.body).replace(/\n/g, '<br>')}</div>`).join('') || '<p class="muted">ยังไม่มีข้อความ</p>'}</div>
     <form class="chat-form" id="chForm"><label class="sr" for="chText">ข้อความตอบผู้เช่า</label>
-      <textarea id="chText" rows="2" maxlength="1000" placeholder="พิมพ์ข้อความตอบ (Enter = ส่ง · Shift+Enter = ขึ้นบรรทัดใหม่)"></textarea>
+      <textarea id="chText" rows="2" maxlength="1000" enterkeyhint="send" placeholder="พิมพ์ข้อความตอบ${matchMedia('(pointer: coarse)').matches ? '' : ' (Enter = ส่ง · Shift+Enter = ขึ้นบรรทัดใหม่)'}"></textarea>
       <button class="btn grad" type="submit">${ic('send', 16)} ส่ง</button></form>
     <p class="small muted" style="margin:6px 0 0">ผู้เช่าจะเห็นชื่อที่ตั้งไว้ในบัญชีของท่าน และอ่านคำตอบได้เมื่อเปิดแผงน้องรางในหน้าเว็บไซต์ (ระบบตรวจสอบข้อความใหม่ทุกไม่กี่วินาที)</p>`;
   $('#chText').value = keep;
