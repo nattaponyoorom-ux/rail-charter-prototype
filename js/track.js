@@ -272,7 +272,7 @@ boot('track.html', () => {
 
   let shown = null;   // เลขอ้างอิงที่แสดงอยู่
   let seenSt, seenRef;   // สถานะล่าสุดที่ผู้เช่าเห็น (ใช้แจ้งเฉพาะเมื่อสถานะเปลี่ยนจริง)
-  async function lookup(v) { v = normRef(v); sbWant.add(v); $('#scanMsg').innerHTML = ''; f.ref.value = v; showSync(await slowNote(syncAll())); shown = v; show(v); }
+  async function lookup(v) { v = normRef(v); sbWant.add(v); $('#scanMsg').innerHTML = ''; f.ref.value = v; showSync(await slowNote(syncAll())); shown = v; show(v); pullRefresh(() => lookup(shown), () => !!shown); }
   f.onsubmit = e => { e.preventDefault(); lookup(f.ref.value); };
 
   // ---------- สแกน QR (กล้อง หรือรูปภาพ) ----------

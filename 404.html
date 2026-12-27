@@ -9,27 +9,77 @@
 <meta name="robots" content="noindex">
 <base href="/rail-charter-prototype/">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px; box-sizing: border-box; background: #F4F5F3; color: #16212D; font-family: Sarabun, -apple-system, "Segoe UI", Tahoma, sans-serif; line-height: 1.6; }
-  main { max-width: 440px; width: 100%; background: #fff; border: 1px solid #E6EAEE; border-radius: 24px; padding: 32px 24px; text-align: center; box-sizing: border-box; }
-  h1 { font-size: 1.5rem; margin: 0 0 8px; }
-  p { color: #46525E; margin: 0 0 16px; }
-  nav { display: grid; gap: 10px; }
-  a { display: block; min-height: 48px; line-height: 48px; border-radius: 12px; border: 1px solid #BAC4CD; color: #16212D; text-decoration: none; font-weight: 600; }
-  a.main { background: #17497D; border-color: #17497D; color: #fff; }
-  a:focus-visible { outline: 3px solid #17497D; outline-offset: 3px; }
+  * { box-sizing: border-box; }
+  html { background: #F4F5F3; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #F4F5F3; color: #16212D; font-family: Sarabun, -apple-system, "Segoe UI", Tahoma, sans-serif; font-size: 18px; line-height: 1.6; overflow-x: hidden; }
+  a { color: inherit; text-decoration: none; }
+  a:focus-visible { outline: 4px solid #C8641E; outline-offset: 2px; }
+  header { width: 100%; max-width: 1180px; margin: 0 auto; padding: 20px 16px; display: flex; align-items: center; gap: 24px; }
+  .logo { display: inline-flex; align-items: center; gap: 10px; margin-right: auto; min-height: 48px; font-weight: 600; font-size: 1.15rem; }
+  .logo img { width: 34px; height: 34px; }
+  header nav { display: flex; gap: 8px; }
+  header nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #46525E; font-size: 1rem; font-weight: 500; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 24px; border: 2px solid #17497D; border-radius: 10px; background: #17497D; color: #fff; font-weight: 600; line-height: 1.3; }
+  .btn.line { background: #fff; border-color: #8593A1; color: #16212D; }
+  .btn:active { transform: translateY(1px) scale(.97); }
+  .btn svg { width: 20px; height: 20px; flex: none; }
+  @media (hover: hover) { header nav a:hover { color: #17497D; background: #E7EDF5; } .btn:hover { background: #123B66; } .btn.line:hover { background: #F9FCFE; border-color: #17497D; } }
+  main { position: relative; z-index: 1; flex: 1; width: 100%; padding: 16px 16px 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .n404 { display: block; width: min(640px, 100%, 70vh); height: auto; overflow: visible; }
+  h1 { font-size: 2.1rem; font-weight: 600; line-height: 1.3; margin: 24px 0 8px; text-wrap: balance; }
+  p { margin: 0; max-width: 34em; color: #46525E; text-wrap: balance; }
+  p small { font-size: .875rem; }
+  .go { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 24px; }
+  .more { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 24px; margin-top: 12px; font-size: 1rem; }
+  .more a { display: inline-flex; align-items: center; min-height: 44px; color: #17497D; text-decoration: underline; text-underline-offset: 4px; }
+  .by { margin-top: 4px; font-size: .8rem; } .by a { text-decoration: underline; text-underline-offset: 3px; }
+  .land { position: relative; height: clamp(150px, 27vh, 260px); margin-top: -56px; overflow: hidden; pointer-events: none; }
+  .land svg { position: absolute; left: 50%; bottom: 0; width: 1600px; height: 260px; margin-left: -800px; }
+  @media (min-width: 1601px) { .land svg { left: 0; margin: 0; width: 100%; height: auto; min-height: 260px; } }
+  .br { fill: #2B3A49; }
+  .t1, .t5 { fill: #16212D; } .t2 { fill: #46525E; } .t3 { fill: #FFD58A; } .t4 { fill: #0F1822; } .t6 { fill: #fff; }
+  /* ขบวนรถวิ่งเข้ามาจอดครั้งเดียว ไม่วนซ้ำ · ปิดเมื่อตั้งลดการเคลื่อนไหว */
+  @media (prefers-reduced-motion: no-preference) { .run { animation: run 2.6s cubic-bezier(.16, .8, .3, 1) .2s both; } }
+  @keyframes run { from { transform: translateX(-1250px); } }
+  @media (max-width: 900px) { header nav { display: none; } }
+  @media (max-width: 560px) { body { font-size: 16px; } header { padding: 12px 16px; } header .btn { padding: 8px 16px; } h1 { font-size: 1.7rem; margin-top: 20px; } .land svg { width: 1120px; height: 182px; margin-left: -560px; } .go { align-self: stretch; } .go .btn { flex: 1 1 100%; } .land { margin-top: -16px; } }
+  @media (max-height: 760px) { .land { margin-top: 0; } }
+  @media (max-height: 560px) { .land { height: 116px; margin-top: 0; } .land svg { width: 1120px; height: 182px; min-height: 0; margin-left: -560px; left: 50%; } main { justify-content: flex-start; } .n404 { width: min(320px, 100%); } h1 { margin-top: 12px; } }
+  @media print { .land, header nav, header .btn { display: none; } }
 </style>
 </head>
 <body>
+<header>
+  <a class="logo" href="index.html"><img src="photos/school-logo-160.webp" alt="" width="34" height="34"><span data-brand>Rail Charter</span></a>
+  <nav aria-label="เมนูหลัก"><a href="index.html">หน้าแรก</a><a href="cars.html">ประเภทรถ</a><a href="places.html">สถานที่ท่องเที่ยว</a><a href="info.html#contact">ติดต่อเจ้าหน้าที่</a></nav>
+  <a class="btn line" href="quote.html">ขอเช่ารถ</a>
+</header>
 <main>
+  <!-- เลข 404 เจาะช่องให้เห็นขบวนรถบนสะพานข้ามแม่น้ำแคว -->
+  <svg class="n404" viewBox="0 -8 1056 408" aria-hidden="true" focusable="false">
+    <defs>
+      <clipPath id="d"><path clip-rule="evenodd" d="M205 0H300V268H345V312H300V390H186V312H0V268ZM186 104V268H66Z"/><path clip-rule="evenodd" transform="translate(363)" d="M165 -6A165 201 0 1 0 165 396A165 201 0 1 0 165 -6ZM165 42A58 153 0 1 0 165 348A58 153 0 1 0 165 42Z"/><path clip-rule="evenodd" transform="translate(711)" d="M205 0H300V268H345V312H300V390H186V312H0V268ZM186 104V268H66Z"/></clipPath>
+      <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0F1C2B" stop-opacity=".92"/><stop offset=".42" stop-color="#16304C" stop-opacity=".5"/><stop offset=".66" stop-color="#1B2A3A" stop-opacity=".12"/><stop offset="1" stop-color="#0F1C2B" stop-opacity=".9"/></linearGradient>
+    </defs>
+    <g clip-path="url(#d)"><rect y="-8" width="1056" height="408" fill="#16212D"/><image href="photos/places/kanchanaburi-800.webp" x="-130" y="-190" width="1300" height="867" preserveAspectRatio="xMidYMid slice"/><rect y="-8" width="1056" height="408" fill="url(#g)"/></g>
+  </svg>
   <h1>ไม่พบหน้าที่ต้องการ</h1>
-  <p>ลิงก์อาจไม่ถูกต้อง หรือหน้านี้ถูกย้ายแล้ว<br><span lang="en">Page not found</span></p>
-  <nav aria-label="ไปหน้าอื่น">
-    <a class="main" href="index.html">กลับหน้าแรก</a>
-    <a href="quote.html">ตรวจคิวและราคา</a>
-    <a href="track.html">ติดตามสถานะ</a>
-    <a href="info.html#contact">ติดต่อเจ้าหน้าที่</a>
-  </nav>
+  <p>ลิงก์อาจไม่ถูกต้อง หรือหน้านี้ถูกย้ายแล้ว<br><small lang="en">Page not found</small></p>
+  <div class="go"><a class="btn" href="index.html">กลับหน้าแรก <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="btn line" href="quote.html">ตรวจคิวและราคา</a></div>
+  <div class="more"><a href="track.html">ติดตามสถานะ</a><a href="info.html#contact">ติดต่อเจ้าหน้าที่</a></div>
+  <p class="by">ภาพในตัวเลข: <a href="places.html#photo-credits">Krzysztof Golik · CC BY-SA 4.0</a> (ปรับสี)</p>
 </main>
+<div class="land" aria-hidden="true">
+  <svg viewBox="0 100 1600 260" preserveAspectRatio="xMidYMax slice" focusable="false">
+    <defs><linearGradient id="f1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9B4BF"/><stop offset=".85" stop-color="#F4F5F3"/></linearGradient><linearGradient id="f2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7B8998"/><stop offset=".95" stop-color="#EDEFEE"/></linearGradient><linearGradient id="f3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4C5A69"/><stop offset="1" stop-color="#C9D0D6"/></linearGradient></defs>
+    <path fill="url(#f1)" d="M0 360L0 145 16 147 32 145 48 144 64 145 80 147 96 149 112 159 128 164 144 167 160 167 176 166 192 171 208 177 224 184 240 187 256 200 272 206 288 206 304 221 320 229 336 235 352 240 368 245 384 253 400 260 416 270 432 272 448 274 464 275 480 278 496 282 512 281 528 282 544 285 560 282 576 281 592 283 608 281 624 279 640 280 656 278 672 280 688 280 704 279 720 279 736 279 752 279 768 280 784 279 800 281 816 277 832 276 848 275 864 275 880 274 896 275 912 272 928 271 944 268 960 265 976 262 992 259 1008 257 1024 253 1040 251 1056 254 1072 251 1088 252 1104 247 1120 243 1136 239 1152 235 1168 232 1184 231 1200 227 1216 220 1232 218 1248 212 1264 209 1280 208 1296 209 1312 205 1328 197 1344 192 1360 197 1376 192 1392 190 1408 183 1424 188 1440 187 1456 181 1472 176 1488 175 1504 174 1520 167 1536 166 1552 160 1568 157 1584 154 1600 146L1600 360Z"/><path fill="url(#f2)" d="M0 360L0 209 16 213 32 210 48 208 64 214 80 220 96 221 112 224 128 227 144 230 160 230 176 234 192 234 208 237 224 238 240 243 256 241 272 240 288 242 304 239 320 243 336 243 352 243 368 245 384 245 400 246 416 256 432 262 448 265 464 269 480 275 496 278 512 278 528 281 544 283 560 287 576 289 592 292 608 295 624 298 640 301 656 303 672 306 688 306 704 305 720 306 736 306 752 307 768 307 784 307 800 306 816 307 832 307 848 306 864 308 880 310 896 310 912 312 928 311 944 311 960 311 976 312 992 313 1008 313 1024 311 1040 309 1056 306 1072 305 1088 307 1104 306 1120 305 1136 307 1152 306 1168 305 1184 303 1200 299 1216 293 1232 292 1248 288 1264 285 1280 280 1296 277 1312 274 1328 271 1344 267 1360 260 1376 259 1392 259 1408 255 1424 252 1440 248 1456 252 1472 251 1488 249 1504 245 1520 239 1536 234 1552 229 1568 227 1584 222 1600 212L1600 360Z"/><path fill="url(#f3)" d="M0 360L0 265 16 268 32 273 48 275 64 275 80 276 96 278 112 279 128 280 144 281 160 278 176 275 192 275 208 276 224 281 240 285 256 285 272 286 288 285 304 282 320 284 336 285 352 285 368 287 384 286 400 286 416 288 432 288 448 290 464 289 480 292 496 293 512 294 528 296 544 299 560 302 576 304 592 306 608 309 624 311 640 313 656 315 672 316 688 316 704 317 720 318 736 318 752 318 768 318 784 319 800 320 816 319 832 319 848 319 864 318 880 318 896 317 912 316 928 315 944 314 960 311 976 309 992 306 1008 303 1024 300 1040 299 1056 298 1072 296 1088 293 1104 290 1120 286 1136 283 1152 281 1168 278 1184 276 1200 273 1216 273 1232 271 1248 269 1264 265 1280 263 1296 261 1312 255 1328 252 1344 248 1360 244 1376 239 1392 235 1408 241 1424 244 1440 244 1456 243 1472 244 1488 245 1504 245 1520 248 1536 249 1552 250 1568 254 1584 259 1600 263L1600 360Z"/>
+    <g transform="translate(560 212)"><g class="run"><rect x="0" y="3" width="108" height="26" rx="4" class="t1"/><rect x="0" y="21" width="108" height="4" class="t2"/><g class="t3"><rect x="8" y="9" width="11" height="9" rx="1.5"/><rect x="24" y="9" width="11" height="9" rx="1.5"/><rect x="40" y="9" width="11" height="9" rx="1.5"/><rect x="56" y="9" width="11" height="9" rx="1.5"/><rect x="72" y="9" width="11" height="9" rx="1.5"/><rect x="88" y="9" width="11" height="9" rx="1.5"/></g><g class="t4"><circle cx="16" cy="31" r="4"/><circle cx="28" cy="31" r="4"/><circle cx="80" cy="31" r="4"/><circle cx="92" cy="31" r="4"/></g><rect x="112" y="3" width="108" height="26" rx="4" class="t1"/><rect x="112" y="21" width="108" height="4" class="t2"/><g class="t3"><rect x="120" y="9" width="11" height="9" rx="1.5"/><rect x="136" y="9" width="11" height="9" rx="1.5"/><rect x="152" y="9" width="11" height="9" rx="1.5"/><rect x="168" y="9" width="11" height="9" rx="1.5"/><rect x="184" y="9" width="11" height="9" rx="1.5"/><rect x="200" y="9" width="11" height="9" rx="1.5"/></g><g class="t4"><circle cx="128" cy="31" r="4"/><circle cx="140" cy="31" r="4"/><circle cx="192" cy="31" r="4"/><circle cx="204" cy="31" r="4"/></g><rect x="224" y="3" width="108" height="26" rx="4" class="t1"/><rect x="224" y="21" width="108" height="4" class="t2"/><g class="t3"><rect x="232" y="9" width="11" height="9" rx="1.5"/><rect x="248" y="9" width="11" height="9" rx="1.5"/><rect x="264" y="9" width="11" height="9" rx="1.5"/><rect x="280" y="9" width="11" height="9" rx="1.5"/><rect x="296" y="9" width="11" height="9" rx="1.5"/><rect x="312" y="9" width="11" height="9" rx="1.5"/></g><g class="t4"><circle cx="240" cy="31" r="4"/><circle cx="252" cy="31" r="4"/><circle cx="304" cy="31" r="4"/><circle cx="316" cy="31" r="4"/></g><path d="M336 29V7a4 4 0 0 1 4-4h70c10 0 18 5 23 13l3 6a8 8 0 0 1 1 7Z" class="t5"/><rect x="336" y="21" width="101" height="4" class="t2"/><path d="M412 8h3c6 0 10 4 13 9h-16Z" class="t3"/><g class="t3"><rect x="348" y="9" width="8" height="8" rx="1"/><rect x="362" y="9" width="30" height="8" rx="1" opacity=".35"/></g><circle cx="433" cy="24" r="2.4" class="t6"/><g class="t4"><circle cx="352" cy="31" r="4"/><circle cx="364" cy="31" r="4"/><circle cx="406" cy="31" r="4"/><circle cx="418" cy="31" r="4"/></g></g></g>
+    <g class="br"><path d="M-7 258h14l5 102h-24Z"/><path d="M193 258h14l5 102h-24Z"/><path d="M393 258h14l5 102h-24Z"/><path d="M593 258h14l5 102h-24Z"/><path d="M793 258h14l5 102h-24Z"/><path d="M993 258h14l5 102h-24Z"/><path d="M1193 258h14l5 102h-24Z"/><path d="M1393 258h14l5 102h-24Z"/><path d="M1593 258h14l5 102h-24Z"/><rect y="246" width="1600" height="12"/></g><g fill="none" stroke="#2B3A49" stroke-width="3"><path d="M0 250Q100 162 200 250"/><path d="M25 230V250M50 217V250M75 208V250M100 206V250M125 208V250M150 217V250M175 230V250M25 230L50 250M50 217L75 250M75 208L100 250M100 206L75 250M125 208L100 250M150 217L125 250M175 230L150 250"/><path d="M200 250Q300 162 400 250"/><path d="M225 230V250M250 217V250M275 208V250M300 206V250M325 208V250M350 217V250M375 230V250M225 230L250 250M250 217L275 250M275 208L300 250M300 206L275 250M325 208L300 250M350 217L325 250M375 230L350 250"/><path d="M400 250Q500 162 600 250"/><path d="M425 230V250M450 217V250M475 208V250M500 206V250M525 208V250M550 217V250M575 230V250M425 230L450 250M450 217L475 250M475 208L500 250M500 206L475 250M525 208L500 250M550 217L525 250M575 230L550 250"/><path d="M600 250Q700 162 800 250"/><path d="M625 230V250M650 217V250M675 208V250M700 206V250M725 208V250M750 217V250M775 230V250M625 230L650 250M650 217L675 250M675 208L700 250M700 206L675 250M725 208L700 250M750 217L725 250M775 230L750 250"/><path d="M800 250Q900 162 1000 250"/><path d="M825 230V250M850 217V250M875 208V250M900 206V250M925 208V250M950 217V250M975 230V250M825 230L850 250M850 217L875 250M875 208L900 250M900 206L875 250M925 208L900 250M950 217L925 250M975 230L950 250"/><path d="M1000 250Q1100 162 1200 250"/><path d="M1025 230V250M1050 217V250M1075 208V250M1100 206V250M1125 208V250M1150 217V250M1175 230V250M1025 230L1050 250M1050 217L1075 250M1075 208L1100 250M1100 206L1075 250M1125 208L1100 250M1150 217L1125 250M1175 230L1150 250"/><path d="M1200 250Q1300 162 1400 250"/><path d="M1225 230V250M1250 217V250M1275 208V250M1300 206V250M1325 208V250M1350 217V250M1375 230V250M1225 230L1250 250M1250 217L1275 250M1275 208L1300 250M1300 206L1275 250M1325 208L1300 250M1350 217L1325 250M1375 230L1350 250"/><path d="M1400 250Q1500 162 1600 250"/><path d="M1425 230V250M1450 217V250M1475 208V250M1500 206V250M1525 208V250M1550 217V250M1575 230V250M1425 230L1450 250M1450 217L1475 250M1475 208L1500 250M1500 206L1475 250M1525 208L1500 250M1550 217L1525 250M1575 230L1550 250"/></g>
+  </svg>
+</div>
+<link rel="preload" as="script" href="js/lost.js?v=20261227b">
+<script defer src="js/lost.js?v=20261227b"></script>
 </body>
 </html>

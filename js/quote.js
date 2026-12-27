@@ -470,6 +470,10 @@ boot('quote.html', () => {
   f.addEventListener('input', e => { unmark(holderOf(e.target)); clear(); });
   f.addEventListener('change', e => unmark(holderOf(e.target)));
   [f.dest, f.ori].forEach(h => h.addEventListener('change', () => { unmark(holderOf(h)); clear(); }));
+  // ตรวจหมายเลขโทรศัพท์ทันทีที่ออกจากช่อง (รอให้การกดปุ่มจบก่อน หน้าจะได้ไม่เลื่อนหนีนิ้ว) · ถูกต้อง = เครื่องหมายถูกในช่อง
+  const tel = cf.elements.phone, telOk = () => tel.classList.toggle('okf', !!normPhone(tel.value));
+  tel.addEventListener('input', telOk); tel.addEventListener('focus', telOk);
+  tel.addEventListener('blur', () => { telOk(); setTimeout(() => { if (tel.value.trim() && !normPhone(tel.value) && document.activeElement !== tel && tel.offsetParent && !$('.ferr', holderOf(tel))) { mark(tel, 'กรุณากรอกหมายเลขโทรศัพท์ 9–10 หลัก'); copied(null, 'กรุณากรอกหมายเลขโทรศัพท์ 9–10 หลัก'); } }, 300); });
   ['input', 'change'].forEach(ev => cf.addEventListener(ev, e => { unmark(holderOf(e.target)); if (!$('.ferr', cf)) $('#cfMsg').innerHTML = ''; }));
 
   // ---------- ค้นหาครั้งล่าสุดบนเครื่องนี้ (ไม่มีชื่อหรือเบอร์โทร) ----------
@@ -643,7 +647,7 @@ boot('quote.html', () => {
     let err = '';
     const label = btn.innerHTML;
     if (SB_ON) {
-      btn.textContent = 'กำลังส่ง…';
+      btn.innerHTML = '<i class="spin"></i> กำลังส่ง…';
       try { await sbSubmit(q); q.pub = true; } catch (x) { err = sbErr(x); }
     }
     btn.innerHTML = label; btn.disabled = false;
@@ -664,7 +668,7 @@ boot('quote.html', () => {
   // ส่งไม่สำเร็จ: ส่งคำขอเดิม (เลขอ้างอิงเดิม) อีกครั้งได้โดยไม่ต้องกรอกใหม่
   async function retry(q, btn) {
     btn.disabled = true;
-    btn.textContent = 'กำลังส่ง…';
+    btn.innerHTML = '<i class="spin"></i> กำลังส่ง…';
     let err = '';
     try { await sbSubmit(q); q.pub = true; } catch (x) { err = sbErr(x); }
     save([...load().filter(x => x.ref !== q.ref), q]);

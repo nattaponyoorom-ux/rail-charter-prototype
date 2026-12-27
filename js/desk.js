@@ -213,7 +213,7 @@ async function carDel(i) {
   const why = carKeep(i), C = CARS[i];
   if (why) return void await ask({ title: 'ไม่สามารถลบรถนี้ได้', body: `<p>${why}</p><p class="small muted">หากยกเลิกการให้เช่า ให้เลือก “ซ่อนจากหน้าเว็บไซต์ลูกค้า” ในแบบฟอร์มนี้แล้วบันทึก ข้อมูลเดิมจะยังคงอยู่ครบถ้วน</p>`, ok: 'รับทราบ', danger: false, no: 'ปิด' });
   if (!canWrite()) return toast(needLogin(), true);
-  if (!await ask({ title: `ลบ “${C.name}” หรือไม่?`, ok: 'ลบประเภทรถ', body: '<p>รถนี้จะถูกนำออกจากหน้าเว็บไซต์ลูกค้าและระบบเจ้าหน้าที่ทันที</p><p class="small muted">เมื่อลบแล้วไม่สามารถกู้คืนได้ ต้องเพิ่มใหม่เท่านั้น</p>' })) return;
+  if (!await ask({ title: `ลบ “${C.name}” หรือไม่?`, hold: true, ok: 'ลบประเภทรถ', body: '<p>รถนี้จะถูกนำออกจากหน้าเว็บไซต์ลูกค้าและระบบเจ้าหน้าที่ทันที</p><p class="small muted">เมื่อลบแล้วไม่สามารถกู้คืนได้ ต้องเพิ่มใหม่เท่านั้น</p>' })) return;
   try {
     showSync(await saveConfig(() => { const w = carKeep(i); if (w || CARS[i]?.name !== C.name) throw new Error(w || 'รายการรถมีการเปลี่ยนแปลง กรุณาเปิดใหม่อีกครั้ง'); return { cars: CARS.slice(0, -1) }; }, `ลบประเภทรถ: ${C.name}`));
     if (pick >= CARS.length) pick = -1; closeCar(); if (!cfgDirty.has('rateForm')) rateForm(currentRates()); render(); icons(); toast(`ลบ “${C.name}” แล้ว`);

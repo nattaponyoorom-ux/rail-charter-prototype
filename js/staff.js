@@ -119,6 +119,7 @@ async function refresh() {
   autoPush();
 }
 $('#refresh').onclick = refresh;
+pullRefresh(refresh, () => !$('.app').hidden && !$('.ovbar.on'));
 
 function cloudCard() {
   const on = canWrite(), tab = SB_ON ? 'sb' : 'github';
@@ -185,7 +186,7 @@ function overview() {
   if (!CARS[pick]) pick = -1;   // กลุ่มรถที่เลือกอยู่ถูกลบจากเครื่องอื่น
   const all = load(), a = all.filter(q => pick < 0 || q.car === pick), now = iso(today()), in7 = iso(addDays(today(), 7));
   const pend = all.filter(q => q.st === 0).length;
-  $('#cPending').hidden = !pend; $('#cPending').textContent = pend;
+  setCount($('#cPending'), pend);
   const pk = document.activeElement?.closest?.('#pills [data-car]')?.dataset.car;
   $('#pills').innerHTML = [['ทุกกลุ่ม', -1, '#112438'], ...CARS.map((c, i) => [c.name, i, c.color])]
     .map(([n, i, c]) => { const k = all.filter(q => i < 0 || q.car === i).length;
@@ -388,7 +389,7 @@ $('#evForm').onsubmit = async e => {
   if (!close && !title) return res.innerHTML = note('bad', 'alert', 'กรุณาระบุหัวข้อ');
   if (evBusy) return;   // กำลังบันทึกอยู่ (กดซ้ำ/กด Enter ซ้ำ) ไม่ให้เกิดรายการซ้ำ
   evBusy = true;
-  const btn = e.submitter; if (btn) btn.disabled = true;
+  const end = busy(e.submitter);
   try {
     if (close) {
       if (!canWrite()) throw new Error(needLogin());
@@ -408,22 +409,37 @@ $('#evForm').onsubmit = async e => {
     $('#evDlg').close();
     selDay = starts; view = toDate(starts); view.setDate(1); render(); icons();
   } catch (err) { res.innerHTML = note('bad', 'alert', 'บันทึกไม่สำเร็จ: ' + esc(err.message)); }
-  finally { evBusy = false; if (btn) btn.disabled = false; }
+  finally { evBusy = false; end(); }
 };
+// ลบงานหรือบันทึกแบบเลิกทำได้: ซ่อนทันที ลบในฐานข้อมูลเมื่อพ้นช่วงเลิกทำ
+//   ปิดหน้าเว็บก่อนลบเสร็จ: จำเลขไว้ในเครื่องนี้ แล้วลบต่อเมื่อเข้าสู่ระบบครั้งถัดไป (evResume)
+const EV_TRASH = 'charterEvTrash', evTrash = (id, on) => { try { const s = new Set(JSON.parse(localStorage.getItem(EV_TRASH)) || []); on ? s.add(id) : s.delete(id); s.size ? localStorage.setItem(EV_TRASH, JSON.stringify([...s])) : localStorage.removeItem(EV_TRASH); return [...s]; } catch { return []; } };
+async function evResume() {
+  const ids = evTrash('', false); if (!ids.length) return;
+  for (const ev of EVENTS.filter(x => ids.includes(x.id))) { evTuck(ev); await evErase(ev); }
+  ids.forEach(id => evTrash(id, false));   // ไม่อยู่ในปฏิทินแล้ว = ลบไปแล้ว
+}
+const evTuck = ev => { evGone.add(ev.id); evTrash(ev.id, true); EVENTS = EVENTS.filter(x => x.id !== ev.id); };
+const evUntuck = ev => { evGone.delete(ev.id); evTrash(ev.id, false); if (!EVENTS.some(x => x.id === ev.id)) EVENTS = [...EVENTS, ev]; };
+async function evErase(ev) {
+  try { await deleteEvent(ev); evGone.delete(ev.id); evTrash(ev.id, false); }
+  catch (e) { evUntuck(ev); render(); icons(); toast('ลบไม่สำเร็จ: ' + e.message, true); }
+}
 $('#evDel').onclick = async () => {
   if (!evEdit || !$('#evDlg').open) return;
   const { kind, src } = evEdit, res = $('#evRes');
   if (evBusy || !src) return;
-  const yes = await ask(kind === 'close'
-    ? { title: 'ยกเลิกการปิดรถนี้หรือไม่?', ok: 'ยกเลิกการปิดรถ', body: `${esc(CARS[src.car].name)} ${esc(rangeText(src.from, src.to))}<br>ลูกค้าจะจองวันดังกล่าวได้อีกครั้ง` }
-    : { title: 'ลบงานนี้หรือไม่?', ok: 'ลบงาน', body: `“${esc(src.title)}”` });
+  if (kind !== 'close') {
+    $('#evDlg').close(); evTuck(src); render(); icons();
+    return undoToast(`ลบ “${src.title}” แล้ว`, () => { evUntuck(src); render(); icons(); $(`#cal [data-day="${selDay}"]`)?.focus(); }, () => evErase(src));
+  }
+  const yes = await ask(
+    { title: 'ยกเลิกการปิดรถนี้หรือไม่?', ok: 'ยกเลิกการปิดรถ', body: `${esc(CARS[src.car].name)} ${esc(rangeText(src.from, src.to))}<br>ลูกค้าจะจองวันดังกล่าวได้อีกครั้ง` });
   if (!yes || evBusy || !$('#evDlg').open) return;
   evBusy = true; $('#evDel').disabled = true;
   try {
-    if (kind === 'close') {
-      if (!canWrite()) throw new Error(needLogin());
-      showSync(await saveConfig(() => ({ closures: CLOSURES.filter(c => c.id !== src.id) }), `ยกเลิกการปิดรถ: ${CARS[src.car].name} ${src.from}`));
-    } else await deleteEvent(src);
+    if (!canWrite()) throw new Error(needLogin());
+    showSync(await saveConfig(() => ({ closures: CLOSURES.filter(c => c.id !== src.id) }), `ยกเลิกการปิดรถ: ${CARS[src.car].name} ${src.from}`));
     $('#evDlg').close(); toast('ลบแล้ว'); render(); icons();
   } catch (err) { res.innerHTML = note('bad', 'alert', 'ลบไม่สำเร็จ: ' + esc(err.message)); }
   finally { evBusy = false; $('#evDel').disabled = false; }
@@ -795,14 +811,14 @@ $('#priceForm').onsubmit = async e => {
   if (!Number.isInteger(n) || n < 1 || n > 99999999) return res.innerHTML = note('bad', 'alert', 'ราคาต้องเป็นจำนวนเต็มบาท ตั้งแต่ 1 ถึง 99,999,999');
   if (n === q.price) return res.innerHTML = note('bad', 'alert', 'ราคาเท่ากับราคาปัจจุบัน จึงไม่ต้องแก้ไข');
   if (why.length < 3) return res.innerHTML = note('bad', 'alert', 'กรุณาระบุเหตุผลที่ปรับราคา (บันทึกภายใน ผู้เช่าไม่เห็น)');
-  priceBusy = true; const btn = e.submitter; if (btn) btn.disabled = true;
+  priceBusy = true; const end = busy(e.submitter);
   try {
     const text = await applyPrice(priceRef, n, why);
     const ref = priceRef;
     $('#priceDlg').close(); render(); if (normRef($('#vf').ref.value) === ref) verify(ref);
     icons(); toast(`ปรับราคาเป็น ${baht(n)} แล้ว · ${text}`, savedKind(text));
   } catch (err) { res.innerHTML = note('bad', 'alert', 'ปรับราคาไม่สำเร็จ: ' + esc(err.message)); }
-  finally { priceBusy = false; if (btn) btn.disabled = false; }
+  finally { priceBusy = false; end(); }
 };
 $('#priceClose').onclick = () => $('#priceDlg').close();
 $('#priceDlg').addEventListener('close', () => { priceRef = ''; });
@@ -845,6 +861,8 @@ function printHandover(ref) {
 
 // ---------- กล่องบันทึกภายในและนัดติดตาม ----------
 let noteRef = '', noteBusy = false;
+const noteGone = new Map();   // ลบในกล่องนี้แล้วแต่ยังเลิกทำได้ · ลบจริงเมื่อปิดกล่อง
+const goneRow = (e, what) => `<li class="gone"><div class="muted">ลบ${what}แล้ว</div><button type="button" class="btn small line" data-noteundo="${esc(e.id)}">เลิกทำ</button></li>`;
 const noteWhen = e => e.at ? histTime(e.at) : thDate(e.starts);
 function noteView() {
   const q = findRef(noteRef); if (!q) return;
@@ -852,11 +870,11 @@ function noteView() {
   $('#noteTitle').textContent = `บันทึกภายใน ${noteRef}`;
   $('#noteWho').innerHTML = `${q.name ? `${esc(q.name)}${q.org ? ' · ' + esc(q.org) : ''} · ` : ''}${esc(CARS[q.car].name)} · ${rangeText(q.date, lastDay(q))} · ${badge(q.st)}`;
   $('#noteHint').textContent = SB_ON ? 'เห็นเฉพาะเจ้าหน้าที่ ผู้เช่าไม่เห็น' : 'เก็บในเครื่องนี้เท่านั้น (โหมด GitHub ไม่เผยแพร่)';
-  $('#noteList').innerHTML = (fus.length ? `<h3>นัดติดตาม</h3><ul class="notelist">${fus.map(e => `<li class="${e.starts < now ? 'late' : e.starts === now ? 'due' : ''}">
+  $('#noteList').innerHTML = (fus.length ? `<h3>นัดติดตาม</h3><ul class="notelist">${fus.map(e => noteGone.has(e.id) ? goneRow(e, 'นัดติดตาม') : `<li class="${e.starts < now ? 'late' : e.starts === now ? 'due' : ''}">
         <div><b>${thDate(e.starts)}</b> <span class="small muted">(${whenText(e.starts)})</span>${e.note ? `<br>${esc(e.note)}` : ''}</div>
         <div class="actions tight"><button type="button" class="btn small soft" data-fudone="${esc(e.id)}">${ic('ok', 16)} เสร็จสิ้น</button>
           <button type="button" class="iconbtn" data-notedel="${esc(e.id)}" title="ลบนัดติดตาม" aria-label="ลบนัดติดตามวันที่ ${thDate(e.starts)}">${ic('trash', 16)}</button></div></li>`).join('')}</ul>` : '')
-    + (notes.length ? `<h3>บันทึก</h3><ul class="notelist">${notes.map(e => `<li>
+    + (notes.length ? `<h3>บันทึก</h3><ul class="notelist">${notes.map(e => noteGone.has(e.id) ? goneRow(e, 'บันทึก') : `<li>
         <div><span class="small muted">${esc(noteWhen(e))}${e.by ? ' · ' + esc(e.by) : ''}</span><br>${esc(e.note)}</div>
         <div class="actions tight"><button type="button" class="iconbtn" data-notedel="${esc(e.id)}" title="ลบบันทึก" aria-label="ลบบันทึกเมื่อ ${esc(noteWhen(e))}">${ic('trash', 16)}</button></div></li>`).join('')}</ul>` : '')
     || '<p class="muted">ยังไม่มีบันทึกหรือนัดติดตามของคำขอนี้</p>';
@@ -881,7 +899,7 @@ $('#noteForm').onsubmit = async e => {
   if (!q) return res.innerHTML = note('bad', 'alert', 'ไม่พบคำขอนี้ในระบบ');
   if (day && (isNaN(toDate(day)) || day < iso(today()) || (toDate(day) - today()) / 864e5 > 366)) return res.innerHTML = note('bad', 'alert', 'วันนัดติดตามต้องเป็นวันนี้หรือวันถัดไป (ไม่เกิน 1 ปี)');
   if (!day && !text) return res.innerHTML = note('bad', 'alert', 'กรุณากรอกบันทึกหรือเลือกวันนัดติดตามอย่างน้อยหนึ่งรายการ');
-  noteBusy = true; const btn = e.submitter; if (btn) btn.disabled = true;
+  noteBusy = true; const end = busy(e.submitter);
   try {
     const d = day || iso(today());
     await saveEvent({ kind: 'other', title: `${day ? FOLLOW_MARK : NOTE_MARK} ${noteRef}`, starts: d, ends: d, car: q.car, note: text });
@@ -889,13 +907,18 @@ $('#noteForm').onsubmit = async e => {
     noteView(); render(); icons();
     toast(day ? `ตั้งนัดติดตามวันที่ ${thShort(day)} แล้ว` : 'บันทึกแล้ว');
   } catch (err) { res.innerHTML = note('bad', 'alert', 'บันทึกไม่สำเร็จ: ' + esc(err.message)); }
-  finally { noteBusy = false; if (btn) btn.disabled = false; }
+  finally { noteBusy = false; end(); }
 };
 $('#noteList').onclick = async e => {
+  const un = e.target.closest('[data-noteundo]');
+  if (un) { const id = un.dataset.noteundo; undoPend.delete(noteGone.get(id)); noteGone.delete(id); evTrash(id, false); noteView(); icons($('#noteDlg')); return $(`#noteList [data-notedel="${id}"]`)?.focus(); }
   const done = e.target.closest('[data-fudone]'), del = e.target.closest('[data-notedel]'), res = $('#noteRes');
   const id = (done || del)?.dataset.fudone || del?.dataset.notedel, ev = EVENTS.find(x => x.id === id);
   if (!ev || noteBusy) return;
-  if (del && !(await ask({ title: isFollowEv(ev) ? 'ลบนัดติดตามนี้หรือไม่?' : 'ลบบันทึกนี้หรือไม่?', ok: 'ลบ', body: ev.note ? `“${esc(ev.note)}”` : esc(thDate(ev.starts)) }))) return;
+  if (del) {
+    noteGone.set(id, ev); evTrash(id, true); undoPend.set(ev, () => evErase(ev)); noteView(); icons($('#noteDlg'));
+    return $(`#noteList [data-noteundo="${id}"]`)?.focus();
+  }
   if (!$('#noteDlg').open || noteBusy) return;
   noteBusy = true;
   try {
@@ -907,8 +930,12 @@ $('#noteList').onclick = async e => {
   } catch (err) { res.innerHTML = note('bad', 'alert', (done ? 'บันทึกไม่สำเร็จ: ' : 'ลบไม่สำเร็จ: ') + esc(err.message)); noteView(); }
   finally { noteBusy = false; }
 };
-$('#noteClose').onclick = () => $('#noteDlg').close();
-$('#noteDlg').addEventListener('close', () => { noteRef = ''; });
+$('#noteClose').onclick = () => { $('#noteDlg').close(); noteCommit(); };
+$('#noteDlg').addEventListener('close', () => { noteRef = ''; noteCommit(); });
+function noteCommit() {   // ปิดกล่องแล้ว: ลบรายการที่ไม่ได้กดเลิกทำ
+  if (!noteGone.size) return;
+  const l = [...noteGone.values()]; noteGone.clear(); l.forEach(ev => { evTuck(ev); undoPend.delete(ev); }); render(); icons(); l.forEach(evErase);
+}
 
 // ---------- ถามยืนยันก่อนเปลี่ยนสถานะ ----------
 let actNow = null, actBusy = false;   // actNow = { ref, from, st, kind }
@@ -1136,7 +1163,7 @@ $('#walkForm').onsubmit = async e => {
   if (!canWrite()) return bad(needLogin());
   const { left, day, closed } = freeSpan(q.car, q.date, lastDay(q));
   if (left <= 0) return bad(`${CARS[q.car].name} ${closed ? 'ปิดรถ' : 'เต็ม'}วันที่ ${thDate(day)} ไม่สามารถรับคำขอนี้ได้`);
-  walkBusy = true; const btn = $('#walkSave'); btn.disabled = true;
+  walkBusy = true; const end = busy($('#walkSave'));
   try {
     const via = WK('via').value, made = nowText();
     const rec = { ...q, ref: newRef(), made, at: new Date().toISOString(), st: 0, name, org: cleanText(WK('org').value, 120) || '', phone,
@@ -1148,7 +1175,7 @@ $('#walkForm').onsubmit = async e => {
     walkReset(); render(); show('requests'); icons();
     if (done) toast(`บันทึกคำขอ ${rec.ref} แล้ว`);   // ไม่ถึงฐานข้อมูล: publish แจ้งไว้แล้ว ไม่แทนที่
   } catch (err) { bad('บันทึกไม่สำเร็จ: ' + err.message); }
-  finally { walkBusy = false; btn.disabled = false; }
+  finally { walkBusy = false; end(); }
 };
 
 // ---------- ตรวจใบประเมิน ----------
@@ -1244,6 +1271,7 @@ $('#rateForm').onsubmit = async e => {
   if (bad.length) return toast('รูปแบบวันหยุดไม่ถูกต้อง: ' + bad.slice(0, 3).join(', ') + ' (ต้องเป็นรูปแบบ 2570-02-21)', true);
   const rateVersion = cleanText(f.rateVersion.value, 120) || DEFAULTS.rateVersion;
   if (!canWrite()) return toast(needLogin(), true);
+  const end = busy(e.submitter, 'กำลังเผยแพร่');
   try {
     // ดึงข้อมูลล่าสุดก่อน แล้วแทนเฉพาะจำนวนรถและอัตรา (รถที่ไม่มีช่องในฟอร์ม เช่น เพิ่งถูกเพิ่มโดยคนอื่น ใช้ค่าเดิม)
     showSync(await saveConfig(() => ({
@@ -1253,6 +1281,7 @@ $('#rateForm').onsubmit = async e => {
     }), 'ปรับปรุงอัตราค่าเช่าและจำนวนรถ'));
     rateForm(currentRates()); render(); toast(`เผยแพร่อัตราขึ้น${CLOUD}แล้ว`);
   } catch (err) { toast('เผยแพร่ไม่สำเร็จ: ' + err.message, true); }
+  finally { end(); }
 };
 
 // ---------- จัดการรถ: เพิ่ม/แก้ไข ภาพ สิ่งอำนวยความสะดวก ----------
@@ -1313,11 +1342,11 @@ function editCar(i) {
       ${st.map(s => `<label class="check small"><input type="checkbox" name="nd" value="${esc(s.name)}" ${draft.noStn.includes(s.name) ? 'checked' : ''}> <span class="muted">${s.code ?? '–'}</span> ${esc(s.name)}${s.km == null ? '' : ` <span class="muted">${kmText(s.km)}</span>`}${s.hidden ? ' <span class="muted">(ซ่อนอยู่)</span>' : ''}</label>`).join('')}</details>`;
   }).join('');
   $('#carRes').innerHTML = '';
-  upHint(); thumbs(); preview(); draftBase = JSON.stringify(draft);
+  carUp.reset(); upHint(); thumbs(); preview(); draftBase = JSON.stringify(draft);
   $('#fleetList').hidden = true; $('#carForm').hidden = false;
   show('fleet'); window.scrollTo(0, 0);
 }
-function closeCar() { draft = null; $('#carForm').hidden = true; $('#fleetList').hidden = false; fleet(); }
+function closeCar() { draft = null; toastOff('undo'); $('#carForm').hidden = true; $('#fleetList').hidden = false; fleet(); }
 $('#carBack').onclick = $('#carCancel').onclick = closeCar;
 
 // อ่านค่าจากฟอร์มเข้า draft
@@ -1359,30 +1388,22 @@ function thumbs() {
 }
 $('#thumbs').onclick = e => {
   const b = e.target.closest('[data-img]'); if (!b) return;
-  const [f] = draft.imgs.splice(+b.dataset.k, 1);
-  if (b.dataset.img === 'main') draft.imgs.unshift(f);
+  const d = draft, k = +b.dataset.k, [f] = d.imgs.splice(k, 1);
+  if (b.dataset.img === 'main') d.imgs.unshift(f);
+  else undoToast('นำภาพออกแล้ว', () => { if (draft === d && !d.imgs.includes(f) && d.imgs.length < 12) { d.imgs.splice(k, 0, f); thumbs(); preview(); $(`#thumbs [data-img=del][data-k="${k}"]`)?.focus(); } });
   thumbs(); preview();
 };
 function upHint() {
   const on = canWrite();
   $('#imgFile').disabled = !on;
-  $('#upHint').textContent = on ? `ภาพจะอัปโหลดไปยัง${SB_ON ? 'พื้นที่จัดเก็บไฟล์' : ' repo '}ทันที แต่ต้องกด "บันทึกและเผยแพร่" ภาพจึงจะแสดงในข้อมูลรถ` : '— ' + needLogin();
+  $('#upHint').textContent = on ? 'ไม่เกิน 15 MB ต่อภาพ สูงสุด 12 ภาพต่อรถ ระบบย่อขนาดให้อัตโนมัติ' : '— ' + needLogin();
 }
-$('#imgFile').onchange = async e => {
-  const files = [...e.target.files], d = draft; e.target.value = '';
-  if (!canWrite()) return toast(needLogin(), true);
-  const fail = [];
-  for (const file of files) {
-    if (draft !== d) break;   // ปิดฟอร์มหรือเปิดรถคันอื่นระหว่างอัปโหลด
-    if (d.imgs.length >= 12) { toast('เพิ่มภาพได้สูงสุด 12 ภาพต่อรถ', true); break; }
-    $('#upHint').textContent = `กำลังปรับขนาดและอัปโหลด ${file.name}…`;
-    try { const { path, dataUrl } = await uploadCarImage(file); localPrev[path] = dataUrl; if (draft === d) { d.imgs.push(path); thumbs(); preview(); } }
-    catch (err) { fail.push([file.name, err.message]); }
-  }
-  const one = fail.every(x => x[1] === fail[0][1]);   // สาเหตุเดียวกันบอกครั้งเดียว ต่างกันบอกทีละไฟล์
-  if (fail.length) toast(fail.length === 1 ? `อัปโหลด ${fail[0][0]} ไม่สำเร็จ: ${fail[0][1]}` : `อัปโหลดไม่สำเร็จ ${fail.length} ไฟล์: ` + (one ? `${fail.map(x => x[0]).join(', ')} (${fail[0][1]})` : fail.map(x => x.join(': ')).join(' · ')), true);
-  if (draft) upHint();
-};
+let carUpFor = null;   // รถที่เปิดอยู่ตอนเริ่มอัปโหลด: ปิดฟอร์มหรือเปิดรถคันอื่นแล้ว ภาพไม่ไปลงผิดคัน
+const carUp = uploadBox($('#carUp'), {
+  room: () => { carUpFor = draft; return draft ? 12 - draft.imgs.length : 0; }, alive: () => !!draft && draft === carUpFor,
+  add: (path, dataUrl) => { localPrev[path] = dataUrl; draft.imgs.push(path); thumbs(); preview(); },
+  done: 'กด "บันทึกและเผยแพร่" ด้านล่าง ภาพจึงจะแสดงบนเว็บไซต์',
+});
 $('#addImgUrl').onclick = () => {
   const u = $('#imgUrlIn').value.trim();
   if (!/^https:\/\//.test(u) || !okImg(u)) return toast('ลิงก์ภาพต้องขึ้นต้นด้วย https:// และไม่มีช่องว่าง', true);
@@ -1394,11 +1415,12 @@ $('#addImgUrl').onclick = () => {
 $('#carForm').onsubmit = async e => {
   e.preventDefault(); readDraft();
   const res = $('#carRes');
+  if (carUp.busy) return res.innerHTML = note('bad', 'alert', 'กำลังอัปโหลดภาพ กรุณารอให้เสร็จหรือกดยกเลิกการอัปโหลดก่อนบันทึก');
   if (!draft.name) return res.innerHTML = note('bad', 'alert', 'กรุณาระบุชื่อรถ');
   if (CF('srcName').value.trim() && !draft.src) return res.innerHTML = note('bad', 'alert', 'ลิงก์แหล่งอ้างอิงต้องขึ้นต้นด้วย https://');
   if (!canWrite()) return res.innerHTML = note('bad', 'alert', needLogin());
   const isNew = draftNew;   // จำจากตอนเปิดฟอร์ม: ระหว่างนั้นเครื่องอื่นอาจเพิ่มรถแล้ว
-  const btn = e.submitter; if (btn) btn.disabled = true;
+  const end = busy(e.submitter);
   res.innerHTML = note('', 'refresh', 'กำลังเผยแพร่…');
   try {
     // ดึงข้อมูลล่าสุดก่อน (กันทับงานของเจ้าหน้าที่คนอื่น) แล้วแทนเฉพาะรถคันนี้ / ต่อท้ายถ้าเป็นรถใหม่
@@ -1411,7 +1433,7 @@ $('#carForm').onsubmit = async e => {
     toast(`${isNew ? 'เพิ่ม' : 'บันทึก'}รถ "${draft.name}" ลง${CLOUD}แล้ว`);
     closeCar(); if (!cfgDirty.has('rateForm')) rateForm(currentRates()); render();   // อัตรา/วันหยุดที่พิมพ์ค้างไว้อีกหน้าไม่หาย
   } catch (err) { res.innerHTML = note('bad', 'alert', 'เผยแพร่ไม่สำเร็จ: ' + esc(err.message)); }
-  finally { if (btn) btn.disabled = false; }
+  finally { end(); }
 };
 
 // ---------- สถานีและหลักกิโล ----------
@@ -1463,7 +1485,7 @@ function destForm() {
       <td data-label="หลักกิโลเมตร"><input data-k="km" type="number" min="0" max="3000" step="0.01" value="${s.km ?? ''}" placeholder="ยังไม่ระบุ" inputmode="decimal" aria-label="หลักกิโลเมตรของ ${esc(s.name)}"></td>
       <td data-label="สาย"><select data-k="line" aria-label="สายของ ${esc(s.name)}">${LINES.map((l, i) => `<option value="${i}" ${i === s.line ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
       <td data-label="ช่วงอัตรา (กลุ่ม 1–3)"><span class="nw">${BAND_NAME[fareBand(null, s)]}</span>${s.km == null ? '<br><span class="small" style="color:var(--bad)">กรุณาระบุหลักกิโลเมตร</span>' : ''}</td>
-      <td class="hide"><label class="hidetog"><input data-k="hidden" type="checkbox" ${s.hidden ? 'checked' : ''} aria-label="ซ่อน ${esc(s.name)}"><span>ซ่อนสถานีนี้</span></label></td>
+      <td class="hide"><label class="hidetog"><input data-k="hidden" type="checkbox" role="switch" class="sw" ${s.hidden ? 'checked' : ''} aria-label="ซ่อน ${esc(s.name)}"><span>ซ่อนสถานีนี้</span></label></td>
       <td class="del">${isBook(s) ? '' : `<button type="button" class="btn small danger" data-del aria-label="ลบ ${esc(s.name)}" title="ลบสถานีที่เพิ่มเอง">${ic('trash', 16)}<span class="lbl"> ลบ</span></button>`}</td></tr>`).join('')}
     </tbody></table>` : `<p class="muted">${stnQuery ? 'ไม่พบสถานีที่ค้นหา' : 'ยังไม่มีสถานีในสายนี้ กรุณาเพิ่มจากแบบฟอร์มด้านบน'}</p>`;
   if (keep) stnRows().find(r => r.dataset.s === keep[0])?.querySelector(`[data-k="${keep[1]}"]`)?.focus();
@@ -1562,7 +1584,13 @@ $('#placeList').addEventListener('click', async e => {
   const del = e.target.closest('[data-del]'), up = e.target.closest('[data-up]');
   if (del) {
     const i = +del.dataset.del, p = placeDraft[i];
-    if (p && await ask({ title: `ลบ “${p.name || 'สถานที่นี้'}” ออกจากรายการหรือไม่?`, ok: 'ลบ', body: 'สถานที่นี้จะยังแสดงบนเว็บไซต์จนกว่าจะกด “เผยแพร่”' })) { placeDraft.splice(i, 1); placeForm(); }
+    if (!p) return;
+    const list = placeDraft; list.splice(i, 1); placeForm();
+    undoToast(`ลบ “${p.name || 'สถานที่นี้'}” แล้ว กด “เผยแพร่” เพื่อให้มีผลบนเว็บไซต์`, () => {   // เผยแพร่ไปแล้วก็นำกลับมาในแบบฟอร์มได้ แล้วเผยแพร่อีกครั้ง
+      if (placeDraft !== list && placeDraft.some(x => x.name === p.name)) return;   // โหลดค่าเดิมกลับมาแล้ว
+      if (placeDraft.length >= MAX_PLACES) return toast(`มีสถานที่ครบ ${MAX_PLACES} แห่งแล้ว จึงนำแห่งที่ลบกลับมาไม่ได้`, true);
+      const k = Math.min(i, placeDraft.length); placeDraft.splice(k, 0, p); placeForm(); cfgDirty.add('t-places'); cfgChanged(); $(`[data-p="${k}"] [data-k=name]`)?.focus();
+    });
   }
   if (up) { const i = +up.dataset.up; [placeDraft[i - 1], placeDraft[i]] = [placeDraft[i], placeDraft[i - 1]]; placeForm(); }
 });
@@ -1573,7 +1601,7 @@ $('#addPlace').onclick = () => {
 };
 $('#resetPlaces').onclick = async () => { if (!(await dropEdits('t-places'))) return; const s = await syncAll(); showSync(s); placeForm(true); resetSaid(s); };
 $('#savePlaces').onclick = async () => {
-  const res = $('#placeRes'), list = placeDraft.map(cleanPlace);
+  const res = $('#placeRes'), list = placeDraft.map(cleanPlace); if ($('#savePlaces').disabled) return;
   const bad = list.findIndex(p => !p);
   if (bad >= 0) return res.innerHTML = note('bad', 'alert', `แถวที่ ${bad + 1}: กรุณาระบุชื่อสถานที่`);
   // ตัวกรองทิ้งรูป/ลิงก์ที่ไม่ใช่ https เงียบ ๆ และรูปที่ไม่มีเครดิตจะขึ้นเว็บโดยไม่มีชื่อผู้ถ่าย → บอกแถวที่มีปัญหาและไม่เผยแพร่
@@ -1583,7 +1611,7 @@ $('#savePlaces').onclick = async () => {
     if (typed('link') && !c.link) return res.innerHTML = note('bad', 'alert', row + 'ลิงก์สถานที่ต้องขึ้นต้นด้วย https:// (ยาวไม่เกิน 2000 ตัวอักษร ไม่ฝังชื่อผู้ใช้/รหัสผ่าน)');
     if (c.img && !c.by) return res.innerHTML = note('bad', 'alert', row + 'กรณีใช้ภาพ ต้องระบุชื่อผู้ถ่ายและสัญญาอนุญาตด้วย (เช่น ชื่อผู้ถ่าย · CC BY 4.0)');
   }
-  res.innerHTML = note('', 'refresh', 'กำลังเผยแพร่…');
+  res.innerHTML = note('', 'refresh', 'กำลังเผยแพร่…'); let fine = false; const end = busy($('#savePlaces'), 'กำลังเผยแพร่');
   try {
     let force = false, info;
     const send = () => saveConfig(() => { if (!force && JSON.stringify(PLACES) !== placeBase) throw new Error('SAME_PART'); return { places: list }; }, 'แก้ไขสถานที่ท่องเที่ยว');
@@ -1594,8 +1622,9 @@ $('#savePlaces').onclick = async () => {
       force = true; info = await send();
     }
     showSync(info);
-    res.innerHTML = note('ok', 'ok', `เผยแพร่สถานที่ท่องเที่ยวขึ้น${CLOUD}แล้ว`); placeForm(true);
+    res.innerHTML = note('ok', 'ok', `เผยแพร่สถานที่ท่องเที่ยวขึ้น${CLOUD}แล้ว`); placeForm(true); fine = true;
   } catch (err) { res.innerHTML = note('bad', 'alert', 'เผยแพร่ไม่สำเร็จ: ' + esc(err.message)); }
+  finally { end(fine && 'สำเร็จ'); }
 };
 
 // ---------- ประกาศ เงื่อนไข และข้อมูลติดต่อ ----------
@@ -1615,29 +1644,23 @@ function heroThumbs() {
     <div class="row"><button type="button" class="btn small danger" data-hero="del">${ic('x', 16)} นำออก</button></div></div>` : '<p class="muted" style="margin:0">ยังไม่ได้กำหนด</p>';
   $('#heroNote').textContent = heroDraft.length ? 'ใช้ภาพนี้เป็นพื้นหลังส่วนหัวเว็บไซต์ เพิ่มภาพใหม่เพื่อแทนที่' : 'ใช้ค่าเริ่มต้น: ภายในขบวน Royal Blossom';
   const on = canWrite(); $('#heroFile').disabled = !on;
-  $('#heroHint').textContent = on ? 'ภาพจะอัปโหลดไปยังพื้นที่จัดเก็บไฟล์ทันที แต่ต้องกด "เผยแพร่" ด้านล่าง ภาพจึงจะแสดงบนเว็บไซต์' : 'กรุณาเข้าสู่ระบบเจ้าหน้าที่ก่อนอัปโหลด';
+  $('#heroHint').textContent = on ? 'ไม่เกิน 15 MB ระบบย่อขนาดให้อัตโนมัติ' : 'กรุณาเข้าสู่ระบบเจ้าหน้าที่ก่อนอัปโหลด';
 }
 $('#heroThumbs').onclick = e => {
   if (!e.target.closest('[data-hero]')) return;
   heroDraft = [];
   heroThumbs(); icons($('#heroThumbs')); formTouched();
 };
-$('#heroFile').onchange = async e => {
-  const files = [...e.target.files]; e.target.value = '';
-  if (!canWrite()) return toast(needLogin(), true);
-  for (const file of files) {
-    $('#heroHint').textContent = `กำลังปรับขนาดและอัปโหลด ${file.name}…`;
-    try { const { path, dataUrl } = await uploadCarImage(file); localPrev[path] = dataUrl; heroDraft = [path]; heroThumbs(); icons($('#heroThumbs')); formTouched(); }
-    catch (err) { toast(`อัปโหลด ${file.name} ไม่สำเร็จ: ${err.message}`, true); }
-  }
-  heroThumbs();
-};
+const heroUp = uploadBox($('#heroUp'), {
+  room: () => 1, alive: () => true, more: 'เปลี่ยนภาพอีกครั้ง', done: 'กด "เผยแพร่" ด้านล่าง ภาพจึงจะแสดงบนเว็บไซต์',
+  add: (path, dataUrl) => { localPrev[path] = dataUrl; heroDraft = [path]; heroThumbs(); icons($('#heroThumbs')); formTouched(); },
+});
 $('#heroAddUrl').onclick = () => {
   const u = $('#heroUrl').value.trim();
   if (!/^https:\/\//.test(u) || !okImg(u)) return toast('ลิงก์ภาพต้องขึ้นต้นด้วย https:// และไม่มีช่องว่าง', true);
   heroDraft = [u]; $('#heroUrl').value = ''; heroThumbs(); icons($('#heroThumbs')); formTouched();
 };
-$('#heroDefault').onclick = () => { heroDraft = []; heroThumbs(); formTouched(); };
+$('#heroDefault').onclick = () => { heroUp.reset(); heroDraft = []; heroThumbs(); formTouched(); };
 const formTouched = () => $('#setForm').dispatchEvent(new Event('input', { bubbles: true }));   // แก้ด้วยปุ่ม: ถือว่าแก้ฟอร์มแล้ว และวาดตัวอย่างใหม่
 // ---------- ข้อความหัวเว็บ + ภาพตัวอย่าง ----------
 //   ตัวอย่างอยู่ใน iframe ที่กว้างเท่าจอจริง ใช้ CSS ชุดเดียวกับหน้าแรก แล้วย่อให้พอดีกล่อง จึงเห็นการตัดบรรทัดตรงกับของจริง
@@ -1698,7 +1721,14 @@ $('#faqRows').onclick = e => {
   const up = e.target.closest('[data-fup]'), del = e.target.closest('[data-fdel]'), l = faqVal();
   let to = 0;
   if (up) { to = +up.dataset.fup - 1; [l[to], l[to + 1]] = [l[to + 1], l[to]]; }
-  else if (del) { to = Math.min(+del.dataset.fdel, l.length - 2); l.splice(+del.dataset.fdel, 1); }
+  else if (del) { 
+    const i = +del.dataset.fdel, [x] = l.splice(i, 1); to = Math.min(i, l.length - 1);
+    undoToast(`ลบคำถามข้อ ${i + 1} แล้ว กด “เผยแพร่” เพื่อให้มีผลบนเว็บไซต์`, () => {
+      const now = faqVal(); if (now.some(y => y[0] === x[0] && y[1] === x[1])) return;   // โหลดค่าเดิมกลับมาแล้ว
+      if (now.length >= MAX_FAQ) return toast(`มีคำถามครบ ${MAX_FAQ} ข้อแล้ว จึงนำข้อที่ลบกลับมาไม่ได้`, true);
+      now.splice(i, 0, x); faqRows(now); formTouched(); $(`#faqRows .faqrow[data-i="${i}"] input`)?.focus();
+    });
+  }
   else return;
   faqRows(l); formTouched();
   $(`#faqRows .faqrow[data-i="${to}"] input`)?.focus();   // วาดใหม่แล้วโฟกัสไม่หาย
@@ -1707,7 +1737,7 @@ function setForm() {
   cfgClean('setForm');
   SF('heroT1').value = HERO.t1; SF('heroT2').value = HERO.t2; SF('heroLead').value = HERO.lead;
   homeRows(HOME); faqRows(FAQ);
-  heroDraft = (SITE.heroes || []).slice(0, 1); heroThumbs();
+  heroDraft = (SITE.heroes || []).slice(0, 1); heroThumbs(); if (!heroUp.busy) heroUp.reset();
   SF('noticeOn').checked = NOTICE.on; SF('noticeLevel').value = NOTICE.level; SF('noticeText').value = NOTICE.text;
   SF('phone').value = SITE.phone; SF('office').value = SITE.office;
   SF('brand').value = SITE.brand; SF('demoOn').checked = SITE.demo; SF('footStyle').value = SITE.foot;
@@ -1747,6 +1777,7 @@ $('#setForm').onsubmit = async e => {
   if (over) return res.innerHTML = note('bad', 'alert', `"${RULE_LABELS[over]}" ต้องไม่เกิน ${(RULE_MAX[over]).toLocaleString('th-TH')}`);
   const notice = { on: SF('noticeOn').checked, level: SF('noticeLevel').value === 'warn' ? 'warn' : 'info', text: cleanText(SF('noticeText').value, 300) || '' };
   if (notice.on && !notice.text) return res.innerHTML = note('bad', 'alert', 'กรุณากรอกข้อความประกาศ หรือนำเครื่องหมาย "แสดงประกาศ" ออก');
+  if (heroUp.busy) return res.innerHTML = note('bad', 'alert', 'กำลังอัปโหลดภาพ กรุณารอให้เสร็จหรือกดยกเลิกการอัปโหลดก่อนเผยแพร่');
   const contact = { phone: cleanText(SF('phone').value, 40), office: cleanText(SF('office').value, 200) };
   if (!contact.phone || !contact.office) return res.innerHTML = note('bad', 'alert', 'กรุณากรอกหมายเลขโทรศัพท์และสำนักงาน');
   if (!cleanText(SF('brand').value, 40)) { SF('brand').focus(); return res.innerHTML = note('bad', 'alert', 'กรุณากรอกชื่อเว็บไซต์'); }
@@ -1754,7 +1785,7 @@ $('#setForm').onsubmit = async e => {
   if (!hero.t1) { SF('heroT1').focus(); return res.innerHTML = note('bad', 'alert', 'กรุณากรอกหัวข้อบรรทัดที่ 1 ของข้อความบนภาพหน้าแรก'); }
   const half = faq.findIndex(([q, a]) => !q || !a);
   if (half >= 0) { const r = $$('#faqRows .faqrow')[half]; r.closest('details').open = true; $(faq[half][0] ? 'textarea' : 'input', r).focus(); return res.innerHTML = note('bad', 'alert', `คำถามที่พบบ่อยข้อ ${half + 1} ยังกรอกไม่ครบ กรุณากรอกทั้งคำถามและคำตอบ หรือลบข้อนี้`); }
-  res.innerHTML = note('', 'refresh', 'กำลังเผยแพร่…');
+  res.innerHTML = note('', 'refresh', 'กำลังเผยแพร่…'); let fine = false; const end = busy(e.submitter, 'กำลังเผยแพร่');
   try {
     const now = setParts(), part = Object.fromEntries(Object.keys(now).filter(k => now[k] !== setBase[k]).map(k => [k, JSON.parse(now[k])]));
     if (!Object.keys(part).length) { setForm(); return res.innerHTML = note('', 'help', 'ยังไม่มีการแก้ไขข้อมูล จึงไม่มีรายการที่ต้องเผยแพร่'); }
@@ -1774,8 +1805,9 @@ $('#setForm').onsubmit = async e => {
       force = true; info = await send();
     }
     showSync(info);
-    res.innerHTML = note('ok', 'ok', `เผยแพร่ขึ้น${CLOUD}แล้ว`); setForm(); render();
+    res.innerHTML = note('ok', 'ok', `เผยแพร่ขึ้น${CLOUD}แล้ว`); setForm(); render(); fine = true;
   } catch (err) { res.innerHTML = note('bad', 'alert', 'เผยแพร่ไม่สำเร็จ: ' + esc(err.message)); }
+  finally { end(fine && 'สำเร็จ'); }
 };
 
 // ---------- ประวัติการแก้ไข (commit ของโฟลเดอร์ data) ----------
@@ -1806,10 +1838,10 @@ const BACKUP_KEY = 'charterBackupAt';
 const backupNote = () => { let t = ''; try { t = localStorage.getItem(BACKUP_KEY) || ''; } catch {} const n = t ? Math.floor((Date.now() - new Date(t)) / 864e5) : null;
   $('#backupAt').innerHTML = n === null ? 'ยังไม่เคยสำรองข้อมูลจากเครื่องนี้' : `สำรองข้อมูลจากเครื่องนี้ล่าสุด ${dateTime(t)}${n >= 7 ? ' · <b>เกิน 7 วันแล้ว</b>' : ''}`; };
 $('#backupRun').onclick = async e => {
-  const b = e.currentTarget, res = $('#backupRes'); b.disabled = true; res.innerHTML = note('', 'refresh', 'กำลังอ่านข้อมูลทุกตาราง…');
+  const b = e.currentTarget, res = $('#backupRes'); b.disabled = true; res.innerHTML = `<div class="upcard go">${CLOUD_ART('down')}<h4 class="uptitle">กำลังสำรองข้อมูล</h4>${progBar('ความคืบหน้าการสำรองข้อมูล')}<p class="upmeta">กำลังอ่านข้อมูลทุกตาราง</p></div>`;
   try {
     // เครื่องหมาย $ เขียนเป็น \u0024 (ค่าเดิมทุกประการ): ข้อความที่คนนอกพิมพ์จึงปิดเครื่องหมายคำพูดของไฟล์กู้คืนแล้วแทรกคำสั่ง SQL ไม่ได้
-    const d = await sbBackup(), a = document.createElement('a'), n = Object.values(d.tables).reduce((s, t) => s + t.length, 0);
+    const d = await sbBackup((n, all, rows) => { progSet(res, n / all * 100); $('.upmeta', res).textContent = `ตารางที่ ${n + 1} จาก ${all} · อ่านแล้ว ${rows.toLocaleString('th-TH')} แถว`; }), a = document.createElement('a'), n = Object.values(d.tables).reduce((s, t) => s + t.length, 0);
     a.href = URL.createObjectURL(new Blob([JSON.stringify(d).replace(/\$/g, '\\u0024')], { type: 'application/json' })); a.download = `สำรองข้อมูล-${iso(today())}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     try { localStorage.setItem(BACKUP_KEY, d.made); } catch {}
     res.innerHTML = note('ok', 'ok', `จัดทำไฟล์สำรองแล้ว ${n.toLocaleString('th-TH')} แถว จาก ${Object.keys(d.tables).length} ตาราง <b>ไฟล์นี้มีชื่อและหมายเลขโทรศัพท์ของผู้เช่า</b> กรุณาเก็บไว้ในที่ส่วนตัวและห้ามอัปโหลดขึ้น GitHub`);
@@ -1844,7 +1876,7 @@ $('#seed').onclick = () => {
   view = new Date(base); view.setDate(1);
   render(); toast(`สร้างข้อมูลตัวอย่างในเครื่องนี้แล้ว (ไม่ส่งขึ้น${CLOUD})`);
 };
-$('#wipe').onclick = async () => { const pend = load().filter(q => q.st != null && !q.pub && !isSample(q)).length; if (await ask({ title: 'ล้างคำขอในเครื่องนี้ทั้งหมดหรือไม่?', ok: 'ล้างในเครื่องนี้', body: pend ? `มี ${pend} คำขอที่ยังไม่ได้ส่งขึ้น${CLOUD} ซึ่งจะสูญหายถาวรหากล้าง (ข้อมูลที่อยู่ใน${CLOUD}แล้วไม่ถูกลบ)` : `ข้อมูลใน${CLOUD}ไม่ถูกลบ` })) { save([]); refresh(); } };
+$('#wipe').onclick = async () => { const pend = load().filter(q => q.st != null && !q.pub && !isSample(q)).length; if (await ask({ title: 'ล้างคำขอในเครื่องนี้ทั้งหมดหรือไม่?', hold: true, ok: 'ล้างในเครื่องนี้', body: pend ? `มี ${pend} คำขอที่ยังไม่ได้ส่งขึ้น${CLOUD} ซึ่งจะสูญหายถาวรหากล้าง (ข้อมูลที่อยู่ใน${CLOUD}แล้วไม่ถูกลบ)` : `ข้อมูลใน${CLOUD}ไม่ถูกลบ` })) { save([]); refresh(); } };
 
 // ---------- ศูนย์แจ้งเตือน (คำนวณจากคิว ปฏิทิน และผลประเมิน) ----------
 const ALERT_CATS = [['', 'ทั้งหมด'], ['urgent', 'ด่วน'], ['request', 'คำขอ'], ['calendar', 'ปฏิทิน 7 วัน'], ['rating', 'ความพึงพอใจ'], ['system', 'ระบบ']];
@@ -1914,21 +1946,28 @@ function alertItems() {
   const rank = { bad: 0, warn: 1, info: 2 };
   return out.sort((x, y) => rank[x.level] - rank[y.level]);
 }
+let bellN;
+function setBell(n) {   // กระดิ่งแถบบน: สั่น 1 ครั้งเมื่อมีเรื่องใหม่
+  if (bellN !== undefined && n > bellN && !calm()) $('#bellBtn .ic')?.animate([0, -14, 11, -7, 0].map(d => ({ transform: `rotate(${d}deg)` })), { duration: 480, easing: 'ease-out' });
+  bellN = n; $('#bellDot').hidden = !n;
+}
 function alerts() {
   ALERTS = alertItems();
   todayCard(load(), iso(today()));
   const unseen = ALERTS.filter(a => a.level !== 'info' && !seen.has(a.id)).length;
-  $('#cAlerts').hidden = $('#bellDot').hidden = !unseen; $('#cAlerts').textContent = unseen; $('#bellBtn').setAttribute('aria-label', unseen ? `การแจ้งเตือน ยังไม่ได้อ่าน ${unseen} เรื่อง` : 'การแจ้งเตือน');
+  setCount($('#cAlerts'), unseen); setBell(unseen); $('#bellBtn').setAttribute('aria-label', unseen ? `การแจ้งเตือน ยังไม่ได้อ่าน ${unseen} เรื่อง` : 'การแจ้งเตือน');
   $('#cAlerts').classList.toggle('hot', ALERTS.some(a => a.level === 'bad' && !seen.has(a.id)));   // สีแดงเฉพาะเมื่อมีเรื่องด่วน
   $('#alertTabs').innerHTML = ALERT_CATS.map(([k, t]) => {
     const n = ALERTS.filter(a => !k || a.cat === k).length;
     return `<button type="button" class="tabbtn" data-cat="${k}" aria-pressed="${alertCat === k}">${t}${n ? ` <b>${n}</b>` : ''}</button>`;
   }).join('');
   const list = ALERTS.filter(a => !alertCat || a.cat === alertCat);
+  $('#swipeTip').hidden = !list.some(a => a.level !== 'info' && !seen.has(a.id));
   $('#alertList').innerHTML = list.length ? list.map((a, i) => {
-      const row = `<button type="button" class="alert ${a.level} ${seen.has(a.id) || a.level === 'info' ? '' : 'unseen'}" data-alert="${ALERTS.indexOf(a)}">
+      const un = a.level !== 'info' && !seen.has(a.id), n = ALERTS.indexOf(a), btn = `<button type="button" class="alert ${a.level} ${un ? 'unseen' : ''}" data-alert="${n}">
       <span class="dot">${ic(a.icon, 18)}</span><span style="flex:1;min-width:0"><b>${esc(a.title)}</b><br><span class="small muted">${esc(a.detail)}</span></span>
       <span class="small go">เปิดดู ${ic('arrow', 14)}</span></button>`;
+      const row = un ? `<div class="swipe">${btn}<div class="swacts"><button type="button" class="swbtn" data-alread="${n}" aria-label="ทำเครื่องหมายว่าอ่านแล้ว ${esc(a.title)}">${ic('ok', 20)} อ่านแล้ว</button></div></div>` : btn;
       return a.act.chat ? `<div class="alertrow">${row}<div class="alertacts"><button type="button" class="btn small line" data-alchatclose="${esc(a.act.chat)}">ปิดสนทนา</button><button type="button" class="btn small danger" data-alchatdel="${esc(a.act.chat)}">ลบสนทนา</button></div></div>` : row;
     }).join('')
     : `<div class="card" style="text-align:center"><p style="margin:0">${ic('ok', 32)}</p><p class="muted">ไม่มีเรื่องที่ต้องดำเนินการ${alertCat ? 'ในหมวดนี้' : ''}</p></div>`;
@@ -1941,6 +1980,7 @@ function openAlert(i) {
   if (a.act.note) openNotes(a.act.note); else if (a.act.ref) openRef(a.act.ref); else if (a.act.day) goDay(a.act.day); else if (a.act.tab) { show(a.act.tab); if (a.act.sv) svShow(a.act.sv); }
 }
 $('#alertList').onclick = e => {
+  const rd = e.target.closest('[data-alread]'); if (rd) { const a = ALERTS[+rd.dataset.alread]; if (a) { seen.add(a.id); saveSeen(); alerts(); $(`#alertList [data-alert="${rd.dataset.alread}"]`)?.focus({ preventScroll: true }); copied(null, 'ทำเครื่องหมายว่าอ่านแล้ว'); } return; }
   const cl = e.target.closest('[data-alchatclose]'); if (cl) return chatSetClosed(cl.dataset.alchatclose, true);
   const de = e.target.closest('[data-alchatdel]'); if (de) return chatDelete(de.dataset.alchatdel);
   const b = e.target.closest('[data-alert]'); if (b) openAlert(b.dataset.alert);
@@ -2229,6 +2269,7 @@ let loggingOut = false;
 async function logout(force) {
   if (force !== true && (cfgDirty.size || carEdited()) && !(await ask({ title: 'ออกจากระบบโดยไม่เผยแพร่ข้อมูลที่แก้ไขไว้หรือไม่?', ok: 'ออกจากระบบ', body: 'มีข้อมูลที่แก้ไขไว้และยังไม่ได้เผยแพร่ หากออกจากระบบ ข้อมูลส่วนนี้จะสูญหาย' }))) return;
   loggingOut = true;
+  await undoFlush();   // งานที่ลบแล้วแต่ยังอยู่ในช่วงเลิกทำ: ลบจริงก่อนหมดสิทธิ์
   await sbLogLogin('logout');
   try { await sbLogout(); } catch {}
   location.reload();   // กลับไปหน้าเข้าสู่ระบบ
@@ -2259,16 +2300,20 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) idle
 
 // ---------- กล่องถามยืนยัน (หน้าตาเหมือนกันทุกเครื่อง ใช้แทน confirm ของเบราว์เซอร์) ----------
 //   ask({ title, body(HTML), ok: ข้อความปุ่มยืนยัน, danger: ปุ่มแดง }) → Promise<true|false> · ปุ่ม "กลับไปก่อน" ได้โฟกัสก่อน กัน Enter พลาด
+//   hold: true = ลบแล้วกู้คืนไม่ได้ → ต้องกดปุ่มยืนยันค้างจนเต็มวง (หรือกดสองครั้ง) ดู holdBtn ใน js/micro.js
 //   safe: true = กล่องที่ปุ่มยืนยันคือทางปลอดภัย (เช่น "ใช้งานต่อ") → โฟกัสปุ่มยืนยัน และปิดด้วย Esc = ยืนยัน
-function ask({ title, body = '', ok = 'ตกลง', danger = true, no = 'ย้อนกลับ', safe = false }) {
+function ask({ title, body = '', ok = 'ตกลง', danger = true, no = 'ย้อนกลับ', safe = false, hold = false }) {
   return new Promise(done => {
     const dlg = $('#askDlg'), okb = $('#askOk'), nob = $('#askNo');
-    $('#askTitle').textContent = title; $('#askBody').innerHTML = body;
+    $('#askTitle').textContent = title; $('#askBody').innerHTML = body + (hold ? '<p class="holdtip" id="askTip" role="status">กดปุ่มค้างไว้จนเต็มวงเพื่อยืนยัน</p>' : '');
     okb.className = `btn ${danger ? 'danger solid' : 'grad'}`; okb.textContent = ok; okb.disabled = false; nob.textContent = no;
-    let settled = false;
-    const finish = v => { if (settled) return; settled = true; dlg.removeEventListener('close', onClose); if (dlg.open) dlg.close(); done(v); };
+    if (hold) okb.insertAdjacentHTML('afterbegin', '<svg class="hring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle class="v" cx="12" cy="12" r="9" pathLength="100"/></svg>');
+    hold ? okb.setAttribute('aria-describedby', 'askTip') : okb.removeAttribute('aria-describedby');
+    let settled = false, unhold = () => {};
+    const finish = v => { if (settled) return; settled = true; unhold(); dlg.removeEventListener('close', onClose); if (dlg.open) dlg.close(); done(v); };
     const onClose = () => { if (!dlg.open) finish(safe); };   // กด Esc หรือปิดด้วยวิธีอื่น = ไม่ยืนยัน (สัญญาณจากกล่องก่อนหน้าที่มาช้า ไม่นับ)
-    okb.onclick = () => finish(true);
+    okb.onclick = hold ? null : () => finish(true);
+    if (hold) unhold = holdBtn(okb, () => finish(true), full => { $('#askTip').textContent = full ? 'ปล่อยปุ่มเพื่อยืนยัน' : 'กดอีกครั้งเพื่อยืนยัน หรือกดค้างไว้จนเต็มวง'; });
     nob.onclick = () => finish(false);
     dlg.addEventListener('close', onClose);
     dlg.showModal(); (safe ? okb : nob).focus();
@@ -2447,7 +2492,7 @@ $('#staffList').onclick = async e => {
 $('#sfRemove').onclick = async () => {
     const a = staffEdit; if (!a) return;
     $('#staffDlg').close();
-    const yes = await ask({ title: 'ลบเจ้าหน้าที่รายนี้หรือไม่?', ok: 'ลบเจ้าหน้าที่',
+    const yes = await ask({ title: 'ลบเจ้าหน้าที่รายนี้หรือไม่?', hold: true, ok: 'ลบเจ้าหน้าที่',
       body: `<p><b>${esc(staffName(a))}</b>${a.name ? ` (${esc(a.login)})` : ''}<br>บัญชีนี้จะไม่สามารถเข้าสู่ระบบเจ้าหน้าที่ได้อีก · ประวัติการทำงานที่ผ่านมายังคงอยู่</p>` });
     if (!yes) return;
     try { await sbRemoveStaff(a.user_id); $('#staffRes').innerHTML = ''; toast(`ลบ ${staffName(a)} แล้ว`); }
@@ -2577,7 +2622,7 @@ async function loadChats() {
 }
 function chatBadge() {
   const n = (CHATS || []).filter(chatUnread).length, b = $('#cChat');
-  if (b) { b.hidden = !n; b.textContent = n; }
+  if (b) setCount(b, n);
 }
 function chatList() {
   const L = $('#chList'), note = $('#chNote');
@@ -2585,12 +2630,13 @@ function chatList() {
   if (!CHATS) { L.innerHTML = ''; return; }
   const nOpen = CHATS.filter(c => !c.closed).length, nClosed = CHATS.length - nOpen, shown = CHATS.filter(c => chatFilter === 'closed' ? c.closed : !c.closed);
   const tabs = `<div class="chat-tabs" role="group" aria-label="กรองการสนทนา"><button type="button" class="tabbtn" data-chtab="open" aria-pressed="${chatFilter === 'open'}">กำลังสนทนา <b>${nOpen}</b></button><button type="button" class="tabbtn" data-chtab="closed" aria-pressed="${chatFilter === 'closed'}">ปิดแล้ว <b>${nClosed}</b></button></div>`;
-  L.innerHTML = tabs + (shown.length ? shown.map(c => `<button type="button" role="listitem" class="chat-it${c.id === chatSel ? ' sel' : ''}${chatUnread(c) ? ' unread' : ''}" data-chat="${esc(c.id)}">
+  L.innerHTML = tabs + (shown.length ? shown.map(c => `<div class="swipe" role="listitem"><button type="button" class="chat-it${c.id === chatSel ? ' sel' : ''}${chatUnread(c) ? ' unread' : ''}" data-chat="${esc(c.id)}">
       <span class="chat-top"><b>${esc(c.name || 'ผู้เช่า (ไม่ระบุชื่อ)')}</b><span class="small muted">${chatTime(c.last_at)}</span></span>
-      <span class="small muted chat-sub">${c.closed ? '<span class="badge">ปิดแล้ว</span> ' : ''}${c.ref ? esc(c.ref) + ' · ' : ''}${esc(c.topic || 'ไม่ระบุหัวข้อ')}</span></button>`).join('')
+      <span class="small muted chat-sub">${c.closed ? '<span class="badge">ปิดแล้ว</span> ' : ''}${c.ref ? esc(c.ref) + ' · ' : ''}${esc(c.topic || 'ไม่ระบุหัวข้อ')}</span></button><div class="swacts"><button type="button" class="swbtn" data-swclose="${esc(c.id)}" data-to="${c.closed ? 0 : 1}">${ic(c.closed ? 'refresh' : 'ok', 20)} ${c.closed ? 'เปิดใหม่' : 'ปิด'}</button><button type="button" class="swbtn bad" data-swdel="${esc(c.id)}">${ic('trash', 20)} ลบ</button></div></div>`).join('')
     : chatFilter === 'closed' ? '<p class="muted" style="padding:16px">ยังไม่มีการสนทนาที่ปิดแล้ว</p>' : '<p class="muted" style="padding:16px">ยังไม่มีการสนทนาจากผู้เช่า เมื่อผู้เช่ากด "สนทนากับเจ้าหน้าที่" ในหน้าเว็บไซต์ รายการจะแสดงที่นี่</p>');
   chatBadge();
 }
+const chatDrafts = {};   // เลขสนทนา → คำตอบที่ส่งไม่สำเร็จขณะเปิดสนทนาอื่นอยู่
 function chatPane() {
   const P = $('#chPane'), c = (CHATS || []).find(x => x.id === chatSel);
   if (!c) { P.innerHTML = `<p class="muted" style="padding:20px">${(CHATS || []).some(x => !!x.closed === (chatFilter === 'closed')) ? 'เลือกการสนทนาจากรายการ' : 'ข้อความของผู้เช่าจะแสดงที่นี่'}</p>`; return; }
@@ -2598,7 +2644,7 @@ function chatPane() {
   P.innerHTML = `<div class="chat-head"><div style="min-width:0"><b>${esc(c.name || 'ผู้เช่า (ไม่ระบุชื่อ)')}</b><div class="small muted">${esc(c.topic || 'ไม่ระบุหัวข้อ')}${c.ref ? ` · <button type="button" class="linkish" data-chatref="${esc(c.ref)}"><b>${esc(c.ref)}</b></button>` : ''}</div></div>
       <div class="chat-acts"><button type="button" class="btn small line" data-chatclose="${c.closed ? 0 : 1}">${c.closed ? 'เปิดสนทนาใหม่' : 'ปิดสนทนา'}</button>
         <button type="button" class="btn small danger" data-chatdel="${esc(c.id)}">${ic('x', 16)} ลบสนทนา</button></div></div>
-    <div class="chat-log" id="chLog" role="log" aria-label="บทสนทนา" aria-live="polite" tabindex="0">${chatMsgs.map(m => `<div class="chat-m ${m.who}"><span class="chat-by">${m.who === 'staff' ? esc(m.by_name || 'เจ้าหน้าที่') : esc(c.name || 'ผู้เช่า')} · ${chatTime(m.created_at)}</span>${esc(m.body).replace(/\n/g, '<br>')}</div>`).join('') || '<p class="muted">ยังไม่มีข้อความ</p>'}</div>
+    <div class="chat-log" id="chLog" role="log" aria-label="บทสนทนา" aria-live="polite" tabindex="0">${chatMsgs.map(m => `<div class="chat-m ${m.who}${m.wait ? ' wait' : ''}"><span class="chat-by">${m.who === 'staff' ? esc(m.by_name || 'เจ้าหน้าที่') : esc(c.name || 'ผู้เช่า')} · ${m.wait ? 'กำลังส่ง' : chatTime(m.created_at)}</span>${esc(m.body).replace(/\n/g, '<br>')}</div>`).join('') || '<p class="muted">ยังไม่มีข้อความ</p>'}</div>
     <form class="chat-form" id="chForm"><label class="sr" for="chText">ข้อความตอบผู้เช่า</label>
       <textarea id="chText" rows="2" maxlength="1000" placeholder="พิมพ์ข้อความตอบ (Enter = ส่ง · Shift+Enter = ขึ้นบรรทัดใหม่)"></textarea>
       <button class="btn grad" type="submit">${ic('send', 16)} ส่ง</button></form>
@@ -2613,6 +2659,7 @@ async function chatOpen(id) {
   if (id) { chatSel = id; const c0 = (CHATS || []).find(x => x.id === id); if (c0) chatFilter = c0.closed ? 'closed' : 'open'; }
   chatList(); chatPane(); icons();
   if (!chatSel) return;
+  if (chatDrafts[chatSel]) { const x = $('#chText'); x.value = [chatDrafts[chatSel], x.value].filter(Boolean).join('\n'); delete chatDrafts[chatSel]; }
   try {
     const my = chatSel, got = await withTimeout(sbChatMessages(my), 12000);
     if (my !== chatSel) return;   // สลับสนทนาระหว่างโหลด: ทิ้งผลของสนทนาเก่า
@@ -2629,7 +2676,7 @@ function chatLive(kind, r) {
     CHATS = [r, ...(CHATS || []).filter(x => x.id !== r.id)].sort((a, b) => String(b.last_at).localeCompare(String(a.last_at)));
   } else if (kind === 'chatMsg') {
     if (r.who === 'customer') { const c = (CHATS || []).find(x => x.id === r.thread); toast(`ข้อความใหม่จาก${c?.name ? ' ' + c.name : 'ผู้เช่า'}: ${String(r.body).slice(0, 40)}`, 'info', 'live'); }
-    if (r.thread === chatSel && !chatMsgs.some(m => m.id === r.id)) chatMsgs = [...chatMsgs, r];
+    if (r.thread === chatSel && !chatMsgs.some(m => m.id === r.id)) chatMsgs = [...chatMsgs.filter(m => !(m.wait && r.who === 'staff' && m.body === r.body)), r];
   }
   if (curTab === 'chat') {
     const c = (CHATS || []).find(x => x.id === chatSel);
@@ -2640,6 +2687,8 @@ function chatLive(kind, r) {
 }
 $('#chList').addEventListener('click', e => {
   const t = e.target.closest('[data-chtab]'); if (t) { chatFilter = t.dataset.chtab; const first = (CHATS || []).find(c => chatFilter === 'closed' ? c.closed : !c.closed); chatSel = first ? first.id : ''; chatMsgs = []; return chatOpen(); }
+  const sc = e.target.closest('[data-swclose]'), sd = e.target.closest('[data-swdel]');
+  if (sc || sd) return (sc ? chatSetClosed(sc.dataset.swclose, sc.dataset.to === '1') : chatDelete(sd.dataset.swdel)).then(() => { if (document.activeElement === document.body) ($('#chList .chat-it') || $('#chList [data-chtab][aria-pressed=true]'))?.focus({ preventScroll: true }); });
   const b = e.target.closest('[data-chat]'); if (b) chatOpen(b.dataset.chat);
 });
 // ปิด/เปิด/ลบสนทนา (ใช้ทั้งในแท็บแชทและหน้าแจ้งเตือน)
@@ -2657,7 +2706,7 @@ async function chatSetClosed(id, closed) {
 async function chatDelete(id) {
   if (chatBusy) return;
   const c = (CHATS || []).find(x => x.id === id);
-  if (!await ask({ title: 'ลบการสนทนานี้หรือไม่?', ok: 'ลบการสนทนา', body: `ข้อความทั้งหมดของ <b>${esc(c?.name || 'ผู้เช่า (ไม่ระบุชื่อ)')}</b> จะถูกลบถาวร ไม่สามารถกู้คืนได้ และผู้เช่าจะไม่เห็นประวัติการสนทนาอีก` })) return;
+  if (!await ask({ title: 'ลบการสนทนานี้หรือไม่?', hold: true, ok: 'ลบการสนทนา', body: `ข้อความทั้งหมดของ <b>${esc(c?.name || 'ผู้เช่า (ไม่ระบุชื่อ)')}</b> จะถูกลบถาวร ไม่สามารถกู้คืนได้ และผู้เช่าจะไม่เห็นประวัติการสนทนาอีก` })) return;
   chatBusy = true;
   try { await sbChatDelete(id); chatGone(id); toast('ลบการสนทนาแล้ว'); }
   catch (err) { toast('ลบไม่สำเร็จ: ' + err.message, true); } finally { chatBusy = false; }
@@ -2678,14 +2727,21 @@ $('#chPane').addEventListener('submit', async e => {
   e.preventDefault(); if (e.target.id !== 'chForm' || chatBusy) return;
   const t = $('#chText'), v = t.value.trim(); if (!v) return;
   chatBusy = true;
+  const tid = chatSel, me = { id: 'wait', wait: true, thread: tid, who: 'staff', by_name: 'ท่าน', body: v, created_at: new Date().toISOString() };
+  const unwait = () => { chatMsgs = chatMsgs.filter(m => m !== me); };
+  chatMsgs = [...chatMsgs, me]; t.value = ''; chatPane(); icons(); $('#chText').focus();   // แสดงทันที · ส่งไม่สำเร็จ = นำออกและคืนข้อความในช่อง
   try {
-    const tid = chatSel, id = await withTimeout(sbChatReply(tid, v), 12000);
-    const me = { id, thread: tid, who: 'staff', by_name: 'ท่าน', body: v, created_at: new Date().toISOString() };
+    const id = await withTimeout(sbChatReply(tid, v), 12000);
+    unwait(); me.id = id; me.wait = false;
     if (tid === chatSel && !chatMsgs.some(m => m.id === id)) chatMsgs = [...chatMsgs, me];
     const c = CHATS.find(x => x.id === tid); if (c) { if (c.closed && tid === chatSel) chatFilter = 'open'; c.last_at = me.created_at; c.closed = false; c.staff_read_at = me.created_at; }
     if (tid !== chatSel) { toast('ส่งคำตอบแล้ว'); chatList(); return; }
-    $('#chText').value = ''; chatList(); chatPane(); icons(); $('#chText').focus();
-  } catch (err) { toast('ส่งไม่สำเร็จ: ' + err.message, true); } finally { chatBusy = false; }
+    chatList(); chatPane(); icons();
+  } catch (err) {
+    unwait(); if (tid === chatSel) { chatPane(); icons(); $('#chText').value = [v, $('#chText').value].filter(Boolean).join('\n'); $('#chText').focus(); }
+    else chatDrafts[tid] = [chatDrafts[tid], v].filter(Boolean).join('\n');
+    toast('ส่งไม่สำเร็จ: ' + err.message + (tid === chatSel ? '' : ' · ข้อความยังอยู่ในการสนทนาเดิม'), true);
+  } finally { chatBusy = false; }
 });
 
 // อัปเดตสดของปฏิทินงานและผลประเมิน (เฉพาะเจ้าหน้าที่) · วาดใหม่รวบเป็นครั้งเดียว
@@ -2717,6 +2773,7 @@ async function startApp(hello) {   // hello = รอปุ่มแสดงผ�
   sbPanel();
   showSync(await sync);
   await Promise.all([loadEvents(), loadRatings(), loadChanges(), loadChats(), loadPays(), ovLoad()]);
+  if (!eventsErr) await evResume();
   rateForm(currentRates()); destForm(); placeForm(true); setForm(); walkInit();
   render();
   icons();

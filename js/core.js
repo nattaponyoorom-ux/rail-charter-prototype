@@ -112,35 +112,44 @@ const fareText = q => { const f = fareOf(q); return !f ? '' : `${f.km == null ? 
 //   เรื่องเดียวกัน (key เดียวกัน) แทนที่กัน: ผลของสิ่งที่กดมี 1 กล่อง เหตุการณ์สด (key 'live') มี 1 กล่อง ข้อผิดพลาดไม่เกิน 2 · รวมไม่เกิน 3
 function toastDrop(t) {
   const back = t.contains(document.activeElement) && t.parentNode?.from; t.remove();
-  if (back && back.isConnected) back.focus({ preventScroll: true });   // ปิดด้วยแป้นพิมพ์แล้วกลับไปที่เดิม
+  if (back) (back.isConnected ? back : document.getElementById('main'))?.focus({ preventScroll: true });   // ปิดด้วยแป้นพิมพ์แล้วกลับไปที่เดิม
 }
-function toast(msg, kind, key = '') {
+function toast(msg, kind, key = '', act) {   // act = { label, run, ms } ปุ่มในข้อความ เช่น เลิกทำ (js/micro.js)
   let box = document.getElementById('toasts');
   if (!box) { box = document.createElement('div'); box.id = 'toasts'; document.body.append(box); }
   const bad = kind === true, k = key || (bad ? String(msg) : 'done'), same = [...box.children].find(e => e.dataset.k === k);
   const t = document.createElement('div');
   t.className = 'toast' + (bad ? ' bad' : kind === 'info' ? ' info' : '') + (same ? ' again' : ''); t.dataset.k = k; t.setAttribute('role', bad ? 'alert' : 'status');
-  t.innerHTML = `<span class="toast-ic">${ic(bad ? 'alert' : kind === 'info' ? 'bell' : 'ok', 20)}</span><span class="toast-msg">${esc(msg)}</span><button type="button" class="toast-x" aria-label="ปิด">${ic('x', 18)}</button>`;
-  t.onclick = () => toastDrop(t);
+  t.innerHTML = `<span class="toast-ic">${ic(bad ? 'alert' : kind === 'info' ? 'bell' : 'ok', 20)}</span><span class="toast-msg">${esc(msg)}</span>${act ? `<button type="button" class="toast-act">${act.label}</button>` : ''}<button type="button" class="toast-x" aria-label="ปิด">${ic('x', 18)}</button>`;
+  t.onclick = e => { if (act && !e.target.closest('button')) return; toastDrop(t); if (e.target.closest('.toast-act')) act.run(); };
   t.addEventListener('focusin', e => { if (e.relatedTarget && !box.contains(e.relatedTarget)) box.from = e.relatedTarget; });
   if (same) { const on = same.contains(document.activeElement); same.replaceWith(t); if (on) t.querySelector('button').focus({ preventScroll: true }); } else box.append(t);
   const errs = box.querySelectorAll('.toast.bad'); if (errs.length > 2) toastDrop(errs[0]);
   if (box.children.length > 3) toastDrop([...box.children].find(e => e !== t && !e.classList.contains('bad')));
   const end = () => { if (t.matches(':hover, :focus-within')) setTimeout(end, 2000); else t.remove(); };   // กำลังชี้หรืออยู่ที่ปุ่มปิด: ยังไม่หาย
-  setTimeout(end, bad ? 10000 : Math.min(9000, 3500 + String(msg).length * 40));
+  setTimeout(end, act ? act.ms : bad ? 10000 : Math.min(9000, 3500 + String(msg).length * 40));
   return t;
 }
 const toastOff = key => document.querySelectorAll('#toasts .toast').forEach(e => { if (e.dataset.k === key) toastDrop(e); });   // ทำถูกต้องแล้ว ไม่ต้องเตือนเรื่องเดิมต่อ
 
 // คัดลอกแล้ว: บอกผลที่ปุ่มที่กด 2 วินาทีแล้วกลับเป็นข้อความเดิม (ไม่มีข้อความลอยทับเนื้อหา) · โปรแกรมอ่านหน้าจออ่านจาก #sayLive
+const copiedEnd = new WeakMap();   // ปุ่ม → คืนข้อความเดิมทันที (กดซ้ำระหว่างที่ยังแสดงผลอยู่ js/micro.js)
 function copied(b, text = 'คัดลอกลิงก์แล้ว') {
   let live = document.getElementById('sayLive');
   if (!live) { live = document.createElement('span'); live.id = 'sayLive'; live.className = 'sronly'; live.setAttribute('role', 'status'); document.body.append(live); }
   live.textContent = ''; setTimeout(() => { live.textContent = text; }, 60);
   if (!b || b.classList.contains('copied')) return;
   const was = b.innerHTML; b.style.minWidth = b.offsetWidth + 'px'; b.classList.add('copied'); b.innerHTML = `${ic('ok', 16)} ${text}`;
-  setTimeout(() => { b.classList.remove('copied'); b.style.minWidth = ''; b.innerHTML = was; }, 2000);
+  const end = () => { clearTimeout(tm); copiedEnd.delete(b); b.classList.remove('copied'); b.style.minWidth = ''; b.innerHTML = was; }, tm = setTimeout(end, 2000); copiedEnd.set(b, end);
 }
+
+// คลื่นจากจุดที่กดบนปุ่ม (ภาพพื้นหลังของปุ่มเอง ไม่เพิ่มอะไรในหน้า) · สไตล์อยู่ที่ .btn.wave
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest?.('.btn'); if (!b || b.disabled || e.button || b.classList.contains('okbtn') || calm()) return;
+  const r = b.getBoundingClientRect(); b.classList.remove('wave'); void b.offsetWidth;
+  b.style.setProperty('--rx', e.clientX - r.left + 'px'); b.style.setProperty('--ry', e.clientY - r.top + 'px'); b.classList.add('wave');
+  b.addEventListener('animationend', x => { if (x.animationName === 'wave') b.classList.remove('wave'); }, { once: true });
+}, { passive: true });
 
 // ---------- ที่เก็บข้อมูลในเครื่อง ----------
 const KEY = 'charterDemo.v3';

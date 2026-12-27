@@ -248,6 +248,7 @@ input, select, textarea { display: block; width: 100%; margin-top: 6px; padding:
 :where(select) { min-height: 56px; }   /* สูงเท่าช่องกรอก (:where = กฎเฉพาะที่ทับได้เสมอ) */
 input:focus, select:focus, textarea:focus { border-color: var(--brand); }
 :is(input, select, textarea):focus-visible { outline: 3px solid var(--brand); outline-offset: 1px; }
+:is(input:not([type=checkbox], [type=radio], [type=range]), select, textarea):focus-visible { outline-width: 2px; outline-offset: 0; box-shadow: 0 0 0 6px #17497D26; }   /* เส้นทึบบอกตำแหน่ง ขอบจางรอบนอกช่วยให้เห็นช่องที่กำลังกรอก */
 /* ---------- กล่องเลือก (select) ----------
    ช่องที่ปิดอยู่หน้าตาเดียวกันทุกเบราว์เซอร์ · รายการที่เปิดออกมาตกแต่งได้ใน Chrome/Edge รุ่น 135 ขึ้นไป (appearance: base-select)
    เบราว์เซอร์อื่นรวมถึง iPhone ใช้รายการของเครื่องตามเดิม · แป้นพิมพ์และโปรแกรมอ่านหน้าจอเป็นของเบราว์เซอร์ทั้งหมด ไม่มีสคริปต์ */
@@ -2141,3 +2142,25 @@ a.revshort { color: inherit; text-decoration: none; }
   .revstars::after { background: Canvas; }
   .revdist i { forced-color-adjust: none; border: 1px solid CanvasText; background: linear-gradient(CanvasText 0 0) 0 / var(--w) 100% no-repeat Canvas; }
 }
+
+/* ---------- การตอบสนองเล็ก ๆ (js/core.js js/micro.js) ---------- */
+@property --rr { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.btn.wave { --wv: #FFFFFF38; background-image: radial-gradient(circle at var(--rx) var(--ry), var(--wv) calc(var(--rr) - 1px), transparent var(--rr)) !important; animation: wave .5s ease-out; }
+.btn.wave:is(.line, .soft, .danger:not(.solid)) { --wv: #17497D1F; } .btn.wave.danger:not(.solid) { --wv: #B4231824; }
+@keyframes wave { from { --rr: 0px; } to { --rr: 320px; } }
+.spin { display: inline-block; flex: none; width: 1.15em; height: 1.15em; border: 2.5px solid; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+.btn[aria-busy=true]:disabled { opacity: 1; cursor: progress; padding-inline: 4px; white-space: nowrap; }
+input.okf { padding-right: 44px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23067647' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") right 12px center / 22px no-repeat; }
+.toast-act { flex: none; align-self: center; min-height: 32px; padding: 4px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: #fff; color: var(--brand); font-weight: 600; cursor: pointer; }
+.toast:has(.toast-act) { cursor: default; }
+@media (hover: hover) { .toast-act:hover { background: var(--soft); border-color: var(--brand); } }
+@media (pointer: coarse) { .toast-act { min-height: 44px; } }
+@media (max-width: 360px) { .toast:has(.toast-act) { flex-wrap: wrap; } .toast:has(.toast-act) .toast-msg { flex-basis: calc(100% - 100px); } .toast-act { order: 1; width: 100%; } }
+html.ptr-on { overscroll-behavior-y: contain; }
+.ptr { position: fixed; left: 50%; top: 8px; z-index: 70; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line-strong); border-radius: 50%; background: #fff; color: var(--muted); box-shadow: 0 8px 24px #16212D29; opacity: 0; transform: translate(-50%, -56px); pointer-events: none; }
+.ptr.go, .ptr.run { color: var(--brand); border-color: var(--brand); }
+.ptr.run .ic { animation: spin .8s linear infinite; }
+@media (prefers-reduced-motion: no-preference) { .ptr.back { transition: transform .22s ease-out, opacity .22s ease-out; } }
+@media (prefers-reduced-motion: reduce) { .spin, .ptr.run .ic { animation-duration: 2.4s; } }
+@media print { .ptr { display: none; } }

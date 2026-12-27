@@ -69,22 +69,44 @@ async function shrinkImage(file, max = 1600) {
     return c.toDataURL('image/jpeg', 0.85);
   } finally { URL.revokeObjectURL(url); }
 }
-// อัปโหลดภาพรถ → คืนค่าที่ใส่ใน imgs ได้เลย
+// อัปโหลดภาพ 2 ขั้น (การ์ดอัปโหลดอยู่ที่ js/upload.js): ย่อภาพ → ส่งขึ้นที่เก็บไฟล์ คืนค่าที่ใส่ใน imgs ได้เลย
 //   Supabase: ลิงก์เต็มของภาพในที่เก็บไฟล์ car-images · GitHub: path ใน repo เช่น images/cars/2026-12-08-ab12cd.jpg
-async function uploadCarImage(file) {
-  if (!/^image\//.test(file.type)) throw new Error('ไฟล์นี้ไม่ใช่ไฟล์ภาพ');
-  if (file.size > 15e6) throw new Error('ไฟล์มีขนาดเกิน 15 MB');
-  const dataUrl = await shrinkImage(file);
+async function prepImage(file) {
+  if (!/^image\//.test(file.type)) throw new Error('ไม่ใช่ไฟล์ภาพ');
+  if (file.size > 15e6) throw new Error('มีขนาดเกิน 15 MB');
+  const dataUrl = await shrinkImage(file), blob = await (await fetch(dataUrl)).blob();
+  return { dataUrl, blob, size: blob.size };
+}
+async function sendImage({ dataUrl, blob }, onSent = () => {}, signal) {
   const name = `${iso(today())}-${newRef().slice(5).toLowerCase()}.jpg`;
   if (SB_ON) {
     const sb = await sbInit(), key = 'cars/' + name;
-    const blob = await (await fetch(dataUrl)).blob();
-    sbData(await sb.storage.from('car-images').upload(key, blob, { contentType: 'image/jpeg' }));
-    return { path: sb.storage.from('car-images').getPublicUrl(key).data.publicUrl, dataUrl };
+    await sbSendFile(sb, 'car-images', key, blob, onSent, signal);
+    return sb.storage.from('car-images').getPublicUrl(key).data.publicUrl;
   }
   const path = 'images/cars/' + name;
   await ghPutRaw(path, dataUrl.split(',')[1], null, 'เพิ่มภาพรถ ' + path);
-  return { path, dataUrl };
+  return path;
+}
+// ส่งไฟล์ด้วย XMLHttpRequest เพราะ fetch (ที่ไลบรารีใช้) ไม่บอกว่าส่งไปแล้วกี่ไบต์ · ที่อยู่และหัวเรื่องเหมือน storage.upload() ของไลบรารี สิทธิ์ตรวจที่ฐานข้อมูลเหมือนเดิม
+const SEND_IDLE = 45000;   // ไม่มีความคืบหน้านานเท่านี้ = การเชื่อมต่อค้าง
+async function sbSendFile(sb, bucket, key, blob, onSent, signal) {
+  const token = (await sb.auth.getSession()).data?.session?.access_token; if (!token) throw new Error(needLogin());
+  const body = new FormData(); body.append('cacheControl', '3600'); body.append('', blob);
+  await new Promise((ok, no) => {
+    const x = new XMLHttpRequest(); let t = 0;
+    const end = (f, v) => { clearTimeout(t); signal?.removeEventListener('abort', cut); f(v); };
+    const cut = () => { x.abort(); end(no, new Error('ยกเลิกแล้ว')); };
+    const wait = () => { clearTimeout(t); t = setTimeout(() => { x.abort(); end(no, new Error('การเชื่อมต่อค้าง กรุณาลองอีกครั้ง')); }, SEND_IDLE); };
+    if (signal?.aborted) return no(new Error('ยกเลิกแล้ว'));
+    signal?.addEventListener('abort', cut);
+    x.open('POST', `${SUPABASE.url}/storage/v1/object/${bucket}/${key}`);
+    x.setRequestHeader('apikey', SUPABASE.key); x.setRequestHeader('authorization', 'Bearer ' + token); x.setRequestHeader('x-upsert', 'false');
+    x.upload.onprogress = e => { wait(); onSent(Math.min(blob.size, e.loaded)); };
+    x.onerror = () => end(no, new Error('เชื่อมต่อที่เก็บไฟล์ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต'));
+    x.onload = () => { if (x.status >= 200 && x.status < 300) return end(ok); let m = ''; try { m = JSON.parse(x.responseText).message; } catch {} end(no, new Error(sbErr({ message: m || `ที่เก็บไฟล์ตอบกลับ ${x.status}` }))); };
+    wait(); x.send(body);
+  });
 }
 async function ghCheck(auth) {
   const r = await fetch(`${GH_API}/repos/${GITHUB.owner}/${GITHUB.repo}`, { headers: ghHeaders(auth), cache: 'no-store' });
@@ -869,9 +891,10 @@ async function sbSaveOverview(p) { sbData(await (await sbInit()).rpc('save_my_ov
 function sbLog(message) { sbInit().then(sb => sb.rpc('log_change', { p_message: message })).then(() => {}, () => {}); }
 // สำรองข้อมูลทั้งหมดเป็นไฟล์เดียว (ผู้ดูแลระบบ) · ไม่รวมบัญชีเจ้าหน้าที่และรหัสผ่าน · วิธีนำกลับดูคู่มือดูแลระบบ
 const BACKUP = { site_config: 'id', bookings: 'ref', booking_contacts: 'ref', ratings: 'ref', staff_events: 'id', chat_threads: 'id', chat_messages: 'id', changes: 'id', login_log: 'id', site_stats: 'day', booking_payments: 'id', survey_responses: 'id' };
-async function sbBackup() {
-  const sb = await sbInit(), out = {};
-  for (const [t, key] of Object.entries(BACKUP)) {
+async function sbBackup(onStep = () => {}) {   // onStep(ตารางที่อ่านเสร็จแล้ว, ทั้งหมด, แถวที่อ่านแล้ว)
+  const sb = await sbInit(), out = {}, all = Object.entries(BACKUP); let step = 0;
+  for (const [t, key] of all) {
+    onStep(step++, all.length, Object.values(out).reduce((s, r) => s + r.length, 0));
     out[t] = [];
     if (sbSchema !== null && sbSchema < 20261225 && ['booking_payments', 'survey_responses'].includes(t)) continue;   // ฐานข้อมูลยังไม่มีตารางนี้ ต้องสำรองส่วนอื่นได้ก่อนรัน SQL
     for (let i = 0; i < 100; i++) {
@@ -891,6 +914,7 @@ async function sbHistory(limit = 500) {
 //   Supabase: ตาราง staff_events (เฉพาะเจ้าหน้าที่) · GitHub: เก็บในเครื่องนี้เท่านั้น (ไม่เผยแพร่ เพราะ repo เป็นสาธารณะ)
 const EVENT_KINDS = ['meet', 'meeting', 'other'];
 let EVENTS = [], eventsErr = '';
+const evGone = new Set();   // ลบแล้วแต่ยังเลิกทำได้: ไม่ให้กลับมาแสดงเมื่อโหลดใหม่หรือมีเหตุการณ์สด
 const EV_KEY = 'charterEvents.v1';
 function evAt(v) { const d = new Date(String(v).replace(/(\.\d{3})\d+/, '$1')); return isNaN(d) ? '' : d.toISOString(); }   // เวลาจากฐานข้อมูลมีไมโครวินาที: ตัดเหลือมิลลิวินาทีก่อนแปลง
 function cleanEvent(e) {
@@ -904,7 +928,7 @@ function cleanEvent(e) {
 const localEvents = () => { try { return (JSON.parse(localStorage.getItem(EV_KEY)) || []).map(cleanEvent).filter(Boolean); } catch { return []; } };
 const saveLocalEvents = list => { try { localStorage.setItem(EV_KEY, JSON.stringify(list)); } catch {} };
 async function loadEvents() {
-  if (!SB_ON) { EVENTS = localEvents(); eventsErr = ''; return; }
+  if (!SB_ON) { EVENTS = localEvents().filter(e => !evGone.has(e.id)); eventsErr = ''; return; }
   if (!sbStaff) { EVENTS = []; eventsErr = ''; return; }
   try {
     const sb = await withTimeout(sbInit(), 12000);
@@ -913,7 +937,7 @@ async function loadEvents() {
       const part = sbData(await withTimeout(sb.from('staff_events').select('*').order('starts').order('id').range(i * 1000, i * 1000 + 999), 12000));
       rows.push(...part); if (part.length < 1000) break;
     }
-    EVENTS = rows.map(cleanEvent).filter(Boolean);
+    EVENTS = rows.map(cleanEvent).filter(e => e && !evGone.has(e.id));
     eventsErr = '';
   } catch (e) { EVENTS = []; eventsErr = e.message; }
 }
@@ -1067,7 +1091,7 @@ function sbLiveStaff(onChange) {
   sbStaffCh = sbClient.channel('charter-staff')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_events' }, p => {
       if (p.eventType === 'DELETE') { const id = p.old?.id; if (!id) return; EVENTS = EVENTS.filter(x => x.id !== id); return onChange('events'); }
-      const e = cleanEvent(p.new); if (!e) return;
+      const e = cleanEvent(p.new); if (!e || evGone.has(e.id)) return;
       EVENTS = [...EVENTS.filter(x => x.id !== e.id), e];
       onChange('events', e);
     })
