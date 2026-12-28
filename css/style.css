@@ -795,8 +795,7 @@ html:not(.footcard) .foot :focus-visible { outline-color: #fff; }
 details.about { margin: 12px 0; background: #F9FAFB; border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px; }
 details.about summary { cursor: pointer; }
 details.amend { margin-bottom: 8px; }
-.leadnote { margin: 0 0 12px; }
-.leadnote .btn { margin-left: 6px; }
+.calnotes { margin-top: 12px; } .calnotes p { margin: 0 0 4px; } .calnotes .lgu { margin-right: 6px; }
 /* ใบตรวจรับ-ส่งมอบรถ (หลังบ้าน พิมพ์) */
 .handover .chk { border-collapse: collapse; width: 100%; }
 .handover .chk td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: middle; }

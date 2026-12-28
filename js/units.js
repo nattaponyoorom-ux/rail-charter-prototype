@@ -64,7 +64,7 @@ function unitView() {
   $('#unitH').textContent = one ? `งานของ${unitName(one)}` : 'งานที่รอดำเนินการ';
   $('#unitSay').textContent = one ? UNIT_DO[one] : 'เรียงตามวันเดินทาง เมื่อบันทึกผลแล้ว เรื่องจะไปที่ฝ่ายถัดไปโดยอัตโนมัติ';
   $('#unitList').innerHTML = (fresh ? `<li class="urow"><div class="umain"><b>คำขอใหม่รอยืนยัน ${fresh} รายการ</b><div class="small muted">ตรวจคิวรถและโทรศัพท์ยืนยันกับผู้เช่าก่อน</div></div><button type="button" class="btn small line" data-show="requests">ไปที่หน้าคำขอเช่ารถ</button></li>` : '')
-    + list.map(([q, what, act, k]) => unitRow(q, what, act, one ? '' : unitName(k))).join('') || `<li class="urow empty"><div class="umain"><b>ไม่มีงานรอดำเนินการ</b><div class="small muted">เรื่องที่ฝ่ายก่อนหน้าส่งมาจะแสดงที่นี่</div></div></li>`;
+    + list.map(([q, what, act, k], i) => unitRow(q, what, act, one ? '' : unitName(k), !i)).join('') || `<li class="urow empty"><div class="umain"><b>ไม่มีงานรอดำเนินการ</b><div class="small muted">เรื่องที่ฝ่ายก่อนหน้าส่งมาจะแสดงที่นี่</div></div></li>`;
   const all = load().filter(q => unitLive(q) && (q.step === 'done') === unitDone).sort(byTrip);
   $$('[data-unitdone]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.unitdone === '1') === unitDone)));
   $('#unitAll').innerHTML = all.length ? `<table class="rt" role="table" aria-label="${unitDone ? 'เรื่องที่ครบทุกขั้นแล้ว' : 'เรื่องที่กำลังดำเนินการ'}"><thead role="rowgroup"><tr role="row"><th role="columnheader">เลขอ้างอิง</th><th role="columnheader">วันเดินทาง</th><th role="columnheader">ขั้น</th><th role="columnheader">อยู่ที่</th><th role="columnheader"><span class="sronly">ดูรายละเอียด</span></th></tr></thead><tbody role="rowgroup">${all.map(q => `<tr role="row">
@@ -72,13 +72,14 @@ function unitView() {
       <td role="cell" data-label="อยู่ที่">${unitDone ? 'เสร็จสิ้น' : `<div>${esc(unitName(unitOf(q)))}<br><span class="small muted">${waitText(q)}</span></div>`}</td><td role="cell"><button type="button" class="btn small line" data-unit="${q.ref}" aria-label="ดูความคืบหน้า ${q.ref}">ดูความคืบหน้า</button></td></tr>`).join('')}</tbody></table>`
     : `<p class="muted">${unitDone ? 'ยังไม่มีเรื่องที่ครบทุกขั้น' : 'ยังไม่มีเรื่องอยู่ในกระบวนการ'}</p>`;
 }
-function unitRow(q, what, act, unit) {
-  const now = iso(today()), days = Math.round((toDate(q.date) - today()) / 864e5), near = q.date >= now && days <= 7;
-  const btn = act === 'act' ? `<button type="button" class="btn small grad" data-unit="${q.ref}" aria-label="ดำเนินการ ${q.ref}">ดำเนินการ</button>`
-    : act === 'start' ? `<button type="button" class="btn small grad" data-ustart="${q.ref}" aria-label="ส่งเรื่องต่อ ${q.ref}">ส่งเรื่องต่อ</button>` : `<button type="button" class="btn small grad" data-open="${q.ref}" aria-label="เปิดคำขอ ${q.ref}">เปิดคำขอ</button>`;
-  return `<li class="urow"><div class="umain"><b>${esc(what)}</b>${unit ? ` <span class="fact">${esc(unit)}</span>` : ''}
-      <div class="small"><b class="ref">${q.ref}</b> · ${esc(CARS[q.car].name)} · ${esc(routeName(q))} · ${rangeText(q.date, lastDay(q))}</div>
-      <div class="small muted">${[near ? `<span class="fact warn">เดินทาง${whenText(q.date)}</span>` : q.date < now ? '<span class="fact bad">ถึงวันเดินทางแล้ว</span>' : `เดินทาง${whenText(q.date)}`, act === 'act' && waitText(q)].filter(Boolean).join(' · ')}</div></div>${btn}</li>`;
+// first = เรื่องแรกของรายการ (วันเดินทางใกล้ที่สุด) ปุ่มทึบมีเพียงเรื่องเดียว จึงเห็นว่าควรทำเรื่องใดก่อน
+function unitRow(q, what, act, unit, first) {
+  const now = iso(today()), days = Math.round((toDate(q.date) - today()) / 864e5), near = q.date >= now && days <= 7, cls = `btn small ${first ? 'grad' : 'line'}`;
+  const btn = act === 'act' ? `<button type="button" class="${cls}" data-unit="${q.ref}" aria-label="ดำเนินการ ${q.ref}">ดำเนินการ</button>`
+    : act === 'start' ? `<button type="button" class="${cls}" data-ustart="${q.ref}" aria-label="ส่งเรื่องต่อ ${q.ref}">ส่งเรื่องต่อ</button>` : `<button type="button" class="${cls}" data-open="${q.ref}" aria-label="เปิดคำขอ ${q.ref}">เปิดคำขอ</button>`;
+  return `<li class="urow job"><div class="utask"><b>${esc(what)}</b>${unit ? ` <span class="fact">${esc(unit)}</span>` : ''}</div>
+      <div class="small ucase"><b class="ref">${q.ref}</b> <span>${esc(CARS[q.car].name)}</span> <span>${esc(routeName(q))}</span></div>
+      <div class="small uwhen"><span>${rangeText(q.date, lastDay(q))}</span> <span class="muted">${[near ? `<span class="fact warn">เดินทาง${whenText(q.date)}</span>` : q.date < now ? '<span class="fact bad">ถึงวันเดินทางแล้ว</span>' : `เดินทาง${whenText(q.date)}`, act === 'act' && waitText(q)].filter(Boolean).join(' · ')}</span></div>${btn}</li>`;
 }
 
 // ---------- กล่องดำเนินการของเรื่องหนึ่งรายการ ----------
@@ -107,19 +108,25 @@ function unitTrack(q, d) {   // เส้นทาง 7 ขั้น
   const good = d.tasks.filter(t => !t.void_at), at = q.step === 'done' ? 7 : UNIT_ORDER.indexOf(q.step === 'fix' ? unitSent(d)?.step || 'pre' : q.step);
   return `<ol class="ustep small" aria-label="ความคืบหน้า">${UNIT_ORDER.map((s, i) => {
     const t = [...good].reverse().find(x => x.step === s && x.next !== 'fix' && x.result !== 'back'), now = i === at, done = i < at;
-    return `<li class="${done ? 'done' : now ? 'now' : ''}"${now ? ' aria-current="step"' : ''}><b>${UNIT_STEP[s][1]}</b><span>${esc(unitName(UNIT_STEP[s][0]))}</span><span class="muted">${done ? (t ? `${s === 'car' ? resName(t) + '<br>' : ''}${thShort(iso(new Date(t.done_at)))}` : 'ไม่มีบันทึกในระบบ') : now ? (q.step === 'fix' ? `รอ${esc(unitName('desk'))}แก้ไข` : waitText(q)) : ''}</span></li>`;
-  }).join('')}</ol>`;
+    return `<li class="${done ? 'done' : now ? 'now' : ''}"${now ? ' aria-current="step"' : ''}><b>${UNIT_STEP[s][1]}</b><span>${esc(unitName(UNIT_STEP[s][0]))}</span><span class="muted uwas">${done ? (t ? `${s === 'car' ? resName(t) + '<br>' : ''}${thShort(iso(new Date(t.done_at)))}` : 'ไม่มีบันทึกในระบบ') : now ? (q.step === 'fix' ? `รอ${esc(unitName('desk'))}แก้ไข` : waitText(q)) : ''}</span></li>`;
+  }).join('')}</ol>${unitNow(q, d, at)}`;
+}
+// จอกว้าง: แถบเส้นทางบอกเพียงชื่อขั้นและฝ่าย ส่วนลำดับ เวลาที่รอ และผลของขั้นก่อนหน้าอยู่บรรทัดนี้ (รายละเอียดทุกขั้นอยู่ใน "ประวัติ")
+function unitNow(q, d, at) {
+  const last = d.tasks.filter(t => !t.void_at).pop(), fix = q.step === 'fix', say = at > 6 ? ['ครบทั้ง 7 ขั้น'] : at < 0 ? [] : [`ขั้นที่ ${at + 1} จาก 7`, fix ? `รอ${esc(unitName('desk'))}แก้ไข` : waitText(q)];
+  if (last && !last.note && at >= 0 && at < 7) say.push(`ผลก่อนหน้า “${esc(resName(last))}” ${thShort(iso(new Date(last.done_at)))}`);
+  return say.length ? `<p class="ustat small muted">${say.filter(Boolean).join(' · ')}</p>` : '';
 }
 const unitNote = t => `<b>${esc(resName(t))}</b>${t.note ? `: ${esc(t.note)}` : ''}<br><span class="small">${esc(unitName(t.unit))} · ${esc(t.by_name)} · ${histTime(t.done_at)}</span>`;
 function unitDraw(q) {
-  const { d } = unitCase, D = d.doc, w = d.who, live = unitOpen(q), k = unitOf(q), mine = live && inUnit(k), good = d.tasks.filter(t => !t.void_at), last = good[good.length - 1], row = (a, b) => b ? `<dt>${a}</dt><dd>${b}</dd>` : '';
+  const { d } = unitCase, D = d.doc, w = d.who, live = unitOpen(q), k = unitOf(q), mine = live && inUnit(k), good = d.tasks.filter(t => !t.void_at), last = good[good.length - 1], row = (a, b) => b ? `<div><dt>${a}</dt><dd>${b}</dd></div>` : '';
   const quote = unitQuote(q, d), money = ['sales', 'head', 'ticket', 'desk'].some(x => inUnit(x));
   $('#unitTitle').textContent = `${q.ref} · ${q.step === 'done' ? 'ครบทุกขั้นแล้ว' : UNIT_STEP[q.step]?.[1] || 'ยังไม่อยู่ในกระบวนการ'}`;
   $('#unitBody').innerHTML = `${unitTrack(q, d)}
-    <dl class="meta">${row('รถ', esc([CARS[q.car].group, CARS[q.car].name].filter(Boolean).join(' ')))}${row('เส้นทาง', `${esc(routeName(q))} (${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'})`)}${row('วันเดินทาง', `${rangeText(q.date, lastDay(q))} (${whenText(q.date)})`)}${row('ผู้เดินทาง', q.people ? `${q.people} คน` : '')}
+    <dl class="ufacts">${row('รถ', esc([CARS[q.car].group, CARS[q.car].name].filter(Boolean).join(' ')))}${row('เส้นทาง', `${esc(routeName(q))} (${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'})`)}${row('วันเดินทาง', `${rangeText(q.date, lastDay(q))} (${whenText(q.date)})`)}${row('ผู้เดินทาง', q.people ? `${q.people} คน` : '')}
       ${row('ผู้เช่า', w ? `${esc(w.name)}${w.org ? ' · ' + esc(w.org) : ''}${w.phone ? '<br>' + telLink(w.phone) : ''}` : '')}${row('วัตถุประสงค์', esc(D?.purpose || ''))}${row('เวลาหรือขบวนที่ขอ', esc(D?.train || ''))}${row('อุปกรณ์ที่นำขึ้นรถ', esc(D?.extras || ''))}${row('ผู้ใช้เก้าอี้รถเข็น', D?.wheel ? `${D.wheel} คน` : '')}
       ${row('ขบวนรถ', esc(D?.train_no || ''))}${row('ประกาศเดินรถเลขที่', esc(D?.notice_no || ''))}${money ? row('ค่าเช่า', baht(q.price)) : ''}</dl>
-    ${last?.note && live ? note(last.next === 'fix' || last.result === 'back' ? 'bad' : 'info', 'send', unitNote(last)) : ''}
+    ${last?.note && live ? (back => note(back ? 'bad' : 'info', back ? 'alert' : 'swap', unitNote(last)))(last.next === 'fix' || last.result === 'back') : ''}
     ${mine ? unitForm(q, d, quote) : live ? note('info', 'clock', `เรื่องนี้อยู่ที่<b>${esc(unitName(k))}</b> ${waitText(q)}`) : q.step === 'done' ? note('ok', 'ok', 'ทุกฝ่ายดำเนินการครบแล้ว ผู้เช่าพิมพ์ใบยืนยันการเดินทางได้') : ''}`;
   const undo = last && last.next === q.step && last.result !== 'move' && inUnit(last.unit) && (q.st === 2 || q.st === 3) && (last.step === 'quote' && last.result === 'send' || Date.now() - new Date(last.done_at) < 864e5), b = (a, icon, t, cls = 'line') => `<button type="button" class="btn small ${cls}" data-uact="${a}">${ic(icon, 16)} ${t}</button>`;
   $('#unitMore').innerHTML = `<div class="actions tight">${quote && money ? b('quote', 'print', 'พิมพ์ใบเสนอราคา') : ''}${b('route', 'print', 'พิมพ์ใบเดินเรื่อง')}${unitLim() ? '' : b('open', 'file', 'เปิดคำขอ')}${undo ? b('undo', 'refresh', `เรียกคืนผล “${esc(resName(last))}”`) : ''}</div>

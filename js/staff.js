@@ -2183,7 +2183,7 @@ function sbPanel() {
   const who = staffWho(), login = staffLogin();
   $('#sbWho').textContent = who; $('#sbLogin').textContent = login;
   $('#who').textContent = who; $('#who').title = who === login ? login : `${who} (${login})`;
-  $('#who').hidden = $('#logoutBtn').hidden = !sbUser;
+  $('#who').hidden = $('#logoutBtn').hidden = $('#sideAcct').hidden = !sbUser; $('#sideWho').textContent = who === login ? login : `${who} (${login})`;
   const adm = isAdmin();   // ส่วนของผู้ดูแลระบบ (ฐานข้อมูลตรวจสิทธิ์อีกชั้น)
   $$('#svNav [data-adm]').forEach(b => b.hidden = !adm); $('#sbRoleNote').hidden = adm; $('#sbAva').textContent = initial(who);
   svShow(svCur);
@@ -2317,7 +2317,7 @@ async function logout(force) {
   try { await sbLogout(); } catch {}
   location.reload();   // กลับไปหน้าเข้าสู่ระบบ
 }
-$('#logoutBtn').onclick = $('#sbLogout').onclick = () => logout();
+$('#logoutBtn').onclick = $('#sideOut').onclick = $('#sbLogout').onclick = () => logout();
 // ไม่มีการใช้งาน 30 นาที: ออกจากระบบเอง (หน้านี้มีชื่อและเบอร์โทรผู้เช่า) · เตือนก่อน 1 นาทีพร้อมปุ่ม "ใช้งานต่อ"
 let IDLE_MS = 30 * 6e4, IDLE_WARN = 6e4, lastUse = Date.now(), idleAsk = false;
 ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(t => document.addEventListener(t, () => { if (!idleAsk) markUse(); }, { passive: true, capture: true }));
