@@ -548,6 +548,24 @@ td input { margin: 0; padding: 6px 8px; text-align: right; min-width: 90px; }
 .timeline li.done::before { background: var(--ok); border-color: var(--ok); }
 .timeline li.now { color: var(--ink); font-weight: 600; }
 .timeline li.now::before { border-color: var(--brand-2); background: var(--brand-2); }
+/* ดำเนินการออนไลน์ (js/online.js) */
+.onsteps { list-style: none; counter-reset: on; margin: 16px 0; padding: 0; }
+.onsteps li { counter-increment: on; position: relative; padding: 0 0 20px 44px; color: var(--muted); }
+.onsteps li::before { content: counter(on); position: absolute; left: 0; top: 0; box-sizing: border-box; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); background: #fff; color: var(--muted); font-size: .875rem; font-weight: 600; line-height: 24px; text-align: center; }
+.onsteps li::after { content: ""; position: absolute; left: 13px; top: 32px; bottom: 4px; width: 2px; background: var(--line); }
+.onsteps li:last-child { padding-bottom: 0; }
+.onsteps li:last-child::after { display: none; }
+.onsteps li > b { color: var(--ink); }
+.onsteps li.done::before { content: "✓"; background: var(--ok); border-color: var(--ok); color: #fff; }
+.onsteps li.now { color: var(--ink); }
+.onsteps li.now::before { background: var(--brand); border-color: var(--brand); color: #fff; }
+.onsteps .actions { margin: 8px 0 0; }
+.onpays { list-style: none; margin: 8px 0 0; padding: 0; }
+.onpays li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.onpays li:last-child { border-bottom: 0; }
+.onqr { margin: 16px 0 0; text-align: center; }
+.onqr .qr { display: inline-block; padding: 8px; border: 1px solid var(--line); border-radius: 8px; opacity: .45; }
+.onqr figcaption { color: var(--bad); font-weight: 600; }
 
 /* ---------- ส่วนท้าย ---------- */
 .foot { margin-top: 56px; padding: 0 0 88px; }   /* ที่ว่างล่างสุด = ปุ่มน้องรางและปุ่มขึ้นบนไม่ทับการ์ด */

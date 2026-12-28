@@ -2,7 +2,9 @@
 // หัวเว็บ: ข้อความและรูปตั้งได้จากหลังบ้าน (ข้อความหน้าเว็บไซต์ → ข้อความบนภาพหน้าแรก) · ไม่ได้ตั้งรูป = Royal Blossom
 //   จำค่าล่าสุดไว้ในเครื่อง เพื่อไม่ให้ข้อความเดิมแวบขึ้นก่อนระหว่างรอฐานข้อมูล
 const HERO_KEY = 'charterHero';
-function heroDraw(h = HERO, own = SITE.heroes?.[0]) {
+// คำอธิบายเริ่มต้นเมื่อเปิดขั้นตอนออนไลน์ (ข้อความที่เจ้าหน้าที่แก้เองใช้ตามที่แก้)
+const heroNow = () => ONLINE.on && HERO.lead === HERO_DEFAULT.lead ? { ...HERO, lead: HERO.lead.replace('ก่อนเดินทางมาติดต่อ', 'และดำเนินการต่อในเว็บไซต์ได้') } : HERO;
+function heroDraw(h = heroNow(), own = SITE.heroes?.[0]) {
   const title = heroTitle(h), h1 = $('.hero h1'), lead = $('.hero .lead'), bg = $('#heroBg'), src = own ? imgUrl(own) : HERO_DEFAULT.img;
   if (h1.dataset.t !== title) { h1.dataset.t = title; h1.innerHTML = title; }
   if (lead.dataset.t !== h.lead) { lead.dataset.t = h.lead; lead.textContent = h.lead; }
@@ -14,7 +16,7 @@ let heroCached = false;
 try { const c = JSON.parse(localStorage.getItem(HERO_KEY)), h = cleanHero(c); if (h) heroCached = true, heroDraw(h, okImg(c.img) ? c.img : ''); } catch {}
 boot('index.html', () => {
   if (lastSync.source !== 'sberr' || !heroCached) heroDraw();   // ติดต่อฐานข้อมูลไม่ได้: คงหัวเว็บที่จำไว้ ไม่เปลี่ยนกลับเป็นค่าเริ่มต้น
-  if (lastSync.source !== 'sberr') try { localStorage.setItem(HERO_KEY, JSON.stringify({ ...HERO, img: SITE.heroes?.[0] || '' })); } catch {}
+  if (lastSync.source !== 'sberr') try { localStorage.setItem(HERO_KEY, JSON.stringify({ ...heroNow(), img: SITE.heroes?.[0] || '' })); } catch {}
   $('#heroStats').innerHTML = heroStats();
   $$('[data-ht]').forEach(e => { const t = homeText(e.dataset.ht); if ((e.dataset.t ?? HOME_FIELDS.find(f => f[0] === e.dataset.ht)[3]) !== t) { e.dataset.t = t; e.textContent = t; } });   // ข้อความที่แก้จากหลังบ้าน
 

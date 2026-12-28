@@ -8,34 +8,36 @@
 <title>ระบบเจ้าหน้าที่ · เช่ารถโดยสารจัดเฉพาะ</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="script" href="js/head.js?v=20261228a">
-<link rel="preload" as="script" href="js/guard.js?v=20261228a">
-<link rel="stylesheet" href="css/style.css?v=20261228a">
-<link rel="stylesheet" href="css/staff.css?v=20261228a">
+<link rel="preload" as="script" href="js/head.js?v=20261229a">
+<link rel="preload" as="script" href="js/guard.js?v=20261229a">
+<link rel="stylesheet" href="css/style.css?v=20261229a">
+<link rel="stylesheet" href="css/staff.css?v=20261229a">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
 <!-- ขอไฟล์ทั้งหมดพร้อมกัน: รายชื่อต้องตรงกับ <script defer> ท้ายหน้า (tests/run.py check ตรวจให้) -->
-<link rel="preload" as="script" href="js/stations.js?v=20261228a">
-<link rel="preload" as="script" href="js/data.js?v=20261228a">
-<link rel="preload" as="script" href="js/icons.js?v=20261228a">
-<link rel="preload" as="script" href="js/core.js?v=20261228a">
-<link rel="preload" as="script" href="js/picker.js?v=20261228a">
-<link rel="preload" as="script" href="js/cloud.js?v=20261228a">
-<link rel="preload" as="script" href="js/stats.js?v=20261228a">
-<link rel="preload" as="script" href="js/visits.js?v=20261228a">
-<link rel="preload" as="script" href="js/evaluate.js?v=20261228a">
-<link rel="preload" as="script" href="js/desk.js?v=20261228a">
-<link rel="preload" as="script" href="js/dash.js?v=20261228a">
-<link rel="preload" as="script" href="js/board.js?v=20261228a">
-<link rel="preload" as="script" href="js/pwmeter.js?v=20261228a">
-<link rel="preload" as="script" href="js/okbtn.js?v=20261228a">
-<link rel="preload" as="script" href="js/micro.js?v=20261228a">
-<link rel="preload" as="script" href="js/upload.js?v=20261228a">
-<link rel="preload" as="script" href="js/staff.js?v=20261228a">
+<link rel="preload" as="script" href="js/stations.js?v=20261229a">
+<link rel="preload" as="script" href="js/data.js?v=20261229a">
+<link rel="preload" as="script" href="js/icons.js?v=20261229a">
+<link rel="preload" as="script" href="js/core.js?v=20261229a">
+<link rel="preload" as="script" href="js/picker.js?v=20261229a">
+<link rel="preload" as="script" href="js/cloud.js?v=20261229a">
+<link rel="preload" as="script" href="js/stats.js?v=20261229a">
+<link rel="preload" as="script" href="js/visits.js?v=20261229a">
+<link rel="preload" as="script" href="js/evaluate.js?v=20261229a">
+<link rel="preload" as="script" href="js/online.js?v=20261229a">
+<link rel="preload" as="script" href="js/desk.js?v=20261229a">
+<link rel="preload" as="script" href="js/onstaff.js?v=20261229a">
+<link rel="preload" as="script" href="js/dash.js?v=20261229a">
+<link rel="preload" as="script" href="js/board.js?v=20261229a">
+<link rel="preload" as="script" href="js/pwmeter.js?v=20261229a">
+<link rel="preload" as="script" href="js/okbtn.js?v=20261229a">
+<link rel="preload" as="script" href="js/micro.js?v=20261229a">
+<link rel="preload" as="script" href="js/upload.js?v=20261229a">
+<link rel="preload" as="script" href="js/staff.js?v=20261229a">
 <link rel="preconnect" href="https://vrqmzvtslpmfoetushpj.supabase.co" crossorigin>
 <link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous">
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous">
-<script src="js/head.js?v=20261228a"></script>
-<script src="js/guard.js?v=20261228a"></script>
+<script src="js/head.js?v=20261229a"></script>
+<script src="js/guard.js?v=20261229a"></script>
 <link rel="icon" href="photos/school-logo-160.webp">
 </head>
 <body>
@@ -400,6 +402,15 @@
             <label style="max-width:420px">ชื่อเว็บไซต์ <span class="hint">แสดงข้างตราทุกหน้า ไม่เกิน 40 ตัวอักษร</span><input name="brand" maxlength="40" required></label>
             <label class="check" style="margin-top:16px"><input type="checkbox" role="switch" class="sw" name="demoOn"> แสดงแถบแจ้งต้นแบบด้านบนทุกหน้า</label>
             <p class="small muted" style="margin:4px 0 0">ข้อความในแถบ: “ต้นแบบโครงงานเพื่อการศึกษา ไม่ใช่เว็บไซต์ของการรถไฟแห่งประเทศไทย ไม่สามารถใช้จองจริงได้” เมื่อปิดแถบ ข้อความนี้จะย้ายไปอยู่ท้ายหน้าแทน</p>
+          </div>
+          <div class="card" style="margin-bottom:20px" id="netCard">
+            <h3 aria-level="2">ขั้นตอนออนไลน์ (ทดลอง)</h3>
+            <p class="small muted" style="margin-top:0">เป็นขั้นตอนที่โครงงานเสนอ ยังไม่ใช่ระเบียบของการรถไฟฯ มีผลเมื่อกดเผยแพร่</p>
+            <label class="check"><input type="checkbox" role="switch" class="sw" name="netOn"> <span>ยื่นหนังสือ ขอเลื่อน ขอยกเลิก และรับเอกสารในหน้าติดตามสถานะ <span class="hint">ผู้เช่าไม่ต้องไปที่สถานี</span></span></label>
+            <label class="check" style="margin-top:12px"><input type="checkbox" role="switch" class="sw" name="netPay"> <span>ชำระเงินทดลอง <span class="hint">ไม่มีการรับเงินจริง · เมื่อคำขอซ้อนกัน ระบบจัดลำดับผู้ที่ชำระมัดจำก่อน หากปิด จะเรียงตามเวลาที่ส่งคำขอ</span></span></label>
+            <label class="check" style="margin-top:12px"><input type="checkbox" role="switch" class="sw" name="netMail"> <span>ส่งใบประเมินเบื้องต้นและแจ้งความคืบหน้าทางอีเมล <span class="hint">ส่งเมื่อผู้เช่ากรอกอีเมลไว้ ต้องตั้งค่าอีเมลก่อน</span></span></label>
+            <p class="small" id="netOld" hidden>ยังเปิดไม่ได้ ต้องเข้าสู่ระบบ และรัน supabase/schema.sql รุ่นใหม่ก่อน</p>
+            <div class="actions" style="margin:12px 0 0"><button type="button" class="btn line small" id="mailOpen" hidden><i data-ic="send"></i> ตั้งค่าอีเมล</button></div>
           </div>
           <div class="card" style="margin-bottom:20px">
             <h3 aria-level="2" id="footHead">รูปแบบส่วนท้ายเว็บไซต์</h3>
@@ -913,7 +924,7 @@
   <div id="payList"></div>
   <form id="payForm" autocomplete="off" novalidate>
     <h3>เพิ่มรายการ</h3>
-    <div class="pjgrid"><label>ประเภท <select name="kind"><option value="deposit">รับมัดจำ</option><option value="balance">รับส่วนที่เหลือ</option><option value="refund">คืนเงินผู้เช่า</option></select></label>
+    <div class="pjgrid"><label>ประเภท <select name="kind"><option value="deposit">รับมัดจำ</option><option value="balance">รับส่วนที่เหลือ</option><option value="fee">รับค่าธรรมเนียมเลื่อนวัน</option><option value="refund">คืนเงินผู้เช่า</option></select></label>
       <label>จำนวนเงิน (บาท) <input type="number" name="amount" min="1" step="1" inputmode="numeric"></label><label>วันที่รับหรือคืนเงิน <input type="date" name="on"></label>
       <label>เลขที่ใบเสร็จหรือเลขอ้างอิงการโอน <span class="hint">(ถ้ามี)</span> <input name="doc" maxlength="40"></label></div>
     <label>หมายเหตุ <span class="hint">(ถ้ามี)</span> <input name="note" maxlength="120"></label>
@@ -921,6 +932,33 @@
     <div id="payRes" role="alert"></div>
     <div class="actions"><button class="btn grad" id="paySave" type="submit"><i data-ic="ok"></i> บันทึกรายการ</button><button type="button" class="btn line" id="payClose">ปิด</button></div>
   </form>
+</dialog>
+
+<dialog id="apprDlg" aria-labelledby="apprTitle">
+  <h2 id="apprTitle" style="margin-top:0">บันทึกการอนุมัติ</h2>
+  <p id="apprInfo"></p>
+  <form id="apprForm" autocomplete="off" novalidate>
+    <label>ขบวนรถ <span class="hint">(ถ้ามี) เช่น พ่วงขบวน 75</span> <input name="train" maxlength="60"></label>
+    <label style="margin-top:12px">ประกาศเดินรถเลขที่ <span class="hint">(ถ้ามี)</span> <input name="notice" maxlength="60"></label>
+    <p class="small muted">บันทึกเมื่อได้รับอนุมัติแล้ว ผู้เช่าเห็นผลทันที และเริ่มนับกำหนดชำระส่วนที่เหลือ ใช้เพื่อการทดลองเท่านั้น</p>
+    <div id="apprRes" role="alert"></div>
+    <div class="actions"><button class="btn grad" id="apprSave" type="submit"><i data-ic="ok"></i> บันทึก</button><button type="button" class="btn line" id="apprClose">ปิด</button></div>
+  </form>
+</dialog>
+
+<dialog id="mailDlg" class="pjdlg" aria-labelledby="mailTitle">
+  <h2 id="mailTitle" style="margin-top:0">ตั้งค่าอีเมล</h2>
+  <div id="mailState"></div>
+  <form id="mailForm" autocomplete="off" novalidate>
+    <label>ที่อยู่สคริปต์ <span class="hint">จาก Google Apps Script ลงท้ายด้วย /exec</span> <input name="url" type="url" maxlength="300" placeholder="https://script.google.com/macros/s/…/exec"></label>
+    <label style="margin-top:12px">ที่อยู่เว็บไซต์ <span class="hint">ใช้ทำลิงก์ติดตามสถานะในอีเมล</span> <input name="site" type="url" maxlength="200"></label>
+    <div class="actions"><button class="btn grad" type="submit"><i data-ic="ok"></i> บันทึก</button><button type="button" class="btn line" id="mailNew">สร้างรหัสใหม่</button></div>
+    <div id="mailKey"></div>
+    <label>ส่งข้อความทดสอบไปที่ <input name="to" type="email" maxlength="120" autocomplete="email"></label>
+    <div id="mailRes" role="status"></div>
+    <div class="actions"><button type="button" class="btn line" id="mailTest"><i data-ic="send"></i> ส่งทดสอบ</button><button type="button" class="btn line" id="mailClose">ปิด</button></div>
+  </form>
+  <div id="mailLogs"></div>
 </dialog>
 
 <dialog id="moveDlg" aria-labelledby="moveTitle">
@@ -995,23 +1033,25 @@
   <div id="findRes" role="listbox" aria-label="ผลการค้นหา"></div>
   <p class="small muted findkeys"><kbd>↑</kbd><kbd>↓</kbd> เลือก <kbd>Enter</kbd> เปิด <kbd>Esc</kbd> ปิด</p>
 </dialog>
-<script defer src="js/stations.js?v=20261228a"></script>
-<script defer src="js/data.js?v=20261228a"></script>
-<script defer src="js/icons.js?v=20261228a"></script>
+<script defer src="js/stations.js?v=20261229a"></script>
+<script defer src="js/data.js?v=20261229a"></script>
+<script defer src="js/icons.js?v=20261229a"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-<script defer src="js/core.js?v=20261228a"></script>
-<script defer src="js/picker.js?v=20261228a"></script>
-<script defer src="js/cloud.js?v=20261228a"></script>
-<script defer src="js/stats.js?v=20261228a"></script>
-<script defer src="js/visits.js?v=20261228a"></script>
-<script defer src="js/evaluate.js?v=20261228a"></script>
-<script defer src="js/desk.js?v=20261228a"></script>
-<script defer src="js/dash.js?v=20261228a"></script>
-<script defer src="js/board.js?v=20261228a"></script>
-<script defer src="js/pwmeter.js?v=20261228a"></script>
-<script defer src="js/okbtn.js?v=20261228a"></script>
-<script defer src="js/micro.js?v=20261228a"></script>
-<script defer src="js/upload.js?v=20261228a"></script>
-<script defer src="js/staff.js?v=20261228a"></script>
+<script defer src="js/core.js?v=20261229a"></script>
+<script defer src="js/picker.js?v=20261229a"></script>
+<script defer src="js/cloud.js?v=20261229a"></script>
+<script defer src="js/stats.js?v=20261229a"></script>
+<script defer src="js/visits.js?v=20261229a"></script>
+<script defer src="js/evaluate.js?v=20261229a"></script>
+<script defer src="js/online.js?v=20261229a"></script>
+<script defer src="js/desk.js?v=20261229a"></script>
+<script defer src="js/onstaff.js?v=20261229a"></script>
+<script defer src="js/dash.js?v=20261229a"></script>
+<script defer src="js/board.js?v=20261229a"></script>
+<script defer src="js/pwmeter.js?v=20261229a"></script>
+<script defer src="js/okbtn.js?v=20261229a"></script>
+<script defer src="js/micro.js?v=20261229a"></script>
+<script defer src="js/upload.js?v=20261229a"></script>
+<script defer src="js/staff.js?v=20261229a"></script>
 </body>
 </html>

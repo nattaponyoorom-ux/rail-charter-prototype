@@ -56,12 +56,12 @@ const imgUrl = f => /^(https?:|data:|img\/|photos\/)/.test(f) ? f
   : f.includes('/') ?`https://raw.githubusercontent.com/${GITHUB.owner}/${GITHUB.repo}/${GITHUB.branch}/${f}`
   : SITE.img + f;
 // คำถามพบบ่อย: ตัวเลขที่เจ้าหน้าที่แก้ได้ (มัดจำ, เวลารอ) ใช้ค่าปัจจุบันจาก RULES
-const faqNow = (list = FAQ) => list.map(([q, a]) => [q, a.replace('เงินมัดจำ 50%', `เงินมัดจำ ${RULES.depositPct}%`).replace('ไม่คิดค่าบริการ 24 ชั่วโมง', `ไม่คิดค่าบริการ ${RULES.waitHours} ชั่วโมง`)]);
+const faqNow = (list = FAQ) => list.map(([q, a]) => [q, (ONLINE.on ? a.replace('ยื่นหนังสือขอเช่าฉบับจริงพร้อมเงินมัดจำ', `ยื่นหนังสือขอเช่า${ONLINE.pay ? 'และชำระเงินมัดจำ (ทดลอง) ' : ''}ในหน้าติดตามสถานะ`) : a).replace('เงินมัดจำ 50%', `เงินมัดจำ ${RULES.depositPct}%`).replace('ไม่คิดค่าบริการ 24 ชั่วโมง', `ไม่คิดค่าบริการ ${RULES.waitHours} ชั่วโมง`)]);
 // คำถามทั้งหมดที่น้องรางใช้ตอบ: ที่แสดงบนหน้าเว็บ + คำถามอื่น + เรื่องที่ตัวเลขมาจาก RULES
 const faqAll = () => { const R = RULES; return [...faqNow(), ...faqNow(FAQ_BOT),
   ...(R.replyDays ? [['หลังส่งคำขอ จะได้รับคำตอบเมื่อใด', `เจ้าหน้าที่จะตรวจสอบรถว่าง แล้วยืนยันหรือแจ้งว่าไม่สามารถยืนยันได้ ภายใน ${R.replyDays} วันทำการ นับจากวันที่ส่งคำขอ ตรวจสอบสถานะได้ที่หน้าติดตามสถานะ`]] : []),
-  ['หากมีผู้ขอรถเดียวกันในวันเดียวกัน ผู้ใดได้คิวก่อน', `เจ้าหน้าที่พิจารณาตามลำดับเวลาที่ส่งคำขอ และโทรศัพท์ยืนยันกับผู้เช่าก่อนยืนยันคิว หากรถเต็มแล้ว คำขอจะอยู่ในคิวสำรอง เมื่อมีรถว่าง เจ้าหน้าที่จะติดต่อตามลำดับ กรุณาตอบกลับภายใน ${R.offerDays} วันทำการ ตรวจสอบลำดับได้ที่หน้าติดตามสถานะ`],
-  ['หากต้องการเลื่อนหรือยกเลิกการเดินทาง ต้องดำเนินการอย่างไร', `แจ้งเป็นลายลักษณ์อักษรอย่างน้อย ${R.cancelDays} วันก่อนเดินทาง เลื่อนหรือเปลี่ยนได้ 1 ครั้ง ค่าธรรมเนียม ${baht(R.changeFee)} ต่อคัน ส่วนการยกเลิกคิดค่าธรรมเนียม ${R.cancelPct}% ของค่าเช่า (ไม่ต่ำกว่าคันละ ${baht(R.cancelMin)})`],
+  ['หากมีผู้ขอรถเดียวกันในวันเดียวกัน ผู้ใดได้คิวก่อน', `เจ้าหน้าที่พิจารณา${orderText()} และโทรศัพท์ยืนยันกับผู้เช่าก่อนยืนยันคิว หากรถเต็มแล้ว คำขอจะอยู่ในคิวสำรอง เมื่อมีรถว่าง เจ้าหน้าที่จะติดต่อตามลำดับ กรุณาตอบกลับภายใน ${R.offerDays} วันทำการ ตรวจสอบลำดับได้ที่หน้าติดตามสถานะ`],
+  ['หากต้องการเลื่อนหรือยกเลิกการเดินทาง ต้องดำเนินการอย่างไร', `${ONLINE.on ? 'ส่งเรื่องในหน้าติดตามสถานะ' : 'แจ้งเป็นลายลักษณ์อักษร'}อย่างน้อย ${R.cancelDays} วันก่อนเดินทาง เลื่อนหรือเปลี่ยนได้ 1 ครั้ง ค่าธรรมเนียม ${baht(R.changeFee)} ต่อคัน ส่วนการยกเลิกคิดค่าธรรมเนียม ${R.cancelPct}% ของค่าเช่า (ไม่ต่ำกว่าคันละ ${baht(R.cancelMin)})`],
   ['หากลืมเลขอ้างอิง ต้องดำเนินการอย่างไร', `เครื่องที่ใช้ส่งคำขอจะมีรายการคำขอในหน้าติดตามสถานะ หากใช้เครื่องอื่น กรุณาติดต่อเจ้าหน้าที่ โทร. ${telText()} พร้อมแจ้งชื่อ หมายเลขโทรศัพท์ และวันเดินทาง`],
 ]; };
 // หัวเว็บหน้าแรก: ใช้ทั้งหน้าแรกและภาพตัวอย่างในหลังบ้าน จึงหน้าตาเหมือนกันเสมอ
@@ -166,6 +166,8 @@ const normPhone = v => {
 };
 // หมายเลขที่รูปแบบถูกแต่เป็นเลขเดียวกันทั้งหมด (0999999999): ไม่รับจากหน้าเว็บ (ฐานข้อมูลตรวจซ้ำ: BAD_TEL) · เจ้าหน้าที่รับแทนได้
 const fakePhone = p => /^0(\d)\1+$/.test(p);
+// อีเมล 1 ที่อยู่ (กติกาเดียวกับ submit_request ใน supabase/schema.sql)
+const okEmail = v => v.length <= 120 && /^[A-Za-z0-9._%+-]{1,64}@([A-Za-z0-9-]+\.)+[A-Za-z]{2,}$/.test(v);
 const telError = v => { const p = normPhone(v); return !p ? 'กรุณากรอกหมายเลขโทรศัพท์ 9–10 หลัก' : fakePhone(p) ? 'กรุณากรอกหมายเลขโทรศัพท์ที่ใช้ติดต่อได้จริง' : ''; };
 // เลขอ้างอิง → DEMO-XXXXXX (ไม่พิมพ์ DEMO ก็ได้ ตัวเล็กก็ได้) · รูปแบบอื่นคืนตามที่พิมพ์
 const normRef = v => {
@@ -189,6 +191,8 @@ function workdaysBetween(from, to) { let n = 0; for (let d = addDays(from, 1); d
 // วันทำการที่ n นับจากวัน d (ไม่นับวัน d เอง)
 function addWorkdays(d, n) { let x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); while (n > 0) { x = addDays(x, 1); if (isWorkday(x)) n--; } return x; }
 // กำหนดที่เจ้าหน้าที่ควรตอบคำขอที่ยังรอยืนยัน = วันที่ส่ง + RULES.replyDays วันทำการ · ไม่รู้เวลาส่ง หรือปิดเป้าหมาย (0) = null
+// ชำระส่วนที่เหลือภายใน = payDays วันทำการหลังวันที่ได้รับอนุมัติ (ไม่ช้ากว่าวันเดินทาง) · ยังไม่บันทึกการอนุมัติ = ว่าง
+const apprDue = q => { if (!q.appr) return ''; const d = iso(addWorkdays(toDate(BKK_DAY.format(new Date(q.appr))), RULES.payDays)); return d > q.date ? q.date : d; };
 function replyBy(q) {
   if (!RULES.replyDays || !q || q.st !== 0 || !q.at || q.wait) return null;   // ผู้เช่าขอรอคิวสำรองแล้ว = ได้รับคำตอบแล้ว ไม่นับว่าเกินกำหนด
   const t = new Date(q.at);
@@ -267,21 +271,24 @@ function freeSpan(car, from, to, except) {
   for (const d of daysOf(from, to || from)) { const l = capOn(car, d) - used(car, d, except); if (l < best.left) best = { left: l, day: d, closed: isClosed(car, d) }; }
   return best;
 }
-// ---------- ลำดับการพิจารณา: ส่งก่อน ได้พิจารณาก่อน (กติกาเดียวกับ queue_ahead ใน supabase/schema.sql แก้ต้องแก้คู่กัน) ----------
-// สรุปคิวครั้งเดียวต่อข้อมูลชุดหนึ่ง: held = จำนวนคิวที่ยืนยันแล้วต่อรถต่อวัน · wait = คำขอที่รอยืนยันและยังไม่ถึงวันเดินทาง เรียงตามเวลาที่ส่ง
-let qxRaw = null, qxDay = '', qx = { held: new Map(), wait: [] };
+// ---------- ลำดับการพิจารณา (กติกาเดียวกับ queue_ahead ใน supabase/schema.sql แก้ต้องแก้คู่กัน) ----------
+//   เปิดการชำระเงินทดลอง: ผู้ที่ชำระมัดจำแล้วอยู่ก่อน เรียงตามเวลาที่ชำระ จากนั้นเรียงตามเวลาที่ส่ง · ปิด: เรียงตามเวลาที่ส่งอย่างเดียว
+// สรุปคิวครั้งเดียวต่อข้อมูลชุดหนึ่ง: held = จำนวนคิวที่ยืนยันแล้วต่อรถต่อวัน · wait = คำขอที่รอยืนยันและยังไม่ถึงวันเดินทาง เรียงตามลำดับการพิจารณา
+let qxRaw = null, qxDay = '', qxPay = false, qx = { held: new Map(), wait: [] };
 function queueIndex() {
   const now = iso(today()); let raw = null; try { raw = localStorage.getItem(KEY); } catch {}
-  if (raw !== null && raw === qxRaw && now === qxDay) return qx;
-  const all = load(), held = new Map(); qxRaw = raw; qxDay = now;
+  if (raw !== null && raw === qxRaw && now === qxDay && qxPay === ONLINE.pay) return qx;
+  const all = load(), held = new Map(); qxRaw = raw; qxDay = now; qxPay = ONLINE.pay;
   all.filter(holds).forEach(q => tripDays(q).forEach(d => { const k = q.car + '|' + d; held.set(k, (held.get(k) || 0) + 1); }));
   return qx = { held, wait: all.filter(q => q.st === 0 && q.date > now).sort((a, b) => sentFirst(a, b) ? -1 : 1) };
 }
-const sentFirst = (a, b) => (a.at || '9') === (b.at || '9') ? a.ref < b.ref : (a.at || '9') < (b.at || '9');   // ไม่รู้เวลาส่ง = ท้ายสุด
+const paidKey = q => ONLINE.pay && q.dep || '9';
+const sentFirst = (a, b) => paidKey(a) !== paidKey(b) ? paidKey(a) < paidKey(b) : (a.at || '9') === (b.at || '9') ? a.ref < b.ref : (a.at || '9') < (b.at || '9');   // ไม่รู้เวลาส่ง = ท้ายสุด
+const orderText = () => ONLINE.pay ? 'โดยเรียงผู้ที่ชำระเงินมัดจำ (ทดลอง) ก่อน แล้วจึงเรียงตามเวลาที่ส่งคำขอ' : 'ตามลำดับเวลาที่ส่ง';
 const heldOn = (car, day) => queueIndex().held.get(car + '|' + day) || 0;
 const roomOn = (car, day) => capOn(car, day) - heldOn(car, day);
 const waitingIn = (car, from, to, except) => queueIndex().wait.filter(x => x.car === +car && x.ref !== except && x.date <= (to || from) && lastDay(x) >= from);
-// ลำดับของคำขอที่รอยืนยัน → { full = รถเต็มแล้ว (เป็นคิวสำรอง), no, total = ลำดับที่เท่าใดจากกี่คำขอที่ต้องการรถเดียวกัน, by = คำขอที่ส่งมาก่อนและจะไม่ได้รถถ้ายืนยันคำขอนี้ก่อน }
+// ลำดับของคำขอที่รอยืนยัน → { full = รถเต็มแล้ว (เป็นคิวสำรอง), no, total = ลำดับที่เท่าใดจากกี่คำขอที่ต้องการรถเดียวกัน, by = คำขอที่อยู่ลำดับก่อนและจะไม่ได้รถถ้ายืนยันคำขอนี้ก่อน }
 function queueSpot(q) {
   if (!q || q.st !== 0) return null;
   const days = tripDays(q), full = days.some(d => roomOn(q.car, d) <= 0), R = waitingIn(q.car, q.date, lastDay(q), q.ref);
@@ -347,7 +354,7 @@ const unsentMine = () => { if (typeof SB_ON === 'undefined' || !SB_ON) return []
 const unsentWarn = () => { const n = unsentMine().length; return n ? ` มีคำขอที่ยังส่งไม่สำเร็จ ${n} รายการ ซึ่งจะถูกลบและไม่สามารถส่งซ้ำได้` : ''; };
 function forgetMine() {
   const refs = new Set(mineRefs()), gone = new Set(unsentMine().map(q => q.ref));
-  save(load().filter(q => !gone.has(q.ref)).map(q => { if (!q.pub && !refs.has(q.ref)) return q; const { name, org, phone, msg, dbc, ...rest } = q; return rest; }));
+  save(load().filter(q => !gone.has(q.ref)).map(q => { if (!q.pub && !refs.has(q.ref)) return q; const { name, org, phone, msg, email, dbc, ...rest } = q; return rest; }));
   try { localStorage.removeItem(MINE); localStorage.removeItem('charterRated'); localStorage.removeItem('charterLast'); localStorage.removeItem('railChat'); sessionStorage.removeItem('charterDraft'); sessionStorage.removeItem('charterTrip'); sessionStorage.setItem('charterForgot', Date.now()); } catch {}
   window.helperForget?.();
 }
@@ -383,7 +390,7 @@ function icsFor(q) {
     const fee = `ค่าธรรมเนียมยกเลิกประมาณ ${baht(T.fee)} · ค่าธรรมเนียมเลื่อน ${baht(RULES.changeFee)} ต่อครั้ง\n`;
     if (canCancel && canChange && T.cancelBy === T.changeBy) lines.push(...event('cancel', T.cancelBy, T.cancelBy, `วันสุดท้ายแจ้งยกเลิกหรือขอเลื่อน ${q.ref}`, fee + note, '-P2D'));
     else {
-      if (canChange) lines.push(...event('change', T.changeBy, T.changeBy, `วันสุดท้ายขอเลื่อน (ยื่นหนังสือ) ${q.ref}`, fee + note, '-P2D'));
+      if (canChange) lines.push(...event('change', T.changeBy, T.changeBy, `วันสุดท้ายขอเลื่อน${ONLINE.on ? '' : ' (ยื่นหนังสือ)'} ${q.ref}`, fee + note, '-P2D'));
       if (canCancel) lines.push(...event('cancel', T.cancelBy, T.cancelBy, `วันสุดท้ายยกเลิกแบบคืนเงิน ${q.ref}`, fee + note, '-P2D'));
     }
   }
@@ -416,8 +423,8 @@ function termsHTML(q) {
   rows.push(['ยกเลิกหลังยืนยันคิว', T.cancelBy >= now
     ? `แจ้งภายใน <b>${thDate(T.cancelBy)}</b><br>ค่าธรรมเนียมประมาณ <b>${baht(T.fee)}</b> <span class="small muted">(${RULES.cancelPct}% ของค่าเช่า ไม่ต่ำกว่า ${baht(RULES.cancelMin)}) พ้นกำหนดไม่คืนค่าเช่า</span>`
     : 'พ้นกำหนดยกเลิกแบบคืนเงินแล้ว']);
-  rows.push(['ขอเลื่อนวันเดินทาง (หลังยื่นหนังสือแล้ว)', T.changeBy >= now
-    ? `เลื่อนได้ 1 ครั้ง แจ้งเป็นหนังสือภายใน <b>${thDate(T.changeBy)}</b><br>ค่าธรรมเนียม <b>${baht(RULES.changeFee)}</b> ต่อคัน`
+  rows.push([ONLINE.on ? 'ขอเลื่อนวันเดินทาง (หลังยืนยันคิว)' : 'ขอเลื่อนวันเดินทาง (หลังยื่นหนังสือแล้ว)', T.changeBy >= now
+    ? `เลื่อนได้ 1 ครั้ง ${ONLINE.on ? 'ส่งเรื่องในหน้าติดตามสถานะ' : 'แจ้งเป็นหนังสือ'}ภายใน <b>${thDate(T.changeBy)}</b><br>ค่าธรรมเนียม <b>${baht(RULES.changeFee)}</b> ต่อคัน`
     : 'พ้นกำหนดขอเลื่อนแล้ว']);
   return `<section class="terms" aria-labelledby="termsH-${q.ref}"><h3 id="termsH-${q.ref}">กรณีเปลี่ยนแปลงแผน · กำหนดสำคัญของการเดินทางนี้</h3>
     <table aria-labelledby="termsH-${q.ref}"><tbody>${rows.map(([h, t]) => `<tr><th scope="row">${h}</th><td>${t}</td></tr>`).join('')}</tbody></table>
@@ -467,22 +474,24 @@ function quoteHTML(q) {
 }
 
 // ---------- ร่างหนังสือขอเช่า (ลดงานพิมพ์ของผู้เช่าและเจ้าหน้าที่) ----------
-function letterHTML(q) {
+// d = หนังสือที่ยื่นทางออนไลน์ (booking_docs) · ไม่มี = ร่างสำหรับพิมพ์และลงนาม
+function letterHTML(q, d = null) {
+  if (d && !d.signed_at) d = null;
   const thDate = s => toDate(s).toLocaleDateString('th-TH', { dateStyle: 'long' });   // หนังสือถึงการรถไฟฯ เป็นไทยเสมอ ไม่ตามภาษาที่เลือก
-  const C = CARS[q.car], blank = '..............................';
-  const who = q.org ? esc(q.org) : (q.name ? esc(q.name) : blank);
+  const C = CARS[q.car], blank = '..............................', name = d?.signer || q.name;
+  const who = q.org ? esc(q.org) : (name ? esc(name) : blank);
   return `<article class="letter" lang="th" translate="no">
-    <p class="r">เขียนที่ ${q.org ? esc(q.org) : blank}<br>วันที่ ${blank}</p>
+    <p class="r">เขียนที่ ${q.org ? esc(q.org) : d ? 'ยื่นทางเว็บไซต์ (ทดลอง)' : blank}<br>วันที่ ${d ? thDate(BKK_DAY.format(new Date(d.signed_at))) : blank}</p>
     <p><b>เรื่อง</b> ขอเช่าเหมาคันรถโดยสาร<br><b>เรียน</b> ผู้อำนวยการฝ่ายบริการโดยสาร การรถไฟแห่งประเทศไทย<br>
     <b>สิ่งที่ส่งมาด้วย</b> ใบประเมินราคาเบื้องต้น เลขอ้างอิง ${q.ref}</p>
     <p class="indent">ด้วย ${who} มีความประสงค์ขอเช่า${/^[A-Za-z]/.test(C.name) ? ' ' : ''}${C.name}${C.group && C.group !== C.name ? ` (${C.group})` : ''} จำนวน 1 ${C.unit}
     เดินทาง${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'} จาก${esc(sName(oriName(q)))} ถึง ${q.stn ? esc(sName(destName(q))) : esc(destName(q))}
     ${q.trip ? `ไปวันที่ ${thDate(q.date)} กลับวันที่ ${thDate(lastDay(q))}` : `ในวันที่ ${thDate(q.date)}`}${q.people ? ` ผู้เดินทางประมาณ ${q.people} คน` : ''}
-    ค่าเช่าตามใบประเมิน ${baht(q.price)} พร้อมนี้ได้วางเงินมัดจำร้อยละ ${RULES.depositPct} จำนวน ${baht(termsOf(q).deposit)}</p>
-    <p>วัตถุประสงค์ ${blank}${blank}<br>เวลาหรือขบวนที่ต้องการ ${blank}${blank}<br>เครื่องเสียง อาหาร และอุปกรณ์ที่นำขึ้นรถ ${blank}<br>ผู้ใช้เก้าอี้รถเข็นหรือต้องการความช่วยเหลือ .......... คน</p>
+    ค่าเช่าตามใบประเมิน ${baht(q.price)} ${d ? `โดย${q.dep ? 'ได้ชำระ' : 'จะชำระ'}เงินมัดจำผ่านระบบทดลอง` : 'พร้อมนี้ได้วางเงินมัดจำ'}ร้อยละ ${RULES.depositPct} จำนวน ${baht(termsOf(q).deposit)}</p>
+    <p>วัตถุประสงค์ ${d ? esc(d.purpose) : blank + blank}<br>เวลาหรือขบวนที่ต้องการ ${d ? esc(d.train) || '-' : blank + blank}<br>เครื่องเสียง อาหาร และอุปกรณ์ที่นำขึ้นรถ ${d ? esc(d.extras) || '-' : blank}<br>ผู้ใช้เก้าอี้รถเข็นหรือต้องการความช่วยเหลือ ${d ? d.wheel : '..........'} คน</p>
     <p class="indent">จึงเรียนมาเพื่อโปรดพิจารณา</p>
-    <p class="c" style="margin-top:32px">ขอแสดงความนับถือ<br><br><br>(${q.name ? esc(q.name) : blank})<br>ตำแหน่ง ${blank}</p>
-    <p class="small">ผู้ติดต่อ ${q.name ? esc(q.name) : blank} โทร. ${q.phone ? esc(q.phone) : blank}</p>
+    <p class="c" style="margin-top:32px">ขอแสดงความนับถือ<br>${d ? '' : '<br><br>'}(${name ? esc(name) : blank})<br>${d ? `${d.title ? `ตำแหน่ง ${esc(d.title)}<br>` : ''}<span class="small">ยืนยันทางเว็บไซต์เมื่อ ${nbsp(new Date(d.signed_at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' }))} (ระบบทดลอง)</span>` : `ตำแหน่ง ${blank}`}</p>
+    <p class="small">ผู้ติดต่อ ${name ? esc(name) : blank} โทร. ${q.phone ? esc(q.phone) : d ? 'ตามที่ให้ไว้ในคำขอ' : blank}</p>
   </article>`;
 }
 
@@ -752,6 +761,7 @@ function siteBits() {
   }
   const fc = $('#footContact'); if (fc) fc.innerHTML = `${esc(SITE.office)}<br>โทร. ${officeTel()}`;
   $$('.tel').forEach(e => e.innerHTML = officeTel());
+  $$('[data-online]').forEach(e => { const k = e.dataset.online; e.hidden = k === 'off' ? ONLINE.on : !ONLINE[k]; });   // ข้อความคนละแบบเมื่อเปิดหรือปิดขั้นตอนออนไลน์
   $$('[data-survey]').forEach(e => e.hidden = !SURVEY.open);   // แสดงเมื่อหลังบ้านเปิดรับแบบประเมิน
   $$('.discount').forEach(e => e.textContent = `${DISCOUNT_NOTE()} โทร. ${telText()}`);   // หมายเหตุส่วนลด (ทุกหน้าที่มี)
 }

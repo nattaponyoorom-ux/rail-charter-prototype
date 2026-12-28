@@ -20,7 +20,7 @@ boot('track.html', () => {
     if (box.hidden) { box.dataset.sig = ''; return; }
     // ไม่วาดซ้ำถ้าไม่มีอะไรเปลี่ยน (อัปเดตสดแล้วไม่ล้างวันใหม่ที่ผู้เช่ากำลังเลือก) · ผลตรวจคิวของวันใหม่ยังคำนวณใหม่เสมอ
     const now = iso(today()), spot = q.st === 0 && q.pub && q.date > now ? queueSpot(q) : null, alts = spot?.full ? nearbyFree(q.car, q.date, nights(q), q.ref) : [];
-    const sig = [JSON.stringify(spot), q.wait, alts, q.ref, q.st, q.pub, q.at, q.date, q.back, q.price, q.car, q.trip, q.stn, q.ori, iso(today()), JSON.stringify(RULES)].join('|');
+    const sig = [JSON.stringify(ONLINE), q.dep, q.doc, q.appr, q.bal, JSON.stringify(spot), q.wait, alts, q.ref, q.st, q.pub, q.at, q.date, q.back, q.price, q.car, q.trip, q.stn, q.ori, iso(today()), JSON.stringify(RULES)].join('|');
     if (box.dataset.sig === sig) { drawChg(q); return; }
     box.dataset.sig = sig;
     const T = termsOf(q), due = T.due, deposit = T.deposit, cancelBy = T.cancelBy, fee = T.fee;
@@ -34,23 +34,26 @@ boot('track.html', () => {
     else if (q.st < 2) {
       if (!q.pub && q.st === 0) items.push(`${canResend(q) ? 'กดปุ่ม “ส่งคำขออีกครั้ง” ด้านบน หรือ' : ''}โทรศัพท์แจ้งเลขอ้างอิงแก่เจ้าหน้าที่ ${officeTel()}`);
       else if (spot?.full) {   // รถเต็มแล้ว: คิวสำรองเรียงตามเวลาที่ส่ง ผู้เช่าแจ้งเจ้าหน้าที่ว่าจะรอหรือเปลี่ยนวัน
-        items.push(`<b>ขณะนี้รถ${freeSpan(q.car, q.date, lastDay(q), q.ref).closed ? 'ปิดให้บริการ' : 'เต็ม'}ในวันที่ท่านขอ คำขอนี้อยู่ในคิวสำรอง ลำดับที่ ${spot.no}</b> เมื่อมีรถว่าง เจ้าหน้าที่จะติดต่อตามลำดับเวลาที่ส่งคำขอ`);
+        items.push(`<b>ขณะนี้รถ${freeSpan(q.car, q.date, lastDay(q), q.ref).closed ? 'ปิดให้บริการ' : 'เต็ม'}ในวันที่ท่านขอ คำขอนี้อยู่ในคิวสำรอง ลำดับที่ ${spot.no}</b> เมื่อมีรถว่าง เจ้าหน้าที่จะติดต่อ${ONLINE.pay ? 'ตามลำดับการพิจารณา' : 'ตามลำดับเวลาที่ส่งคำขอ'}`);
         items.push(q.wait ? `เจ้าหน้าที่บันทึกแล้วว่าท่านขอรอคิวสำรอง เมื่อได้รับการติดต่อ กรุณาตอบกลับภายใน <b>${RULES.offerDays} วันทำการ</b>` : `หากประสงค์จะรอคิวสำรองหรือเปลี่ยนวันเดินทาง กรุณาโทรศัพท์แจ้งเจ้าหน้าที่ ${officeTel()}`);
         if (alts.length) items.push(`วันที่ใกล้เคียงที่ยังว่าง: <b>${alts.map(d => thDate(d)).join(', ')}</b>`);
       } else if (q.st === 0) {
         items.push(q.wait ? 'ขณะนี้มีรถว่างในวันที่ท่านขอแล้ว เจ้าหน้าที่จะติดต่อท่านตามลำดับคิวสำรอง' : `รอเจ้าหน้าที่ยืนยันคิว ระบบจะสำรองรถให้เมื่อยืนยันแล้ว${replyLine(q)}`);
-        if (spot?.total > 1) items.push(`มีผู้ขอรถประเภทเดียวกันในวันเดินทางของท่าน คำขอของท่านเป็น<b>ลำดับที่ ${spot.no} จาก ${spot.total}</b> เจ้าหน้าที่พิจารณาตามลำดับเวลาที่ส่ง`);
+        if (spot?.total > 1) items.push(`มีผู้ขอรถประเภทเดียวกันในวันเดินทางของท่าน คำขอของท่านเป็น<b>ลำดับที่ ${spot.no} จาก ${spot.total}</b> เจ้าหน้าที่พิจารณา${orderText()}`);
+        if (ONLINE.pay && !q.dep && q.pub) items.push('ชำระเงินมัดจำแบบทดลองได้ในหัวข้อ “ดำเนินการออนไลน์” ด้านล่าง');
       }
       if (q.st === 0) {   // ยังไม่ยืนยัน: บอกกำหนดไว้ล่วงหน้า แต่ไม่สั่งให้ยื่นตอนนี้
         if (q.pub && due < now) items.push(`พ้นกำหนดยื่นหนังสือ (${thDate(due)}) แล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
-        else if (q.pub) { items.push(`หลังเจ้าหน้าที่ยืนยันคิวแล้ว จึงยื่นหนังสือขอเช่าพร้อมเงินมัดจำ <b>${baht(deposit)}</b> ภายใน <b>${thDate(due)}</b> ที่ ${esc(SITE.office)}`); if (tightDate(q)) items.push(tightText(q)); }
-      } else items.push(due >= now
+        else if (q.pub) { items.push(ONLINE.on ? `หลังเจ้าหน้าที่ยืนยันคิวแล้ว ท่านยื่นหนังสือขอเช่าในหน้านี้ได้ทันที ภายใน <b>${thDate(due)}</b>` : `หลังเจ้าหน้าที่ยืนยันคิวแล้ว จึงยื่นหนังสือขอเช่าพร้อมเงินมัดจำ <b>${baht(deposit)}</b> ภายใน <b>${thDate(due)}</b> ที่ ${esc(SITE.office)}`); if (tightDate(q)) items.push(tightText(q)); }
+      } else if (ONLINE.on && q.doc && (q.dep || !ONLINE.pay)) items.push('ท่านส่งหนังสือและชำระเงินมัดจำครบแล้ว รอเจ้าหน้าที่ตรวจสอบ');
+      else if (ONLINE.on) items.push(due >= now ? `ยื่นหนังสือขอเช่าและชำระเงินมัดจำ <b>${baht(deposit)}</b> ในหัวข้อ “ดำเนินการออนไลน์” ด้านล่าง ภายใน <b>${thDate(due)}</b> <span class="badge warn">${left(due)}</span>` : `พ้นกำหนดยื่นหนังสือ (${thDate(due)}) แล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
+      else items.push(due >= now
         ? `ยื่นหนังสือขอเช่าพร้อมเงินมัดจำ <b>${baht(deposit)}</b> ภายใน <b>${thDate(due)}</b> <span class="badge warn">${left(due)}</span>`
         : `พ้นกำหนดยื่นหนังสือ (${thDate(due)}) แล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
-      if (q.st === 1 && due >= now) items.push(`ยื่นที่ ${esc(SITE.office)} · พิมพ์ร่างหนังสือได้จากปุ่มใต้ใบประเมิน`);
+      if (q.st === 1 && due >= now && !ONLINE.on) items.push(`ยื่นที่ ${esc(SITE.office)} · พิมพ์ร่างหนังสือได้จากปุ่มใต้ใบประเมิน`);
     } else if (q.st === 2) {
-      items.push('รอผลการอนุมัติจากการรถไฟฯ');
-      items.push(T.balance <= 0 ? (T.balance < 0 ? `ชำระไว้เกิน <b>${baht(-T.balance)}</b> เจ้าหน้าที่จะติดต่อเพื่อคืนเงิน` : 'ไม่มียอดค้างชำระ') : `เมื่อได้รับอนุมัติ ชำระค่าเช่าส่วนที่เหลือ <b>${baht(T.balance)}</b> ภายในเวลา <b>${RULES.payDays} วันทำการ</b> มิฉะนั้นจะยกเลิกการเช่าและริบเงินมัดจำ`);
+      items.push(q.appr ? 'การเช่าได้รับอนุมัติแล้ว' : 'รอผลการอนุมัติจากการรถไฟฯ');
+      items.push(T.balance <= 0 ? (T.balance < 0 ? `ชำระไว้เกิน <b>${baht(-T.balance)}</b> เจ้าหน้าที่จะติดต่อเพื่อคืนเงิน` : 'ไม่มียอดค้างชำระ') : q.bal ? 'ท่านชำระส่วนที่เหลือแล้ว รอเจ้าหน้าที่ตรวจสอบ' : q.appr ? `ชำระค่าเช่าส่วนที่เหลือ <b>${baht(T.balance)}</b> ภายใน <b>${thDate(apprDue(q))}</b> <span class="badge warn">${left(apprDue(q))}</span>` : `เมื่อได้รับอนุมัติ ชำระค่าเช่าส่วนที่เหลือ <b>${baht(T.balance)}</b> ภายในเวลา <b>${RULES.payDays} วันทำการ</b> มิฉะนั้นจะยกเลิกการเช่าและริบเงินมัดจำ`);
     } else {
       items.push(q.date === now ? 'วันนี้เป็นวันเดินทาง ขอให้เดินทางปลอดภัย' : `ชำระครบแล้ว เตรียมเดินทางวันที่ <b>${thDate(q.date)}</b> <span class="badge ok">${left(q.date)}</span>`);
       if (lastDay(q) !== q.date && !CARS[q.car].daily) items.push(`รถรอรับกลับที่ปลายทางไม่คิดค่าบริการสำหรับช่วงไม่เกิน ${RULES.waitHours} ชั่วโมง เกินจากนั้นมีค่าเสียประโยชน์รอคอย`);
@@ -61,7 +64,7 @@ boot('track.html', () => {
     // ยื่นหนังสือแล้ว (สถานะ 2–3) และยังไม่ถึงวันเดินทาง: มีร่างหนังสือขอเลื่อน/ยกเลิกให้พิมพ์ (ข้อ 44)
     const open = box.querySelector('.amend')?.open, ckOpen = box.querySelector('.ckbox')?.open;   // อัปเดตสดแล้วไม่หุบกล่องที่เปิดอ่านอยู่
     const changeBy = toDate(T.changeBy), canChange = T.changeBy >= now;
-    const amend = q.st >= 2 && q.date >= now ? `<details class="about amend"${open ? ' open' : ''}><summary><b>การเลื่อนหรือยกเลิกการเดินทาง</b></summary>
+    const amend = q.st >= 2 && q.date >= now && !ONLINE.on ? `<details class="about amend"${open ? ' open' : ''}><summary><b>การเลื่อนหรือยกเลิกการเดินทาง</b></summary>
       <p>${canChange
         ? `เลื่อนหรือเปลี่ยนได้ 1 ครั้ง แจ้งเป็นหนังสือภายใน <b>${thDate(iso(changeBy))}</b> ค่าธรรมเนียม <b>${baht(RULES.changeFee)}</b> ต่อคัน`
         : `พ้นกำหนดขอเลื่อนแล้ว กรุณาปรึกษาเจ้าหน้าที่ ${call}`}</p>
@@ -89,8 +92,8 @@ boot('track.html', () => {
 
   // ---------- ตรวจสอบวันใหม่ก่อนพิมพ์หนังสือขอเลื่อน: ว่างไหม ราคาต่างเท่าไร (เจ้าหน้าที่เป็นผู้ยืนยัน) ----------
   const chgForm = q => `<div class="chg" id="chg" role="group" aria-labelledby="chgH">
-      <h3 id="chgH">ตรวจสอบวันใหม่ก่อนพิมพ์หนังสือ</h3>
-      <p class="small muted">ตรวจสอบว่าวันใหม่ว่างหรือไม่และราคาต่างจากเดิมเท่าใด · เครื่องมือนี้เปลี่ยนได้เฉพาะวัน (หากต้องการเปลี่ยนสถานีด้วย ให้ระบุเพิ่มเติมในหนังสือหรือโทรศัพท์ปรึกษาเจ้าหน้าที่)</p>
+      <h3 id="chgH">${ONLINE.on ? 'เลือกวันใหม่' : 'ตรวจสอบวันใหม่ก่อนพิมพ์หนังสือ'}</h3>
+      <p class="small muted">ตรวจสอบว่าวันใหม่ว่างหรือไม่และราคาต่างจากเดิมเท่าใด · เครื่องมือนี้เปลี่ยนได้เฉพาะวัน (หากต้องการเปลี่ยนสถานีด้วย ${ONLINE.on ? 'กรุณาโทรศัพท์ปรึกษาเจ้าหน้าที่' : 'ให้ระบุเพิ่มเติมในหนังสือหรือโทรศัพท์ปรึกษาเจ้าหน้าที่'})</p>
       <div class="form">
         <label>${q.trip ? 'วันเดินทางไปใหม่' : 'วันเดินทางใหม่'} <input type="date" id="chgDate" min="${iso(today())}"></label>
         ${q.trip ? `<label>วันเดินทางกลับใหม่ <input type="date" id="chgBack" min="${iso(today())}"></label>` : ''}
@@ -138,7 +141,7 @@ boot('track.html', () => {
     out.innerHTML = `<div class="note ${span.left > 0 && !offline ? 'ok' : 'bad'}">${ic(span.left > 0 && !offline ? 'ok' : 'alert')}<div>
       <dl class="chgdl">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>${alt}
       ${soon ? `<p class="small" style="margin:8px 0 0"><b>หมายเหตุ:</b> วันใหม่ใกล้กว่า ${RULES.leadWorkdays} วันทำการนับจากวันนี้ เจ้าหน้าที่อาจดำเนินการไม่ทัน กรุณาโทรศัพท์ปรึกษาเจ้าหน้าที่</p>` : ''}
-      <p class="small muted" style="margin:8px 0 0">เป็นข้อมูลเบื้องต้น เจ้าหน้าที่เป็นผู้พิจารณาและยืนยันวันใหม่ คิวเดิมยังใช้ได้จนกว่าจะได้รับการยืนยัน · ปุ่ม "พิมพ์หนังสือขอเลื่อน" จะระบุวันใหม่ลงในหนังสือ</p></div></div>`;
+      <p class="small muted" style="margin:8px 0 0">เป็นข้อมูลเบื้องต้น เจ้าหน้าที่เป็นผู้พิจารณาและยืนยันวันใหม่ คิวเดิมยังใช้ได้จนกว่าจะได้รับการยืนยัน${ONLINE.on ? '' : ' · ปุ่ม "พิมพ์หนังสือขอเลื่อน" จะระบุวันใหม่ลงในหนังสือ'}</p></div></div>`;
   }
 
   // ---------- คำขอที่ส่งจากเครื่องนี้ ----------
@@ -160,7 +163,7 @@ boot('track.html', () => {
   $('#msg').addEventListener('click', e => { if (e.target.closest('[data-again]')) lookup(shown); });
   $('#mineClear').onclick = () => {
     if (!confirm('ต้องการล้างรายการคำขอ ชื่อ หมายเลขโทรศัพท์ และการสนทนากับเจ้าหน้าที่ออกจากเครื่องนี้หรือไม่ คำขอที่ส่งแล้วยังคงอยู่ตามเดิม แต่จะไม่สามารถอ่านคำตอบในการสนทนาเดิมจากเครื่องนี้ได้อีก' + unsentWarn())) return;
-    forgetMine(); shown = null; $('#result').hidden = true; $('#guide').hidden = false; $('#msg').innerHTML = ''; rateBox(null); nextSteps(null); drawMine(); toast('ล้างรายการจากเครื่องนี้แล้ว');
+    forgetMine(); Online.forget(); shown = null; $('#result').hidden = true; $('#guide').hidden = false; $('#msg').innerHTML = ''; rateBox(null); nextSteps(null); drawMine(); toast('ล้างรายการจากเครื่องนี้แล้ว');
   };
 
   let sent = { ref: '', until: 0 };   // คำขอที่กำลังส่งซ้ำ: เหตุการณ์สดของรายการนี้ไม่ต้องแจ้งซ้ำ จนถึง 10 วินาทีหลังส่งสำเร็จ
@@ -190,6 +193,7 @@ boot('track.html', () => {
     $('#guide').hidden = !!q;   // มีผลแสดงแล้ว ไม่ต้องโชว์วิธีใช้
     rateBox(q);
     nextSteps(q);
+    Online.draw(q || null);
     drawMine();
     if (!q && lastSync.source === 'sberr') {
       $('#msg').innerHTML = note('bad', 'alert', `ติดต่อฐานข้อมูลไม่ได้ จึงยังตรวจสอบไม่ได้ว่ามีคำขอ <b>${esc(ref)}</b> หรือไม่ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง
@@ -205,9 +209,9 @@ boot('track.html', () => {
       : q.pub && lastSync.source === 'sberr' ? note('', 'alert', `ติดต่อฐานข้อมูลไม่ได้ ข้อมูลด้านล่างเป็นสถานะที่บันทึกไว้ในเครื่องนี้ ซึ่งอาจไม่เป็นปัจจุบัน<br><button type="button" class="btn small soft" data-again>${ic('refresh')} ลองอีกครั้ง</button>`)
       : q.pub ? note('ok', 'ok', `พบคำขอ <b>${q.ref}</b> · สถานะ: <b>${statusName(q.st)}</b>`)
       : note('', 'help', `คำขอนี้ยังอยู่ในเครื่องนี้เท่านั้น เจ้าหน้าที่ยังไม่ได้รับคำขอ ${canResend(q) ? `<br><button type="button" class="btn grad" data-resend style="margin-top:10px">${ic('send')} ส่งคำขออีกครั้ง</button><span id="resendRes" role="alert"></span>` : `กรุณาโทรศัพท์แจ้งเลขอ้างอิงแก่เจ้าหน้าที่ ${officeTel()}`}`);
-    const letterFirst = q.st >= 0 && q.st < 2;
+    const letterFirst = q.st >= 0 && q.st < 2 && !ONLINE.on;
     $('#quote').innerHTML = quoteHTML(q) + `<div class="actions">
-      ${q.st >= 0 ? `<button class="btn ${letterFirst ? 'grad' : 'line'}" id="printLetter">${ic('file')} พิมพ์ร่างหนังสือขอเช่า</button>` : ''}
+      ${q.st >= 0 && !ONLINE.on ? `<button class="btn ${letterFirst ? 'grad' : 'line'}" id="printLetter">${ic('file')} พิมพ์ร่างหนังสือขอเช่า</button>` : ''}
       <button class="btn ${letterFirst ? 'line' : 'grad'}" id="print">${ic('print')} พิมพ์ใบประเมิน</button>
       ${q.st >= 0 && q.st < 4 ? `<a class="btn line" id="shareLine" href="https://line.me/R/msg/text/" target="_blank" rel="noopener">${ic('send')} ส่งสรุปทาง LINE</a>` : ''}</div>
       <details class="req-more"><summary>เพิ่มเติม</summary><div class="actions" style="margin-top:8px">
@@ -279,6 +283,7 @@ boot('track.html', () => {
   }
 
   let shown = null;   // เลขอ้างอิงที่แสดงอยู่
+  Online.use({ changed: ref => { if (shown && normRef(shown) === ref) show(ref); }, chg: { form: chgForm, pick: chgPick, set: setChg, draw: drawChg } });
   let seenSt, seenRef;   // สถานะล่าสุดที่ผู้เช่าเห็น (ใช้แจ้งเฉพาะเมื่อสถานะเปลี่ยนจริง)
   async function lookup(v) { v = normRef(v); sbWant.add(v); $('#scanMsg').innerHTML = ''; f.ref.value = v; showSync(await slowNote(syncAll())); shown = v; show(v); pullRefresh(() => lookup(shown), () => !!shown); }
   f.onsubmit = e => { e.preventDefault(); lookup(f.ref.value); };
@@ -403,7 +408,7 @@ boot('track.html', () => {
     const cur = findRef(id)?.st; seenRef = id; seenSt = cur;
     if (!r) return;
     const same = !r.deleted && prev !== undefined && cur === prev;
-    if (same && sent.ref === id && Date.now() < sent.until) return;
+    if (same && (Online.quiet() || sent.ref === id && Date.now() < sent.until)) return;
     toast(r.deleted ? 'คำขอนี้ถูกลบออกจากระบบแล้ว' : same ? 'ข้อมูลคำขอมีการปรับปรุง' : `ปรับปรุงสถานะแล้ว: ${statusName(r.st)}`, r.deleted || r.st < 0 || 'info', 'live');
   };
 });

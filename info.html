@@ -24,24 +24,24 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="เช่ารถโดยสารจัดเฉพาะ ตรวจคิวและราคา โครงงานนักเรียน โรงเรียนวิศวกรรมรถไฟ">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="script" href="js/head.js?v=20261228a">
-<link rel="preload" as="script" href="js/guard.js?v=20261228a">
-<link rel="stylesheet" href="css/style.css?v=20261228a">
+<link rel="preload" as="script" href="js/head.js?v=20261229a">
+<link rel="preload" as="script" href="js/guard.js?v=20261229a">
+<link rel="stylesheet" href="css/style.css?v=20261229a">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
 <!-- ขอไฟล์ทั้งหมดพร้อมกัน: รายชื่อต้องตรงกับ <script defer> ท้ายหน้า (tests/run.py check ตรวจให้) -->
-<link rel="preload" as="script" href="js/stations.js?v=20261228a">
-<link rel="preload" as="script" href="js/data.js?v=20261228a">
-<link rel="preload" as="script" href="js/guide.js?v=20261228a">
-<link rel="preload" as="script" href="js/lang.js?v=20261228a">
-<link rel="preload" as="script" href="js/icons.js?v=20261228a">
-<link rel="preload" as="script" href="js/core.js?v=20261228a">
-<link rel="preload" as="script" href="js/motion.js?v=20261228a">
-<link rel="preload" as="script" href="js/helper.js?v=20261228a">
-<link rel="preload" as="script" href="js/cloud.js?v=20261228a">
-<link rel="preload" as="script" href="js/info.js?v=20261228a">
+<link rel="preload" as="script" href="js/stations.js?v=20261229a">
+<link rel="preload" as="script" href="js/data.js?v=20261229a">
+<link rel="preload" as="script" href="js/guide.js?v=20261229a">
+<link rel="preload" as="script" href="js/lang.js?v=20261229a">
+<link rel="preload" as="script" href="js/icons.js?v=20261229a">
+<link rel="preload" as="script" href="js/core.js?v=20261229a">
+<link rel="preload" as="script" href="js/motion.js?v=20261229a">
+<link rel="preload" as="script" href="js/helper.js?v=20261229a">
+<link rel="preload" as="script" href="js/cloud.js?v=20261229a">
+<link rel="preload" as="script" href="js/info.js?v=20261229a">
 <link rel="preconnect" href="https://vrqmzvtslpmfoetushpj.supabase.co" crossorigin>
-<script src="js/head.js?v=20261228a"></script>
-<script src="js/guard.js?v=20261228a"></script>
+<script src="js/head.js?v=20261229a"></script>
+<script src="js/guard.js?v=20261229a"></script>
 </head>
 <body>
 <noscript><p style="margin:0;padding:16px;background:#FEF3C7;color:#1F2937;font:500 1rem/1.6 Sarabun,sans-serif;text-align:center">หน้านี้ต้องเปิดใช้ JavaScript ในเบราว์เซอร์จึงจะแสดงผลได้ หากไม่สามารถใช้งานได้ กรุณาติดต่อ Call Center 1690</p></noscript>
@@ -71,7 +71,8 @@
       <section class="card" id="contact">
         <h2>ติดต่อ</h2>
         <p id="contactText"></p>
-        <p class="small muted">ยื่นหนังสือขอเช่าฉบับจริงได้ 3 ช่องทาง: ยื่นด้วยตนเอง, ไปรษณีย์ (เรียน ผู้อำนวยการฝ่ายบริการโดยสาร), หรือฝากที่สถานีรถไฟโดยระบุ "ส่งถึง อดส. หนังสือขอเช่าเหมารถโดยสาร"</p>
+        <p class="small muted" data-online="on" hidden>ในระบบทดลองนี้ ท่านยื่นหนังสือขอเช่าใน<a href="track.html">หน้าติดตามสถานะ</a>ได้หลังเจ้าหน้าที่ยืนยันคิว โดยไม่ต้องไปที่สถานี ส่วนการเช่าจริงกับการรถไฟฯ ยังต้องยื่นหนังสือฉบับจริง</p>
+        <p class="small muted" data-online="off">ยื่นหนังสือขอเช่าฉบับจริงได้ 3 ช่องทาง: ยื่นด้วยตนเอง, ไปรษณีย์ (เรียน ผู้อำนวยการฝ่ายบริการโดยสาร), หรือฝากที่สถานีรถไฟโดยระบุ "ส่งถึง อดส. หนังสือขอเช่าเหมารถโดยสาร"</p>
         <p class="small muted"><span>อีเมลกลางของการรถไฟฯ</span> <span translate="no">sarabanklang@railway.co.th</span> <span>ใช้ติดต่อสอบถามได้ แต่ไม่พบเอกสารว่ารับหนังสือขอเช่าแทนฉบับจริง</span></p>
         <p class="small" id="calendars"><b>ปฏิทินจองของการรถไฟฯ</b> <a href="https://docs.google.com/spreadsheets/d/1z_GMExL5xBRgyvP4JofcblDJHqwE3NogZ8SKYoYCQw4/edit?gid=2086612084#gid=2086612084" target="_blank" rel="noopener noreferrer">รถกลุ่ม 1–4</a> · <a href="https://docs.google.com/spreadsheets/d/1aR2gL1QZoCC2ZLn8bP5b8az8EsG2Bl0pO12xsRH9CWA/edit?gid=2086612084#gid=2086612084" target="_blank" rel="noopener noreferrer">Royal Blossom และ KIHA 183</a><br><span class="muted">ปรับปรุงไม่สม่ำเสมอ ช่องที่ว่างไม่ได้หมายความว่ารถว่าง กรุณาโทรศัพท์ยืนยัน</span></p>
       </section>
@@ -163,13 +164,15 @@
   <section class="section card" id="privacy" aria-labelledby="privacyH">
     <h2 id="privacyH">ข้อมูลส่วนบุคคลของท่าน</h2>
     <ul>
-      <li><b>ข้อมูลที่จัดเก็บ:</b> ชื่อผู้ติดต่อ หน่วยงาน (หากระบุ) หมายเลขโทรศัพท์ และข้อความถึงเจ้าหน้าที่ (หากระบุ) เมื่อส่งคำขอ พร้อมข้อมูลการเดินทาง และคะแนนหรือความคิดเห็นหากท่านประเมินความพึงพอใจ</li>
+      <li><b>ข้อมูลที่จัดเก็บ:</b> ชื่อผู้ติดต่อ หน่วยงาน (หากระบุ) หมายเลขโทรศัพท์ และข้อความถึงเจ้าหน้าที่ (หากระบุ) เมื่อส่งคำขอ พร้อมข้อมูลการเดินทาง และคะแนนหรือความคิดเห็นหากท่านประเมินความพึงพอใจ<span data-online="mail" hidden> รวมถึงอีเมลหากท่านระบุ</span></li>
       <li><b>การสนทนากับเจ้าหน้าที่:</b> หากกด "สนทนากับเจ้าหน้าที่" ในผู้ช่วยน้องราง ชื่อที่ท่านพิมพ์ (ถ้ามี) ข้อความที่ส่ง เลขอ้างอิงที่พิมพ์ในการสนทนา และหัวข้อล่าสุดที่สอบถามน้องรางจะถูกเก็บในฐานข้อมูล เปิดดูได้เฉพาะเจ้าหน้าที่ที่เข้าสู่ระบบ ผู้ช่วยน้องรางที่ตอบคำถามทั่วไปทำงานในเครื่องของท่าน และไม่ส่งข้อความออกไปภายนอก โปรดอย่าพิมพ์เลขบัตรประชาชน รหัสผ่าน หรือข้อมูลบัตรเครดิตในการสนทนา</li>
+      <li data-online="on" hidden><b>หนังสือและเรื่องที่ยื่นออนไลน์:</b> ชื่อผู้ลงนาม ตำแหน่ง วัตถุประสงค์ รายละเอียดการเดินทาง และเหตุผลที่ขอเลื่อนหรือยกเลิก เปิดดูได้เฉพาะท่านที่ยืนยันหมายเลขโทรศัพท์และเจ้าหน้าที่ที่เข้าสู่ระบบ กรุณาไม่ระบุเลขบัตรประชาชนหรือข้อมูลสุขภาพ</li>
+      <li data-online="pay" hidden><b>การชำระเงินทดลอง:</b> บันทึกเฉพาะประเภท จำนวนเงิน และเวลา ไม่มีการรับเงินจริง และไม่ขอเลขบัญชี เลขบัตร หรือหลักฐานการโอน เวลาที่ชำระแสดงร่วมกับข้อมูลคิว แต่ไม่มีชื่อหรือหมายเลขโทรศัพท์</li>
       <li><b>วัตถุประสงค์:</b> ติดต่อกลับและดำเนินการเกี่ยวกับคำขอเช่าของท่าน โดยอาศัยความยินยอมที่ท่านให้ไว้เมื่อส่งคำขอ</li>
       <li><b>ระยะเวลาเก็บ:</b> <span id="keepText"></span></li>
       <li><b>ผู้มีสิทธิ์เข้าถึง:</b> ชื่อ หน่วยงาน หมายเลขโทรศัพท์ และข้อความถึงเจ้าหน้าที่ เปิดดูได้เฉพาะบัญชีเจ้าหน้าที่ของเว็บไซต์นี้ที่เข้าสู่ระบบ ส่วนข้อมูลคิว (เลขอ้างอิง รถ สถานี วันเดินทาง จำนวนคน ราคา สถานะ) ไม่มีชื่อหรือหมายเลขโทรศัพท์ และทุกคนเปิดอ่านได้ เพราะใช้แสดงคิวว่างบนเว็บไซต์</li>
       <li><b>ข้อมูลที่เก็บในเครื่องของท่าน:</b> คำขอที่ส่งแล้ว (รวมชื่อ หน่วยงาน หมายเลขโทรศัพท์ และข้อความ) การค้นหาครั้งล่าสุด และชื่อกับรหัสการสนทนา ถูกเก็บไว้ในเบราว์เซอร์นี้จนกว่าจะล้างข้อมูล ส่วนข้อมูลที่กำลังกรอกและยังไม่ส่ง เก็บไว้ในแท็บนี้จนกว่าจะปิดแท็บ หากใช้เครื่องร่วมกับผู้อื่น กรุณากดปุ่มนี้เมื่อใช้งานเสร็จสิ้น <button type="button" class="btn line small" id="forgetBtn">ล้างข้อมูลจากเครื่องนี้</button></li>
-      <li><b>บริการภายนอก:</b> หน้าเว็บไซต์เรียกใช้ Google Fonts, cdnjs, jsDelivr และ Supabase ซึ่งได้รับที่อยู่ IP ของผู้เข้าชมตามปกติของการโหลดข้อมูลจากบริการเหล่านี้ ฐานข้อมูลอยู่บนเครื่องแม่ข่ายของ Supabase ซึ่งอาจอยู่นอกประเทศไทย</li>
+      <li><b>บริการภายนอก:</b> หน้าเว็บไซต์เรียกใช้ Google Fonts, cdnjs, jsDelivr และ Supabase ซึ่งได้รับที่อยู่ IP ของผู้เข้าชมตามปกติของการโหลดข้อมูลจากบริการเหล่านี้ ฐานข้อมูลอยู่บนเครื่องแม่ข่ายของ Supabase ซึ่งอาจอยู่นอกประเทศไทย<span data-online="mail" hidden> หากท่านระบุอีเมล ระบบส่งข้อความผ่าน Google Apps Script และ Gmail โดยมีเลขอ้างอิง รถ เส้นทาง วันเดินทาง และราคา ไม่มีชื่อหรือหมายเลขโทรศัพท์ สำเนาอยู่ในกล่องอีเมลที่ใช้ส่งจนกว่าผู้จัดทำจะลบ</span></li>
       <li><b>ป้องกันการใช้งานซ้ำจำนวนมาก:</b> เมื่อเปิดเว็บไซต์ ตรวจคิว ส่งคำขอ ประเมิน หรือสนทนา ระบบแปลงที่อยู่ IP เป็นรหัสด้วยค่าสุ่มที่เปลี่ยนทุกวัน ใช้นับจำนวนครั้งเท่านั้น รหัสที่เกิน 1 วันถูกลบเมื่อมีการใช้งานครั้งถัดไป และย้อนกลับเป็น IP ไม่ได้หลังลบค่าสุ่ม ไม่เก็บที่อยู่ IP จริงในฐานข้อมูลของเว็บไซต์นี้</li>
       <li><b>สถิติการใช้เว็บไซต์:</b> นับจำนวนครั้งที่เข้าเว็บไซต์ เปิดแต่ละหน้า และตรวจคิว รวมถึงประเภทอุปกรณ์ (โทรศัพท์ แท็บเล็ต หรือคอมพิวเตอร์) เป็นยอดรวมรายวัน ยอดนี้ไม่ระบุตัวผู้เข้าชม และไม่ใช้คุกกี้ติดตาม</li>
       <li><b>รีวิวจากผู้เช่า:</b> คะแนนที่ท่านให้หลังเดินทางจะรวมเป็นคะแนนเฉลี่ยของรถแต่ละประเภท ซึ่งทุกคนเห็นได้เมื่อมีผู้ประเมินครบ 3 ราย ส่วนความคิดเห็นพร้อมคะแนนโดยรวมของท่านแสดงเฉพาะเมื่อท่านยินยอม โดยไม่แสดงชื่อ หมายเลขโทรศัพท์ และเลขอ้างอิง ท่านแจ้งให้นำออกได้ทุกเมื่อ</li>
@@ -216,15 +219,15 @@
     <ol id="refs" class="small"></ol>
   </section>
 </main>
-<script defer src="js/stations.js?v=20261228a"></script>
-<script defer src="js/data.js?v=20261228a"></script>
-<script defer src="js/guide.js?v=20261228a"></script>
-<script defer src="js/lang.js?v=20261228a"></script>
-<script defer src="js/icons.js?v=20261228a"></script>
-<script defer src="js/core.js?v=20261228a"></script>
-<script defer src="js/motion.js?v=20261228a"></script>
-<script defer src="js/helper.js?v=20261228a"></script>
-<script defer src="js/cloud.js?v=20261228a"></script>
-<script defer src="js/info.js?v=20261228a"></script>
+<script defer src="js/stations.js?v=20261229a"></script>
+<script defer src="js/data.js?v=20261229a"></script>
+<script defer src="js/guide.js?v=20261229a"></script>
+<script defer src="js/lang.js?v=20261229a"></script>
+<script defer src="js/icons.js?v=20261229a"></script>
+<script defer src="js/core.js?v=20261229a"></script>
+<script defer src="js/motion.js?v=20261229a"></script>
+<script defer src="js/helper.js?v=20261229a"></script>
+<script defer src="js/cloud.js?v=20261229a"></script>
+<script defer src="js/info.js?v=20261229a"></script>
 </body>
 </html>

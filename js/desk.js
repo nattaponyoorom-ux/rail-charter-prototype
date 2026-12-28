@@ -28,10 +28,11 @@ function freeTake(car) {
 
 // ---------- สมุดรับเงิน ----------
 let PAYS = null;   // null = ยังอ่านไม่ได้ (ฐานข้อมูลรุ่นเก่า หรือยังไม่เข้าสู่ระบบ) ใช้ค่าที่คำนวณจากสถานะแทน
-const PAY_KIND = { deposit: 'รับมัดจำ', balance: 'รับส่วนที่เหลือ', refund: 'คืนเงินผู้เช่า' };
+const PAY_KIND = { deposit: 'รับมัดจำ', balance: 'รับส่วนที่เหลือ', refund: 'คืนเงินผู้เช่า', fee: 'รับค่าธรรมเนียมเลื่อนวัน' };
 async function loadPays() { if (!SB_ON || !sbStaff || (sbSchema !== null && sbSchema < 20261225)) { PAYS = null; return; } try { PAYS = await withTimeout(sbPayments(), 12000); } catch { PAYS = null; } }
 const paysOf = ref => (PAYS || []).filter(p => p.ref === ref);
-const payNet = ref => paysOf(ref).filter(p => !p.void_at).reduce((s, p) => s + (p.kind === 'refund' ? -p.amount : p.amount), 0);
+const rentOf = ref => paysOf(ref).filter(p => !p.void_at && p.kind !== 'fee');   // ค่าธรรมเนียมเลื่อนวันไม่นับเป็นค่าเช่า
+const payNet = ref => rentOf(ref).reduce((s, p) => s + (p.kind === 'refund' ? -p.amount : p.amount), 0);
 const payOn = q => SB_ON && q.pub && canWrite() && !!PAYS;
 // เงินที่สถานะบอกว่ารับแล้ว: ชำระครบ = ราคาตอนกดชำระครบ (เลื่อนวันหรือปรับราคาภายหลังไม่เปลี่ยนเงินที่จ่ายไปแล้ว) · มัดจำ = paidDeposit
 function stPaid(q) {
@@ -41,14 +42,16 @@ function stPaid(q) {
 }
 // เงินที่ได้รับแล้ว: สมุดรับเงินรวมกับที่สถานะบอก เพราะคำขอเดิมอาจรับมัดจำไว้ก่อนมีสมุด · มีรายการคืนเงินแล้ว = ใช้สมุดอย่างเดียว
 function received(q) {
-  const P = paysOf(q.ref).filter(p => !p.void_at), s = stPaid(q); if (!P.length) return s;
+  const P = rentOf(q.ref), s = stPaid(q); if (!P.length) return s;
   const net = payNet(q.ref); if (P.some(p => p.kind === 'refund')) return net;
   return Math.max(s, net, Math.min(q.price, net + (P.some(p => p.kind === 'deposit') ? 0 : s)));
 }
 const payOwed = q => q.st === 3 && PAYS ? Math.max(0, q.price - received(q)) : 0;   // ส่วนต่างหลังชำระครบ (ราคาเพิ่มภายหลัง)
-// กำหนดชำระครบ = วันทำการที่ payDays หลังรับหนังสือและมัดจำ (ไม่ช้ากว่าวันเดินทาง) · ไม่รู้วันรับ = null
+// กำหนดชำระครบ = วันทำการที่ payDays หลังบันทึกการอนุมัติ (ไม่ได้ใช้ขั้นตอนออนไลน์ = หลังรับหนังสือและมัดจำ) ไม่ช้ากว่าวันเดินทาง · ไม่รู้วัน = null
 function payBy(q) {
   if (q.st !== 2 || !RULES.payDays) return null;
+  if (q.appr) return apprDue(q);
+  if (ONLINE.on) return null;
   const at = CHANGES.find(c => c.message.startsWith(`${q.ref}: ${statusName(2)}`))?.at || (q.undo?.st === 1 ? q.undo.at : '');
   if (!at) return null;
   const by = iso(addWorkdays(new Date(at), RULES.payDays)); return by > q.date ? q.date : by;
@@ -61,16 +64,17 @@ function payView() {
   const q = findRef(payRef); if (!q) return;
   const L = paysOf(payRef).slice().sort((a, b) => a.paid_on.localeCompare(b.paid_on) || a.id - b.id), net = payNet(payRef), left = q.price - net, more = q.st > 0 ? received(q) - net : 0, r = q.st === -2 && net > 0 ? refundOf(q, net) : null; payIds = payKeys(payRef);
   $('#payInfo').innerHTML = `<b>${esc(q.ref)}</b> · ${esc(q.name || 'ไม่มีชื่อผู้ติดต่อ')} · ${esc(CARS[q.car].name)}<br>ค่าเช่า <b>${baht(q.price)}</b> · รับสุทธิ <b>${baht(net)}</b> · ${q.st < 0 ? 'คำขอนี้ยกเลิกแล้ว' : left > 0 ? `ค้างชำระ <b>${baht(left)}</b>` : left < 0 ? `รับไว้เกิน <b>${baht(-left)}</b>` : 'ชำระครบแล้ว'}${more > 0 ? `<br><span class="small">ตามสถานะรับไว้แล้ว ${baht(more)} แต่ยังไม่มีในสมุดนี้ กรุณาบันทึกย้อนหลัง</span>` : ''}${r ? `<br><span class="small">เงินคืนโดยประมาณ ${baht(r.back)} · ${refundWhy(r)}</span>` : q.st < 0 && !L.length ? '<br><span class="small">หากเคยรับเงินไว้ กรุณาบันทึกการรับเงินก่อน จึงจะบันทึกการคืนเงินได้</span>' : ''}`;
-  $('#payList').innerHTML = L.length ? L.map(p => `<div class="evrow${p.void_at ? ' payvoid' : ''}"><div style="flex:1;min-width:0"><b>${PAY_KIND[p.kind]} ${baht(p.amount)}</b> <span class="small muted">${thDate(p.paid_on)}</span><br><span class="small muted">${[p.doc_no && 'เลขที่ ' + esc(p.doc_no), p.note && esc(p.note), 'โดย ' + esc(p.by_name)].filter(Boolean).join(' · ')}</span>${p.void_at ? `<br><span class="badge muted">ยกเลิกรายการ: ${esc(p.void_note)}</span>` : ''}</div>
+  $('#payList').innerHTML = L.length ? L.map(p => `<div class="evrow${p.void_at ? ' payvoid' : ''}"><div style="flex:1;min-width:0"><b>${PAY_KIND[p.kind]} ${baht(p.amount)}</b>${p.trial ? ' <span class="badge muted">ทดลอง</span>' : ''} <span class="small muted">${thDate(p.paid_on)}</span><br><span class="small muted">${[p.doc_no && 'เลขที่ ' + esc(p.doc_no), p.note && esc(p.note), 'โดย ' + esc(p.by_name)].filter(Boolean).join(' · ')}</span>${p.void_at ? `<br><span class="badge muted">ยกเลิกรายการ: ${esc(p.void_note)}</span>` : ''}</div>
     ${p.void_at ? '' : `<button type="button" class="btn small line" data-payvoid="${p.id}" aria-label="ยกเลิกรายการ ${PAY_KIND[p.kind]} ${baht(p.amount)}">ยกเลิกรายการ</button>`}</div>`).join('') : '<p class="muted">ยังไม่มีรายการรับเงิน</p>';
 }
 // จำนวนเงินที่เสนอให้ตามประเภท (แก้ได้)
-function payGuess() { const q = findRef(payRef), k = PF('kind').value, net = payNet(payRef), n = !q ? 0 : k === 'deposit' ? termsOf(q).deposit - net : k === 'balance' ? (q.price - received(q) || q.price - net) : q.st < 0 ? refundOf(q, net).back : net - q.price; PF('amount').value = n > 0 ? n : ''; }
+function payGuess() { const q = findRef(payRef), k = PF('kind').value, net = payNet(payRef), n = !q ? 0 : k === 'fee' ? (paysOf(payRef).some(p => p.kind === 'fee' && !p.void_at) ? 0 : RULES.changeFee) : k === 'deposit' ? termsOf(q).deposit - net : k === 'balance' ? (q.price - received(q) || q.price - net) : q.st < 0 ? refundOf(q, net).back : net - q.price; PF('amount').value = n > 0 ? n : ''; }
 async function openPay(ref) {
   const was = PAYS; await loadPays();   // เครื่องอื่นอาจเพิ่งบันทึก: อ่านใหม่ทุกครั้งก่อนเปิด กันลงซ้ำ
   if (!PAYS) { PAYS = was; return toast('ไม่สามารถโหลดสมุดรับเงินได้ กรุณาลองอีกครั้ง', true); }
   const q = findRef(ref); if (!q) return; payRef = ref; const net = payNet(ref);
   PF('kind').value = q.st < 0 && net > 0 || net > q.price ? 'refund' : net > 0 ? 'balance' : 'deposit'; PF('on').value = PF('on').max = iso(today()); PF('doc').value = PF('note').value = ''; $('#payRes').innerHTML = '';
+  { const o = $('option[value="fee"]', PF('kind')); o.hidden = o.disabled = !hasOnline(); }
   payView(); payGuess(); if (!$('#payDlg').open) $('#payDlg').showModal(); PF('amount').focus();
 }
 const payDone = async () => { await Promise.all([loadPays(), loadChanges()]); render(); if (curTab === 'verify') verify(payRef); payView(); icons(); };
@@ -105,12 +109,13 @@ function refundOf(q, got = received(q)) {
   const T = termsOf(q), late = !!day && T.cancelBy < day, fee = late ? got : Math.min(got, T.fee); return { got, late, day, by: T.cancelBy, fee, back: Math.max(0, got - fee) };
 }
 const refundWhy = r => r.late ? `พ้นกำหนดยกเลิก (${thDate(r.by)}) ตามระเบียบไม่คืนค่าเช่า` : `หักค่าธรรมเนียม ${baht(r.fee)} ${r.day ? `(ยกเลิกภายใน ${thDate(r.by)})` : `<b>ไม่มีวันที่ยกเลิกในระบบ</b> กรุณาตรวจสอบว่ายกเลิกภายใน ${thDate(r.by)} หรือไม่`}`;
-function actExtra(q, st) {
+function actExtra(q, st) { return netExtra(q, st) + deskExtra(q, st); }
+function deskExtra(q, st) {
   if (st === 1) {
-    const R = load().filter(x => x.st === 0 && x.car === q.car && x.ref !== q.ref && x.date <= lastDay(q) && lastDay(x) >= q.date).sort((a, b) => (a.at || '').localeCompare(b.at || ''));
+    const R = load().filter(x => x.st === 0 && x.car === q.car && x.ref !== q.ref && x.date <= lastDay(q) && lastDay(x) >= q.date).sort((a, b) => sentFirst(a, b) ? -1 : 1);
     if (!R.length) return '';
     const f = freeSpan(q.car, q.date, lastDay(q), q.ref).left, s = queueSpot(q), tight = s ? s.total > 1 : R.length + 1 > f;
-    return note(s?.by || f < 1 ? 'bad' : '', s?.by || f < 1 ? 'alert' : 'help', `<b>มีคำขออื่นรอยืนยันรถเดียวกันในช่วงนี้ ${R.length} รายการ</b>${tight && s ? ` · คำขอนี้เป็นลำดับที่ ${s.no} จาก ${s.total}` : ''} · ว่าง ${Math.max(0, f)} ${esc(CARS[q.car].unit)}<ul class="plain">${R.slice(0, 5).map(x => `<li>${x.ref} · ${esc(x.org || x.name || 'ไม่มีชื่อ')} · ${rangeText(x.date, lastDay(x))}${x.at && q.at && x.at < q.at ? ' · <b>ส่งมาก่อนคำขอนี้</b>' : ''}</li>`).join('')}</ul>`);
+    return note(s?.by || f < 1 ? 'bad' : '', s?.by || f < 1 ? 'alert' : 'help', `<b>มีคำขออื่นรอยืนยันรถเดียวกันในช่วงนี้ ${R.length} รายการ</b>${tight && s ? ` · คำขอนี้เป็นลำดับที่ ${s.no} จาก ${s.total}` : ''} · ว่าง ${Math.max(0, f)} ${esc(CARS[q.car].unit)}<ul class="plain">${R.slice(0, 5).map(x => `<li>${x.ref} · ${esc(x.org || x.name || 'ไม่มีชื่อ')} · ${rangeText(x.date, lastDay(x))}${sentFirst(x, q) ? ` · <b>${ONLINE.pay && x.dep ? 'ชำระมัดจำก่อนคำขอนี้' : 'อยู่ลำดับก่อนคำขอนี้'}</b>` : ''}</li>`).join('')}</ul>`);
   }
   if (st === -2 && q.st >= 1) {
     const r = refundOf(q); if (!r.got) return note('', 'baht', 'ยังไม่มีเงินที่รับไว้ จึงไม่ต้องคืนเงิน');
@@ -172,7 +177,7 @@ async function moveSave(e) {
 }
 
 // ---------- ลำดับการพิจารณา คิวสำรอง และการตรวจสอบก่อนยืนยันคิว ----------
-//   ส่งก่อน ได้พิจารณาก่อน (queueSpot ใน core.js) · ระบบไม่ยืนยันหรือยกเลิกคิวเอง เจ้าหน้าที่ตัดสินทุกครั้ง
+//   ลำดับตาม queueSpot ใน core.js (เปิดการชำระเงินทดลอง = ผู้ที่ชำระมัดจำก่อนอยู่ก่อน) · ระบบไม่ยืนยันหรือยกเลิกคิวเอง เจ้าหน้าที่ตัดสินทุกครั้ง
 const OFFER_NOTE = 'เสนอคิวให้ผู้เช่าแล้ว';
 const offerBy = () => iso(addWorkdays(today(), RULES.offerDays));
 const offersOf = ref => followsOf(ref).filter(e => (e.note || '').startsWith(OFFER_NOTE));
@@ -192,7 +197,7 @@ function queueNote(q) {   // หน้ารายละเอียด
   const s = q.date > iso(today()) ? queueSpot(q) : null; if (!s) return '';
   if (s.full) return note('', 'clock', `<b>คิวสำรอง ลำดับที่ ${s.no}${s.total > 1 ? ` จาก ${s.total}` : ''}</b> · ${q.wait ? `ผู้เช่าขอรอคิวเมื่อ ${histTime(q.wait)}` : 'ยังไม่ได้บันทึกว่าผู้เช่าขอรอคิว'}`);
   if (canOffer(q, s)) return note('bad', 'phone', `<b>มีรถว่างแล้ว ผู้เช่ารายนี้เป็นลำดับแรกของคิวสำรอง</b> กรุณาติดต่อผู้เช่า แล้วกด “เสนอคิวแล้ว” ผู้เช่าตอบกลับภายใน ${thDate(offerBy())}`);
-  return s.total > 1 ? note('', 'help', `<b>ลำดับที่ ${s.no} จาก ${s.total} คำขอที่ต้องการรถเดียวกัน</b> · ${s.by ? `คำขอ ${s.by} ส่งมาก่อน หากยืนยันคำขอนี้ก่อนต้องระบุเหตุผล` : 'ยืนยันได้ตามลำดับ'}`) : '';
+  return s.total > 1 ? note('', 'help', `<b>ลำดับที่ ${s.no} จาก ${s.total} คำขอที่ต้องการรถเดียวกัน</b> · ${s.by ? `คำขอ ${s.by} อยู่ลำดับก่อน หากยืนยันคำขอนี้ก่อนต้องระบุเหตุผล` : 'ยืนยันได้ตามลำดับ'}`) : '';
 }
 const queueOK = q => q.st === 0 && SB_ON && q.pub && canWrite() && hasChecks();
 const queueBtn = (k, icon, t, ref, cls = '') => `<button type="button" class="btn ${cls || 'small line'}" data-queue="${k}" data-ref="${ref}" aria-label="${t} ${ref}">${ic(icon, cls ? 18 : 16)} ${t}</button>`;
@@ -216,7 +221,7 @@ async function queueAct(ref, k) {
 document.addEventListener('click', e => { const b = e.target.closest('[data-queue]'); if (b) queueAct(b.dataset.ref, b.dataset.queue); });
 function checkInfo(q) {   // ผู้ที่โทรศัพท์ยืนยัน เหตุผลที่ข้ามลำดับ และคำขอไม่จริง
   const c = CHECKS.get(q.ref); if (!c || q.st === 0) return '';
-  const L = [c.called_at && `ยืนยันกับผู้เช่าแล้วเมื่อ ${histTime(c.called_at)} โดย ${esc(c.called_by || '-')}`, c.skip_note && `ยืนยันก่อนคำขอที่ส่งมาก่อน เหตุผล: ${esc(c.skip_note)}`, isFake(q) && `ปิดเป็นคำขอไม่จริงเมื่อ ${histTime(c.fake_at)} โดย ${esc(c.fake_by || '-')} · ไม่นับในสถิติ`].filter(Boolean);
+  const L = [c.called_at && `ยืนยันกับผู้เช่าแล้วเมื่อ ${histTime(c.called_at)} โดย ${esc(c.called_by || '-')}`, c.skip_note && `ยืนยันก่อนคำขอที่อยู่ลำดับก่อน เหตุผล: ${esc(c.skip_note)}`, isFake(q) && `ปิดเป็นคำขอไม่จริงเมื่อ ${histTime(c.fake_at)} โดย ${esc(c.fake_by || '-')} · ไม่นับในสถิติ`].filter(Boolean);
   return L.length ? `<h3 style="margin-top:20px">การตรวจสอบคำขอ</h3><ul class="small">${L.map(t => `<li>${t}</li>`).join('')}</ul>` : '';
 }
 
@@ -234,7 +239,7 @@ function monthReport(ym) {
   const end = iso(new Date(+ym.slice(0, 4), +ym.slice(5), 0)), from = ym + '-01', days = +end.slice(8), Q0 = load().filter(q => q.st != null && !isSample(q)), Q = Q0.filter(q => !isFake(q)), at = d => { const t = d && new Date(d); return t && !isNaN(t) ? iso(t).slice(0, 7) : ''; };
   const N = Q.filter(q => at(q.at) === ym), T = Q.filter(q => q.st >= 1 && q.date <= end && lastDay(q) >= from), go = T.filter(q => q.date >= from), off = N.filter(q => q.st < 0), why = new Map();
   off.forEach(q => { const w = reasonOf(q) || 'ไม่ระบุเหตุผล'; why.set(w, (why.get(w) || 0) + 1); });
-  const P = (PAYS || []).filter(p => !p.void_at && p.paid_on.slice(0, 7) === ym), sum = k => P.filter(p => p.kind === k).reduce((s, p) => s + p.amount, 0), R = (RATINGS || []).filter(r => at(r.created_at) === ym);
+  const PA = (PAYS || []).filter(p => !p.void_at && p.paid_on.slice(0, 7) === ym), P = PA.filter(p => !p.trial), test = PA.filter(p => p.trial), sum = k => P.filter(p => p.kind === k).reduce((s, p) => s + p.amount, 0), R = (RATINGS || []).filter(r => at(r.created_at) === ym);
   const name = toDate(from).toLocaleDateString('th-TH', { month: 'long', year: 'numeric' }), tr = (...c) => `<tr>${c.map((x, i) => i ? `<td class="num">${x}</td>` : `<th scope="row">${x}</th>`).join('')}</tr>`;
   const cars = CARS.map((C, i) => { const t = T.filter(q => q.car === i), d = t.reduce((s, q) => s + tripDays(q).filter(x => x >= from && x <= end).length, 0); return C.hidden && !d ? '' : tr(esc(C.name), go.filter(q => q.car === i).length, d, C.cap ? Math.round(d / (C.cap * days) * 100) + '%' : '–', go.filter(q => q.car === i).reduce((s, q) => s + q.price, 0).toLocaleString('th-TH')); }).join('');
   return `<article class="quote monthdoc"><h2>รายงานการให้เช่ารถโดยสารจัดเฉพาะ ประจำเดือน${name}</h2><p class="small">เอกสารตัวอย่างเพื่อการศึกษา · พิมพ์เมื่อ ${nowText()}${end >= iso(today()) ? ' · ข้อมูลยังไม่ครบเดือน' : ''}</p>
@@ -242,7 +247,7 @@ function monthReport(ym) {
     ${why.size ? `<p>เหตุผลที่ปฏิเสธหรือยกเลิก: ${[...why].sort((a, b) => b[1] - a[1]).map(([w, n]) => `${esc(w)} (${n})`).join(', ')}</p>` : ''}
     ${Q0.some(q => isFake(q) && at(q.at) === ym) ? `<p class="small">ไม่นับคำขอที่ตรวจสอบแล้วว่าไม่จริง ${Q0.filter(q => isFake(q) && at(q.at) === ym).length} รายการ</p>` : ''}
     <h3>2. การใช้รถในเดือนนี้</h3><table><thead><tr><th scope="col">ประเภทรถ</th><th scope="col" class="num">เที่ยวที่ออกเดินทาง</th><th scope="col" class="num">จำนวนวันใช้รถ</th><th scope="col" class="num">อัตราการใช้</th><th scope="col" class="num">ค่าเช่า (บาท)</th></tr></thead><tbody>${cars}</tbody><tfoot>${tr('รวม', go.length, T.reduce((s, q) => s + tripDays(q).filter(x => x >= from && x <= end).length, 0), '', go.reduce((s, q) => s + q.price, 0).toLocaleString('th-TH'))}</tfoot></table>
-    ${PAYS ? `<h3>3. เงินตามสมุดรับเงิน</h3><table><tbody>${tr('รับมัดจำ', baht(sum('deposit')))}${tr('รับส่วนที่เหลือ', baht(sum('balance')))}${tr('คืนเงินผู้เช่า', baht(sum('refund')))}${tr('<b>รับสุทธิ</b>', `<b>${baht(sum('deposit') + sum('balance') - sum('refund'))}</b>`)}</tbody></table>` : ''}
+    ${PAYS ? `<h3>3. เงินตามสมุดรับเงิน</h3><table><tbody>${tr('รับมัดจำ', baht(sum('deposit')))}${tr('รับส่วนที่เหลือ', baht(sum('balance')))}${sum('fee') ? tr('รับค่าธรรมเนียมเลื่อนวัน', baht(sum('fee'))) : ''}${tr('คืนเงินผู้เช่า', baht(sum('refund')))}${tr('<b>รับสุทธิ</b>', `<b>${baht(sum('deposit') + sum('balance') + sum('fee') - sum('refund'))}</b>`)}</tbody></table>${test.length ? `<p class="small">ไม่รวมรายการชำระเงินทดลอง ${test.length} รายการ รวม ${baht(test.reduce((s, p) => s + (p.kind === 'refund' ? -p.amount : p.amount), 0))} ซึ่งไม่มีการรับเงินจริง</p>` : ''}` : ''}
     <p>${R.length ? `ความพึงพอใจของผู้เช่าเฉลี่ย ${fix2(avg(R.map(r => r.overall)))} จาก 5 (ผู้ประเมิน ${R.length} ราย)` : 'ยังไม่มีผลประเมินความพึงพอใจในเดือนนี้'}</p>
     <p class="small">อัตราการใช้ = จำนวนวันใช้รถ ÷ (จำนวนรถที่ให้เช่า × ${days} วัน) · นับคำขอที่ยืนยันคิวแล้ว</p>
     <div class="sign"><div>ผู้จัดทำ<br><span class="small">วันที่ ........./........./.........</span></div><div>ผู้ตรวจสอบ<br><span class="small">วันที่ ........./........./.........</span></div></div></article>`;

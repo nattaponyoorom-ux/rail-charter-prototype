@@ -470,6 +470,7 @@ const QUICK = now => {
     ['wait', 'คิวสำรอง', q => q.st === 0 && !!q.wait],
     ['fu', 'มีนัดติดตาม', q => followsOf(q.ref).length > 0],
     ['gone', 'พ้นวันเดินทาง ยังไม่ปิดงาน', q => q.st >= 1 && q.st <= 3 && lastDay(q) < now],
+    ['net', 'เรื่องออนไลน์รอดำเนินการ', q => !!netTodo(q)],
     ['price', 'ราคาไม่ตรงตาราง', q => q.st === 0 && q.date >= now && priceOf(q) !== q.price && !priceAdj(q)],
     ['held', 'สำรองรถแล้ว (ยังไม่ปิดงาน)', q => q.st >= 1 && q.st < 4],
     ['owe', 'ยังรอรับชำระ', q => q.st === 1 || q.st === 2],
@@ -504,6 +505,7 @@ function urgency(q) {
   if ((q.st === 1 || q.st === 2) && last >= now && days <= 3) { red = true; why.push('ยังชำระไม่ครบ'); }
   if (payLate(q) && last >= now && days > 3) { s = Math.max(s + 20, 70); why.push('พ้นกำหนดชำระครบ'); }
   if (payOwed(q) && last >= now) { s = Math.max(s, 70); why.push('ค้างชำระส่วนต่าง'); }
+  { const t = netTodo(q); if (t && t[0] && last >= now) { s = Math.max(s, 70); why.push(t[1]); } }
   if (red) s = Math.max(s, 100);
   return { s, lv: s >= 100 ? 2 : s >= 70 ? 1 : 0, why };
 }
@@ -561,10 +563,14 @@ function noticeText(q) {
     : q.st === 0 && q.date < now ? 'พ้นวันเดินทางตามคำขอแล้วโดยยังไม่ได้ยืนยันคิว กรุณาติดต่อเจ้าหน้าที่'
     : spot?.full ? `ขณะนี้รถเต็มในวันที่ขอ ${q.wait ? `คำขอของท่านอยู่ในคิวสำรอง ลำดับที่ ${spot.no} เมื่อมีรถว่าง เจ้าหน้าที่จะติดต่อท่านตามลำดับ` : `กรุณาแจ้งเจ้าหน้าที่ว่าท่านประสงค์จะรอคิวสำรอง (ลำดับที่ ${spot.no}) หรือเปลี่ยนวันเดินทาง`}${alts.length ? `\nวันที่ใกล้เคียงที่ยังว่าง: ${alts.map(d => thDate(d)).join(', ')}` : ''}`
     : q.wait && spot?.no === 1 ? `ขณะนี้มีรถว่างในวันที่ขอแล้ว กรุณาแจ้งยืนยันแก่เจ้าหน้าที่ภายใน ${thDate(offersOf(q.ref)[0]?.starts || offerBy())} หากพ้นกำหนด เจ้าหน้าที่จะเสนอคิวให้ผู้เช่าลำดับถัดไป`
-    : q.st === 0 ? 'ได้รับคำขอแล้ว อยู่ระหว่างตรวจสอบคิว ยังไม่ใช่การยืนยันคิว'
+    : q.st === 0 ? `ได้รับคำขอแล้ว อยู่ระหว่างตรวจสอบคิว ยังไม่ใช่การยืนยันคิว${ONLINE.pay && !q.dep ? ' ท่านชำระเงินมัดจำแบบทดลองได้ในหน้าติดตามสถานะ' : ''}`
     : (q.st === 1 || q.st === 2) && last < iso(today()) ? 'พ้นวันเดินทางตามคำขอแล้ว กรุณาแจ้งเจ้าหน้าที่ว่าได้เดินทางหรือไม่'
+    : q.st === 1 && ONLINE.on && q.doc && (q.dep || !ONLINE.pay) ? 'ได้รับหนังสือขอเช่าของท่านแล้ว อยู่ระหว่างตรวจสอบ'
+    : q.st === 1 && ONLINE.on && dl >= now ? `ยืนยันคิวแล้ว กรุณายื่นหนังสือขอเช่า${ONLINE.pay && !q.dep ? `และชำระเงินมัดจำ ${baht(dep)} (ทดลอง)` : ''} ในหน้าติดตามสถานะ ภายใน ${thDate(dl)}`
     : q.st === 1 ? (dl >= iso(today()) ? `ยืนยันคิวแล้ว กรุณายื่นหนังสือขอเช่าพร้อมเงินมัดจำ ${baht(dep)} ภายใน ${thDate(dl)}`
       : `ยืนยันคิวแล้ว แต่พ้นกำหนดยื่นหนังสือ (${thDate(dl)}) กรุณาติดต่อเจ้าหน้าที่โดยด่วน`)
+    : q.st === 2 && q.bal ? 'ได้รับการชำระส่วนที่เหลือแล้ว อยู่ระหว่างตรวจสอบ'
+    : q.st === 2 && q.appr && balance > 0 ? `การเช่าได้รับอนุมัติแล้ว กรุณาชำระค่าเช่าส่วนที่เหลือ ${baht(balance)} ภายใน ${thDate(apprDue(q))}`
     : q.st === 2 ? `ได้รับหนังสือและเงินมัดจำแล้ว เมื่อได้รับอนุมัติ ${balance > 0 ? `กรุณาชำระค่าเช่าส่วนที่เหลือ ${baht(balance)} ${payWhen}` : balance < 0 ? `เจ้าหน้าที่จะติดต่อเรื่องคืนเงินส่วนเกิน ${baht(-balance)}` : 'ไม่มียอดค้างชำระ'}`
     : q.st === 3 && q.date < now && last >= now ? 'อยู่ระหว่างการเดินทางตามคำขอ หากมีเหตุขัดข้องกรุณาแจ้งเจ้าหน้าที่'
     : q.st === 3 ? (last < iso(today()) ? 'สิ้นสุดวันเดินทางแล้ว ขอบคุณที่ใช้บริการ เจ้าหน้าที่จะปิดงานและส่งแบบประเมินให้ท่าน' : 'ได้รับค่าเช่าครบแล้ว กรุณาเตรียมเดินทางตามวันที่ข้างต้น')
@@ -611,6 +617,7 @@ function reqCard(q) {
     urg.lv > 0 && [urg.lv === 2 ? 'bad' : 'warn', `${URG[urg.lv]}${urg.why[0] ? ' · ' + urg.why[0] : ''}`],
     f && (f.left > 0 ? ['', `รถว่าง ${f.left} จาก ${C.cap} ${esc(C.unit)}`] : [q.wait ? '' : 'bad', `${f.closed ? 'ปิดรถ' : 'คิวเต็ม'}วันที่ ${thShort(f.day)}`]),
     queueFact(q),
+    (() => { const t = netFact(q); return t && !urg.why[0]?.includes(t[1]) && t; })(),
     samePhone(q).length > 1 && [samePhone(q).length > 2 ? 'warn' : '', `หมายเลขโทรศัพท์นี้มีคำขอรอยืนยัน ${samePhone(q).length} รายการ`],
     isFake(q) && ['', 'คำขอไม่จริง ไม่นับในสถิติ'],
     adj && ['', `ราคาปรับโดยเจ้าหน้าที่ (ตาราง ${priceOf(q) == null ? 'ไม่มีอัตรา' : baht(priceOf(q))})`],
@@ -992,7 +999,7 @@ function act(ref, kind) {
     ${need === 'skip' ? reasonBlock('skip', -1) : ''}
     ${st === 1 && !blocked ? `<label class="check"><input type="checkbox" id="actCall"> <span>${walkIn(q) ? 'ได้ตรวจสอบรายละเอียดการเดินทางกับผู้เช่าแล้ว' : 'ได้โทรศัพท์ยืนยันรายละเอียดการเดินทางกับผู้เช่าแล้ว'} <span class="hint">ระบบบันทึกชื่อผู้ยืนยันและเวลา</span></span></label>` : ''}
     ${kind === 'fake' ? note('', 'help', 'ใช้เมื่อตรวจสอบแล้วว่าไม่มีผู้ประสงค์จะเช่ารถจริง คำขอนี้จะไม่นับในสถิติและการพยากรณ์ และผู้ส่งจะเห็นเพียงสถานะ “ปฏิเสธ”') : ''}
-    ${st < 0 ? reasonBlock(kind, kind === 'reject' && freeSpan(q.car, q.date, lastDay(q), q.ref).left <= 0 ? 0 : -1) : ''}
+    ${st < 0 ? reasonBlock(kind, q.ask === 'cancel' && kind !== 'fake' ? (kind === 'reject' ? 4 : 0) : kind === 'reject' && freeSpan(q.car, q.date, lastDay(q), q.ref).left <= 0 ? 0 : -1) : ''}
     <p class="small muted">${st < 0 ? 'คำขอนี้จะไม่สำรองรถ' : st === 1 ? 'ระบบจะสำรองรถทันที' : 'บันทึกความคืบหน้าของคำขอ'} · ผู้เช่าเห็นสถานะใหม่ทันที · ${SB_ON && q.pub ? 'หากกดผิด ผู้ดูแลระบบแก้ไขได้ภายใน 24 ชั่วโมง' : '<b>ไม่สามารถเปลี่ยนกลับได้</b>'}</p>`;
   const ok = $('#actOk');
   ok.className = `btn ${st < 0 ? 'danger solid' : 'grad'}`;
@@ -1013,7 +1020,7 @@ async function applyStatus(ref, from, st, reason = '', more) {   // more = ด�
     const f = freeSpan(q.car, q.date, lastDay(q), q.ref);
     if (f.left <= 0) throw new Error(`ยืนยันไม่ได้: ${CARS[q.car].name} วันที่ ${thDate(f.day)} ${f.closed ? 'ปิดรถ (ซ่อมบำรุง)' : 'เต็มแล้ว'}`);
     const by = queueSpot(q)?.by;   // มีคำขอที่ส่งมาก่อนเพิ่งปรากฏหลังเปิดกล่อง
-    if (by && !more?.skip) throw new Error(`คำขอ ${by} ส่งมาก่อนและต้องการรถเดียวกัน กรุณาเปิดกล่องนี้อีกครั้งเพื่อระบุเหตุผล`);
+    if (by && !more?.skip) throw new Error(`คำขอ ${by} อยู่ลำดับก่อนและต้องการรถเดียวกัน กรุณาเปิดกล่องนี้อีกครั้งเพื่อระบุเหตุผล`);
   }
   const msg = `${ref}: ${statusName(st)}${reason ? ` — ${more?.fake ? 'คำขอไม่จริง: ' : ''}${reason}` : ''}`.slice(0, 200);
   // Supabase: เปลี่ยนสถานะในฐานข้อมูล (ตรวจคิวเต็มอีกชั้น กันเจ้าหน้าที่ 2 คนยืนยันพร้อมกันจนเกินจำนวนรถ)
@@ -1042,7 +1049,7 @@ $('#actOk').onclick = async () => {
   try {
     const text = await applyStatus(ref, from, st, reason, more);
     await offerDone(ref);
-    if (skip && !hasChecks()) reasonNote(ref, `เหตุผลที่ยืนยันก่อนคำขอที่ส่งมาก่อน: ${skip}`);   // ฐานข้อมูลรุ่นใหม่จดเอง
+    if (skip && !hasChecks()) reasonNote(ref, `เหตุผลที่ยืนยันก่อนคำขอที่อยู่ลำดับก่อน: ${skip}`);   // ฐานข้อมูลรุ่นใหม่จดเอง
     if (reason) {   // เก็บเหตุผลเป็นบันทึกภายในของคำขอ (ไม่ขึ้นหน้าลูกค้า) · บันทึกไม่ได้ก็ไม่กระทบการเปลี่ยนสถานะ
       await reasonNote(ref, `เหตุผลที่${kind === 'fake' ? 'ปิดเป็นคำขอไม่จริง' : st === -1 ? 'ปฏิเสธ' : 'ยกเลิก'}: ${reason}`);
     }
@@ -1222,8 +1229,9 @@ function verify(ref) {
     `<div class="split"><div>${quoteHTML(q)}</div>
     <div><div class="card vact"><h3>ดำเนินการ</h3>${actions(q)}
       <div class="actions" style="margin:12px 0 0"><button type="button" class="btn small line" data-msg="${q.ref}">${ic('send', 16)} ข้อความแจ้งผู้เช่า</button>${q.st >= 0 && q.st <= 3 ? `<button type="button" class="btn small line" data-price="${q.ref}">${ic('tag', 16)} ปรับราคา</button>` : ''}${deskBtns(q)}${q.st >= 1 && q.st <= 3 ? `<button type="button" class="btn small line" data-handover="${q.ref}">${ic('print', 16)} ใบตรวจรับ-ส่งมอบ</button>` : ''}${canUndo(q) ? `<button type="button" class="btn small line" data-undo="${q.ref}">${ic('refresh', 16)} แก้ไขสถานะที่กดผิด</button>` : ''}<button type="button" class="btn small line" data-note="${q.ref}">${ic('edit', 16)} บันทึก/นัดติดตาม${notesOf(q.ref).length + followsOf(q.ref).length ? ` (${notesOf(q.ref).length + followsOf(q.ref).length})` : ''}</button></div>
-      <h3 style="margin-top:20px">ประวัติ</h3><ul>${(q.log || []).map(l => `<li>${esc(l.t)} · ${logText(l)} <span class="small muted">(${esc(l.by)})</span></li>`).join('')}</ul>${deskInfo(q)}</div>
+      <h3 style="margin-top:20px">ประวัติ</h3><ul>${(q.log || []).map(l => `<li>${esc(l.t)} · ${logText(l)} <span class="small muted">(${esc(l.by)})</span></li>`).join('')}</ul>${deskInfo(q)}</div>${netHold(q)}
       ${q.st === 4 && SB_ON ? rateCard(q) : ''}</div></div>`;
+  netFill(q.ref);
   drawQR($('#vres .qr'), trackLink(q.ref));
   if ($('#rateQR')) drawQR($('#rateQR'), rateLink(q.ref), 110);
 }
@@ -1762,23 +1770,24 @@ function setForm() {
   SF('noticeOn').checked = NOTICE.on; SF('noticeLevel').value = NOTICE.level; SF('noticeText').value = NOTICE.text;
   SF('phone').value = SITE.phone; SF('office').value = SITE.office;
   SF('brand').value = SITE.brand; SF('demoOn').checked = SITE.demo; SF('footStyle').value = SITE.foot;
+  Object.entries(NET_SW).forEach(([k, n]) => { SF(n).checked = ONLINE[k]; }); netSwitch();
   $('#ruleInputs').innerHTML = Object.keys(RULES).map(k => `<label>${RULE_LABELS[k] || k} <span class="hint">${RULE_MIN[k] ?? 0}–${(RULE_MAX[k] ?? 1e6).toLocaleString('th-TH')}</span><input type="number" min="${RULE_MIN[k] ?? 0}" max="${RULE_MAX[k] ?? 1e6}" step="1" name="rule_${k}" value="${RULES[k]}" required></label>`).join('');
   noticePrev(); heroPrev();
   setBase = setParts();
 }
 // ค่าในฟอร์มแยกเป็นส่วน · setBase = ค่าตอนเปิดฟอร์ม ใช้ดูว่าส่วนไหนถูกแก้ (เผยแพร่เฉพาะส่วนนั้น ไม่ทับส่วนที่เครื่องอื่นเพิ่งแก้)
 let setBase = {};
-const PART_NAMES = { notice: 'ประกาศ', rules: 'เงื่อนไขการเช่า', contact: 'ข้อมูลติดต่อ', hero: 'ข้อความบนภาพหน้าแรก', home: 'ข้อความส่วนอื่นของหน้าแรก', faq: 'คำถามที่พบบ่อย', site: 'ชื่อเว็บไซต์ แถบแจ้งต้นแบบ และส่วนท้ายเว็บไซต์', heroes: 'ภาพส่วนหัวของหน้าแรก' };
+const PART_NAMES = { notice: 'ประกาศ', rules: 'เงื่อนไขการเช่า', contact: 'ข้อมูลติดต่อ', hero: 'ข้อความบนภาพหน้าแรก', home: 'ข้อความส่วนอื่นของหน้าแรก', faq: 'คำถามที่พบบ่อย', site: 'ชื่อเว็บไซต์ แถบแจ้งต้นแบบ และส่วนท้ายเว็บไซต์', heroes: 'ภาพส่วนหัวของหน้าแรก', online: 'ขั้นตอนออนไลน์' };
 // ค่าที่ใช้อยู่จริงตอนนี้ แยกส่วนและจัดรูปเดียวกับ setParts (ใช้ดูว่าเครื่องอื่นแก้ส่วนเดียวกันไปแล้วหรือไม่)
 const partsNow = () => ({ notice: { on: NOTICE.on, level: NOTICE.level === 'warn' ? 'warn' : 'info', text: cleanText(NOTICE.text, 300) || '' }, rules: { ...RULES }, contact: { phone: cleanText(SITE.phone, 40), office: cleanText(SITE.office, 200) }, site: { brand: SITE.brand, demo: SITE.demo, foot: SITE.foot },
-  hero: { t1: HERO.t1, t2: HERO.t2, lead: HERO.lead }, home: cleanHome(HOME), faq: FAQ.map(([q, a]) => [q, a]), heroes: (SITE.heroes || []).filter(okImg).slice(0, 1) });
+  hero: { t1: HERO.t1, t2: HERO.t2, lead: HERO.lead }, home: cleanHome(HOME), faq: FAQ.map(([q, a]) => [q, a]), heroes: (SITE.heroes || []).filter(okImg).slice(0, 1), online: { ...ONLINE } });
 const askOver = what => ask({ title: 'มีการแก้ไขส่วนเดียวกันจากเครื่องอื่น', ok: 'ใช้ข้อมูลของท่าน', no: 'ยังไม่เผยแพร่', body: `ส่วนที่แก้ไขซ้ำกัน: <b>${esc(what)}</b><br>หากใช้ข้อมูลของท่าน ค่าที่เครื่องอื่นเพิ่งเผยแพร่จะถูกแทนที่ · หากต้องการตรวจสอบก่อน กรุณาคัดลอกข้อความของท่านไว้ แล้วกด "ยกเลิกการแก้ไข" เพื่อโหลดค่าล่าสุด` });
 const setParts = () => Object.fromEntries(Object.entries({
   notice: { on: SF('noticeOn').checked, level: SF('noticeLevel').value === 'warn' ? 'warn' : 'info', text: cleanText(SF('noticeText').value, 300) || '' },
   rules: Object.fromEntries(Object.keys(RULES).map(k => [k, Math.max(RULE_MIN[k] ?? 0, Math.round(+SF('rule_' + k).value || 0))])),
   contact: { phone: cleanText(SF('phone').value, 40), office: cleanText(SF('office').value, 200) },
   site: { brand: cleanText(SF('brand').value, 40) || '', demo: SF('demoOn').checked, foot: SF('footStyle').value === 'box' ? 'box' : 'full' },
-  hero: heroVal(), home: homeVal(), faq: faqVal(), heroes: heroDraft.filter(okImg).slice(0, 1),
+  hero: heroVal(), home: homeVal(), faq: faqVal(), heroes: heroDraft.filter(okImg).slice(0, 1), online: netVal(),
 }).map(([k, v]) => [k, JSON.stringify(v)]));
 function noticePrev() {
   const t = cleanText(SF('noticeText').value, 300), w = SF('noticeLevel').value === 'warn';
@@ -1816,7 +1825,7 @@ $('#setForm').onsubmit = async e => {
       const live = partsNow(), hit = Object.keys(part).filter(k => JSON.stringify(live[k]) !== setBase[k]);
       if (hit.length && !force) throw Object.assign(new Error('SAME_PART'), { hit });
       return part;
-    }, 'แก้ไขข้อความหน้าแรก ประกาศ คำถามที่พบบ่อย เงื่อนไข และข้อมูลติดต่อ');
+    }, part.online ? `ตั้งค่าขั้นตอนออนไลน์: ${netText(part.online)}${Object.keys(part).length > 1 ? ' และแก้ไขข้อความหน้าเว็บไซต์' : ''}` : 'แก้ไขข้อความหน้าแรก ประกาศ คำถามที่พบบ่อย เงื่อนไข และข้อมูลติดต่อ');
     if (part.rules && part.rules.keepDays && (part.rules.keepDays < RULES.keepDays || !RULES.keepDays) && !(await ask({ title: `เก็บข้อมูลผู้เช่าเพียง ${part.rules.keepDays} วันหรือไม่?`, ok: 'ยืนยันใช้ค่านี้',
       body: 'ชื่อ หมายเลขโทรศัพท์ บันทึกภายใน และการสนทนาที่เก่ากว่านี้จะ<b>ถูกลบถาวร</b>ในครั้งถัดไปที่มีผู้เข้าสู่ระบบหรือมีคำขอใหม่ ควรดาวน์โหลดไฟล์สำรองก่อน' }))) return res.innerHTML = note('', 'alert', 'ยังไม่ได้เผยแพร่ ค่าที่แก้ไขไว้ยังอยู่ในแบบฟอร์มนี้');
     let info; try { info = await send(); }
@@ -1923,6 +1932,7 @@ function alertItems() {
     }
     if (q.st === 1 && dl < now && q.date >= now) add('late1:' + ref, 'urgent', 'bad', 'file', `${ref} พ้นกำหนดยื่นหนังสือและมัดจำ`, `${info} · กำหนด ${thDate(dl)}`, go);
     if ((q.st === 1 || q.st === 2) && last >= now && n <= 3) add('pay:' + ref, 'urgent', 'bad', 'baht', `${ref} ${n < 0 ? 'กำลังเดินทาง' : n === 0 ? 'เดินทางวันนี้' : `เดินทางในอีก ${n} วัน`} แต่ยังชำระไม่ครบ`, `${info} · สถานะ: ${statusName(q.st)}`, go);
+    { const t = netTodo(q); if (t && t[0] && last >= now) add(`net:${ref}:${q.ask || q.st}`, 'request', 'warn', q.ask ? 'send' : 'file', `${ref} ${t[1]}`, info, go); }
     if (payOwed(q) && last >= now) add('owed:' + ref, 'request', 'warn', 'baht', `${ref} ค้างชำระส่วนต่าง ${baht(payOwed(q))}`, `${info} · ราคาเพิ่มหลังชำระครบ`, go);
     if (payLate(q) && last >= now && n > 3) add('due2:' + ref, 'request', 'warn', 'baht', `${ref} พ้นกำหนดชำระค่าเช่าครบ`, `${info} · ควรครบภายใน ${thDate(payBy(q))}`, go);
     if ((q.st === 1 || q.st === 2) && last < now) add('gone1:' + ref, 'request', 'warn', 'alert', `${ref} พ้นวันเดินทางแล้ว แต่${q.st === 1 ? 'ยังไม่ได้รับหนังสือและมัดจำ' : 'ยังชำระไม่ครบ'}`, `${info} — ตรวจสอบกับผู้เช่าว่าได้เดินทางหรือไม่ หากไม่ได้เดินทางให้กด "ยกเลิกคิว"`, go);
@@ -1933,7 +1943,7 @@ function alertItems() {
   });
   telGroups().filter(l => l.length > 2).forEach(l => add(`dup:${l[0]}:${l.length}`, 'request', 'warn', 'phone', `หมายเลขโทรศัพท์เดียวกันมีคำขอรอยืนยัน ${l.length} รายการ`, `${l.slice(0, 5).join(', ')}${l.length > 5 ? ' และรายการอื่น' : ''} — กรุณาโทรศัพท์ตรวจสอบก่อนพิจารณา`, { ref: l[0] }));
   if (SB_ON && isAdmin() && sbSchema !== null && sbSchema < SCHEMA_VER)
-    add('schema:' + SCHEMA_VER, 'request', 'warn', 'alert', 'ฐานข้อมูลยังเป็นรุ่นเก่า บางส่วนยังใช้งานไม่ได้', (sbSchema >= 20261227 ? 'การบันทึกผู้โทรศัพท์ยืนยัน คิวสำรอง และคำขอไม่จริง' : sbSchema >= 20261225 ? 'การบันทึกการจัดหน้าภาพรวมแยกตามบัญชี' : 'การแก้ไขสถานะที่กดผิด การยืนยันหมายเลขโทรศัพท์ก่อนประเมิน และการลบข้อมูลตามอายุ') + ' จะใช้งานได้หลังรัน supabase/schema.sql รุ่นใหม่ (กรุณาสำรองข้อมูลก่อน)', { tab: 'sb', sv: 'check' });
+    add('schema:' + SCHEMA_VER, 'request', 'warn', 'alert', 'ฐานข้อมูลยังเป็นรุ่นเก่า บางส่วนยังใช้งานไม่ได้', (sbSchema >= 20261228 ? 'การยื่นหนังสือออนไลน์ การชำระเงินทดลอง และการส่งอีเมล' : sbSchema >= 20261227 ? 'การบันทึกผู้โทรศัพท์ยืนยัน คิวสำรอง และคำขอไม่จริง' : sbSchema >= 20261225 ? 'การบันทึกการจัดหน้าภาพรวมแยกตามบัญชี' : 'การแก้ไขสถานะที่กดผิด การยืนยันหมายเลขโทรศัพท์ก่อนประเมิน และการลบข้อมูลตามอายุ') + ' จะใช้งานได้หลังรัน supabase/schema.sql รุ่นใหม่ (กรุณาสำรองข้อมูลก่อน)', { tab: 'sb', sv: 'check' });
   if (SB_ON && isAdmin() && STAFF_LIST.some(x => x.is_me && x.role === 'admin' && x.mfa === false))
     add('mfa', 'calendar', 'info', 'shield', 'แนะนำให้เปิดการยืนยันตัวตนสองขั้น', 'บัญชีผู้ดูแลระบบเห็นชื่อและหมายเลขโทรศัพท์ของผู้เช่าทั้งหมด เปิดใช้งานได้ที่ บัญชีของท่าน โดยใช้เวลาไม่กี่นาที', { tab: 'sb', sv: 'me' });
   (typeof CHATS !== 'undefined' && CHATS || []).filter(c => !c.closed && chatUnread(c)).forEach(c =>

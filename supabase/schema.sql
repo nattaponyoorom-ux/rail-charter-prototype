@@ -6,13 +6,16 @@
 --  ตาราง
 --    site_config       ค่าเว็บ (รถ อัตรา สถานี ที่เที่ยว ประกาศ เงื่อนไข) 1 แถว · ทุกคนอ่านได้
 --    bookings          คิวรถ (ไม่มีชื่อ/เบอร์โทร) · ทุกคนอ่านได้ ใช้ตรวจวันว่าง · ori/stn = สถานีต้นทาง/ปลายทางที่เลือก
---    booking_contacts  ชื่อ หน่วยงาน เบอร์โทร · เฉพาะเจ้าหน้าที่
+--    booking_contacts  ชื่อ หน่วยงาน เบอร์โทร อีเมล · เฉพาะเจ้าหน้าที่
 --    staff             บัญชีที่เป็นเจ้าหน้าที่ (รหัสพนักงาน/ชื่อผู้ใช้ + ชื่อ-นามสกุล) · อ่านผ่าน API ไม่ได้ ใช้ผ่าน staff_list
 --    changes           ประวัติการแก้ไข (ใคร ทำอะไร เมื่อไร) · เฉพาะเจ้าหน้าที่
 --    staff_events      ปฏิทินงานของเจ้าหน้าที่ (นัดหมาย ประชุม) · เฉพาะเจ้าหน้าที่
 --    ratings           ผลประเมินความพึงพอใจหลังเดินทาง · เฉพาะเจ้าหน้าที่อ่านได้ · หน้าลูกค้าเห็นเฉพาะยอดรวมและความคิดเห็นที่อนุญาต ผ่าน car_reviews
 --    booking_payments  สมุดรับเงินรายคำขอ · เฉพาะเจ้าหน้าที่ · เขียนผ่าน add_payment / void_payment
 --    booking_checks    การโทรศัพท์ยืนยันก่อนยืนยันคิว เหตุผลที่ยืนยันข้ามลำดับ และคำขอไม่จริง · เฉพาะเจ้าหน้าที่ · เขียนผ่าน set_booking_status
+--    booking_docs      หนังสือขอเช่าที่ผู้เช่ายื่นทางออนไลน์ · เฉพาะเจ้าหน้าที่ · ผู้เช่าเขียนผ่าน tenant_sign
+--    booking_asks      คำขอเลื่อนวันหรือยกเลิกที่ผู้เช่าส่งทางออนไลน์ · เฉพาะเจ้าหน้าที่ · ผู้เช่าเขียนผ่าน tenant_ask
+--    mail_box / mail_log  ที่อยู่ของสคริปต์ส่งอีเมลและรหัส · เวลาที่ส่ง (ไม่เก็บที่อยู่อีเมล) · ไม่มีใครอ่านผ่าน API ได้ ผู้ดูแลระบบใช้ผ่าน mail_state
 --    survey_responses  คำตอบแบบประเมินโครงงาน (ไม่ระบุตัวตน) · อ่านได้เฉพาะเจ้าหน้าที่ · เขียนผ่าน submit_survey / survey_skip
 --    chat_threads / chat_messages  แชทผู้เช่ากับเจ้าหน้าที่ (ผู้เช่าเข้าผ่าน chat_send / chat_fetch เท่านั้น)
 --    login_log         ใครเข้า/ออกระบบหลังบ้านเมื่อไร (ชื่อ + รหัสพนักงาน) · เฉพาะผู้ดูแลระบบอ่านได้ เขียนผ่าน log_login
@@ -65,6 +68,15 @@ alter table public.bookings add column if not exists st_at timestamptz;
 alter table public.bookings add column if not exists moved_from date;
 -- เวลาที่ผู้เช่าแจ้งว่าขอรอคิวสำรอง (queue_wait) · ว่าง = ยังไม่ได้แจ้ง · ลำดับในคิวใช้ created_at เสมอ ไม่ใช้ช่องนี้
 alter table public.bookings add column if not exists wait_at timestamptz;
+-- ขั้นตอนออนไลน์ (ทดลอง) · ทุกคนอ่านตารางนี้ได้ จึงเก็บเพียงเวลา ไม่มีจำนวนเงินหรือชื่อ
+--   dep_at / bal_at / fee_at = เวลาที่ชำระมัดจำ ส่วนที่เหลือ และค่าธรรมเนียมเลื่อนแบบทดลอง · doc_at = เวลาที่ยื่นหนังสือขอเช่า · appr_at = เวลาที่เจ้าหน้าที่บันทึกการอนุมัติ
+--   ask = เรื่องที่ผู้เช่าขอและยังไม่ได้รับคำตอบ
+alter table public.bookings add column if not exists dep_at timestamptz;
+alter table public.bookings add column if not exists doc_at timestamptz;
+alter table public.bookings add column if not exists appr_at timestamptz;
+alter table public.bookings add column if not exists bal_at timestamptz;
+alter table public.bookings add column if not exists fee_at timestamptz;
+alter table public.bookings add column if not exists ask text not null default '' check (ask in ('', 'move', 'cancel'));
 
 create table if not exists public.booking_contacts (
   ref   text primary key references public.bookings (ref) on delete cascade,
@@ -74,6 +86,8 @@ create table if not exists public.booking_contacts (
 );
 -- ข้อความถึงเจ้าหน้าที่ที่ผู้เช่าพิมพ์ตอนส่งคำขอ (เฉพาะเจ้าหน้าที่อ่านได้ เหมือนชื่อและเบอร์โทร)
 alter table public.booking_contacts add column if not exists msg text not null default '' check (length(msg) <= 500);
+-- อีเมลสำหรับรับใบประเมินและความคืบหน้า (ไม่บังคับ)
+alter table public.booking_contacts add column if not exists email text not null default '' check (length(email) <= 120);
 
 create table if not exists public.staff (
   user_id  uuid primary key references auth.users (id) on delete cascade,
@@ -310,7 +324,7 @@ begin
 end $$;
 
 -- ---------- อายุข้อมูล ----------
--- ลบชื่อ เบอร์โทร ข้อความ บันทึกภายใน และแชท เมื่อเลยวันเดินทางเกิน rules.keepDays วัน (แชทนับจากข้อความล่าสุดหรือวันเดินทาง แล้วแต่วันใดช้ากว่า) · ไม่ได้ตั้ง = 180 · 0 = ไม่ลบเอง
+-- ลบชื่อ เบอร์โทร อีเมล ข้อความ หนังสือที่ยื่นออนไลน์ บันทึกภายใน และแชท เมื่อเลยวันเดินทางเกิน rules.keepDays วัน (แชทนับจากข้อความล่าสุดหรือวันเดินทาง แล้วแต่วันใดช้ากว่า) · ไม่ได้ตั้ง = 180 · 0 = ไม่ลบเอง
 -- คงแถวคำขอไว้ (ไม่มีชื่อหรือเบอร์) เพื่อใช้ทำสถิติ · ประวัติการเข้าสู่ระบบเก็บ 180 วัน · คืนจำนวนรายการที่ลบ
 create or replace function public.purge_old() returns int
 language plpgsql security definer set search_path = '' as $$
@@ -320,11 +334,14 @@ begin
     into v_keep from public.site_config c where c.id = 1;
   v_keep := coalesce(v_keep, 180);
   delete from public.login_log l where l.at < now() - interval '180 days';
+  delete from public.mail_log l where l.at < now() - interval '180 days';
   delete from public.rate_hits r where r.at < now() - interval '1 day';
   delete from public.rate_salt r where r.day < v_day;
   if v_keep = 0 then return 0; end if;
   delete from public.staff_events e using public.bookings b
    where e.title in ('📝 ' || b.ref, '⏰ ' || b.ref) and coalesce(b.back, b.date) < v_day - v_keep;
+  delete from public.booking_docs x using public.bookings b where b.ref = x.ref and coalesce(b.back, b.date) < v_day - v_keep;
+  delete from public.booking_asks x using public.bookings b where b.ref = x.ref and coalesce(b.back, b.date) < v_day - v_keep;
   delete from public.booking_contacts x using public.bookings b
    where b.ref = x.ref and coalesce(b.back, b.date) < v_day - v_keep;
   get diagnostics v_a = row_count;
@@ -346,6 +363,7 @@ declare
   v_org    text := btrim(coalesce(p ->> 'org', ''));
   v_phone  text := regexp_replace(coalesce(p ->> 'phone', ''), '[^0-9]', '', 'g');
   v_msg    text := left(btrim(regexp_replace(coalesce(p ->> 'msg', ''), '[<>`]', '', 'g')), 500);
+  v_email  text := btrim(coalesce(p ->> 'email', ''));   -- หน้าเว็บรุ่นเก่าไม่ส่งมา = ว่าง
   v_made   text := left(coalesce(p ->> 'made', ''), 40);
   v_stn    text := btrim(regexp_replace(coalesce(p ->> 'stn', ''), '[<>"`]', '', 'g'));
   v_ori    text := btrim(regexp_replace(coalesce(p ->> 'ori', ''), '[<>"`]', '', 'g'));
@@ -408,6 +426,10 @@ begin
   if v_phone !~ '^0([2-57][0-9]{7}|[6-9][0-9]{8})$' or v_phone ~ '^0([0-9])\1+$' then
     raise exception 'BAD_TEL' using errcode = '22023';
   end if;
+  -- อีเมล 1 ที่อยู่เท่านั้น (ห้ามเครื่องหมายจุลภาค มิฉะนั้นจะส่งได้หลายผู้รับ) · กติกาเดียวกับ okEmail ใน js/core.js
+  if v_email <> '' and (length(v_email) > 120 or v_email !~ '^[A-Za-z0-9._%+-]{1,64}@([A-Za-z0-9-]+\.)+[A-Za-z]{2,}$') then
+    raise exception 'BAD_EMAIL' using errcode = '22023';
+  end if;
   -- วันปิดรถ (ซ่อมบำรุง): ปิดทั้งกลุ่ม หรือปิดจนไม่เหลือรถให้เช่า ไม่รับคำขอ
   v_cap := case when (v_cars -> v_car ->> 'cap') ~ '^[0-9]{1,3}$' then (v_cars -> v_car ->> 'cap')::int end;
   for v_day in select d::date from generate_series(v_date::timestamp, coalesce(v_back, v_date)::timestamp, interval '1 day') d loop
@@ -432,7 +454,8 @@ begin
   exception when unique_violation then
     raise exception 'DUP_REF' using errcode = '23505';
   end;
-  insert into public.booking_contacts (ref, name, org, phone, msg) values (v_ref, v_name, v_org, v_phone, v_msg);
+  insert into public.booking_contacts (ref, name, org, phone, msg, email) values (v_ref, v_name, v_org, v_phone, v_msg, v_email);
+  perform public.mail_out(v_ref, 'new');   -- ส่งไม่ได้ก็ยังรับคำขอ
   return v_ref;
 end $$;
 
@@ -456,7 +479,13 @@ begin
   end loop;
 end $$;
 
--- ---------- ลำดับการพิจารณา: ส่งก่อน ได้พิจารณาก่อน ----------
+-- ---------- ลำดับการพิจารณา: ชำระมัดจำก่อน แล้วจึงส่งก่อน ----------
+-- เปิด/ปิดขั้นตอนออนไลน์จากหลังบ้าน (site_config.data.online) · on = ยื่นหนังสือ เลื่อน ยกเลิก · pay = ชำระเงินทดลอง · mail = ส่งอีเมล · ไม่ได้ตั้ง = ปิด
+create or replace function public.online_on(p_k text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select (c.data #>> array['online', p_k]) = 'true' from public.site_config c where c.id = 1), false)
+$$;
+revoke all on function public.online_on(text) from public, anon, authenticated;
 -- จำนวนรถที่เหลือน้อยที่สุดในช่วงวัน (ไม่นับคำขอ p_ref)
 create or replace function public.room_left(p_car int, p_from date, p_to date, p_cap int, p_ref text) returns int
 language sql stable security definer set search_path = '' as $$
@@ -465,11 +494,12 @@ language sql stable security definer set search_path = '' as $$
                   and x.date <= d::date and coalesce(x.back, x.date) >= d::date))
     from generate_series(p_from::timestamp, p_to::timestamp, interval '1 day') d
 $$;
--- เลขอ้างอิงของคำขอที่ส่งมาก่อน และจะไม่ได้รถถ้ายืนยันคำขอนี้ · ไม่มี = null
+-- เลขอ้างอิงของคำขอที่อยู่ลำดับก่อน และจะไม่ได้รถถ้ายืนยันคำขอนี้ · ไม่มี = null
+--   เปิดการชำระเงินทดลอง: ผู้ที่ชำระมัดจำแล้วอยู่ก่อน เรียงตามเวลาที่ชำระ (dep_at เวลาของฐานข้อมูล) ที่เหลือเรียงตามเวลาที่ส่ง · ปิด: เรียงตามเวลาที่ส่งอย่างเดียว
 --   นับเฉพาะคำขอที่ยังรอยืนยัน ยังไม่ถึงวันเดินทาง และยังมีรถว่างให้อยู่ (กติกาเดียวกับ queueSpot ใน js/core.js)
 create or replace function public.queue_ahead(p_ref text, p_cap int) returns text
 language plpgsql stable security definer set search_path = '' as $$
-declare b public.bookings%rowtype; v_cap int; v_day date; v_n int; v_first text;
+declare b public.bookings%rowtype; v_cap int; v_day date; v_n int; v_first text; v_pay boolean := public.online_on('pay'); v_end timestamptz := 'infinity';
 begin
   select * into b from public.bookings x where x.ref = p_ref;
   if not found then return null; end if;
@@ -477,10 +507,11 @@ begin
   v_cap := coalesce(v_cap, p_cap);
   if v_cap is null then return null; end if;
   for v_day in select d::date from generate_series(b.date::timestamp, coalesce(b.back, b.date)::timestamp, interval '1 day') d loop
-    select count(*), (array_agg(x.ref order by x.created_at, x.ref collate "C"))[1] into v_n, v_first
+    select count(*), (array_agg(x.ref order by case when v_pay then coalesce(x.dep_at, v_end) else v_end end, x.created_at, x.ref collate "C"))[1] into v_n, v_first
       from public.bookings x
      where x.car = b.car and x.st = 0 and x.ref <> b.ref and x.date > (now() at time zone 'Asia/Bangkok')::date
-       and (x.created_at < b.created_at or (x.created_at = b.created_at and x.ref collate "C" < b.ref collate "C"))
+       and (case when v_pay then coalesce(x.dep_at, v_end) else v_end end, x.created_at, x.ref collate "C")
+         < (case when v_pay then coalesce(b.dep_at, v_end) else v_end end, b.created_at, b.ref collate "C")
        and x.date <= v_day and coalesce(x.back, x.date) >= v_day
        and public.room_left(x.car, x.date, coalesce(x.back, x.date), v_cap, x.ref) > 0;
     if v_n > 0 and v_n >= public.room_left(b.car, v_day, v_day, v_cap, b.ref) then return v_first; end if;
@@ -509,7 +540,7 @@ grant execute on function public.queue_wait(text, boolean) to authenticated;
 -- ---------- เจ้าหน้าที่เปลี่ยนสถานะ ----------
 -- ขั้นถัดไป (0→1→2→3→4) · ปฏิเสธ (0→-1) · ยกเลิก (1–3→-2)
 -- ยืนยันคิว (0→1): ล็อกรถกลุ่มนั้นแล้วนับคิวทุกวันจนถึงวันกลับ เต็มหรือปิดรถแล้วไม่ให้ยืนยัน (2 คนกดพร้อมกันก็ไม่เกิน)
--- p_more (jsonb) = called: โทรศัพท์ยืนยันกับผู้เช่าแล้ว (ต้องมีเมื่อยืนยันคิว) · skip: เหตุผลที่ยืนยันก่อนคำขอที่ส่งมาก่อน (ต้องมีเมื่อข้ามลำดับ) · fake: ปิดเป็นคำขอไม่จริง
+-- p_more (jsonb) = called: โทรศัพท์ยืนยันกับผู้เช่าแล้ว (ต้องมีเมื่อยืนยันคิว) · skip: เหตุผลที่ยืนยันก่อนคำขอที่อยู่ลำดับก่อน (ต้องมีเมื่อข้ามลำดับ) · fake: ปิดเป็นคำขอไม่จริง
 drop function if exists public.set_booking_status(text, int, text, int, text);
 create or replace function public.set_booking_status(p_ref text, p_st int, p_t text, p_cap int default null, p_msg text default null, p_more jsonb default null)
 returns jsonb
@@ -533,9 +564,12 @@ begin
     if v_ahead is not null and length(v_skip) < 3 then raise exception 'OUT_OF_ORDER:%', v_ahead using errcode = '22023'; end if;
     v_ok := true;
   end if;
+  -- ปฏิเสธคำขอที่ชำระมัดจำทดลองไว้: ลงรายการคืนเงินทดลองเต็มจำนวน
+  if p_st = -1 then perform public.trial_refund(p_ref); end if;
+  if p_st < 0 then update public.booking_asks a set done_at = now(), done_by = public.staff_label(), ok = (a.kind = 'cancel') where a.ref = p_ref and a.done_at is null; end if;
 
   update public.bookings
-     set st = p_st, st_prev = b.st, st_at = now(),
+     set st = p_st, st_prev = b.st, st_at = now(), ask = case when p_st < 0 then '' else ask end, dep_at = case when p_st = -1 then null else dep_at end,
          log = log || jsonb_build_array(jsonb_build_object('t', left(coalesce(p_t, ''), 40), 'st', p_st, 'by', 'เจ้าหน้าที่'))
    where ref = p_ref
   returning * into b;
@@ -544,11 +578,14 @@ begin
     insert into public.booking_checks as k (ref, called_at, called_by, skip_note) values (p_ref, now(), public.staff_label(), case when v_ahead is null then '' else v_skip end)
       on conflict (ref) do update set called_at = excluded.called_at, called_by = excluded.called_by, skip_note = excluded.skip_note;
     if v_ahead is not null then
-      insert into public.changes (message) values (left(p_ref || ' ยืนยันก่อน ' || v_ahead || ' ซึ่งส่งคำขอมาก่อน เหตุผล: ' || v_skip, 200));
+      insert into public.changes (message) values (left(p_ref || ' ยืนยันก่อน ' || v_ahead || ' ซึ่งอยู่ลำดับก่อน เหตุผล: ' || v_skip, 200));
     end if;
   elsif p_st = -1 and p_more ->> 'fake' = 'true' then
     insert into public.booking_checks as k (ref, fake_at, fake_by) values (p_ref, now(), public.staff_label())
       on conflict (ref) do update set fake_at = excluded.fake_at, fake_by = excluded.fake_by;
+  end if;
+  if p_more ->> 'fake' is distinct from 'true' then
+    perform public.mail_out(p_ref, case p_st when 1 then 'queue' when 2 then 'got' when 3 then 'paid' when 4 then 'done' when -1 then 'reject' else 'cancel' end);
   end if;
   return to_jsonb(b);
 end $$;
@@ -568,10 +605,14 @@ begin
     raise exception 'TOO_LATE' using errcode = '22023';
   end if;
   if b.st < 1 and b.st_prev >= 1 then perform public.check_room(b.ref, b.car, b.date, coalesce(b.back, b.date), null); end if;
-  if b.st = -1 then update public.booking_checks set fake_at = null, fake_by = '' where ref = p_ref; end if;   -- ไม่ใช่คำขอไม่จริงแล้ว
+  if b.st = -1 then   -- ไม่ใช่คำขอไม่จริงแล้ว · ยกเลิกรายการคืนเงินทดลองที่ลงให้ตอนปฏิเสธ และคืนเวลาที่ชำระเดิม
+    update public.booking_checks set fake_at = null, fake_by = '' where ref = p_ref;
+    update public.booking_payments p set void_at = now(), void_note = 'แก้สถานะที่กดผิด' where p.ref = p_ref and p.trial and p.kind = 'refund' and p.void_at is null and p.created_at >= b.st_at;
+    if found then select min(p.created_at) into b.dep_at from public.booking_payments p where p.ref = p_ref and p.trial and p.kind = 'deposit' and p.void_at is null; end if;
+  end if;
   insert into public.changes (message) values (left('แก้สถานะที่กดผิด ' || p_ref || ' (' || b.st || ' → ' || b.st_prev || ') เหตุผล: ' || v_reason, 200));
   update public.bookings
-     set st = b.st_prev, st_prev = null, st_at = null,
+     set st = b.st_prev, st_prev = null, st_at = null, dep_at = b.dep_at, appr_at = case when b.st_prev < 2 then null else appr_at end,
          log = log || jsonb_build_array(jsonb_build_object('t', left(coalesce(p_t, ''), 40), 'st', b.st_prev, 'by', 'ผู้ดูแลระบบแก้สถานะที่กดผิด'))
    where ref = p_ref
   returning * into b;
@@ -593,7 +634,7 @@ begin
     end if;
     return;
   end if;
-  foreach k in array array['ref', 'st', 'car', 'dest', 'stn', 'ori', 'trip', 'date', 'back', 'created_at', 'st_prev', 'st_at', 'moved_from', 'wait_at'] loop
+  foreach k in array array['ref', 'st', 'car', 'dest', 'stn', 'ori', 'trip', 'date', 'back', 'created_at', 'st_prev', 'st_at', 'moved_from', 'wait_at', 'dep_at', 'doc_at', 'appr_at', 'bal_at', 'fee_at', 'ask'] loop
     if (o -> k) is distinct from (n -> k) then raise exception 'USE_FUNCTION %', k using errcode = '42501'; end if;
   end loop;
   if (o ->> 'price') is distinct from (n ->> 'price') then
@@ -606,6 +647,7 @@ begin
   if current_user in ('anon', 'authenticated') then
     if tg_op = 'INSERT' then
       new.created_at := now(); new.st_prev := null; new.st_at := null; new.moved_from := null; new.wait_at := null;
+      new.dep_at := null; new.doc_at := null; new.appr_at := null; new.bal_at := null; new.fee_at := null; new.ask := '';
       perform public.bookings_guard_check(null, to_jsonb(new));
     else
       perform public.bookings_guard_check(to_jsonb(old), to_jsonb(new));
@@ -639,10 +681,11 @@ begin
     exception when others then raise exception 'BAD_CONFIG closures' using errcode = '22023';
     end;
   end if;
-  -- หน้าเว็บรุ่นก่อนไม่รู้จักแบบประเมิน (survey) และข้อความหน้าแรก (home): บันทึกจากแท็บเก่าต้องไม่ลบค่าสองส่วนนี้
+  -- หน้าเว็บรุ่นก่อนไม่รู้จักแบบประเมิน (survey) ข้อความหน้าแรก (home) และขั้นตอนออนไลน์ (online): บันทึกจากแท็บเก่าต้องไม่ลบค่าเหล่านี้
   update public.site_config set data = p_data
       || case when p_data ? 'survey' or not (data ? 'survey') then '{}'::jsonb else jsonb_build_object('survey', data -> 'survey') end
-      || case when p_data ? 'home' or not (data ? 'home') then '{}'::jsonb else jsonb_build_object('home', data -> 'home') end, version = version + 1, updated_at = now()
+      || case when p_data ? 'home' or not (data ? 'home') then '{}'::jsonb else jsonb_build_object('home', data -> 'home') end
+      || case when p_data ? 'online' or not (data ? 'online') then '{}'::jsonb else jsonb_build_object('online', data -> 'online') end, version = version + 1, updated_at = now()
    where id = 1 and version = p_version
   returning version into v;
   if v is null then raise exception 'CONFLICT 409' using errcode = '40001'; end if;
@@ -1245,6 +1288,10 @@ create table if not exists public.booking_payments (
   void_at    timestamptz,                                                      -- ยกเลิกรายการเมื่อ (ว่าง = ใช้อยู่)
   void_note  text not null default '' check (length(void_note) <= 160)
 );
+-- trial = รายการชำระเงินทดลอง (ไม่มีเงินจริง) · fee = ค่าธรรมเนียมเลื่อนวันเดินทาง ไม่นับรวมกับค่าเช่า
+alter table public.booking_payments add column if not exists trial boolean not null default false;
+alter table public.booking_payments drop constraint if exists booking_payments_kind_check;
+alter table public.booking_payments add constraint booking_payments_kind_check check (kind in ('deposit', 'balance', 'refund', 'fee'));
 create index if not exists booking_payments_ref on public.booking_payments (ref);
 alter table public.booking_payments enable row level security;
 revoke all on public.booking_payments from public, anon, authenticated;
@@ -1260,16 +1307,18 @@ begin
   if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
   perform 1 from public.bookings b where b.ref = p_ref for update;   -- ล็อกคำขอ: กดพร้อมกัน 2 เครื่องไม่ลงซ้ำ
   if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
-  if p_kind is null or p_kind not in ('deposit', 'balance', 'refund') or p_amount is null or p_amount not between 1 and 99999999
+  if p_kind is null or p_kind not in ('deposit', 'balance', 'refund', 'fee') or p_amount is null or p_amount not between 1 and 99999999
      or p_on is null or p_on > v_day or p_on < v_day - 730 then raise exception 'BAD_PAYMENT' using errcode = '22023'; end if;
   if exists (select 1 from public.booking_payments x where x.ref = p_ref and x.kind = p_kind and x.amount = p_amount and x.paid_on = p_on and x.doc_no = v_doc
              and x.void_at is null and x.created_at > now() - interval '1 minute') then raise exception 'DUP_PAYMENT' using errcode = '23505'; end if;
   if p_kind = 'refund' then
-    select coalesce(sum(case x.kind when 'refund' then -x.amount else x.amount end), 0) into v_net from public.booking_payments x where x.ref = p_ref and x.void_at is null;
+    select coalesce(sum(case x.kind when 'refund' then -x.amount when 'fee' then 0 else x.amount end), 0) into v_net from public.booking_payments x where x.ref = p_ref and x.void_at is null;
     if p_amount > v_net then raise exception 'BAD_REFUND' using errcode = '22023'; end if;   -- คืนเกินยอดที่รับไว้ไม่ได้
   end if;
-  insert into public.booking_payments (ref, kind, amount, paid_on, doc_no, note) values (p_ref, p_kind, p_amount, p_on, v_doc, v_note) returning id into v_id;
-  insert into public.changes (message) values (left(p_ref || case p_kind when 'deposit' then ' รับมัดจำ ' when 'balance' then ' รับส่วนที่เหลือ ' else ' คืนเงิน ' end || p_amount || ' บาท' || case when v_doc <> '' then ' เลขที่ ' || v_doc else '' end, 200));
+  -- คืนเงินของคำขอที่ชำระแบบทดลองทั้งหมด = รายการทดลองด้วย
+  insert into public.booking_payments (ref, kind, amount, paid_on, doc_no, note, trial) values (p_ref, p_kind, p_amount, p_on, v_doc, v_note,
+    p_kind = 'refund' and coalesce((select bool_and(x.trial) from public.booking_payments x where x.ref = p_ref and x.void_at is null and x.kind in ('deposit', 'balance')), false)) returning id into v_id;
+  insert into public.changes (message) values (left(p_ref || case p_kind when 'deposit' then ' รับมัดจำ ' when 'balance' then ' รับส่วนที่เหลือ ' when 'fee' then ' รับค่าธรรมเนียมเลื่อน ' else ' คืนเงิน ' end || p_amount || ' บาท' || case when v_doc <> '' then ' เลขที่ ' || v_doc else '' end, 200));
   return v_id;
 end $$;
 create or replace function public.void_payment(p_id bigint, p_note text) returns void
@@ -1282,8 +1331,12 @@ begin
   perform 1 from public.bookings b where b.ref = v_ref for update;   -- ล็อกคำขอเหมือน add_payment
   update public.booking_payments p set void_at = now(), void_note = v_note where p.id = p_id and p.void_at is null returning * into x;
   if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
-  select coalesce(sum(case p.kind when 'refund' then -p.amount else p.amount end), 0) into v_net from public.booking_payments p where p.ref = v_ref and p.void_at is null;
+  select coalesce(sum(case p.kind when 'refund' then -p.amount when 'fee' then 0 else p.amount end), 0) into v_net from public.booking_payments p where p.ref = v_ref and p.void_at is null;
   if x.kind <> 'refund' and v_net < 0 then raise exception 'BAD_VOID' using errcode = '22023'; end if;   -- เงินก้อนนี้คืนผู้เช่าไปแล้ว ต้องยกเลิกรายการคืนก่อน
+  if x.trial then   -- ยกเลิกรายการทดลอง: ผู้เช่าต้องชำระใหม่ และเสียลำดับที่ได้จากการชำระ
+    update public.bookings b set dep_at = case when x.kind = 'deposit' then null else b.dep_at end, bal_at = case when x.kind = 'balance' then null else b.bal_at end,
+      fee_at = case when x.kind = 'fee' then null else b.fee_at end where b.ref = v_ref;
+  end if;
   insert into public.changes (message) values (left(x.ref || ' ยกเลิกรายการเงิน ' || x.amount || ' บาท เหตุผล: ' || v_note, 200));
 end $$;
 revoke all on function public.add_payment(text, text, int, date, text, text) from public, anon;
@@ -1308,12 +1361,14 @@ begin
   if p_price is null or p_price not between 0 and 99999999 then raise exception 'BAD_INPUT' using errcode = '22023'; end if;
   perform public.check_room(o.ref, o.car, p_date, coalesce(p_back, p_date), p_cap);
   update public.bookings x
-     set date = p_date, back = p_back, price = p_price, moved_from = o.date,
+     set date = p_date, back = p_back, price = p_price, moved_from = o.date, ask = '',
          log = x.log || jsonb_build_array(jsonb_build_object('t', left(coalesce(p_t, ''), 40), 'st', o.st, 'by', 'เจ้าหน้าที่', 'move', jsonb_build_array(o.date, p_date))
            || case when p_price <> o.price then jsonb_build_object('adj', jsonb_build_array(o.price, p_price)) else '{}'::jsonb end)
    where x.ref = p_ref
   returning * into b;
   insert into public.changes (message) values (left(p_ref || ' เลื่อนวันเดินทาง ' || o.date || ' → ' || p_date || case when p_price <> o.price then ' ราคา ' || o.price || ' → ' || p_price else '' end || ' เหตุผล: ' || v_reason, 200));
+  update public.booking_asks a set done_at = now(), done_by = public.staff_label(), ok = (a.kind = 'move') where a.ref = p_ref and a.done_at is null;
+  perform public.mail_out(p_ref, 'move');
   return to_jsonb(b);
 end $$;
 revoke all on function public.move_booking(text, date, date, int, text, text, int) from public, anon;
@@ -1456,9 +1511,392 @@ revoke all on function public.save_my_overview(jsonb) from public, anon;
 grant execute on function public.my_overview() to authenticated;
 grant execute on function public.save_my_overview(jsonb) to authenticated;
 
+-- ---------- ขั้นตอนออนไลน์ของผู้เช่า (ทดลอง · เปิดหรือปิดจากหลังบ้าน) ----------
+--   ผู้เช่าไม่มีบัญชี จึงยืนยันตัวตนทุกครั้งด้วยเลขอ้างอิงและหมายเลขโทรศัพท์เต็มที่ให้ไว้ตอนส่งคำขอ (เลขอ้างอิงเปิดเผยอยู่ในคิว ใช้อย่างเดียวไม่ได้)
+--   การชำระเงินเป็นการจำลอง ไม่มีการรับเงินจริง และไม่เก็บเลขบัญชี เลขบัตร หรือภาพสลิป
+create or replace function public.clean_text(p text, p_n int) returns text
+language sql immutable set search_path = '' as $$
+  select left(btrim(regexp_replace(regexp_replace(coalesce(p, ''), '[<>"`]', '', 'g'), '\s+', ' ', 'g')), p_n)
+$$;
+-- หนังสือขอเช่าที่ยื่นทางออนไลน์ และเลขขบวน/เลขประกาศเดินรถที่เจ้าหน้าที่บันทึกตอนอนุมัติ
+create table if not exists public.booking_docs (
+  ref       text primary key references public.bookings (ref) on delete cascade,
+  signer    text not null default '' check (length(signer) <= 80),
+  title     text not null default '' check (length(title) <= 80),     -- ตำแหน่ง
+  purpose   text not null default '' check (length(purpose) <= 200),
+  train     text not null default '' check (length(train) <= 120),    -- เวลาหรือขบวนที่ต้องการ
+  extras    text not null default '' check (length(extras) <= 200),   -- เครื่องเสียง อาหาร อุปกรณ์
+  wheel     int  not null default 0 check (wheel between 0 and 999),  -- ผู้ใช้เก้าอี้รถเข็นหรือต้องการความช่วยเหลือ
+  signed_at timestamptz,
+  train_no  text not null default '' check (length(train_no) <= 60),
+  notice_no text not null default '' check (length(notice_no) <= 60),
+  appr_by   text not null default ''
+);
+create table if not exists public.booking_asks (
+  id      bigint generated always as identity primary key,
+  ref     text not null references public.bookings (ref) on delete cascade,
+  kind    text not null check (kind in ('move', 'cancel')),
+  date    date,
+  back    date,
+  why     text not null default '' check (length(why) <= 200),
+  at      timestamptz not null default now(),
+  done_at timestamptz,                                               -- ว่าง = รอเจ้าหน้าที่ตอบ
+  done_by text not null default '',
+  ok      boolean,                                                   -- ดำเนินการให้แล้ว · ไม่อนุญาต · ว่างเมื่อผู้เช่าถอนเรื่อง
+  reply   text not null default '' check (length(reply) <= 200)
+);
+create index if not exists booking_asks_ref on public.booking_asks (ref);
+create unique index if not exists booking_asks_open on public.booking_asks (ref) where done_at is null;
+alter table public.booking_docs enable row level security;
+alter table public.booking_asks enable row level security;
+revoke all on public.booking_docs, public.booking_asks from public, anon, authenticated;
+grant select on public.booking_docs, public.booking_asks to authenticated;
+drop policy if exists "staff reads docs" on public.booking_docs;
+create policy "staff reads docs" on public.booking_docs for select to authenticated using ((select public.is_staff()));
+drop policy if exists "staff reads asks" on public.booking_asks;
+create policy "staff reads asks" on public.booking_asks for select to authenticated using ((select public.is_staff()));
+
+-- ตรวจว่าเป็นผู้เช่าของคำขอนี้ · คืน 'OK' | 'BAD_PHONE' | 'LOCKED' | 'NO_CONTACT'
+--   ผิด 5 ครั้งต่อผู้ส่ง 1 ราย หรือ 50 ครั้งรวมทุกราย ใน 1 ชั่วโมง = พัก (เพดานรวมสูงกว่า เพื่อไม่ให้ผู้อื่นใช้เลขอ้างอิงในคิวมาปิดกั้นผู้เช่าตัวจริงได้ง่าย)
+create or replace function public.tenant_check(p_ref text, p_phone text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare v_phone text; v_who text := public.client_hash(); v_in text := regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g');
+begin
+  if p_ref is null or p_ref !~ '^DEMO-[A-Z0-9]{4,8}$' then raise exception 'BAD_INPUT ref' using errcode = '22023'; end if;
+  if public.too_many('tenant', v_who, 120) or public.too_many('tenant', 'all', 1200) then raise exception 'BUSY' using errcode = '53400'; end if;
+  perform pg_advisory_xact_lock(hashtext('charter-tenant-' || p_ref));
+  if (select count(*) from public.rate_hits x where x.k = 'tenantfail' and x.h = p_ref and x.at > now() - interval '1 hour') >= 50
+     or (select count(*) from public.rate_hits x where x.k = 'tenantfail' and x.h = p_ref || ':' || coalesce(v_who, '') and x.at > now() - interval '1 hour') >= 5 then return 'LOCKED'; end if;
+  select regexp_replace(c.phone, '[^0-9]', '', 'g') into v_phone from public.booking_contacts c where c.ref = p_ref;
+  if length(coalesce(v_phone, '')) < 9 then return 'NO_CONTACT'; end if;
+  if v_phone <> v_in then
+    insert into public.rate_hits (k, h) values ('tenantfail', p_ref), ('tenantfail', p_ref || ':' || coalesce(v_who, ''));
+    return 'BAD_PHONE';
+  end if;
+  return 'OK';
+end $$;
+-- ยอดที่ชำระได้ในขณะนี้ (0 = ไม่มี) · คำนวณที่นี่ที่เดียว หน้าเว็บเพียงนำไปแสดง
+create or replace function public.tenant_due(b public.bookings) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare v_pct int; v_fee int; v_rules jsonb; v_dep int; v_net bigint; v_has boolean; v_paid boolean;
+begin
+  select c.data -> 'rules' into v_rules from public.site_config c where c.id = 1;
+  v_pct := case when v_rules ->> 'depositPct' ~ '^[0-9]{1,3}$' then (v_rules ->> 'depositPct')::int else 50 end;
+  v_fee := case when v_rules ->> 'changeFee' ~ '^[0-9]{1,7}$' then (v_rules ->> 'changeFee')::int else 1600 end;
+  v_dep := round(b.price * v_pct / 100.0);
+  select coalesce(sum(case p.kind when 'refund' then -p.amount when 'fee' then 0 else p.amount end), 0), coalesce(bool_or(p.kind = 'deposit'), false), coalesce(bool_or(p.kind = 'fee'), false)
+    into v_net, v_has, v_paid from public.booking_payments p where p.ref = b.ref and p.void_at is null;
+  return jsonb_build_object(
+    'deposit', case when b.st in (0, 1) and not v_has then v_dep else 0 end,
+    -- รับมัดจำแล้วแต่ไม่ได้ลงสมุดรับเงิน (รับก่อนเปิดใช้ขั้นตอนออนไลน์) = ถือว่ารับตามอัตรา
+    'balance', case when b.st in (2, 3) and not (b.st = 3 and v_net = 0) then greatest(0, b.price - v_net - case when v_has then 0 else v_dep end) else 0 end,
+    'fee', case when b.st between 1 and 3 and b.moved_from is not null and not v_paid then v_fee else 0 end);
+end $$;
+create or replace function public.tenant_view(p_ref text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('status', 'OK', 'row', to_jsonb(b), 'due', public.tenant_due(b),
+    'doc', (select to_jsonb(d) - 'appr_by' from public.booking_docs d where d.ref = b.ref),
+    'pays', coalesce((select jsonb_agg(jsonb_build_object('kind', p.kind, 'amount', p.amount, 'on', p.paid_on, 'doc', p.doc_no, 'trial', p.trial) order by p.id) from public.booking_payments p where p.ref = b.ref and p.void_at is null), '[]'::jsonb),
+    'asks', coalesce((select jsonb_agg(to_jsonb(a) - 'done_by' order by a.id desc) from public.booking_asks a where a.ref = b.ref), '[]'::jsonb))
+  from public.bookings b where b.ref = p_ref
+$$;
+create or replace function public.tenant_open(p_ref text, p_phone text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare v text := public.tenant_check(p_ref, p_phone);
+begin
+  return case when v = 'OK' then public.tenant_view(p_ref) else jsonb_build_object('status', v) end;
+end $$;
+-- ยื่นหนังสือขอเช่า (หลังยืนยันคิว จนกว่าเจ้าหน้าที่จะรับเรื่อง · ยื่นซ้ำ = แก้ฉบับเดิม)
+create or replace function public.tenant_sign(p_ref text, p_phone text, p jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare v text; b public.bookings%rowtype; v_signer text := public.clean_text(p ->> 'signer', 80); v_purpose text := public.clean_text(p ->> 'purpose', 200);
+begin
+  if not public.online_on('on') then raise exception 'ONLINE_OFF' using errcode = '22023'; end if;
+  v := public.tenant_check(p_ref, p_phone);
+  if v <> 'OK' then return jsonb_build_object('status', v); end if;
+  select * into b from public.bookings x where x.ref = p_ref for update;
+  if b.st <> 1 then raise exception 'BAD_STEP' using errcode = '22023'; end if;
+  if length(v_signer) < 2 or length(v_purpose) < 3 or p ->> 'agree' is distinct from 'true' then raise exception 'BAD_DOC' using errcode = '22023'; end if;
+  insert into public.booking_docs as d (ref, signer, title, purpose, train, extras, wheel, signed_at)
+    values (p_ref, v_signer, public.clean_text(p ->> 'title', 80), v_purpose, public.clean_text(p ->> 'train', 120), public.clean_text(p ->> 'extras', 200),
+            case when p ->> 'wheel' ~ '^[0-9]{1,3}$' then (p ->> 'wheel')::int else 0 end, now())
+    on conflict (ref) do update set signer = excluded.signer, title = excluded.title, purpose = excluded.purpose, train = excluded.train, extras = excluded.extras, wheel = excluded.wheel, signed_at = excluded.signed_at;
+  update public.bookings x set doc_at = now() where x.ref = p_ref;
+  insert into public.changes (by_email, message) values ('ผู้เช่า (ออนไลน์)', p_ref || case when b.doc_at is null then ' ยื่นหนังสือขอเช่า' else ' แก้ไขหนังสือขอเช่าที่ยื่นไว้' end);
+  return public.tenant_view(p_ref);
+end $$;
+-- ชำระเงินทดลอง · p_amount = ยอดที่ผู้เช่าเห็นบนหน้าจอ ต้องตรงกับที่ฐานข้อมูลคำนวณ
+--   มัดจำ: ชำระได้ตั้งแต่รอยืนยันคิว (ใช้จัดลำดับ) ถ้ายังมีรถว่าง · ส่วนที่เหลือ: หลังได้รับอนุมัติ · fee: ค่าธรรมเนียมหลังเลื่อนวันเดินทาง
+create or replace function public.tenant_pay(p_ref text, p_phone text, p_kind text, p_amount int) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare v text; b public.bookings%rowtype; v_amt int; v_cap int; v_left int;
+begin
+  if not public.online_on('pay') then raise exception 'ONLINE_OFF' using errcode = '22023'; end if;
+  if p_kind is null or p_kind not in ('deposit', 'balance', 'fee') then raise exception 'BAD_PAYMENT' using errcode = '22023'; end if;
+  v := public.tenant_check(p_ref, p_phone);
+  if v <> 'OK' then return jsonb_build_object('status', v); end if;
+  select * into b from public.bookings x where x.ref = p_ref for update;
+  perform pg_advisory_xact_lock(hashtext('charter-car-' || b.car));   -- ผู้ชำระพร้อมกันของรถกลุ่มเดียวกันเข้าทีละราย เวลาจึงไม่เท่ากัน
+  v_amt := (public.tenant_due(b) ->> p_kind)::int;
+  if coalesce(v_amt, 0) < 1 then raise exception 'NOTHING_DUE' using errcode = '22023'; end if;
+  if p_kind = 'deposit' and b.st = 0 then
+    if b.date <= (now() at time zone 'Asia/Bangkok')::date then raise exception 'BAD_DATE' using errcode = '22023'; end if;
+    select case when c.data #>> array['cars', b.car::text, 'cap'] ~ '^[0-9]{1,3}$' then (c.data #>> array['cars', b.car::text, 'cap'])::int end into v_cap from public.site_config c where c.id = 1;
+    v_left := public.room_left(b.car, b.date, coalesce(b.back, b.date), v_cap, b.ref);
+    if v_left <= 0 then raise exception 'FULL:%', b.date using errcode = '23P01'; end if;
+  end if;
+  if p_kind = 'balance' and public.online_on('on') and b.appr_at is null and b.st = 2 then raise exception 'NOT_APPROVED' using errcode = '22023'; end if;
+  if p_amount is distinct from v_amt then raise exception 'AMOUNT_CHANGED' using errcode = '22023'; end if;
+  insert into public.booking_payments (ref, kind, amount, paid_on, doc_no, trial, by_name)
+    values (p_ref, p_kind, v_amt, (now() at time zone 'Asia/Bangkok')::date, 'TEST-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10)), true, 'ระบบชำระเงินทดลอง');
+  update public.bookings x set dep_at = case when p_kind = 'deposit' then clock_timestamp() else x.dep_at end, bal_at = case when p_kind = 'balance' then clock_timestamp() else x.bal_at end,
+    fee_at = case when p_kind = 'fee' then clock_timestamp() else x.fee_at end where x.ref = p_ref;
+  insert into public.changes (by_email, message) values ('ผู้เช่า (ออนไลน์)', p_ref || case p_kind when 'deposit' then ' ชำระมัดจำ' when 'balance' then ' ชำระส่วนที่เหลือ' else ' ชำระค่าธรรมเนียมเลื่อน' end || ' (ทดลอง) ' || v_amt || ' บาท');
+  return public.tenant_view(p_ref);
+end $$;
+-- ขอเลื่อน ('move') ขอยกเลิก ('cancel') หรือถอนเรื่องที่ขอไว้ ('none') · เจ้าหน้าที่เป็นผู้ดำเนินการ ระบบไม่เปลี่ยนคิวเอง
+create or replace function public.tenant_ask(p_ref text, p_phone text, p_kind text, p_why text default '', p_date date default null, p_back date default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare v text; b public.bookings%rowtype; v_why text := public.clean_text(p_why, 200); v_day date := (now() at time zone 'Asia/Bangkok')::date; v_cap int;
+begin
+  if not public.online_on('on') then raise exception 'ONLINE_OFF' using errcode = '22023'; end if;
+  if p_kind is null or p_kind not in ('move', 'cancel', 'none') then raise exception 'BAD_INPUT kind' using errcode = '22023'; end if;
+  v := public.tenant_check(p_ref, p_phone);
+  if v <> 'OK' then return jsonb_build_object('status', v); end if;
+  select * into b from public.bookings x where x.ref = p_ref for update;
+  if p_kind = 'none' then
+    update public.booking_asks a set done_at = now(), done_by = 'ผู้เช่า' where a.ref = p_ref and a.done_at is null;
+    update public.bookings x set ask = '' where x.ref = p_ref;
+    if found and b.ask <> '' then insert into public.changes (by_email, message) values ('ผู้เช่า (ออนไลน์)', p_ref || ' ถอนเรื่องที่ขอไว้'); end if;
+    return public.tenant_view(p_ref);
+  end if;
+  if b.ask <> '' then raise exception 'DUP_ASK' using errcode = '23505'; end if;
+  if b.st not between (case when p_kind = 'move' then 1 else 0 end) and 3 or b.date <= v_day then raise exception 'BAD_STEP' using errcode = '22023'; end if;
+  if length(v_why) < 3 then raise exception 'BAD_REASON' using errcode = '22023'; end if;
+  if p_kind = 'move' then
+    if b.moved_from is not null then raise exception 'MOVED_ONCE' using errcode = '22023'; end if;
+    if p_date is null or p_date <= v_day or p_date > v_day + 400 or (p_date = b.date and p_back is not distinct from b.back) then raise exception 'BAD_DATE' using errcode = '22023'; end if;
+    if p_back is not null and (b.trip <> 1 or p_back <= p_date or p_back > p_date + 30) then raise exception 'BAD_BACK' using errcode = '22023'; end if;
+    select case when c.data #>> array['cars', b.car::text, 'cap'] ~ '^[0-9]{1,3}$' then (c.data #>> array['cars', b.car::text, 'cap'])::int end into v_cap from public.site_config c where c.id = 1;
+    if public.room_left(b.car, p_date, coalesce(p_back, p_date), v_cap, b.ref) <= 0 then raise exception 'FULL:%', p_date using errcode = '23P01'; end if;
+  end if;
+  insert into public.booking_asks (ref, kind, date, back, why) values (p_ref, p_kind, case when p_kind = 'move' then p_date end, case when p_kind = 'move' then p_back end, v_why);
+  update public.bookings x set ask = p_kind where x.ref = p_ref;
+  insert into public.changes (by_email, message) values ('ผู้เช่า (ออนไลน์)', p_ref || case p_kind when 'move' then ' ขอเลื่อนวันเดินทางเป็น ' || p_date else ' ขอยกเลิก' end);
+  return public.tenant_view(p_ref);
+end $$;
+
+-- คืนเงินทดลองทั้งหมดที่ยังไม่ได้คืน (ใช้เมื่อคำขอไม่ได้รับการยืนยัน)
+create or replace function public.trial_refund(p_ref text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_net bigint;
+begin
+  select coalesce(sum(case p.kind when 'refund' then -p.amount else p.amount end), 0) into v_net from public.booking_payments p where p.ref = p_ref and p.trial and p.void_at is null;
+  if v_net > 0 then
+    insert into public.booking_payments (ref, kind, amount, paid_on, doc_no, trial, by_name, note)
+      values (p_ref, 'refund', v_net, (now() at time zone 'Asia/Bangkok')::date, '', true, 'ระบบชำระเงินทดลอง', 'คืนเต็มจำนวน เพราะคำขอไม่ได้รับการยืนยัน');
+  end if;
+end $$;
+-- เจ้าหน้าที่บันทึกการอนุมัติ พร้อมเลขขบวนและเลขประกาศเดินรถ (ถ้ามี) · p_on = false ยกเลิกการอนุมัติที่กดผิด (ก่อนผู้เช่าชำระส่วนที่เหลือ)
+create or replace function public.approve_booking(p_ref text, p_train text default '', p_notice text default '', p_on boolean default true) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare b public.bookings%rowtype; o public.bookings%rowtype;
+begin
+  if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
+  select * into o from public.bookings x where x.ref = p_ref for update;
+  if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
+  if o.st not in (2, 3) or (p_on is false and (o.st <> 2 or o.bal_at is not null)) then raise exception 'BAD_STEP' using errcode = '22023'; end if;
+  insert into public.booking_docs as d (ref, train_no, notice_no, appr_by) values (p_ref, public.clean_text(p_train, 60), public.clean_text(p_notice, 60), public.staff_label())
+    on conflict (ref) do update set train_no = excluded.train_no, notice_no = excluded.notice_no, appr_by = excluded.appr_by;
+  update public.bookings x set appr_at = case when p_on is false then null else coalesce(x.appr_at, now()) end where x.ref = p_ref returning * into b;
+  insert into public.changes (message) values (p_ref || case when p_on is false then ' ยกเลิกการบันทึกอนุมัติ' when o.appr_at is null then ' บันทึกการอนุมัติ' else ' แก้ไขเลขขบวนหรือเลขประกาศเดินรถ' end);
+  if o.appr_at is null and b.appr_at is not null then perform public.mail_out(p_ref, 'appr'); end if;
+  return to_jsonb(b);
+end $$;
+-- ตอบผู้เช่าว่าดำเนินการตามที่ขอไม่ได้ (ดำเนินการให้ = ใช้ move_booking หรือ set_booking_status ตามเดิม ซึ่งปิดเรื่องให้เอง)
+create or replace function public.decline_ask(p_ref text, p_reply text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare b public.bookings%rowtype; v_reply text := public.clean_text(p_reply, 200);
+begin
+  if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
+  if length(v_reply) < 3 then raise exception 'BAD_REASON' using errcode = '22023'; end if;
+  perform 1 from public.bookings x where x.ref = p_ref for update;
+  update public.booking_asks a set done_at = now(), done_by = public.staff_label(), ok = false, reply = v_reply where a.ref = p_ref and a.done_at is null;
+  if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
+  update public.bookings x set ask = '' where x.ref = p_ref returning * into b;
+  insert into public.changes (message) values (left(p_ref || ' ไม่อนุญาตตามที่ผู้เช่าขอ เหตุผล: ' || v_reply, 200));
+  perform public.mail_out(p_ref, 'deny');
+  return to_jsonb(b);
+end $$;
+revoke all on function public.clean_text(text, int) from public, anon, authenticated;
+revoke all on function public.tenant_check(text, text) from public, anon, authenticated;
+revoke all on function public.tenant_due(public.bookings) from public, anon, authenticated;
+revoke all on function public.tenant_view(text) from public, anon, authenticated;
+revoke all on function public.trial_refund(text) from public, anon, authenticated;
+revoke all on function public.tenant_open(text, text) from public;
+revoke all on function public.tenant_sign(text, text, jsonb) from public;
+revoke all on function public.tenant_pay(text, text, text, int) from public;
+revoke all on function public.tenant_ask(text, text, text, text, date, date) from public;
+grant execute on function public.tenant_open(text, text) to anon, authenticated;
+grant execute on function public.tenant_sign(text, text, jsonb) to anon, authenticated;
+grant execute on function public.tenant_pay(text, text, text, int) to anon, authenticated;
+grant execute on function public.tenant_ask(text, text, text, text, date, date) to anon, authenticated;
+revoke all on function public.approve_booking(text, text, text, boolean) from public, anon;
+revoke all on function public.decline_ask(text, text) from public, anon;
+grant execute on function public.approve_booking(text, text, text, boolean) to authenticated;
+grant execute on function public.decline_ask(text, text) to authenticated;
+
+-- ---------- อีเมลถึงผู้เช่า (ใบประเมินเบื้องต้นและความคืบหน้า) ----------
+--   ฐานข้อมูลส่งข้อมูลไปยังสคริปต์ Google Apps Script ของเจ้าของเว็บไซต์ ซึ่งส่งอีเมลจากบัญชี Gmail ของตน (วิธีตั้งค่าอยู่ใน อีเมลถึงผู้เช่า/วิธีติดตั้ง.md)
+--   ที่อยู่สคริปต์และรหัสอยู่ใน mail_box ไม่มีใครอ่านตรงได้ · ส่งไม่สำเร็จไม่กระทบคำขอ · อย่าเปิด schema "net" ใน API ของ Supabase
+do $$ begin create extension if not exists pg_net with schema extensions;
+exception when others then raise notice 'เปิดส่วนขยาย pg_net ไม่ได้: % · ระบบอื่นใช้ได้ตามปกติ แต่ยังส่งอีเมลไม่ได้', sqlerrm; end $$;
+create table if not exists public.mail_box (
+  id int primary key default 1 check (id = 1),
+  url text not null default '', key text not null default '', site text not null default '',   -- site = ที่อยู่เว็บไซต์ ใช้ทำลิงก์ในอีเมล
+  updated_at timestamptz not null default now(), by_name text not null default ''
+);
+create table if not exists public.mail_log (
+  id bigint generated always as identity primary key,
+  at timestamptz not null default now(), ref text not null default '', kind text not null default '',
+  state text not null default 'sent' check (state in ('sent', 'cap', 'error')), req bigint, note text not null default ''   -- ไม่เก็บที่อยู่อีเมล
+);
+create index if not exists mail_log_at on public.mail_log (at);
+alter table public.mail_box enable row level security;
+alter table public.mail_log enable row level security;
+revoke all on public.mail_box, public.mail_log from public, anon, authenticated;
+
+create or replace function public.th_date(p date) returns text
+language sql immutable set search_path = '' as $$
+  select extract(day from p)::int || ' ' || (array['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'])[extract(month from p)::int] || ' ' || (extract(year from p)::int + 543)
+$$;
+-- เนื้อความของอีเมลแต่ละแบบ · ไม่ใส่ชื่อหรือข้อความที่ผู้ส่งคำขอพิมพ์เอง (กันผู้ไม่หวังดีใช้ระบบส่งข้อความถึงผู้อื่น)
+create or replace function public.mail_body(p_ref text, p_kind text, p_site text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare b public.bookings%rowtype; d public.booking_docs%rowtype; a public.booking_asks%rowtype; c jsonb; v_pct int; v_on boolean := public.online_on('on'); v_pay boolean := public.online_on('pay');
+  v_title text; v_intro text; v_next text := ''; v_rows jsonb; v_dep int;
+begin
+  select * into b from public.bookings x where x.ref = p_ref;
+  if not found then return null; end if;
+  select * into d from public.booking_docs x where x.ref = p_ref;
+  select * into a from public.booking_asks x where x.ref = p_ref order by x.id desc limit 1;
+  select s.data into c from public.site_config s where s.id = 1;
+  v_pct := case when c #>> '{rules,depositPct}' ~ '^[0-9]{1,3}$' then (c #>> '{rules,depositPct}')::int else 50 end;
+  v_dep := round(b.price * v_pct / 100.0);
+  case p_kind
+    when 'new' then v_title := 'ใบประเมินราคาเบื้องต้น'; v_intro := 'ระบบได้รับคำขอของท่านแล้ว เจ้าหน้าที่จะตรวจสอบและโทรศัพท์ติดต่อกลับเพื่อยืนยันคิว เอกสารนี้ยังไม่ใช่การจอง และไม่ใช่ใบเสร็จรับเงิน';
+      v_next := case when v_pay then 'ท่านชำระเงินมัดจำแบบทดลองได้ที่หน้าติดตามสถานะ เมื่อมีหลายคำขอในช่วงวันเดียวกัน เจ้าหน้าที่พิจารณาผู้ที่ชำระก่อน' else 'ติดตามผลการพิจารณาได้ที่หน้าติดตามสถานะ' end;
+    when 'queue' then v_title := 'ยืนยันคิวแล้ว'; v_intro := 'เจ้าหน้าที่ยืนยันคิวรถให้ท่านแล้ว';
+      v_next := case when v_on and v_pay then 'กรุณายื่นหนังสือขอเช่าและชำระเงินมัดจำแบบทดลองที่หน้าติดตามสถานะ' when v_on then 'กรุณายื่นหนังสือขอเช่าที่หน้าติดตามสถานะ' else 'กรุณายื่นหนังสือขอเช่าพร้อมเงินมัดจำภายในกำหนดที่แสดงในหน้าติดตามสถานะ' end;
+    when 'got' then v_title := 'รับหนังสือและเงินมัดจำแล้ว'; v_intro := 'เจ้าหน้าที่ได้รับหนังสือขอเช่าและเงินมัดจำครบถ้วน อยู่ระหว่างการเสนอขออนุมัติ'; v_next := 'ระบบจะแจ้งให้ทราบเมื่อได้รับอนุมัติ';
+    when 'appr' then v_title := 'การเช่าได้รับอนุมัติแล้ว'; v_intro := 'การเช่ารถโดยสารของท่านได้รับอนุมัติแล้ว'; v_next := case when v_pay then 'กรุณาชำระค่าเช่าส่วนที่เหลือแบบทดลองที่หน้าติดตามสถานะ ภายในกำหนด' else 'กรุณาชำระค่าเช่าส่วนที่เหลือภายในกำหนดที่แสดงในหน้าติดตามสถานะ' end;
+    when 'paid' then v_title := 'ชำระค่าเช่าครบแล้ว'; v_intro := 'เจ้าหน้าที่ตรวจสอบแล้ว ท่านชำระค่าเช่าครบถ้วน'; v_next := case when v_on then 'ใบยืนยันการเดินทาง (ตัวอย่าง) พร้อมให้พิมพ์ที่หน้าติดตามสถานะ' else 'ดูรายละเอียดการเดินทางได้ที่หน้าติดตามสถานะ' end;
+    when 'done' then v_title := 'เดินทางเสร็จสิ้น'; v_intro := 'ขอบคุณที่ใช้บริการ'; v_next := 'กรุณาประเมินความพึงพอใจที่หน้าติดตามสถานะ เพื่อนำไปปรับปรุงบริการ';
+    when 'reject' then v_title := 'ไม่สามารถยืนยันคำขอได้'; v_intro := 'ขออภัย เจ้าหน้าที่ไม่สามารถยืนยันคิวรถตามคำขอนี้ได้' || case when exists (select 1 from public.booking_payments p where p.ref = p_ref and p.trial and p.kind = 'refund' and p.void_at is null) then ' ระบบบันทึกการคืนเงินมัดจำแบบทดลองเต็มจำนวนแล้ว' else '' end; v_next := 'ท่านเลือกวันหรือรถอื่น แล้วส่งคำขอใหม่ได้';
+    when 'cancel' then v_title := 'ยกเลิกการเช่าแล้ว'; v_intro := 'เจ้าหน้าที่บันทึกการยกเลิกการเช่านี้แล้ว'; v_next := 'รายละเอียดการคืนเงินเป็นไปตามเงื่อนไขการเช่า ดูได้ที่หน้าติดตามสถานะ';
+    when 'move' then v_title := 'เลื่อนวันเดินทางแล้ว'; v_intro := 'เจ้าหน้าที่เลื่อนวันเดินทางจากวันที่ ' || public.th_date(coalesce(b.moved_from, b.date)) || ' ให้ท่านแล้ว วันเดินทางใหม่และค่าเช่าแสดงด้านล่าง'; v_next := 'ตรวจสอบค่าธรรมเนียมและยอดชำระเพิ่มเติม (ถ้ามี) ได้ที่หน้าติดตามสถานะ';
+    when 'deny' then v_title := case when a.kind = 'cancel' then 'ผลการพิจารณาคำขอยกเลิก' else 'ผลการพิจารณาคำขอเลื่อนวันเดินทาง' end; v_intro := 'เจ้าหน้าที่ไม่สามารถดำเนินการตามที่ท่านขอได้ เหตุผล: ' || a.reply; v_next := 'การเช่าเดิมของท่านยังคงอยู่ตามรายละเอียดด้านล่าง';
+    else return null;
+  end case;
+  v_rows := jsonb_build_array(jsonb_build_array('เลขอ้างอิง', b.ref), jsonb_build_array('รถ', coalesce(nullif(btrim(coalesce(c #>> array['cars', b.car::text, 'group'], '') || ' ' || coalesce(c #>> array['cars', b.car::text, 'name'], '')), ''), 'ดูในหน้าติดตามสถานะ')),
+    jsonb_build_array('เส้นทาง', case when b.stn = '' then 'ดูในหน้าติดตามสถานะ' else coalesce(nullif(b.ori, ''), 'กรุงเทพ') || ' – ' || b.stn end || case when b.trip = 1 then ' (ไป-กลับ)' else ' (เที่ยวเดียว)' end),
+    jsonb_build_array('วันเดินทาง', public.th_date(b.date) || case when b.back is not null then ' กลับ ' || public.th_date(b.back) else '' end));
+  if b.people > 0 then v_rows := v_rows || jsonb_build_array(jsonb_build_array('ผู้เดินทาง', b.people || ' คน')); end if;
+  v_rows := v_rows || jsonb_build_array(jsonb_build_array(case when p_kind = 'new' then 'ค่าเช่าโดยประมาณ' else 'ค่าเช่า' end, to_char(b.price, 'FM999,999,999') || ' บาท'));
+  if p_kind in ('new', 'queue') then v_rows := v_rows || jsonb_build_array(jsonb_build_array('เงินมัดจำ ' || v_pct || '%', to_char(v_dep, 'FM999,999,999') || ' บาท (หักเป็นส่วนหนึ่งของค่าเช่า)')); end if;
+  if p_kind in ('appr', 'paid') and coalesce(d.train_no, '') <> '' then v_rows := v_rows || jsonb_build_array(jsonb_build_array('ขบวนรถ', d.train_no)); end if;
+  if p_kind in ('appr', 'paid') and coalesce(d.notice_no, '') <> '' then v_rows := v_rows || jsonb_build_array(jsonb_build_array('ประกาศเดินรถ', d.notice_no)); end if;
+  return jsonb_build_object('subject', v_title || ' ' || b.ref, 'title', v_title, 'intro', v_intro, 'rows', v_rows, 'next', v_next,
+    'link', p_site || 'track.html?ref=' || b.ref || case when p_kind = 'done' then '#rate' else '' end, 'button', case when p_kind = 'new' then 'เปิดใบประเมินราคาและติดตามสถานะ' else 'ดูสถานะคำขอ' end);
+end $$;
+-- ส่งข้อมูล 1 ฉบับไปยังสคริปต์ · เพดานรวม 90 ฉบับใน 24 ชั่วโมง (บัญชี Gmail ทั่วไปส่งได้ 100 ผู้รับต่อวัน) โดยกันไว้ 30 ฉบับให้เรื่องที่เจ้าหน้าที่แจ้ง
+create or replace function public.mail_post(p_to text, p_ref text, p_kind text, p_body jsonb) returns text
+language plpgsql security definer set search_path = '' as $$
+declare m public.mail_box%rowtype; v_req bigint; v_n int;
+begin
+  select * into m from public.mail_box x where x.id = 1;
+  if not found or m.url = '' or m.key = '' then return 'NOT_SET'; end if;
+  perform pg_advisory_xact_lock(hashtext('charter-mail'));
+  select count(*) into v_n from public.mail_log l where l.state = 'sent' and l.at > now() - interval '1 day';
+  if v_n >= (case when p_kind in ('new', 'test') then 60 else 90 end)
+     or (p_kind = 'new' and public.too_many('mailto', encode(sha256(convert_to(lower(p_to) || m.key, 'UTF8')), 'hex'), 3, 1440)) then   -- ผู้รับ 1 รายได้ใบประเมินไม่เกิน 3 ฉบับต่อวัน
+    insert into public.mail_log (ref, kind, state) values (p_ref, p_kind, 'cap'); return 'CAP';
+  end if;
+  begin
+    v_req := net.http_post(url := m.url, body := p_body || jsonb_build_object('key', m.key, 'to', p_to), timeout_milliseconds := 20000);
+    insert into public.mail_log (ref, kind, req) values (p_ref, p_kind, v_req);
+  exception when others then
+    insert into public.mail_log (ref, kind, state, note) values (p_ref, p_kind, 'error', left(sqlerrm, 120)); return 'ERROR';
+  end;
+  return 'OK';
+end $$;
+create or replace function public.mail_out(p_ref text, p_kind text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_to text; v_body jsonb;
+begin
+  if not public.online_on('mail') then return; end if;
+  select c.email into v_to from public.booking_contacts c where c.ref = p_ref;
+  if coalesce(v_to, '') = '' then return; end if;
+  v_body := public.mail_body(p_ref, p_kind, (select m.site from public.mail_box m where m.id = 1));
+  if v_body is not null then perform public.mail_post(v_to, p_ref, p_kind, v_body); end if;
+exception when others then null;   -- อีเมลมีปัญหาต้องไม่ทำให้คำขอหรือการเปลี่ยนสถานะล้ม
+end $$;
+-- ผู้ดูแลระบบ: ดูการตั้งค่าและผลการส่งล่าสุด (ไม่ส่งรหัสกลับ) · ตั้งที่อยู่สคริปต์ · ส่งทดสอบ
+create or replace function public.mail_state() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare v_logs jsonb; v_net boolean := to_regclass('net._http_response') is not null; m public.mail_box%rowtype;
+begin
+  if not public.is_admin() then raise exception 'NOT_ADMIN' using errcode = '42501'; end if;
+  select * into m from public.mail_box x where x.id = 1;
+  if v_net then   -- Supabase เก็บคำตอบของการส่งไว้ประมาณ 6 ชั่วโมง
+    execute $q$ select jsonb_agg(z.j) from (select jsonb_build_object('at', l.at, 'ref', l.ref, 'kind', l.kind, 'state', l.state, 'note', l.note, 'code', r.status_code, 'late', r.timed_out,
+        'ok', case when r.id is null then null else r.content like '%"ok":true%' end, 'said', case when r.content like '{%' then left(r.content, 120) else '' end) j
+      from public.mail_log l left join net._http_response r on r.id = l.req order by l.id desc limit 10) z $q$ into v_logs;
+  else
+    select jsonb_agg(z.j) into v_logs from (select jsonb_build_object('at', l.at, 'ref', l.ref, 'kind', l.kind, 'state', l.state, 'note', l.note) j from public.mail_log l order by l.id desc limit 10) z;
+  end if;
+  return jsonb_build_object('net', v_net, 'url', coalesce(m.url, ''), 'site', coalesce(m.site, ''), 'set', coalesce(m.key, '') <> '', 'day', (select count(*) from public.mail_log l where l.state = 'sent' and l.at > now() - interval '1 day'), 'logs', coalesce(v_logs, '[]'::jsonb));
+end $$;
+create or replace function public.mail_set(p_url text, p_site text, p_new_key boolean default false) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare v_key text; v_url text := btrim(coalesce(p_url, '')); v_site text := btrim(coalesce(p_site, ''));
+begin
+  if not public.is_admin() then raise exception 'NOT_ADMIN' using errcode = '42501'; end if;
+  if v_url <> '' and v_url !~ '^https://script\.google\.com/macros/s/[A-Za-z0-9_-]{20,200}/exec$' then raise exception 'BAD_MAIL_URL' using errcode = '22023'; end if;
+  if v_site !~ '^https?://[A-Za-z0-9._~:/%-]{3,200}/$' then raise exception 'BAD_INPUT site' using errcode = '22023'; end if;
+  insert into public.mail_box as m (id, url, site, by_name) values (1, v_url, v_site, public.staff_label())
+    on conflict (id) do update set url = excluded.url, site = excluded.site, by_name = excluded.by_name, updated_at = now();
+  if p_new_key or (select m.key = '' from public.mail_box m where m.id = 1) then   -- รหัสแสดงครั้งเดียวตอนสร้าง
+    v_key := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+    update public.mail_box m set key = v_key where m.id = 1;
+  end if;
+  insert into public.changes (message) values (case when v_key is null then 'ตั้งค่าที่อยู่สคริปต์ส่งอีเมล' else 'สร้างรหัสของสคริปต์ส่งอีเมลใหม่' end);
+  return jsonb_build_object('key', v_key);
+end $$;
+create or replace function public.mail_test(p_to text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare v_site text;
+begin
+  if not public.is_admin() then raise exception 'NOT_ADMIN' using errcode = '42501'; end if;
+  if coalesce(p_to, '') !~ '^[A-Za-z0-9._%+-]{1,64}@([A-Za-z0-9-]+\.)+[A-Za-z]{2,}$' then raise exception 'BAD_EMAIL' using errcode = '22023'; end if;
+  select m.site into v_site from public.mail_box m where m.id = 1;
+  return public.mail_post(p_to, '', 'test', jsonb_build_object('subject', 'ทดสอบการส่งอีเมล', 'title', 'ทดสอบการส่งอีเมล', 'intro', 'อีเมลฉบับนี้ส่งจากหลังบ้านของเว็บไซต์ หากท่านได้รับ แสดงว่าการตั้งค่าใช้งานได้',
+    'rows', '[]'::jsonb, 'next', '', 'link', coalesce(v_site, ''), 'button', 'เปิดเว็บไซต์'));
+end $$;
+revoke all on function public.th_date(date) from public, anon, authenticated;
+revoke all on function public.mail_body(text, text, text) from public, anon, authenticated;
+revoke all on function public.mail_post(text, text, text, jsonb) from public, anon, authenticated;
+revoke all on function public.mail_out(text, text) from public, anon, authenticated;
+revoke all on function public.mail_state() from public, anon;
+revoke all on function public.mail_set(text, text, boolean) from public, anon;
+revoke all on function public.mail_test(text) from public, anon;
+grant execute on function public.mail_state() to authenticated;
+grant execute on function public.mail_set(text, text, boolean) to authenticated;
+grant execute on function public.mail_test(text) to authenticated;
+
 -- ---------- เลขรุ่นของโครงสร้างฐานข้อมูล (แก้ไฟล์นี้ให้เพิ่มเลข และแก้ SCHEMA_VER ใน js/cloud.js ให้ตรงกัน) ----------
 create or replace function public.schema_version() returns int
-language sql immutable set search_path = '' as $$ select 20261228 $$;
+language sql immutable set search_path = '' as $$ select 20261229 $$;
 revoke all on function public.schema_version() from public;
 grant execute on function public.schema_version() to anon, authenticated;
 

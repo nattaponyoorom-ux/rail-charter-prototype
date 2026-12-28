@@ -24,23 +24,23 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="เช่ารถโดยสารจัดเฉพาะ ตรวจคิวและราคา โครงงานนักเรียน โรงเรียนวิศวกรรมรถไฟ">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="script" href="js/head.js?v=20261228a">
-<link rel="preload" as="script" href="js/guard.js?v=20261228a">
-<link rel="stylesheet" href="css/style.css?v=20261228a">
+<link rel="preload" as="script" href="js/head.js?v=20261229a">
+<link rel="preload" as="script" href="js/guard.js?v=20261229a">
+<link rel="stylesheet" href="css/style.css?v=20261229a">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
 <!-- ขอไฟล์ทั้งหมดพร้อมกัน: รายชื่อต้องตรงกับ <script defer> ท้ายหน้า (tests/run.py check ตรวจให้) -->
-<link rel="preload" as="script" href="js/stations.js?v=20261228a">
-<link rel="preload" as="script" href="js/data.js?v=20261228a">
-<link rel="preload" as="script" href="js/lang.js?v=20261228a">
-<link rel="preload" as="script" href="js/icons.js?v=20261228a">
-<link rel="preload" as="script" href="js/core.js?v=20261228a">
-<link rel="preload" as="script" href="js/motion.js?v=20261228a">
-<link rel="preload" as="script" href="js/helper.js?v=20261228a">
-<link rel="preload" as="script" href="js/cloud.js?v=20261228a">
-<link rel="preload" as="script" href="js/about.js?v=20261228a">
+<link rel="preload" as="script" href="js/stations.js?v=20261229a">
+<link rel="preload" as="script" href="js/data.js?v=20261229a">
+<link rel="preload" as="script" href="js/lang.js?v=20261229a">
+<link rel="preload" as="script" href="js/icons.js?v=20261229a">
+<link rel="preload" as="script" href="js/core.js?v=20261229a">
+<link rel="preload" as="script" href="js/motion.js?v=20261229a">
+<link rel="preload" as="script" href="js/helper.js?v=20261229a">
+<link rel="preload" as="script" href="js/cloud.js?v=20261229a">
+<link rel="preload" as="script" href="js/about.js?v=20261229a">
 <link rel="preconnect" href="https://vrqmzvtslpmfoetushpj.supabase.co" crossorigin>
-<script src="js/head.js?v=20261228a"></script>
-<script src="js/guard.js?v=20261228a"></script>
+<script src="js/head.js?v=20261229a"></script>
+<script src="js/guard.js?v=20261229a"></script>
 </head>
 <body>
 <noscript><p style="margin:0;padding:16px;background:#FEF3C7;color:#1F2937;font:500 1rem/1.6 Sarabun,sans-serif;text-align:center">หน้านี้ต้องเปิดใช้ JavaScript ในเบราว์เซอร์จึงจะแสดงผลได้ หากไม่สามารถใช้งานได้ กรุณาติดต่อ Call Center 1690</p></noscript>
@@ -85,7 +85,7 @@
         <li>แจ้งผู้เช่า (หากรถเต็ม ผู้เช่าเสียเวลาเดินทางโดยเปล่าประโยชน์)</li><li>ผู้เช่าจัดพิมพ์หนังสือขอเช่าด้วยตนเอง</li><li>ยื่นหนังสือและมัดจำ</li></ol></div>
       <div class="card" style="border-color:#D0DEEC"><h3 class="grad-text">ใหม่ (To-Be)</h3><ol>
         <li>ผู้เช่าตรวจสอบรถว่างและราคาบนเว็บไซต์ (หากรถเต็ม ไม่จำเป็นต้องเดินทางมา)</li><li>ส่งคำขอเข้าคิวผ่านเว็บไซต์ (หรือโทรศัพท์แจ้งเลขอ้างอิงแก่เจ้าหน้าที่)</li>
-        <li>เจ้าหน้าที่ตรวจราคาอัตโนมัติและยืนยันคิว</li><li>ผู้เช่าพิมพ์ร่างหนังสือที่ระบบเตรียมให้ แล้วยื่นพร้อมมัดจำ</li>
+        <li>เจ้าหน้าที่ตรวจราคาอัตโนมัติและยืนยันคิว</li><li data-online="off">ผู้เช่าพิมพ์ร่างหนังสือที่ระบบเตรียมให้ แล้วยื่นพร้อมมัดจำ</li><li data-online="on" hidden>ผู้เช่ายื่นหนังสือและชำระเงินทดลองในเว็บไซต์ เจ้าหน้าที่ตรวจรับและบันทึกการอนุมัติในหลังบ้าน</li><li data-online="on" hidden>ผู้เช่ารับใบยืนยันการเดินทาง (ตัวอย่าง) ขอเลื่อน หรือขอยกเลิกในเว็บไซต์</li>
         <li>หลังเดินทาง ผู้เช่าประเมินความพึงพอใจผ่านเว็บไซต์ (สแกน QR)</li></ol></div>
     </div>
   </section>
@@ -157,19 +157,20 @@
       <li>ราคาที่ผู้เช่าส่งมาคำนวณในเบราว์เซอร์ ระบบเจ้าหน้าที่จึงตรวจสอบราคากับตารางอัตราอีกครั้ง หากไม่ตรงกัน เจ้าหน้าที่ต้องกดรับทราบก่อนจึงยืนยันคิวได้</li>
       <li>อัตราค่าเช่าและจำนวนที่นั่งตรวจสอบกับเว็บไซต์การรถไฟฯ เมื่อ 22 ธ.ค. 2569 ส่วนจำนวนรถที่ให้เช่าต่อวันต้องให้เจ้าหน้าที่ยืนยัน</li>
       <li>ราคาของรถกลุ่ม 1–3 เป็นอัตราพ่วงขบวนประจำ Royal Blossom และ KIHA เป็นราคาเหมารายวัน ขบวนพิเศษต้องให้เจ้าหน้าที่ประเมิน</li>
+      <li data-online="on" hidden>การยื่นหนังสือ การชำระเงิน และใบยืนยันการเดินทางในเว็บไซต์เป็นระบบทดลอง ไม่มีการรับเงินจริง และยังไม่มีผลตามระเบียบของการรถไฟฯ</li>
       <li>เว็บไซต์ไม่แยกประเภทผู้เช่า ทุกคนจองได้ในราคาเดียวกัน ส่วนลดและการยกเว้นค่าเช่า ให้ผู้เช่าติดต่อการรถไฟฯ โดยตรง เพราะยังไม่พบหลักเกณฑ์ในแหล่งข้อมูล ส่วนการยกเว้นเงินมัดจำของหน่วยงานราชการและรัฐวิสาหกิจอยู่ในเงื่อนไขข้อ 5</li>
       <li>หากปิดรถในช่วงที่มีคิวยืนยันแล้ว ระบบจะเตือนแต่ไม่ยกเลิกคิว เจ้าหน้าที่ต้องติดต่อผู้เช่าด้วยตนเอง · แบบประเมินความพึงพอใจและปฏิทินนัดหมายที่ใช้ร่วมกันต้องเชื่อมต่อ Supabase</li>
     </ul>
   </section>
 </main>
-<script defer src="js/stations.js?v=20261228a"></script>
-<script defer src="js/data.js?v=20261228a"></script>
-<script defer src="js/lang.js?v=20261228a"></script>
-<script defer src="js/icons.js?v=20261228a"></script>
-<script defer src="js/core.js?v=20261228a"></script>
-<script defer src="js/motion.js?v=20261228a"></script>
-<script defer src="js/helper.js?v=20261228a"></script>
-<script defer src="js/cloud.js?v=20261228a"></script>
-<script defer src="js/about.js?v=20261228a"></script>
+<script defer src="js/stations.js?v=20261229a"></script>
+<script defer src="js/data.js?v=20261229a"></script>
+<script defer src="js/lang.js?v=20261229a"></script>
+<script defer src="js/icons.js?v=20261229a"></script>
+<script defer src="js/core.js?v=20261229a"></script>
+<script defer src="js/motion.js?v=20261229a"></script>
+<script defer src="js/helper.js?v=20261229a"></script>
+<script defer src="js/cloud.js?v=20261229a"></script>
+<script defer src="js/about.js?v=20261229a"></script>
 </body>
 </html>

@@ -458,7 +458,7 @@ boot('quote.html', () => {
   const cf = $('#cf');
   let pending = null;   // ใบประเมินที่รอกรอกชื่อแล้วส่ง
   // ร่างข้อมูลผู้ติดต่อ: กันหายเมื่อรีเฟรช/เบราว์เซอร์ในแอปโหลดหน้าใหม่ (sessionStorage เท่านั้น ปิดแท็บแล้วหาย · ไม่เก็บการยินยอม)
-  const DRAFT = ['name', 'org', 'phone', 'msg'], msgLeft = $('#msgLeft');
+  const DRAFT = ['name', 'org', 'phone', 'email', 'msg'], msgLeft = $('#msgLeft');
   const msgCount = () => { if (msgLeft && cf.msg) { const n = 500 - cf.msg.value.length; msgLeft.textContent = n <= 100 ? `เหลือ ${n} ตัวอักษร` : ''; } };
   try { const d = JSON.parse(sessionStorage.getItem('charterDraft') || 'null'); if (d && typeof d === 'object') DRAFT.forEach(k => { if (typeof d[k] === 'string' && cf.elements[k] && !cf.elements[k].value) cf.elements[k].value = d[k].slice(0, 500); }); } catch {}
   msgCount();
@@ -574,7 +574,7 @@ boot('quote.html', () => {
       : `<b>ว่าง</b> เหลือ ${left} จาก ${capOn(car, day)} ${esc(C.unit)} ${span}${closedUnits(car, day) ? ' <span class="small muted">(บางคันปิดซ่อมบำรุง)</span>' : ''}
       <span class="small muted">(ตรวจเมื่อ ${nowText()})</span>`;
     const dep = Math.round(price * RULES.depositPct / 100), wn = waitingIn(car, v.date, back || v.date).length;
-    const waitMsg = offline || !wn ? '' : `<span class="tightmsg"><b>มีคำขอรอยืนยันในวันที่ท่านเลือก ${wn} รายการ</b> ท่านยังส่งคำขอได้ เจ้าหน้าที่พิจารณาตามลำดับเวลาที่ส่ง${wn >= left ? ' หากรถเต็มก่อนถึงลำดับของท่าน คำขอจะอยู่ในคิวสำรอง' : ''}</span>`;
+    const waitMsg = offline || !wn ? '' : `<span class="tightmsg"><b>มีคำขอรอยืนยันในวันที่ท่านเลือก ${wn} รายการ</b> ท่านยังส่งคำขอได้ เจ้าหน้าที่พิจารณา${orderText()}${wn >= left ? ' หากรถเต็มก่อนถึงลำดับของท่าน คำขอจะอยู่ในคิวสำรอง' : ''}</span>`;
     say(`${head}
       <span class="bigprice">ค่าเช่า <b>${baht(price)}</b> <span class="small">ต่อ${esc(C.unit)} · มัดจำ <span>${baht(dep)}</span></span></span>
       ${waitMsg}${tightDate(want) ? `<span class="tightmsg">${tightText(want)}</span>` : ''}
@@ -615,13 +615,13 @@ boot('quote.html', () => {
       <div id="quoteBox">${quoteHTML(q)}</div>
       <div id="sendCol">${sent ? sendBox(q) : ''}</div>
     </div>
-    ${sent ? `<details class="card" style="margin-top:20px"><summary><b>${ic('file')} ร่างหนังสือขอเช่า (พิมพ์แล้วลงนาม)</b></summary>
+    ${sent && !ONLINE.on ? `<details class="card" style="margin-top:20px"><summary><b>${ic('file')} ร่างหนังสือขอเช่า (พิมพ์แล้วลงนาม)</b></summary>
       <div id="letterBox" style="margin-top:16px">${letterHTML(q)}</div>
       <div class="actions"><button class="btn line" id="printLetter">${ic('print')} พิมพ์หนังสือ</button></div></details>` : ''}`;
     if (!sent) { $('#sendCol').append(cf); cf.hidden = false; return; }
     drawQR($('#quoteBox .qr'), trackLink(q.ref));
     $('#printQuote').onclick = () => printEl($('#quoteBox .quote'), 'ใบประเมินราคาเบื้องต้น', q.ref);
-    $('#printLetter').onclick = () => printEl($('#letterBox .letter'), 'ร่างหนังสือขอเช่า', q.ref);
+    if ($('#printLetter')) $('#printLetter').onclick = () => printEl($('#letterBox .letter'), 'ร่างหนังสือขอเช่า', q.ref);
     $('#result .addcal').onclick = () => saveIcs(q);
     const again = $('#retry');
     if (again) again.onclick = () => retry(q, again);
@@ -641,9 +641,11 @@ boot('quote.html', () => {
     const phone = normPhone(c.phone.value), errs = []; $('#cfMsg').innerHTML = '';
     if (!c.name.value.trim()) errs.push([c.name, 'กรุณากรอกชื่อผู้ติดต่อ']);
     if (telError(c.phone.value)) errs.push([c.phone, telError(c.phone.value)]);
+    const email = ONLINE.mail ? c.email.value.trim() : '';
+    if (email && !okEmail(email)) errs.push([c.email, 'กรุณากรอกอีเมลให้ถูกต้อง 1 ที่อยู่ เช่น name@example.com หรือเว้นว่างไว้']);
     if (!c.consent.checked) errs.push([c.consent, 'กรุณาทำเครื่องหมายยินยอมให้ใช้ข้อมูลติดต่อ ก่อนส่งคำขอ']);
     if (errs.length) return failAll(errs);
-    Object.assign(q, { name: c.name.value.trim(), org: c.org.value.trim(), phone, msg: c.msg.value.trim().slice(0, 500) });
+    Object.assign(q, { name: c.name.value.trim(), org: c.org.value.trim(), phone, msg: c.msg.value.trim().slice(0, 500), ...(email ? { email } : {}) });
     btn.disabled = true;
     q.st = 0;
     q.log = [{ t: q.made, st: 0, by: 'ผู้เช่า (ส่งผ่านเว็บ)' }];
@@ -692,13 +694,15 @@ boot('quote.html', () => {
         <p class="bigref">เลขอ้างอิง <b class="nw">${q.ref}</b></p>
         <p><b>คำขออยู่ในคิวของเจ้าหน้าที่แล้ว</b> ไม่จำเป็นต้องส่งลิงก์ซ้ำ</p>
         <p>เก็บลิงก์ไว้เพื่อติดตามสถานะ หรือสแกน QR บนใบประเมิน</p>
+        ${q.email ? `<p>ระบบจะส่งใบประเมินเบื้องต้นไปที่ <b>${esc(q.email)}</b> หากไม่พบ กรุณาตรวจสอบโฟลเดอร์อีเมลขยะ</p>` : ''}${ONLINE.pay ? '<p>เมื่อมีหลายคำขอในช่วงวันเดียวกัน เจ้าหน้าที่พิจารณาผู้ที่ชำระเงินมัดจำ (ทดลอง) ก่อน</p>' : ''}
         <p class="muted">หน้าติดตามสถานะจะปรับปรุงโดยอัตโนมัติเมื่อเจ้าหน้าที่ยืนยัน</p>
         <div class="actions"><button class="btn soft small" id="copy">${ic('copy')} คัดลอกลิงก์ติดตาม</button> <a class="btn soft small" id="lineSum" href="https://line.me/R/msg/text/" target="_blank" rel="noopener">${ic('send')} ส่งสรุปทาง LINE</a></div>
       </div>
       <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
       <div class="actions" style="margin:0">
-        <button class="btn grad" id="printQuote">${ic('print')} พิมพ์ใบประเมิน</button>
-        <a class="btn line" href="track.html?ref=${q.ref}">${ic('search')} ติดตามสถานะ</a>
+        ${ONLINE.on || ONLINE.pay ? `<a class="btn grad" href="track.html?ref=${q.ref}">${ic('arrow')} ${ONLINE.pay ? 'ชำระเงินมัดจำ (ทดลอง) และติดตามสถานะ' : 'ดำเนินการออนไลน์ต่อ'}</a>
+        <button class="btn line" id="printQuote">${ic('print')} พิมพ์ใบประเมิน</button>` : `<button class="btn grad" id="printQuote">${ic('print')} พิมพ์ใบประเมิน</button>
+        <a class="btn line" href="track.html?ref=${q.ref}">${ic('search')} ติดตามสถานะ</a>`}
         <button class="btn line addcal" type="button">${ic('calendar')} เพิ่มลงปฏิทิน</button>
       </div>
     </div>`;
@@ -716,9 +720,13 @@ boot('quote.html', () => {
     </div>`;
   }
 
+  // ส่วนที่ขึ้นกับสวิตช์ขั้นตอนออนไลน์: ช่องอีเมลและคำอธิบายลำดับการพิจารณา
+  const netView = () => { $('#mailRow').hidden = $('#mailOk').hidden = !ONLINE.mail; $('#orderNote').textContent = orderText(); };
+  netView();
+
   // ข้อมูลเปลี่ยนแบบเรียลไทม์ (Supabase): วาดปฏิทินวันว่างใหม่ ไม่ล้างสิ่งที่กรอกไว้
   return kinds => {
-    if (kinds.has('config')) { destPick.refresh(); oriPick.refresh(); kmHint(); }   // หลังบ้านเพิ่ม/แก้สถานี: อัปเดตรายการ คงสถานีที่เลือกไว้ถ้ายังมี
+    if (kinds.has('config')) { netView(); destPick.refresh(); oriPick.refresh(); kmHint(); }   // หลังบ้านเพิ่ม/แก้สถานี: อัปเดตรายการ คงสถานีที่เลือกไว้ถ้ายังมี
     const fd = document.activeElement?.closest?.('#acal') ? document.activeElement.dataset.day : null;
     availCal();
     if (fd) $(`#acal [data-day="${fd}"]`)?.focus({ preventScroll: true });
