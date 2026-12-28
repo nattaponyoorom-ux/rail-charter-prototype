@@ -184,7 +184,7 @@ function dayItems(day, all = load(), withHidden = false) {
 function overview() {
   if (ovDrag?.on) return;
   if (!CARS[pick]) pick = -1;   // กลุ่มรถที่เลือกอยู่ถูกลบจากเครื่องอื่น
-  const all = load(), a = all.filter(q => pick < 0 || q.car === pick), now = iso(today()), in7 = iso(addDays(today(), 7));
+  const all = load().filter(q => !isFake(q)), a = all.filter(q => pick < 0 || q.car === pick), now = iso(today()), in7 = iso(addDays(today(), 7));
   const pend = all.filter(q => q.st === 0).length;
   setCount($('#cPending'), pend);
   const pk = document.activeElement?.closest?.('#pills [data-car]')?.dataset.car;
@@ -450,9 +450,9 @@ $('#evDel').onclick = async () => {
 const NEXT_ACT = ['ยืนยันคิว', 'รับหนังสือและมัดจำแล้ว', 'รับชำระค่าเช่าครบแล้ว', 'เดินทางเสร็จสิ้น (ปิดงาน)'];
 const REQ_TABS = [
   ['0', 'รอยืนยัน', q => q.st === 0], ['1', 'รอหนังสือ/มัดจำ', q => q.st === 1], ['2', 'รอชำระครบ', q => q.st === 2],
-  ['3', 'รอเดินทาง', q => q.st === 3], ['4', 'เสร็จสิ้น', q => q.st === 4], ['off', 'ปฏิเสธ/ยกเลิก', q => q.st < 0], ['all', 'ทั้งหมด', () => true],
+  ['3', 'รอเดินทาง', q => q.st === 3], ['4', 'เสร็จสิ้น', q => q.st === 4], ['off', 'ปฏิเสธ/ยกเลิก', q => q.st < 0 && !isFake(q)], ['fake', 'คำขอไม่จริง', q => isFake(q)], ['all', 'ทั้งหมด', () => true],
 ];
-const reqTabOf = st => st < 0 ? 'off' : String(st);
+const reqTabOf = q => isFake(q) ? 'fake' : q.st < 0 ? 'off' : String(q.st);
 const tabName = k => REQ_TABS.find(t => t[0] === k)[1];
 let reqTab = '0', reqDone = null;   // reqDone = ผลการกดล่าสุด { ref, st, text }
 // ตัวกรองด่วน (ตัดตามเรื่องที่ต้องรีบ ไม่ว่าสถานะไหน) · ซ้อนกับแท็บสถานะ
@@ -466,6 +466,8 @@ const QUICK = now => {
     ['soon', 'เดินทางใน 14 วัน', q => live(q) && q.date >= now && q.date <= in14],
     ['dl', 'ใกล้ครบกำหนดยื่นหนังสือ', q => (q.st === 0 || q.st === 1) && q.date >= now && submitDeadline(q.date) <= soon3],
     ['late', 'รอเกินกำหนดตอบ', q => replyLate(q)],
+    ['clash', 'มีคำขอซ้อนกัน', q => q.st === 0 && q.date > now && queueSpot(q).total > 1],
+    ['wait', 'คิวสำรอง', q => q.st === 0 && !!q.wait],
     ['fu', 'มีนัดติดตาม', q => followsOf(q.ref).length > 0],
     ['gone', 'พ้นวันเดินทาง ยังไม่ปิดงาน', q => q.st >= 1 && q.st <= 3 && lastDay(q) < now],
     ['price', 'ราคาไม่ตรงตาราง', q => q.st === 0 && q.date >= now && priceOf(q) !== q.price && !priceAdj(q)],
@@ -477,13 +479,6 @@ const QUICK = now => {
 // ความสำคัญของคำขอ (ใช้เรียงและกรอง): รวมคะแนนจากเรื่องที่ต้องรีบ ยิ่งสูงยิ่งต้องทำก่อน
 //   ด่วนมาก ≥ 100 · ด่วน ≥ 70 · ปกติ = ต่ำกว่านั้น · คำขอที่ปิดแล้ว/ปฏิเสธ/ยกเลิก = 0
 const URG = ['ปกติ', 'ด่วน', 'ด่วนมาก'];
-// จำนวนรถที่มีคิวต่อวัน นับครั้งเดียวต่อข้อมูลชุดหนึ่ง (ใช้กับทุกการ์ด จึงไม่อ่านคำขอทั้งหมดซ้ำทุกใบ)
-let heldRaw = null, heldMap = new Map();
-function heldOn(car, day) {
-  let raw = null; try { raw = localStorage.getItem(KEY); } catch {}
-  if (raw === null || raw !== heldRaw) { heldRaw = raw; heldMap = new Map(); load().filter(holds).forEach(q => tripDays(q).forEach(d => { const k = q.car + '|' + d; heldMap.set(k, (heldMap.get(k) || 0) + 1); })); }
-  return heldMap.get(car + '|' + day) || 0;
-}
 function urgency(q) {
   const now = iso(today()), why = [];
   let red = false;   // เรื่องที่แจ้งเตือนเป็นสีแดง (alertItems) ต้องเป็น "ด่วนมาก" ที่การ์ดและรายละเอียดด้วย
@@ -502,7 +497,9 @@ function urgency(q) {
   if (fu && fu.starts <= now) { s += 30; if (fu.starts < now) red = true; why.push(fu.starts < now ? 'พ้นกำหนดติดตาม' : 'ถึงกำหนดติดตาม'); }
   if (q.st === 0 && q.date >= now && priceOf(q) !== q.price && !priceAdj(q)) { s += 10; why.push('ราคาไม่ตรงตาราง'); }
   if (q.st === 0 && q.date <= now) red = true;
-  if (q.st === 0 && q.date > now && tripDays(q).some(d => heldOn(q.car, d) >= capOn(q.car, d))) { red = true; why.unshift('คิวเต็มหรือปิดรถ'); }
+  const spot = q.st === 0 && q.date > now ? queueSpot(q) : null;
+  if (spot?.full && !q.wait) { red = true; why.unshift('คิวเต็มหรือปิดรถ'); }
+  if (canOffer(q, spot)) { red = true; why.unshift('มีรถว่างแล้ว โปรดติดต่อผู้เช่า'); }
   if (q.st >= 1 && q.st <= 3 && last >= now && tripDays(q).some(d => heldOn(q.car, d) > capOn(q.car, d))) { red = true; why.unshift('ตรงกับวันปิดรถ'); }
   if ((q.st === 1 || q.st === 2) && last >= now && days <= 3) { red = true; why.push('ยังชำระไม่ครบ'); }
   if (payLate(q) && last >= now && days > 3) { s = Math.max(s + 20, 70); why.push('พ้นกำหนดชำระครบ'); }
@@ -530,6 +527,7 @@ function actions(q) {
   const L = t => `aria-label="${t} ${q.ref}"`;   // ชื่อปุ่มมีเลขอ้างอิงต่อท้าย (ปุ่มเดียวกันซ้ำทุกการ์ด)
   if (q.st >= 0 && q.st < 4) b.push(`<button type="button" class="btn ${q.st === 3 && lastDay(q) > iso(today()) ? 'soft' : 'grad'}" data-act="next" data-ref="${q.ref}" ${L(NEXT_ACT[q.st])}>${ic('ok', 18)} ${NEXT_ACT[q.st]}</button>`);
   if (q.st === 0) b.push(`<button type="button" class="btn danger" data-act="reject" data-ref="${q.ref}" ${L('ปฏิเสธ')}>${ic('x', 18)} ปฏิเสธ</button>`);
+  b.push(queueBtns(q));
   if (q.st >= 1 && q.st < 4) b.push(`<button type="button" class="btn danger" data-act="cancel" data-ref="${q.ref}" ${L('ยกเลิกคิว')}>${ic('x', 18)} ยกเลิกคิว</button>`);
   return `<div class="actions" style="margin:0;gap:8px">${b.join('')}</div>`;
 }
@@ -542,8 +540,10 @@ function lastAction(q) {
 }
 // เหตุผลปฏิเสธ/ยกเลิก (เลือกในกล่องยืนยัน) · เขียนให้ต่อท้าย "เนื่องจาก…" ได้
 const REASONS = {
-  reject: ['คิวเต็มหรือปิดรถในวันที่ขอ', 'ยื่นคำขอใกล้วันเดินทางเกินไป (ไม่ทันกำหนดล่วงหน้า)', 'ข้อมูลในคำขอไม่ครบหรือไม่ถูกต้อง', 'ติดต่อผู้เช่าไม่ได้', 'ผู้เช่าขอยกเลิกเอง'],
+  reject: ['คิวเต็มหรือปิดรถในวันที่ขอ', 'ยื่นคำขอใกล้วันเดินทางเกินไป (ไม่ทันกำหนดล่วงหน้า)', 'ข้อมูลในคำขอไม่ครบหรือไม่ถูกต้อง', 'ติดต่อผู้เช่าไม่ได้', 'ผู้เช่าขอยกเลิกเอง', 'ผู้เช่าไม่ตอบกลับภายในกำหนด'],
   cancel: ['ผู้เช่าขอยกเลิก', 'ไม่ได้ยื่นหนังสือและมัดจำตามกำหนด', 'ไม่ได้ชำระค่าเช่าตามกำหนด', 'รถปิดซ่อมหรือจัดรถให้ไม่ได้'],
+  skip: ['ติดต่อผู้เช่ารายก่อนหน้าไม่ได้', 'ผู้เช่ารายก่อนหน้าไม่ตอบกลับภายในกำหนด', 'ผู้เช่ารายก่อนหน้าแจ้งสละสิทธิ์หรือขอเปลี่ยนวันเดินทาง', 'ข้อมูลหรือเอกสารของผู้เช่ารายก่อนหน้าไม่ครบถ้วน'],
+  fake: ['ไม่มีผู้ใช้หมายเลขโทรศัพท์ที่แจ้งไว้', 'เจ้าของหมายเลขโทรศัพท์แจ้งว่าไม่ได้ส่งคำขอ', 'ข้อมูลผู้ติดต่อไม่ตรงกับความเป็นจริง', 'ส่งคำขอเพื่อทดลองระบบ'],
 };
 const REASON_RE = /^เหตุผลที่(ปฏิเสธ|ยกเลิก): /;
 // เหตุผลที่บันทึกไว้เป็นบันทึกภายในของคำขอ (เจ้าหน้าที่ทุกคนเห็น ใช้ในข้อความแจ้งผู้เช่า)
@@ -554,10 +554,13 @@ function noticeText(q) {
   const payWhen = q.date <= now ? 'โดยด่วน' : iso(addWorkdays(today(), RULES.payDays)) >= q.date ? 'ก่อนวันเดินทาง' : `ภายใน ${RULES.payDays} วันทำการ`;
   const why = q.st < 0 ? reasonOf(q) : '';
   // ปฏิเสธเพราะวันนั้นเต็ม/ปิดรถ: เสนอวันใกล้เคียงที่ยังว่าง
-  const alts = q.st === -1 && freeSpan(q.car, q.date, last, q.ref).left <= 0 ? nearbyFree(q.car, q.date, q.trip ? nights(q) : 0, q.ref) : [];
+  const spot = q.st === 0 && q.date > now ? queueSpot(q) : null;
+  const alts = (q.st === -1 && freeSpan(q.car, q.date, last, q.ref).left <= 0) || spot?.full ? nearbyFree(q.car, q.date, q.trip ? nights(q) : 0, q.ref) : [];
   const next = q.st === -1 ? `คำขอนี้ไม่ได้รับการยืนยัน${why ? ` เนื่องจาก${why}` : ''} ขออภัยในความไม่สะดวก${alts.length ? `\nวันที่ใกล้เคียงที่ยังว่าง: ${alts.map(d => thDate(d)).join(', ')} (ส่งคำขอใหม่ผ่านเว็บไซต์ได้)` : ''}`
     : q.st === -2 ? `คิวของคำขอนี้ถูกยกเลิกแล้ว${why ? ` เนื่องจาก${why}` : ''}`
     : q.st === 0 && q.date < now ? 'พ้นวันเดินทางตามคำขอแล้วโดยยังไม่ได้ยืนยันคิว กรุณาติดต่อเจ้าหน้าที่'
+    : spot?.full ? `ขณะนี้รถเต็มในวันที่ขอ ${q.wait ? `คำขอของท่านอยู่ในคิวสำรอง ลำดับที่ ${spot.no} เมื่อมีรถว่าง เจ้าหน้าที่จะติดต่อท่านตามลำดับ` : `กรุณาแจ้งเจ้าหน้าที่ว่าท่านประสงค์จะรอคิวสำรอง (ลำดับที่ ${spot.no}) หรือเปลี่ยนวันเดินทาง`}${alts.length ? `\nวันที่ใกล้เคียงที่ยังว่าง: ${alts.map(d => thDate(d)).join(', ')}` : ''}`
+    : q.wait && spot?.no === 1 ? `ขณะนี้มีรถว่างในวันที่ขอแล้ว กรุณาแจ้งยืนยันแก่เจ้าหน้าที่ภายใน ${thDate(offersOf(q.ref)[0]?.starts || offerBy())} หากพ้นกำหนด เจ้าหน้าที่จะเสนอคิวให้ผู้เช่าลำดับถัดไป`
     : q.st === 0 ? 'ได้รับคำขอแล้ว อยู่ระหว่างตรวจสอบคิว ยังไม่ใช่การยืนยันคิว'
     : (q.st === 1 || q.st === 2) && last < iso(today()) ? 'พ้นวันเดินทางตามคำขอแล้ว กรุณาแจ้งเจ้าหน้าที่ว่าได้เดินทางหรือไม่'
     : q.st === 1 ? (dl >= iso(today()) ? `ยืนยันคิวแล้ว กรุณายื่นหนังสือขอเช่าพร้อมเงินมัดจำ ${baht(dep)} ภายใน ${thDate(dl)}`
@@ -606,7 +609,10 @@ function reqCard(q) {
   // แต่ละเรื่อง = [ระดับ, ข้อความ] · เรื่องแรกที่ร้ายแรงที่สุดเป็นป้ายสี ที่เหลือเป็นข้อความธรรมดา
   const facts = [
     urg.lv > 0 && [urg.lv === 2 ? 'bad' : 'warn', `${URG[urg.lv]}${urg.why[0] ? ' · ' + urg.why[0] : ''}`],
-    f && (f.left > 0 ? ['', `รถว่าง ${f.left} จาก ${C.cap} ${esc(C.unit)}`] : ['bad', `${f.closed ? 'ปิดรถ' : 'คิวเต็ม'}วันที่ ${thShort(f.day)}`]),
+    f && (f.left > 0 ? ['', `รถว่าง ${f.left} จาก ${C.cap} ${esc(C.unit)}`] : [q.wait ? '' : 'bad', `${f.closed ? 'ปิดรถ' : 'คิวเต็ม'}วันที่ ${thShort(f.day)}`]),
+    queueFact(q),
+    samePhone(q).length > 1 && [samePhone(q).length > 2 ? 'warn' : '', `หมายเลขโทรศัพท์นี้มีคำขอรอยืนยัน ${samePhone(q).length} รายการ`],
+    isFake(q) && ['', 'คำขอไม่จริง ไม่นับในสถิติ'],
     adj && ['', `ราคาปรับโดยเจ้าหน้าที่ (ตาราง ${priceOf(q) == null ? 'ไม่มีอัตรา' : baht(priceOf(q))})`],
     again !== q.price && ['bad', `ราคาไม่ตรงตาราง (${again == null ? 'ไม่มีอัตรา' : 'ตาราง ' + baht(again)})`],
     q.st >= 0 && q.st < 4 && last < now && ['bad', 'วันเดินทางผ่านแล้ว'],
@@ -652,7 +658,7 @@ function reqCard(q) {
 }
 function requests() {
   const all = load().filter(q => q.st != null), text = $('#q').value.trim().toLowerCase();
-  $('#reqTabs').innerHTML = REQ_TABS.map(([k, label, f]) => `<button type="button" class="tabbtn" data-req="${k}" aria-pressed="${!text && reqTab === k}">${label}${all.filter(f).length ? ` <b>${all.filter(f).length}</b>` : ''}</button>`).join('');
+  $('#reqTabs').innerHTML = REQ_TABS.filter(([k, , f]) => k !== 'fake' || reqTab === k || all.some(f)).map(([k, label, f]) => `<button type="button" class="tabbtn" data-req="${k}" aria-pressed="${!text && reqTab === k}">${label}${all.filter(f).length ? ` <b>${all.filter(f).length}</b>` : ''}</button>`).join('');
   const U = new Map(all.map(q => [q.ref, urgency(q)]));
   if ([...$('#reqCar').options].slice(1).map(o => o.textContent).join('|') !== CARS.map(c => c.name).join('|'))   // เขียนใหม่เฉพาะเมื่อรายการเปลี่ยน: ข้อมูลเข้ามาระหว่างเปิดรายการแล้วแป้นพิมพ์ยังใช้ได้
     $('#reqCar').innerHTML = '<option value="">ทุกกลุ่ม</option>' + CARS.map((c, i) => `<option value="${i}">${esc(c.name)}</option>`).join('');
@@ -681,7 +687,7 @@ function requests() {
     : (x, y) => U.get(y.ref).s - U.get(x.ref).s || (reqTab === '4' || reqTab === 'off' ? dateDesc(x, y) : dateAsc(x, y));
   const rows = (qf ? lined.filter(qf[2]) : lined).sort(cmp);
   const moved = reqDone && !rows.some(q => q.ref === reqDone.ref);
-  $('#reqNote').innerHTML = (reqDone ? note('ok', 'ok', `<b>${reqDone.ref}: ${statusName(reqDone.st)}</b> · ${esc(reqDone.text)} <button type="button" class="btn small soft" data-msg="${reqDone.ref}">${ic('send', 16)} ข้อความแจ้งผู้เช่า</button>${moved ? ` <button type="button" class="btn small line" data-req="${reqTabOf(reqDone.st)}">ดูในแท็บ "${tabName(reqTabOf(reqDone.st))}"</button>` : ''}`) : '')
+  $('#reqNote').innerHTML = (reqDone ? note('ok', 'ok', `<b>${reqDone.ref}: ${statusName(reqDone.st)}</b> · ${esc(reqDone.text)} <button type="button" class="btn small soft" data-msg="${reqDone.ref}">${ic('send', 16)} ข้อความแจ้งผู้เช่า</button>${moved ? ` <button type="button" class="btn small line" data-req="${reqTabOf(reqDone)}">ดูในแท็บ "${tabName(reqTabOf(reqDone))}"</button>` : ''}`) : '')
     + (text ? `<p class="small muted">พบ ${rows.length} รายการ (ค้นหาจากทุกสถานะ)</p>` : '')
     + (reqExtra() ? `<p class="small muted">ตัวกรองเพิ่มเติม: ${[reqUrg !== '' && 'ความเร่งด่วน ' + (reqUrg === '2' ? 'ด่วนมาก' : 'ด่วนขึ้นไป'), reqCar !== '' && CARS[+reqCar].name, reqWin !== '' && $('#reqWin').selectedOptions[0].textContent, reqTrip !== '' && (reqTrip === '1' ? 'ไป-กลับ' : 'เที่ยวเดียว')].filter(Boolean).join(' · ')} · ${rows.length} รายการ <button type="button" class="btn small line" data-reqreset>ล้างตัวกรองเพิ่มเติม</button></p>` : '')
     + (reqLine !== '' ? `<p class="small muted">แสดงเฉพาะปลายทาง${LINES[+reqLine]} · ${rows.length} รายการ <button type="button" class="btn small line" data-line="">ล้างตัวกรองสาย</button></p>` : '')
@@ -939,8 +945,9 @@ function noteCommit() {   // ปิดกล่องแล้ว: ลบรา�
 
 // ---------- ถามยืนยันก่อนเปลี่ยนสถานะ ----------
 let actNow = null, actBusy = false;   // actNow = { ref, from, st, kind }
-const reasonBlock = (kind, pre) => `<label for="actReason" style="margin-top:12px">เหตุผล <span class="hint">บันทึกไว้ในประวัติ และระบุในข้อความแจ้งผู้เช่า</span></label>
-  <select id="actReason"><option value="">ไม่ระบุเหตุผล</option>${REASONS[kind].map((r, i) => `<option value="${i}"${i === pre ? ' selected' : ''}>${r}</option>`).join('')}<option value="x">อื่น ๆ (โปรดระบุ)</option></select>
+//   skip = ยืนยันก่อนคำขอที่ส่งมาก่อน · fake = คำขอไม่จริง: ต้องระบุเหตุผล และผู้เช่าไม่เห็นเหตุผลนี้
+const reasonBlock = (kind, pre) => `<label for="actReason" style="margin-top:12px">${kind === 'skip' ? 'เหตุผลที่ยืนยันคำขอนี้ก่อน' : 'เหตุผล'} <span class="hint">${kind === 'skip' || kind === 'fake' ? 'ต้องระบุ · เห็นเฉพาะเจ้าหน้าที่' : 'บันทึกไว้ในประวัติ และระบุในข้อความแจ้งผู้เช่า'}</span></label>
+  <select id="actReason"><option value="">${kind === 'skip' || kind === 'fake' ? 'กรุณาเลือกเหตุผล' : 'ไม่ระบุเหตุผล'}</option>${REASONS[kind].map((r, i) => `<option value="${i}"${i === pre ? ' selected' : ''}>${r}</option>`).join('')}<option value="x">อื่น ๆ (โปรดระบุ)</option></select>
   <input id="actReasonText" maxlength="80" placeholder="ระบุเหตุผล" aria-label="เหตุผลอื่น ๆ" hidden style="margin-top:8px">`;
 // เหตุผลที่เลือกในกล่องยืนยัน ('' = ไม่ระบุ)
 const pickedReason = kind => {
@@ -951,18 +958,22 @@ $('#actBody').addEventListener('change', e => {
   if (e.target.id !== 'actReason') return;
   const t = $('#actReasonText'); t.hidden = e.target.value !== 'x'; if (!t.hidden) t.focus();
 });
-const actTitle = (q, kind) => kind === 'reject' ? `ปฏิเสธคำขอ ${q.ref} หรือไม่?` : kind === 'cancel' ? `ยกเลิกคิว ${q.ref} หรือไม่?`
+// ปุ่มยืนยันกดได้เมื่อทำเครื่องหมายครบและระบุเหตุผลที่บังคับแล้ว (ฐานข้อมูลตรวจการโทรศัพท์และลำดับซ้ำ)
+const actReady = () => { if (!actNow || actBusy) return; $('#actOk').disabled = actNow.blocked || ['#actPrice', '#actEnded', '#actCall'].some(id => $(id) && !$(id).checked) || (!!actNow.need && pickedReason(actNow.need).length < 3); };
+['change', 'input'].forEach(ev => $('#actBody').addEventListener(ev, actReady));
+const actTitle = (q, kind) => kind === 'fake' ? `ปิด ${q.ref} เป็นคำขอไม่จริงหรือไม่?` : kind === 'reject' ? `ปฏิเสธคำขอ ${q.ref} หรือไม่?` : kind === 'cancel' ? `ยกเลิกคิว ${q.ref} หรือไม่?`
   : [`ยืนยันคิว ${q.ref} หรือไม่?`, `รับหนังสือและมัดจำของ ${q.ref} แล้วหรือไม่?`, `${q.ref} ชำระค่าเช่าครบแล้วหรือไม่?`, `${q.ref} เดินทางเสร็จสิ้นแล้วหรือไม่?`][q.st];
 function act(ref, kind) {
   const q = findRef(ref);
   if (!q) return;
   if (kind === 'push') return publish(q, `เพิ่มคำขอ ${ref}`).then(() => { render(); if (normRef($('#vf').ref.value) === ref) verify(ref); icons(); });
   if (actBusy) return;
-  const st = kind === 'next' ? q.st + 1 : kind === 'reject' ? -1 : -2, C = CARS[q.car];
-  actNow = { ref, from: q.st, st, kind };
+  const st = kind === 'next' ? q.st + 1 : kind === 'cancel' ? -2 : -1, C = CARS[q.car];
   const f = st === 1 ? freeSpan(q.car, q.date, lastDay(q), q.ref) : null, again = st === 1 && !priceAdj(q) ? priceOf(q) : q.price;
   const blocked = f && f.left <= 0, early = st === 4 && lastDay(q) > iso(today()), now = iso(today()), dl = submitDeadline(q.date);
   const late = st !== 1 ? '' : q.date <= now ? '<b>ถึงหรือพ้นวันเดินทางแล้ว</b> ควรปฏิเสธเพื่อปิดคำขอ' : dl < now ? `<b>พ้นกำหนดยื่นหนังสือแล้ว</b> (${thDate(dl)}) กรุณาติดต่อผู้เช่าก่อนยืนยันคิว` : '';
+  const need = kind === 'fake' ? 'fake' : st === 1 && !blocked && queueSpot(q)?.by ? 'skip' : '';   // เหตุผลที่ต้องระบุก่อนบันทึก
+  actNow = { ref, from: q.st, st, kind, blocked, need };
   $('#actTitle').textContent = actTitle(q, kind);
   const ackPrice = st === 1 && !blocked && again !== q.price;   // ราคามาจากเครื่องผู้เช่า: ไม่ตรงตารางต้องกดรับทราบก่อนยืนยันคิว
   $('#actBody').innerHTML = `<table class="lines" aria-label="สรุปคำขอ"><tbody>
@@ -978,21 +989,22 @@ function act(ref, kind) {
     ${again !== q.price ? note('', 'alert', `ราคาในคำขอไม่ตรงตารางปัจจุบัน (${again == null ? 'ไม่มีอัตรา' : baht(again)}) กรุณาตรวจสอบก่อนยืนยัน`) : ''}
     ${ackPrice ? '<label class="check"><input type="checkbox" id="actPrice"> ตรวจสอบแล้ว และยืนยันคิวด้วยราคาในคำขอนี้</label>' : ''}
     ${early ? note('bad', 'alert', `<b>ยังไม่ถึงวันสิ้นสุดการเดินทาง</b> (${thDate(lastDay(q))}) เมื่อปิดงานแล้ว ผู้เช่าจะประเมินความพึงพอใจได้ทันที`) + '<label class="check"><input type="checkbox" id="actEnded"> ยืนยันว่าการเดินทางสิ้นสุดแล้ว</label>' : ''}
+    ${need === 'skip' ? reasonBlock('skip', -1) : ''}
+    ${st === 1 && !blocked ? `<label class="check"><input type="checkbox" id="actCall"> <span>${walkIn(q) ? 'ได้ตรวจสอบรายละเอียดการเดินทางกับผู้เช่าแล้ว' : 'ได้โทรศัพท์ยืนยันรายละเอียดการเดินทางกับผู้เช่าแล้ว'} <span class="hint">ระบบบันทึกชื่อผู้ยืนยันและเวลา</span></span></label>` : ''}
+    ${kind === 'fake' ? note('', 'help', 'ใช้เมื่อตรวจสอบแล้วว่าไม่มีผู้ประสงค์จะเช่ารถจริง คำขอนี้จะไม่นับในสถิติและการพยากรณ์ และผู้ส่งจะเห็นเพียงสถานะ “ปฏิเสธ”') : ''}
     ${st < 0 ? reasonBlock(kind, kind === 'reject' && freeSpan(q.car, q.date, lastDay(q), q.ref).left <= 0 ? 0 : -1) : ''}
     <p class="small muted">${st < 0 ? 'คำขอนี้จะไม่สำรองรถ' : st === 1 ? 'ระบบจะสำรองรถทันที' : 'บันทึกความคืบหน้าของคำขอ'} · ผู้เช่าเห็นสถานะใหม่ทันที · ${SB_ON && q.pub ? 'หากกดผิด ผู้ดูแลระบบแก้ไขได้ภายใน 24 ชั่วโมง' : '<b>ไม่สามารถเปลี่ยนกลับได้</b>'}</p>`;
   const ok = $('#actOk');
   ok.className = `btn ${st < 0 ? 'danger solid' : 'grad'}`;
-  ok.textContent = st === -1 ? 'ปฏิเสธคำขอ' : st === -2 ? 'ยกเลิกคิว' : st === 1 ? 'ยืนยันคิว' : 'บันทึก';
-  ok.disabled = blocked || early || ackPrice; ok.hidden = false;
-  if (early) $('#actEnded').onchange = e => { ok.disabled = !e.target.checked; };
-  if (ackPrice) $('#actPrice').onchange = e => { ok.disabled = !e.target.checked; };
+  ok.textContent = kind === 'fake' ? 'ปิดเป็นคำขอไม่จริง' : st === -1 ? 'ปฏิเสธคำขอ' : st === -2 ? 'ยกเลิกคิว' : st === 1 ? 'ยืนยันคิว' : 'บันทึก';
+  actReady(); ok.hidden = false;
   $('#actNo').disabled = false; $('#actNo').textContent = 'ย้อนกลับ';
   $('#actRes').innerHTML = '';
   $('#actDlg').showModal(); if (!blocked) actFresh(q, st);
-  $('#actNo').focus();   // เริ่มที่ปุ่ม "กลับไปก่อน" เสมอ กด Enter พลาดจึงไม่เปลี่ยนสถานะ
+  $('#actNo').focus({ preventScroll: true }); $('#actDlg').scrollTop = 0;   // จอเล็ก: เห็นเลขอ้างอิงและคำเตือนก่อน · เริ่มที่ปุ่ม "กลับไปก่อน" เสมอ กด Enter พลาดจึงไม่เปลี่ยนสถานะ
 }
 // อัปเดตสถานะจริง (หลังกดยืนยัน) → คืนข้อความผลลัพธ์
-async function applyStatus(ref, from, st, reason = '') {
+async function applyStatus(ref, from, st, reason = '', more) {   // more = ดู sbSetStatus ใน cloud.js
   if (canWrite()) showSync(await syncAll());   // ดึงคิวล่าสุดก่อน กันยืนยันซ้อน
   const list = load(), q = list.find(x => x.ref === ref);
   if (!q) throw new Error('ไม่พบคำขอนี้ในระบบ');
@@ -1000,11 +1012,13 @@ async function applyStatus(ref, from, st, reason = '') {
   if (st === 1) {   // ไป-กลับ: ต้องว่างทุกวันจนถึงวันกลับ
     const f = freeSpan(q.car, q.date, lastDay(q), q.ref);
     if (f.left <= 0) throw new Error(`ยืนยันไม่ได้: ${CARS[q.car].name} วันที่ ${thDate(f.day)} ${f.closed ? 'ปิดรถ (ซ่อมบำรุง)' : 'เต็มแล้ว'}`);
+    const by = queueSpot(q)?.by;   // มีคำขอที่ส่งมาก่อนเพิ่งปรากฏหลังเปิดกล่อง
+    if (by && !more?.skip) throw new Error(`คำขอ ${by} ส่งมาก่อนและต้องการรถเดียวกัน กรุณาเปิดกล่องนี้อีกครั้งเพื่อระบุเหตุผล`);
   }
-  const msg = `${ref}: ${statusName(st)}${reason ? ` — ${reason}` : ''}`.slice(0, 200);
+  const msg = `${ref}: ${statusName(st)}${reason ? ` — ${more?.fake ? 'คำขอไม่จริง: ' : ''}${reason}` : ''}`.slice(0, 200);
   // Supabase: เปลี่ยนสถานะในฐานข้อมูล (ตรวจคิวเต็มอีกชั้น กันเจ้าหน้าที่ 2 คนยืนยันพร้อมกันจนเกินจำนวนรถ)
   if (SB_ON && q.pub && canWrite()) {
-    Object.assign(q, await sbSetStatus(q, st, msg), { pub: true }); save(list);
+    Object.assign(q, await sbSetStatus(q, st, msg, more), { pub: true }); save(list);
     return `บันทึกลง${CLOUD}แล้ว`;
   }
   q.st = st;
@@ -1015,16 +1029,22 @@ async function applyStatus(ref, from, st, reason = '') {
   try { await publishRecord(q, msg); setFlags(ref, { pub: true, retry: false }); return `บันทึกลง${CLOUD}แล้ว`; }
   catch (e) { setFlags(ref, { retry: true }); return `บันทึกในเครื่องนี้แล้ว แต่บันทึกลง${CLOUD}ไม่สำเร็จ (${e.message}) ระบบจะส่งซ้ำโดยอัตโนมัติ`; }
 }
+async function reasonNote(ref, text) {
+  try { const d = iso(today()); await saveEvent({ kind: 'other', title: `${NOTE_MARK} ${ref}`, starts: d, ends: d, car: findRef(ref)?.car ?? null, note: cleanText(text, 400) }); } catch {}
+}
 $('#actOk').onclick = async () => {
   if (!actNow || actBusy) return;
   actBusy = true;
-  const { ref, from, st, kind } = actNow, ok = $('#actOk'), no = $('#actNo'), reason = st < 0 ? pickedReason(kind) : '';
+  const { ref, from, st, kind } = actNow, ok = $('#actOk'), no = $('#actNo'), reason = st < 0 ? pickedReason(kind) : '', skip = actNow.need === 'skip' ? pickedReason('skip') : '';
+  const more = st === 1 ? { called: true, ...(skip ? { skip } : {}) } : kind === 'fake' ? { fake: true } : undefined;
   ok.disabled = no.disabled = true;
   ok.textContent = 'กำลังบันทึก…';
   try {
-    const text = await applyStatus(ref, from, st, reason);
+    const text = await applyStatus(ref, from, st, reason, more);
+    await offerDone(ref);
+    if (skip && !hasChecks()) reasonNote(ref, `เหตุผลที่ยืนยันก่อนคำขอที่ส่งมาก่อน: ${skip}`);   // ฐานข้อมูลรุ่นใหม่จดเอง
     if (reason) {   // เก็บเหตุผลเป็นบันทึกภายในของคำขอ (ไม่ขึ้นหน้าลูกค้า) · บันทึกไม่ได้ก็ไม่กระทบการเปลี่ยนสถานะ
-      try { const q = findRef(ref), d = iso(today()); await saveEvent({ kind: 'other', title: `${NOTE_MARK} ${ref}`, starts: d, ends: d, car: q?.car ?? null, note: cleanText(`เหตุผลที่${st === -1 ? 'ปฏิเสธ' : 'ยกเลิก'}: ${reason}`, 400) }); } catch {}
+      await reasonNote(ref, `เหตุผลที่${kind === 'fake' ? 'ปิดเป็นคำขอไม่จริง' : st === -1 ? 'ปฏิเสธ' : 'ยกเลิก'}: ${reason}`);
     }
     reqDone = { ref, st, text };
     $('#actDlg').close();
@@ -1197,7 +1217,7 @@ function verify(ref) {
       : q.st === 0 ? note('bad', 'alert', `<b>ราคาในคิวไม่ตรงกับตารางอัตราปัจจุบัน</b> คิว ${baht(q.price)} · ตาราง ${tblT} — อาจมีการปรับอัตราหลังออกใบประเมิน`)
       : note('info', 'tag', `<b>พบในคิว</b> · ใช้ราคาที่ตกลงเมื่อยืนยันคิว ${baht(q.price)} (ตารางอัตราปัจจุบัน ${tblT})`)) +
     (q.st === 0 ? (f.left > 0 ? checkLine : t => note('bad', 'calendar', t))(f.left > 0 ? `${esc(CARS[q.car].name)} ${last !== q.date ? `ช่วง ${thDate(q.date)} – ${thDate(last)}` : `วันที่ ${thDate(q.date)}`}: ว่าง ${f.left} จาก ${capOn(q.car, f.day || q.date)} ${esc(CARS[q.car].unit)}`
-      : `${esc(CARS[q.car].name)} ${f.closed ? 'ปิดรถ' : 'คิวเต็ม'}วันที่ ${thDate(f.day)}`) : '') +
+      : `${esc(CARS[q.car].name)} ${f.closed ? 'ปิดรถ' : 'คิวเต็ม'}วันที่ ${thDate(f.day)}`) + queueNote(q) : '') +
     (q.pub ? '' : `<p>${unsent(q)}</p>`) +
     `<div class="split"><div>${quoteHTML(q)}</div>
     <div><div class="card vact"><h3>ดำเนินการ</h3>${actions(q)}
@@ -1633,6 +1653,7 @@ const RULE_LABELS = {
   cancelDays: 'ยกเลิกล่วงหน้าอย่างน้อย (วัน)', cancelPct: 'ค่าธรรมเนียมยกเลิก (%)', cancelMin: 'ค่าธรรมเนียมยกเลิกขั้นต่ำ (บาท/คัน)',
   changeFee: 'ค่าเปลี่ยนแปลงการเดินทาง (บาท/คัน)', soundFee: 'ค่าเจ้าหน้าที่ควบคุมเครื่องเสียง (บาท/คัน/เที่ยว)', waitHours: 'รอรับกลับไม่คิดค่าบริการสำหรับช่วงไม่เกิน (ชั่วโมง)',
   replyDays: 'เป้าหมายตอบคำขอภายใน (วันทำการ) · 0 = ปิด',
+  offerDays: 'คิวสำรอง: ผู้เช่าตอบกลับภายใน (วันทำการ) นับจากวันที่เจ้าหน้าที่ติดต่อ',
   keepDays: 'จำนวนวันที่เก็บชื่อ หมายเลขโทรศัพท์ และการสนทนาหลังวันเดินทาง (การสนทนานับจากข้อความล่าสุดหรือวันเดินทาง แล้วแต่วันใดช้ากว่า) จากนั้นระบบจะลบโดยอัตโนมัติ · 0 = ไม่ลบโดยอัตโนมัติ',
 };
 const SF = k => $('#setForm').elements.namedItem(k);
@@ -1741,7 +1762,7 @@ function setForm() {
   SF('noticeOn').checked = NOTICE.on; SF('noticeLevel').value = NOTICE.level; SF('noticeText').value = NOTICE.text;
   SF('phone').value = SITE.phone; SF('office').value = SITE.office;
   SF('brand').value = SITE.brand; SF('demoOn').checked = SITE.demo; SF('footStyle').value = SITE.foot;
-  $('#ruleInputs').innerHTML = Object.keys(RULES).map(k => `<label>${RULE_LABELS[k] || k} <span class="hint">0–${(RULE_MAX[k] ?? 1e6).toLocaleString('th-TH')}</span><input type="number" min="0" max="${RULE_MAX[k] ?? 1e6}" step="1" name="rule_${k}" value="${RULES[k]}" required></label>`).join('');
+  $('#ruleInputs').innerHTML = Object.keys(RULES).map(k => `<label>${RULE_LABELS[k] || k} <span class="hint">${RULE_MIN[k] ?? 0}–${(RULE_MAX[k] ?? 1e6).toLocaleString('th-TH')}</span><input type="number" min="${RULE_MIN[k] ?? 0}" max="${RULE_MAX[k] ?? 1e6}" step="1" name="rule_${k}" value="${RULES[k]}" required></label>`).join('');
   noticePrev(); heroPrev();
   setBase = setParts();
 }
@@ -1754,7 +1775,7 @@ const partsNow = () => ({ notice: { on: NOTICE.on, level: NOTICE.level === 'warn
 const askOver = what => ask({ title: 'มีการแก้ไขส่วนเดียวกันจากเครื่องอื่น', ok: 'ใช้ข้อมูลของท่าน', no: 'ยังไม่เผยแพร่', body: `ส่วนที่แก้ไขซ้ำกัน: <b>${esc(what)}</b><br>หากใช้ข้อมูลของท่าน ค่าที่เครื่องอื่นเพิ่งเผยแพร่จะถูกแทนที่ · หากต้องการตรวจสอบก่อน กรุณาคัดลอกข้อความของท่านไว้ แล้วกด "ยกเลิกการแก้ไข" เพื่อโหลดค่าล่าสุด` });
 const setParts = () => Object.fromEntries(Object.entries({
   notice: { on: SF('noticeOn').checked, level: SF('noticeLevel').value === 'warn' ? 'warn' : 'info', text: cleanText(SF('noticeText').value, 300) || '' },
-  rules: Object.fromEntries(Object.keys(RULES).map(k => [k, Math.max(0, Math.round(+SF('rule_' + k).value || 0))])),
+  rules: Object.fromEntries(Object.keys(RULES).map(k => [k, Math.max(RULE_MIN[k] ?? 0, Math.round(+SF('rule_' + k).value || 0))])),
   contact: { phone: cleanText(SF('phone').value, 40), office: cleanText(SF('office').value, 200) },
   site: { brand: cleanText(SF('brand').value, 40) || '', demo: SF('demoOn').checked, foot: SF('footStyle').value === 'box' ? 'box' : 'full' },
   hero: heroVal(), home: homeVal(), faq: faqVal(), heroes: heroDraft.filter(okImg).slice(0, 1),
@@ -1771,7 +1792,7 @@ $('#resetSet').onclick = async () => { if (!(await dropEdits('setForm'))) return
 $('#setForm').onsubmit = async e => {
   e.preventDefault();
   const res = $('#setRes');
-  const rules = Object.fromEntries(Object.keys(RULES).map(k => [k, Math.max(0, Math.round(+SF('rule_' + k).value || 0))]));
+  const rules = Object.fromEntries(Object.keys(RULES).map(k => [k, Math.max(RULE_MIN[k] ?? 0, Math.round(+SF('rule_' + k).value || 0))]));
   const over = Object.keys(rules).find(k => rules[k] > (RULE_MAX[k] ?? 1e6));
   if (over) SF('rule_' + over).closest('details').open = true;
   if (over) return res.innerHTML = note('bad', 'alert', `"${RULE_LABELS[over]}" ต้องไม่เกิน ${(RULE_MAX[over]).toLocaleString('th-TH')}`);
@@ -1852,7 +1873,7 @@ $('#backupRun').onclick = async e => {
 const csvPhone = p => /^0\d{8,9}$/.test(p || '') ? p.replace(/^(02|0\d\d)(\d{3})(\d+)$/, '$1-$2-$3') : p;   // มีขีด Excel จึงไม่ตัดเลข 0 หน้า
 $('#csv').onclick = () => {
   const head = ['เลขอ้างอิง', 'สถานะ', 'ชื่อ', 'หน่วยงาน', 'หมายเลขโทรศัพท์', 'รถ', 'ต้นทาง', 'ปลายทาง', 'วันเดินทาง', 'วันกลับ', 'รูปแบบ', 'ผู้เดินทาง', 'ค่าเช่า', 'ออกเมื่อ', `อยู่ใน${CLOUD}`.trim()];
-  const rows = load().filter(q => q.st != null).map(q => [q.ref, statusName(q.st), q.name, q.org, csvPhone(q.phone),
+  const rows = load().filter(q => q.st != null).map(q => [q.ref, isFake(q) ? 'คำขอไม่จริง' : statusName(q.st), q.name, q.org, csvPhone(q.phone),
     CARS[q.car].name, oriName(q), destName(q), q.date, q.trip ? lastDay(q) : '', q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว', q.people, q.price, q.made, q.pub ? 'ใช่' : 'ไม่']);
   csvDownload(`คำขอเช่ารถ-${iso(today())}.csv`, head, rows);
 };
@@ -1893,7 +1914,9 @@ function alertItems() {
       const f = freeSpan(q.car, q.date, last, ref);
       if (q.date <= now) add('gone0:' + ref, 'urgent', 'bad', 'alert', `${ref} ${q.date === now ? 'ถึงวันเดินทาง' : 'พ้นวันเดินทาง'}แล้ว แต่ยังรอยืนยัน`, `${info} — ควรปฏิเสธเพื่อปิดคำขอ`, go);
       else if (dl < now) add('late0:' + ref, 'urgent', 'bad', 'alert', `${ref} พ้นกำหนดยื่นหนังสือแล้ว แต่ยังรอยืนยัน`, `${info} · กำหนดยื่น ${thDate(dl)} — ติดต่อผู้เช่าหรือปฏิเสธ`, go);
-      else if (f.left <= 0) add('full0:' + ref, 'urgent', 'bad', f.closed ? 'wrench' : 'calendar', `${ref} ยืนยันไม่ได้ เพราะ${f.closed ? 'ปิดรถ' : 'คิวเต็ม'}วันที่ ${thDate(f.day)}`, `${info} — แจ้งผู้เช่าให้เลือกวันอื่น`, go);
+      else if (canOffer(q)) add('open0:' + ref, 'urgent', 'bad', 'phone', `${ref} มีรถว่างแล้ว (คิวสำรอง ลำดับที่ 1)`, `${info} — ติดต่อผู้เช่า แล้วกด "เสนอคิวแล้ว" ผู้เช่าตอบกลับภายใน ${thDate(offerBy())}`, go);
+      else if (q.wait) add('wait0:' + ref, 'request', 'info', 'clock', `${ref} อยู่ในคิวสำรอง ลำดับที่ ${queueSpot(q).no}`, info, go);
+      else if (f.left <= 0) add('full0:' + ref, 'urgent', 'bad', f.closed ? 'wrench' : 'calendar', `${ref} ยืนยันไม่ได้ เพราะ${f.closed ? 'ปิดรถ' : 'คิวเต็ม'}วันที่ ${thDate(f.day)}`, `${info} — สอบถามผู้เช่าว่าจะรอคิวสำรองหรือเลือกวันอื่น`, go);
       else if (replyLate(q)) add('slow0:' + ref, 'urgent', 'bad', 'clock', `คำขอ ${ref} รอตอบเกินกำหนด`, `${info} · ส่งเมื่อ ${thDate(iso(new Date(q.at)))} ควรตอบภายใน ${thDate(iso(replyBy(q)))} · ยื่นหนังสือภายใน ${thDate(dl)}`, go);
       else add('new:' + ref, 'request', 'warn', 'inbox', `คำขอใหม่ ${ref} รอยืนยัน`, `${info} · ${baht(q.price)} · ยื่นหนังสือภายใน ${thDate(dl)}`, go);
       if (q.date > now && priceOf(q) !== q.price && !priceAdj(q)) add('price:' + ref, 'request', 'warn', 'tag', `${ref} ราคาไม่ตรงตารางอัตรา`, `ในคำขอ ${baht(q.price)} — กรุณาตรวจสอบก่อนยืนยัน`, go);
@@ -1908,8 +1931,9 @@ function alertItems() {
       add('clash:' + ref, 'urgent', 'bad', 'wrench', `${ref} ตรงกับวันปิดรถ`, `${info} — รถไม่เพียงพอในบางวัน กรุณาติดต่อผู้เช่าหรือแก้ไขวันปิดรถ`, go);
     if (q.st >= 1 && q.st <= 3 && q.date >= now && n <= 7) add('trip:' + ref, 'calendar', 'info', 'train', `${ref} ออกเดินทาง${whenText(q.date)}`, info, { day: q.date });
   });
+  telGroups().filter(l => l.length > 2).forEach(l => add(`dup:${l[0]}:${l.length}`, 'request', 'warn', 'phone', `หมายเลขโทรศัพท์เดียวกันมีคำขอรอยืนยัน ${l.length} รายการ`, `${l.slice(0, 5).join(', ')}${l.length > 5 ? ' และรายการอื่น' : ''} — กรุณาโทรศัพท์ตรวจสอบก่อนพิจารณา`, { ref: l[0] }));
   if (SB_ON && isAdmin() && sbSchema !== null && sbSchema < SCHEMA_VER)
-    add('schema:' + SCHEMA_VER, 'request', 'warn', 'alert', 'ฐานข้อมูลยังเป็นรุ่นเก่า บางส่วนยังใช้งานไม่ได้', (sbSchema >= 20261225 ? 'การบันทึกการจัดหน้าภาพรวมแยกตามบัญชี' : 'การแก้ไขสถานะที่กดผิด การยืนยันหมายเลขโทรศัพท์ก่อนประเมิน และการลบข้อมูลตามอายุ') + ' จะใช้งานได้หลังรัน supabase/schema.sql รุ่นใหม่ (กรุณาสำรองข้อมูลก่อน)', { tab: 'sb', sv: 'check' });
+    add('schema:' + SCHEMA_VER, 'request', 'warn', 'alert', 'ฐานข้อมูลยังเป็นรุ่นเก่า บางส่วนยังใช้งานไม่ได้', (sbSchema >= 20261227 ? 'การบันทึกผู้โทรศัพท์ยืนยัน คิวสำรอง และคำขอไม่จริง' : sbSchema >= 20261225 ? 'การบันทึกการจัดหน้าภาพรวมแยกตามบัญชี' : 'การแก้ไขสถานะที่กดผิด การยืนยันหมายเลขโทรศัพท์ก่อนประเมิน และการลบข้อมูลตามอายุ') + ' จะใช้งานได้หลังรัน supabase/schema.sql รุ่นใหม่ (กรุณาสำรองข้อมูลก่อน)', { tab: 'sb', sv: 'check' });
   if (SB_ON && isAdmin() && STAFF_LIST.some(x => x.is_me && x.role === 'admin' && x.mfa === false))
     add('mfa', 'calendar', 'info', 'shield', 'แนะนำให้เปิดการยืนยันตัวตนสองขั้น', 'บัญชีผู้ดูแลระบบเห็นชื่อและหมายเลขโทรศัพท์ของผู้เช่าทั้งหมด เปิดใช้งานได้ที่ บัญชีของท่าน โดยใช้เวลาไม่กี่นาที', { tab: 'sb', sv: 'me' });
   (typeof CHATS !== 'undefined' && CHATS || []).filter(c => !c.closed && chatUnread(c)).forEach(c =>

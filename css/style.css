@@ -828,7 +828,9 @@ html:lang(en) .aday.sel.back::before { content: 'Return'; } html:lang(zh-CN) .ad
 .aday.sel span::before { background: #fff; }
 .aday.sel.today::after { background: #fff; }
 .aday[aria-disabled="true"] { cursor: not-allowed; }
-.aday .w { font-style: normal; }
+.aday .w, .aday .wt { font-style: normal; }
+@media (min-width: 901px) { .aday .haswt { flex-wrap: wrap; column-gap: 4px; row-gap: 0; } }   /* ขยายตัวอักษร: ขึ้นบรรทัดใหม่ ไม่ล้นช่อง */
+@media (max-width: 900px) { .aday .wt, .wtkey { display: none; } }   /* จอเล็กบอกใต้ปฏิทินเมื่อเลือกวัน */
 .aday:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 @media (hover: hover) { .aday.few:not(.sel):hover { background: #FFEFC8; border-color: #F0B84A; }
   .aday.free:hover { background: #D6F5E5; border-color: #6FCFA0; } .aday.sel:hover { background: var(--brand-2); } }

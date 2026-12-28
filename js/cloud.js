@@ -145,8 +145,10 @@ function cleanRecord(b) {
   const at = atRaw && !isNaN(atRaw) ? atRaw.toISOString() : '';
   // สถานะก่อนหน้า (ผู้ดูแลระบบแก้สถานะที่กดผิดได้ภายใน 24 ชั่วโมง) · มีช่องนี้เฉพาะข้อมูลที่อ่านครบจากฐานข้อมูล
   const u = b.undo, undo = u && isInt(u.st, -2, FLOW.length - 1) && !isNaN(new Date(u.at)) ? { st: u.st, at: new Date(u.at).toISOString() } : null;
+  // เวลาที่ผู้เช่าแจ้งว่าขอรอคิวสำรอง · มีช่องนี้เฉพาะข้อมูลที่อ่านครบจากฐานข้อมูล ('' = ไม่ได้แจ้ง)
+  const wait = b.wait && !isNaN(new Date(b.wait)) ? new Date(b.wait).toISOString() : '';
   return {
-    ...('undo' in b ? { undo } : {}),
+    ...('undo' in b ? { undo } : {}), ...('wait' in b ? { wait } : {}),
     ref: b.ref, date: b.date, ...(back ? { back } : {}), car: b.car, dest: b.dest, ...(stn ? { stn } : {}), ...(ori ? { ori } : {}), trip: b.trip, st: b.st, price: b.price,
     ...(at ? { at } : {}), people: isInt(b.people, 0, 99999) ? b.people : 0,
     made: String(b.made || '').slice(0, 40), rateVersion: String(b.rateVersion || '').slice(0, 120),
@@ -169,8 +171,9 @@ const blankCar = () => ({ group: '', name: '', code: '', unit: 'คัน', cap:
 const okSrc = s => Array.isArray(s) && s.length === 2 && cleanText(s[0], 120) && /^https:\/\/[^\s"'<>()`]+$/.test(s[1] || '') && s[1].length <= 400;
 const MAX_DESTS = 40, MAX_PLACES = 40, MAX_STATIONS = 1500;
 // เพดานของเงื่อนไข (กันพิมพ์ผิดจนระบบนับวันไม่จบ เช่น ยื่นล่วงหน้า 1,000,000 วัน)
-const RULE_MAX = { leadWorkdays: 120, depositPct: 100, payDays: 60, cancelDays: 120, cancelPct: 100, cancelMin: 1e6, changeFee: 1e6, soundFee: 1e6, waitHours: 240, replyDays: 30, keepDays: 3650 };
-const SCHEMA_VER = 20261227;   // รุ่นของ supabase/schema.sql ที่หน้าเว็บรุ่นนี้ต้องการ (ฟังก์ชัน schema_version ในฐานข้อมูลต้องไม่ต่ำกว่านี้)
+const RULE_MAX = { leadWorkdays: 120, depositPct: 100, payDays: 60, cancelDays: 120, cancelPct: 100, cancelMin: 1e6, changeFee: 1e6, soundFee: 1e6, waitHours: 240, replyDays: 30, offerDays: 30, keepDays: 3650 };
+const RULE_MIN = { offerDays: 1 };   // ข้ออื่นเริ่มที่ 0
+const SCHEMA_VER = 20261228;   // รุ่นของ supabase/schema.sql ที่หน้าเว็บรุ่นนี้ต้องการ (ฟังก์ชัน schema_version ในฐานข้อมูลต้องไม่ต่ำกว่านี้)
 
 const cleanNames = a => [...new Set(a.map(n => cleanText(n, 60)).filter(Boolean))].slice(0, MAX_STATIONS);
 // ชื่อสถานีที่ใช้อยู่ตอนนี้ (ชื่อเดิม aka → ชื่อปัจจุบัน) เช่น หาดใหญ่ → ชุมทางหาดใหญ่
@@ -337,7 +340,7 @@ function applyConfig(cfg) {
   if (cfg.notice && typeof cfg.notice === 'object')
     Object.assign(NOTICE, { on: cfg.notice.on === true, level: cfg.notice.level === 'warn' ? 'warn' : 'info', text: cleanText(cfg.notice.text, 300) || '' });
   if (cfg.rules && typeof cfg.rules === 'object')
-    for (const k of Object.keys(RULES)) if (isInt(cfg.rules[k], 0, RULE_MAX[k] ?? 1e6)) RULES[k] = cfg.rules[k];
+    for (const k of Object.keys(RULES)) if (isInt(cfg.rules[k], RULE_MIN[k] ?? 0, RULE_MAX[k] ?? 1e6)) RULES[k] = cfg.rules[k];
   if (cfg.contact && typeof cfg.contact === 'object') {
     const p = cleanText(cfg.contact.phone, 40), o = cleanText(cfg.contact.office, 200);
     if (p) SITE.phone = p; if (o) SITE.office = o;
@@ -499,6 +502,9 @@ const SB_ERR = [
   [/DUP_REF/, 'เลขอ้างอิงซ้ำ กรุณาตรวจคิวอีกครั้ง'],
   [/BAD_DATE/, 'วันเดินทางไม่ถูกต้อง'],
   [/BAD_BACK/, 'วันเดินทางกลับไม่ถูกต้อง'],
+  [/BAD_TEL/, 'กรุณากรอกหมายเลขโทรศัพท์ที่ใช้ติดต่อได้จริง'],
+  [/NEED_CALL/, 'ต้องโทรศัพท์ยืนยันกับผู้เช่าก่อนยืนยันคิว กรุณาโหลดหน้านี้ใหม่แล้วทำเครื่องหมายในกล่องยืนยัน'],
+  [/OUT_OF_ORDER/, 'มีคำขอที่ส่งมาก่อนและต้องการรถเดียวกัน กรุณาระบุเหตุผลที่ยืนยันคำขอนี้ก่อน'],
   [/BAD_CONTACT/, 'ชื่อหรือหมายเลขโทรศัพท์ไม่ถูกต้อง'],
   [/BAD_INPUT/, 'ข้อมูลคำขอไม่ถูกต้อง (รถหรือปลายทางอาจถูกปิดแล้ว)'],
   [/BAD_CONFIG/, 'ข้อมูลเว็บไซต์ไม่ถูกต้อง'],
@@ -528,7 +534,7 @@ const sbData = r => { if (r.error) throw new Error(sbErr(r.error)); return r.dat
 
 // แถวในตาราง bookings ↔ รายการในเว็บ
 const fromRow = r => r && cleanRecord({ ref: r.ref, car: r.car, dest: r.dest, stn: r.stn, ori: r.ori, trip: r.trip, date: r.date, back: r.back || undefined,
-  people: r.people, price: r.price, st: r.st, made: r.made, at: r.created_at, rateVersion: r.rate_version, log: r.log, ...(r.log ? { undo: r.st_prev != null && r.st_at ? { st: r.st_prev, at: evAt(r.st_at) } : null } : {}) });
+  people: r.people, price: r.price, st: r.st, made: r.made, at: r.created_at, rateVersion: r.rate_version, log: r.log, ...(r.log ? { undo: r.st_prev != null && r.st_at ? { st: r.st_prev, at: evAt(r.st_at) } : null } : {}), ...('wait_at' in r ? { wait: r.wait_at ? evAt(r.wait_at) : '' } : {}) });
 const toRow = q => ({ ref: q.ref, car: q.car, dest: q.dest, stn: q.stn || '', ori: q.ori || '', trip: q.trip, date: q.date, back: q.back || null, people: q.people || 0,
   price: Math.round(q.price), st: q.st, made: q.made || '', rate_version: q.rateVersion || '', log: q.log || [] });
 // msg = ข้อความถึงเจ้าหน้าที่ (คอลัมน์ msg ต้องเพิ่มในฐานข้อมูลด้วย schema.sql · ส่งเฉพาะเมื่อมีข้อความ)
@@ -598,8 +604,18 @@ async function sbSync(signal) {
     late();
     if (scope === 'all') { const has = new Set(cs.map(c => c.ref)); dropContacts(q => q.dbc && !has.has(q.ref)); }   // ฐานข้อมูลลบชื่อและเบอร์ตามอายุแล้ว: ลบจากเครื่องนี้ด้วย
     mergeContacts(cs);
+    if (hasChecks()) { const l = await sbAll('booking_checks', '*', signal); late(); CHECKS = new Map(l.map(c => [c.ref, c])); }
   }
 }
+// การตรวจสอบก่อนยืนยันคิว (โทรศัพท์ยืนยัน เหตุผลที่ข้ามลำดับ คำขอไม่จริง) · เก็บในหน่วยความจำเท่านั้น หน้าผู้เช่าไม่มีข้อมูลนี้
+let CHECKS = new Map();
+const hasChecks = () => sbSchema !== null && sbSchema >= 20261228;   // ฐานข้อมูลรุ่นเก่ายังไม่มีตารางและฟังก์ชันนี้
+const isFake = q => q.st < 0 && !!CHECKS.get(q.ref)?.fake_at;
+async function sbCheckOf(ref) {
+  if (!sbStaff || !hasChecks()) return;
+  try { const c = sbData(await (await sbInit()).from('booking_checks').select('*').eq('ref', ref).maybeSingle()); if (c) CHECKS.set(ref, c); else CHECKS.delete(ref); } catch {}
+}
+async function sbQueueWait(ref, on) { return fromRow(sbData(await (await sbInit()).rpc('queue_wait', { p_ref: ref, p_on: on }))); }
 
 // เข้าสู่ระบบเจ้าหน้าที่ (Supabase Auth)
 async function sbAuth() {
@@ -825,14 +841,16 @@ async function sbDeleteBooking(ref, password) { const sb = await sbInit(); retur
 async function sbChatClosed(thread, closed) { const sb = await sbInit(); return sbData(await sb.rpc('chat_set_closed', { p_thread: thread, p_closed: closed })); }
 
 // เจ้าหน้าที่เปลี่ยนสถานะ (ฐานข้อมูลตรวจคิวเต็มและลำดับขั้นอีกครั้ง) → รายการที่อัปเดตแล้ว
-async function sbSetStatus(q, st, msg) {
-  const sb = await sbInit();
-  return fromRow(sbData(await sb.rpc('set_booking_status', { p_ref: q.ref, p_st: st, p_t: nowText(), p_cap: CARS[q.car]?.cap ?? 0, p_msg: msg })));
+//   more = { called: โทรศัพท์ยืนยันแล้ว, skip: เหตุผลที่ยืนยันข้ามลำดับ, fake: คำขอไม่จริง }
+async function sbSetStatus(q, st, msg, more) {
+  const sb = await sbInit(), r = fromRow(sbData(await sb.rpc('set_booking_status', { p_ref: q.ref, p_st: st, p_t: nowText(), p_cap: CARS[q.car]?.cap ?? 0, p_msg: msg, ...(more && hasChecks() ? { p_more: more } : {}) })));
+  if (more) await sbCheckOf(q.ref);
+  return r;
 }
 // ผู้ดูแลระบบแก้สถานะที่กดผิด (ฐานข้อมูลตรวจ: ภายใน 24 ชั่วโมง ถอย 1 ขั้น ต้องมีเหตุผล และมีรถว่าง)
 async function sbUndoStatus(ref, reason) {
   const sb = await sbInit();
-  return fromRow(sbData(await sb.rpc('undo_booking_status', { p_ref: ref, p_reason: reason, p_t: nowText() })));
+  const r = fromRow(sbData(await sb.rpc('undo_booking_status', { p_ref: ref, p_reason: reason, p_t: nowText() }))); await sbCheckOf(ref); return r;
 }
 // เจ้าหน้าที่บันทึกทั้งรายการ (นำเข้าจากลิงก์ อัปรายการในเครื่อง ย้ายข้อมูล)
 async function sbPublish(q, message) {
@@ -890,12 +908,13 @@ async function sbOverview() { return sbData(await (await sbInit()).rpc('my_overv
 async function sbSaveOverview(p) { sbData(await (await sbInit()).rpc('save_my_overview', { p })); }
 function sbLog(message) { sbInit().then(sb => sb.rpc('log_change', { p_message: message })).then(() => {}, () => {}); }
 // สำรองข้อมูลทั้งหมดเป็นไฟล์เดียว (ผู้ดูแลระบบ) · ไม่รวมบัญชีเจ้าหน้าที่และรหัสผ่าน · วิธีนำกลับดูคู่มือดูแลระบบ
-const BACKUP = { site_config: 'id', bookings: 'ref', booking_contacts: 'ref', ratings: 'ref', staff_events: 'id', chat_threads: 'id', chat_messages: 'id', changes: 'id', login_log: 'id', site_stats: 'day', booking_payments: 'id', survey_responses: 'id' };
+const BACKUP = { site_config: 'id', bookings: 'ref', booking_contacts: 'ref', ratings: 'ref', staff_events: 'id', chat_threads: 'id', chat_messages: 'id', changes: 'id', login_log: 'id', site_stats: 'day', booking_payments: 'id', survey_responses: 'id', booking_checks: 'ref' };
 async function sbBackup(onStep = () => {}) {   // onStep(ตารางที่อ่านเสร็จแล้ว, ทั้งหมด, แถวที่อ่านแล้ว)
   const sb = await sbInit(), out = {}, all = Object.entries(BACKUP); let step = 0;
   for (const [t, key] of all) {
     onStep(step++, all.length, Object.values(out).reduce((s, r) => s + r.length, 0));
     out[t] = [];
+    if (t === 'booking_checks' && !hasChecks()) continue;
     if (sbSchema !== null && sbSchema < 20261225 && ['booking_payments', 'survey_responses'].includes(t)) continue;   // ฐานข้อมูลยังไม่มีตารางนี้ ต้องสำรองส่วนอื่นได้ก่อนรัน SQL
     for (let i = 0; i < 100; i++) {
       let q = sb.from(t).select('*').order(key); if (t === 'site_stats') q = q.order('k');
@@ -1119,6 +1138,7 @@ function sbLive(onChange) {
       const was = findRef(r.ref);
       mergeQueue([r], SB_MARK);
       if (sbStaff && !was?.name) await sbContactOf(r.ref);
+      if (sbStaff && was?.st !== r.st) await sbCheckOf(r.ref);
       onChange('bookings', r, was);
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'site_config' }, p => {

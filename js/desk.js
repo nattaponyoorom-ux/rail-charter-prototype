@@ -109,8 +109,8 @@ function actExtra(q, st) {
   if (st === 1) {
     const R = load().filter(x => x.st === 0 && x.car === q.car && x.ref !== q.ref && x.date <= lastDay(q) && lastDay(x) >= q.date).sort((a, b) => (a.at || '').localeCompare(b.at || ''));
     if (!R.length) return '';
-    const f = freeSpan(q.car, q.date, lastDay(q), q.ref).left, tight = R.length + 1 > f;
-    return note(tight ? 'bad' : '', tight ? 'alert' : 'help', `<b>มีคำขออื่นรอยืนยันรถเดียวกันในช่วงนี้ ${R.length} รายการ</b> · ว่าง ${Math.max(0, f)} ${esc(CARS[q.car].unit)}<ul class="plain">${R.slice(0, 5).map(x => `<li>${x.ref} · ${esc(x.org || x.name || 'ไม่มีชื่อ')} · ${rangeText(x.date, lastDay(x))}${x.at && q.at && x.at < q.at ? ' · <b>ส่งมาก่อนคำขอนี้</b>' : ''}</li>`).join('')}</ul>`);
+    const f = freeSpan(q.car, q.date, lastDay(q), q.ref).left, s = queueSpot(q), tight = s ? s.total > 1 : R.length + 1 > f;
+    return note(s?.by || f < 1 ? 'bad' : '', s?.by || f < 1 ? 'alert' : 'help', `<b>มีคำขออื่นรอยืนยันรถเดียวกันในช่วงนี้ ${R.length} รายการ</b>${tight && s ? ` · คำขอนี้เป็นลำดับที่ ${s.no} จาก ${s.total}` : ''} · ว่าง ${Math.max(0, f)} ${esc(CARS[q.car].unit)}<ul class="plain">${R.slice(0, 5).map(x => `<li>${x.ref} · ${esc(x.org || x.name || 'ไม่มีชื่อ')} · ${rangeText(x.date, lastDay(x))}${x.at && q.at && x.at < q.at ? ' · <b>ส่งมาก่อนคำขอนี้</b>' : ''}</li>`).join('')}</ul>`);
   }
   if (st === -2 && q.st >= 1) {
     const r = refundOf(q); if (!r.got) return note('', 'baht', 'ยังไม่มีเงินที่รับไว้ จึงไม่ต้องคืนเงิน');
@@ -171,18 +171,67 @@ async function moveSave(e) {
   moveBusy = false;
 }
 
+// ---------- ลำดับการพิจารณา คิวสำรอง และการตรวจสอบก่อนยืนยันคิว ----------
+//   ส่งก่อน ได้พิจารณาก่อน (queueSpot ใน core.js) · ระบบไม่ยืนยันหรือยกเลิกคิวเอง เจ้าหน้าที่ตัดสินทุกครั้ง
+const OFFER_NOTE = 'เสนอคิวให้ผู้เช่าแล้ว';
+const offerBy = () => iso(addWorkdays(today(), RULES.offerDays));
+const offersOf = ref => followsOf(ref).filter(e => (e.note || '').startsWith(OFFER_NOTE));
+// ผู้เช่าขอรอคิวสำรองไว้ มีรถว่างแล้ว เป็นลำดับแรก และยังไม่ได้เสนอคิว
+const canOffer = (q, s = q.st === 0 && q.date > iso(today()) ? queueSpot(q) : null) => !!(q.wait && s && !s.full && s.no === 1 && !offersOf(q.ref).length);
+const walkIn = q => /^เจ้าหน้าที่ \(รับทาง/.test(q.log?.[0]?.by || '');
+// หมายเลขโทรศัพท์ที่มีคำขอรอยืนยันมากกว่า 1 รายการ (รายการเลขอ้างอิง เรียงตามเวลาที่ส่ง)
+const telMap = () => { const X = queueIndex(); return X.tel ||= X.wait.reduce((m, x) => x.phone ? m.set(x.phone, [...(m.get(x.phone) || []), x.ref]) : m, new Map()); };
+const telGroups = () => [...telMap().values()].filter(l => l.length > 1);
+const samePhone = q => q.st === 0 && q.phone && telMap().get(q.phone) || [];
+function queueFact(q) {   // ข้อความบนการ์ด [ระดับ, ข้อความ]
+  const s = q.st === 0 && q.date > iso(today()) ? queueSpot(q) : null; if (!s) return null;
+  if (s.full) return ['', `คิวสำรอง ลำดับที่ ${s.no}${s.total > 1 ? ` จาก ${s.total}` : ''}${q.wait ? ' · ผู้เช่าขอรอคิว' : ''}`];
+  return s.total > 1 ? [s.by ? 'warn' : '', `ซ้อนกับอีก ${s.total - 1} คำขอ · ลำดับที่ ${s.no} จาก ${s.total}`] : null;
+}
+function queueNote(q) {   // หน้ารายละเอียด
+  const s = q.date > iso(today()) ? queueSpot(q) : null; if (!s) return '';
+  if (s.full) return note('', 'clock', `<b>คิวสำรอง ลำดับที่ ${s.no}${s.total > 1 ? ` จาก ${s.total}` : ''}</b> · ${q.wait ? `ผู้เช่าขอรอคิวเมื่อ ${histTime(q.wait)}` : 'ยังไม่ได้บันทึกว่าผู้เช่าขอรอคิว'}`);
+  if (canOffer(q, s)) return note('bad', 'phone', `<b>มีรถว่างแล้ว ผู้เช่ารายนี้เป็นลำดับแรกของคิวสำรอง</b> กรุณาติดต่อผู้เช่า แล้วกด “เสนอคิวแล้ว” ผู้เช่าตอบกลับภายใน ${thDate(offerBy())}`);
+  return s.total > 1 ? note('', 'help', `<b>ลำดับที่ ${s.no} จาก ${s.total} คำขอที่ต้องการรถเดียวกัน</b> · ${s.by ? `คำขอ ${s.by} ส่งมาก่อน หากยืนยันคำขอนี้ก่อนต้องระบุเหตุผล` : 'ยืนยันได้ตามลำดับ'}`) : '';
+}
+const queueOK = q => q.st === 0 && SB_ON && q.pub && canWrite() && hasChecks();
+const queueBtn = (k, icon, t, ref, cls = '') => `<button type="button" class="btn ${cls || 'small line'}" data-queue="${k}" data-ref="${ref}" aria-label="${t} ${ref}">${ic(icon, cls ? 18 : 16)} ${t}</button>`;
+const queueBtns = q => !queueOK(q) || q.date <= iso(today()) ? '' : canOffer(q) ? queueBtn('offer', 'phone', 'เสนอคิวแล้ว', q.ref, 'line') : !q.wait && queueSpot(q).full ? queueBtn('wait', 'clock', 'ผู้เช่าขอรอคิวสำรอง', q.ref, 'line') : '';
+const offerDone = async ref => { for (const e of offersOf(ref)) try { await deleteEvent(e); } catch {} };   // ได้คำตอบแล้ว: เอานัดติดตามคำตอบออก
+let queueBusy = false;
+async function queueAct(ref, k) {
+  const q = findRef(ref); if (!q || queueBusy) return; queueBusy = true;
+  try {
+    if (k === 'offer') {
+      const d = offerBy(); await saveEvent({ kind: 'other', title: `${FOLLOW_MARK} ${ref}`, starts: d, ends: d, car: q.car, note: cleanText(plain(`${OFFER_NOTE} รอคำตอบภายใน ${thDate(d)}`), 400) });
+      toast(`ตั้งนัดติดตามคำตอบวันที่ ${thShort(d)} แล้ว`);
+    } else {
+      mergeQueue([await sbQueueWait(ref, k === 'wait')], SB_MARK); if (k !== 'wait') await offerDone(ref);
+      toast(k === 'wait' ? `บันทึก ${ref} ในคิวสำรองแล้ว` : `นำ ${ref} ออกจากคิวสำรองแล้ว`);
+    }
+    await loadChanges(); render(); if (curTab === 'verify') verify(ref); icons();
+  } catch (e) { toast('บันทึกไม่สำเร็จ: ' + e.message, true); }
+  queueBusy = false;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-queue]'); if (b) queueAct(b.dataset.ref, b.dataset.queue); });
+function checkInfo(q) {   // ผู้ที่โทรศัพท์ยืนยัน เหตุผลที่ข้ามลำดับ และคำขอไม่จริง
+  const c = CHECKS.get(q.ref); if (!c || q.st === 0) return '';
+  const L = [c.called_at && `ยืนยันกับผู้เช่าแล้วเมื่อ ${histTime(c.called_at)} โดย ${esc(c.called_by || '-')}`, c.skip_note && `ยืนยันก่อนคำขอที่ส่งมาก่อน เหตุผล: ${esc(c.skip_note)}`, isFake(q) && `ปิดเป็นคำขอไม่จริงเมื่อ ${histTime(c.fake_at)} โดย ${esc(c.fake_by || '-')} · ไม่นับในสถิติ`].filter(Boolean);
+  return L.length ? `<h3 style="margin-top:20px">การตรวจสอบคำขอ</h3><ul class="small">${L.map(t => `<li>${t}</li>`).join('')}</ul>` : '';
+}
+
 // ---------- หน้ารายละเอียดคำขอ: เงิน ผู้เช่ารายเดิม และบันทึกของระบบ ----------
-const deskBtns = q => `${payOn(q) && q.st !== 0 && q.st !== -1 ? `<button type="button" class="btn small line" data-pay="${q.ref}" aria-label="รับเงิน ${q.ref}">${ic('baht', 16)} รับเงิน</button>` : ''}${canMove(q) ? `<button type="button" class="btn small line" data-move="${q.ref}" aria-label="เลื่อนวันเดินทาง ${q.ref}">${ic('calendar', 16)} เลื่อนวันเดินทาง</button>` : ''}`;
+const deskBtns = q => `${payOn(q) && q.st !== 0 && q.st !== -1 ? `<button type="button" class="btn small line" data-pay="${q.ref}" aria-label="รับเงิน ${q.ref}">${ic('baht', 16)} รับเงิน</button>` : ''}${canMove(q) ? `<button type="button" class="btn small line" data-move="${q.ref}" aria-label="เลื่อนวันเดินทาง ${q.ref}">${ic('calendar', 16)} เลื่อนวันเดินทาง</button>` : ''}${queueOK(q) ? `${q.wait ? queueBtn('unwait', 'x', 'นำออกจากคิวสำรอง', q.ref) : ''}<button type="button" class="btn small line danger" data-act="fake" data-ref="${q.ref}" aria-label="คำขอไม่จริง ${q.ref}">${ic('alert', 16)} คำขอไม่จริง</button>` : ''}`;
 function deskInfo(q) {
   const same = q.phone ? load().filter(x => x.ref !== q.ref && x.phone === q.phone).sort((a, b) => b.date.localeCompare(a.date)) : [], C = CHANGES.filter(c => c.message.includes(q.ref)), by = payBy(q), n = s => same.filter(s).length;
-  return `${payOn(q) && q.st >= 1 ? `<h3 style="margin-top:20px">การเงิน</h3><p class="small">รับแล้ว ${baht(received(q))} จาก ${baht(q.price)}${payOwed(q) ? ` · <b style="color:var(--bad)">ค้างชำระส่วนต่าง ${baht(payOwed(q))}</b>` : ''}${by && received(q) < q.price ? ` · ${payLate(q) ? `<b style="color:var(--bad)">พ้นกำหนดชำระครบ ${thDate(by)}</b>` : `ชำระครบภายใน ${thDate(by)}`}` : ''}</p>` : ''}
-    ${same.length ? `<h3 style="margin-top:20px">คำขออื่นของผู้เช่ารายนี้</h3><p class="small muted">หมายเลขโทรศัพท์เดียวกัน ${same.length} รายการ · เดินทางแล้ว ${n(x => x.st === 4)} · ยกเลิกหรือปฏิเสธ ${n(x => x.st < 0)}</p><ul>${same.slice(0, 5).map(x => `<li><button type="button" class="linkish" data-openref="${x.ref}"><b>${x.ref}</b></button> · ${thDate(x.date)} · ${statusName(x.st)}</li>`).join('')}</ul>` : ''}
+  return `${checkInfo(q)}${payOn(q) && q.st >= 1 ? `<h3 style="margin-top:20px">การเงิน</h3><p class="small">รับแล้ว ${baht(received(q))} จาก ${baht(q.price)}${payOwed(q) ? ` · <b style="color:var(--bad)">ค้างชำระส่วนต่าง ${baht(payOwed(q))}</b>` : ''}${by && received(q) < q.price ? ` · ${payLate(q) ? `<b style="color:var(--bad)">พ้นกำหนดชำระครบ ${thDate(by)}</b>` : `ชำระครบภายใน ${thDate(by)}`}` : ''}</p>` : ''}
+    ${same.length ? `<h3 style="margin-top:20px">คำขออื่นของผู้เช่ารายนี้</h3><p class="small muted">หมายเลขโทรศัพท์เดียวกัน ${same.length} รายการ · เดินทางแล้ว ${n(x => x.st === 4)} · ยกเลิกหรือปฏิเสธ ${n(x => x.st < 0 && !isFake(x))}${n(isFake) ? ` · คำขอไม่จริง ${n(isFake)}` : ''}</p><ul>${same.slice(0, 5).map(x => `<li><button type="button" class="linkish" data-openref="${x.ref}"><b>${x.ref}</b></button> · ${thDate(x.date)} · ${statusName(x.st)}</li>`).join('')}</ul>` : ''}
     ${C.length ? `<details style="margin-top:16px"><summary>บันทึกของระบบ ${C.length} รายการ (เห็นเฉพาะเจ้าหน้าที่)</summary><ul class="small">${C.map(c => `<li>${histTime(c.at)} · ${esc(c.message.replace(q.ref, '').replace(/^[:\s]+/, ''))} <span class="muted">(${esc(c.by_email || '-')})</span></li>`).join('')}</ul></details>` : ''}`;
 }
 
 // ---------- รายงานประจำเดือน A4 ----------
 function monthReport(ym) {
-  const end = iso(new Date(+ym.slice(0, 4), +ym.slice(5), 0)), from = ym + '-01', days = +end.slice(8), Q = load().filter(q => q.st != null && !isSample(q)), at = d => { const t = d && new Date(d); return t && !isNaN(t) ? iso(t).slice(0, 7) : ''; };
+  const end = iso(new Date(+ym.slice(0, 4), +ym.slice(5), 0)), from = ym + '-01', days = +end.slice(8), Q0 = load().filter(q => q.st != null && !isSample(q)), Q = Q0.filter(q => !isFake(q)), at = d => { const t = d && new Date(d); return t && !isNaN(t) ? iso(t).slice(0, 7) : ''; };
   const N = Q.filter(q => at(q.at) === ym), T = Q.filter(q => q.st >= 1 && q.date <= end && lastDay(q) >= from), go = T.filter(q => q.date >= from), off = N.filter(q => q.st < 0), why = new Map();
   off.forEach(q => { const w = reasonOf(q) || 'ไม่ระบุเหตุผล'; why.set(w, (why.get(w) || 0) + 1); });
   const P = (PAYS || []).filter(p => !p.void_at && p.paid_on.slice(0, 7) === ym), sum = k => P.filter(p => p.kind === k).reduce((s, p) => s + p.amount, 0), R = (RATINGS || []).filter(r => at(r.created_at) === ym);
@@ -191,6 +240,7 @@ function monthReport(ym) {
   return `<article class="quote monthdoc"><h2>รายงานการให้เช่ารถโดยสารจัดเฉพาะ ประจำเดือน${name}</h2><p class="small">เอกสารตัวอย่างเพื่อการศึกษา · พิมพ์เมื่อ ${nowText()}${end >= iso(today()) ? ' · ข้อมูลยังไม่ครบเดือน' : ''}</p>
     <h3>1. คำขอที่ได้รับในเดือนนี้</h3><table><thead><tr><th scope="col">รายการ</th><th scope="col" class="num">จำนวน</th></tr></thead><tbody>${tr('คำขอทั้งหมด', N.length)}${tr('ยืนยันคิวแล้ว', N.filter(q => q.st >= 1).length)}${tr('รอยืนยัน', N.filter(q => q.st === 0).length)}${tr('ปฏิเสธ', N.filter(q => q.st === -1).length)}${tr('ยกเลิก', N.filter(q => q.st === -2).length)}</tbody></table>
     ${why.size ? `<p>เหตุผลที่ปฏิเสธหรือยกเลิก: ${[...why].sort((a, b) => b[1] - a[1]).map(([w, n]) => `${esc(w)} (${n})`).join(', ')}</p>` : ''}
+    ${Q0.some(q => isFake(q) && at(q.at) === ym) ? `<p class="small">ไม่นับคำขอที่ตรวจสอบแล้วว่าไม่จริง ${Q0.filter(q => isFake(q) && at(q.at) === ym).length} รายการ</p>` : ''}
     <h3>2. การใช้รถในเดือนนี้</h3><table><thead><tr><th scope="col">ประเภทรถ</th><th scope="col" class="num">เที่ยวที่ออกเดินทาง</th><th scope="col" class="num">จำนวนวันใช้รถ</th><th scope="col" class="num">อัตราการใช้</th><th scope="col" class="num">ค่าเช่า (บาท)</th></tr></thead><tbody>${cars}</tbody><tfoot>${tr('รวม', go.length, T.reduce((s, q) => s + tripDays(q).filter(x => x >= from && x <= end).length, 0), '', go.reduce((s, q) => s + q.price, 0).toLocaleString('th-TH'))}</tfoot></table>
     ${PAYS ? `<h3>3. เงินตามสมุดรับเงิน</h3><table><tbody>${tr('รับมัดจำ', baht(sum('deposit')))}${tr('รับส่วนที่เหลือ', baht(sum('balance')))}${tr('คืนเงินผู้เช่า', baht(sum('refund')))}${tr('<b>รับสุทธิ</b>', `<b>${baht(sum('deposit') + sum('balance') - sum('refund'))}</b>`)}</tbody></table>` : ''}
     <p>${R.length ? `ความพึงพอใจของผู้เช่าเฉลี่ย ${fix2(avg(R.map(r => r.overall)))} จาก 5 (ผู้ประเมิน ${R.length} ราย)` : 'ยังไม่มีผลประเมินความพึงพอใจในเดือนนี้'}</p>

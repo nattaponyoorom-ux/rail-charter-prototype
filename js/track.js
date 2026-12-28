@@ -19,10 +19,11 @@ boot('track.html', () => {
     box.hidden = !q || !(q.st >= 0 && q.st < 4);
     if (box.hidden) { box.dataset.sig = ''; return; }
     // ไม่วาดซ้ำถ้าไม่มีอะไรเปลี่ยน (อัปเดตสดแล้วไม่ล้างวันใหม่ที่ผู้เช่ากำลังเลือก) · ผลตรวจคิวของวันใหม่ยังคำนวณใหม่เสมอ
-    const sig = [q.ref, q.st, q.pub, q.at, q.date, q.back, q.price, q.car, q.trip, q.stn, q.ori, iso(today()), JSON.stringify(RULES)].join('|');
+    const now = iso(today()), spot = q.st === 0 && q.pub && q.date > now ? queueSpot(q) : null, alts = spot?.full ? nearbyFree(q.car, q.date, nights(q), q.ref) : [];
+    const sig = [JSON.stringify(spot), q.wait, alts, q.ref, q.st, q.pub, q.at, q.date, q.back, q.price, q.car, q.trip, q.stn, q.ori, iso(today()), JSON.stringify(RULES)].join('|');
     if (box.dataset.sig === sig) { drawChg(q); return; }
     box.dataset.sig = sig;
-    const now = iso(today()), T = termsOf(q), due = T.due, deposit = T.deposit, cancelBy = T.cancelBy, fee = T.fee;
+    const T = termsOf(q), due = T.due, deposit = T.deposit, cancelBy = T.cancelBy, fee = T.fee;
     const left = d => { const n = Math.round((toDate(d) - today()) / 864e5); return n === 0 ? 'ภายในวันนี้' : n === 1 ? 'เหลือ 1 วัน' : `เหลือ ${n} วัน`; };
     const call = `โทร. ${officeTel()}`;
     const items = [];
@@ -32,7 +33,14 @@ boot('track.html', () => {
     else if (q.date < now) items.push(`พ้นวันเดินทางตามคำขอแล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
     else if (q.st < 2) {
       if (!q.pub && q.st === 0) items.push(`${canResend(q) ? 'กดปุ่ม “ส่งคำขออีกครั้ง” ด้านบน หรือ' : ''}โทรศัพท์แจ้งเลขอ้างอิงแก่เจ้าหน้าที่ ${officeTel()}`);
-      else if (q.st === 0) items.push(`รอเจ้าหน้าที่ยืนยันคิว ระบบจะสำรองรถให้เมื่อยืนยันแล้ว${replyLine(q)}`);
+      else if (spot?.full) {   // รถเต็มแล้ว: คิวสำรองเรียงตามเวลาที่ส่ง ผู้เช่าแจ้งเจ้าหน้าที่ว่าจะรอหรือเปลี่ยนวัน
+        items.push(`<b>ขณะนี้รถ${freeSpan(q.car, q.date, lastDay(q), q.ref).closed ? 'ปิดให้บริการ' : 'เต็ม'}ในวันที่ท่านขอ คำขอนี้อยู่ในคิวสำรอง ลำดับที่ ${spot.no}</b> เมื่อมีรถว่าง เจ้าหน้าที่จะติดต่อตามลำดับเวลาที่ส่งคำขอ`);
+        items.push(q.wait ? `เจ้าหน้าที่บันทึกแล้วว่าท่านขอรอคิวสำรอง เมื่อได้รับการติดต่อ กรุณาตอบกลับภายใน <b>${RULES.offerDays} วันทำการ</b>` : `หากประสงค์จะรอคิวสำรองหรือเปลี่ยนวันเดินทาง กรุณาโทรศัพท์แจ้งเจ้าหน้าที่ ${officeTel()}`);
+        if (alts.length) items.push(`วันที่ใกล้เคียงที่ยังว่าง: <b>${alts.map(d => thDate(d)).join(', ')}</b>`);
+      } else if (q.st === 0) {
+        items.push(q.wait ? 'ขณะนี้มีรถว่างในวันที่ท่านขอแล้ว เจ้าหน้าที่จะติดต่อท่านตามลำดับคิวสำรอง' : `รอเจ้าหน้าที่ยืนยันคิว ระบบจะสำรองรถให้เมื่อยืนยันแล้ว${replyLine(q)}`);
+        if (spot?.total > 1) items.push(`มีผู้ขอรถประเภทเดียวกันในวันเดินทางของท่าน คำขอของท่านเป็น<b>ลำดับที่ ${spot.no} จาก ${spot.total}</b> เจ้าหน้าที่พิจารณาตามลำดับเวลาที่ส่ง`);
+      }
       if (q.st === 0) {   // ยังไม่ยืนยัน: บอกกำหนดไว้ล่วงหน้า แต่ไม่สั่งให้ยื่นตอนนี้
         if (q.pub && due < now) items.push(`พ้นกำหนดยื่นหนังสือ (${thDate(due)}) แล้ว กรุณาติดต่อเจ้าหน้าที่ ${call}`);
         else if (q.pub) { items.push(`หลังเจ้าหน้าที่ยืนยันคิวแล้ว จึงยื่นหนังสือขอเช่าพร้อมเงินมัดจำ <b>${baht(deposit)}</b> ภายใน <b>${thDate(due)}</b> ที่ ${esc(SITE.office)}`); if (tightDate(q)) items.push(tightText(q)); }

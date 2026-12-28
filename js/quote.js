@@ -60,16 +60,19 @@ boot('quote.html', () => {
     $('#calMonth').innerHTML = `<span class="mo">${calView.toLocaleDateString(LOC(), { month: 'long' })}</span> <span class="yr">${calView.toLocaleDateString(LOC(), { year: 'numeric' })}</span>`;
     const ym = iso(calView).slice(0, 7), days = new Date(calView.getFullYear(), calView.getMonth() + 1, 0).getDate();
     let g = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map(d => `<div class="dow" aria-hidden="true">${d}</div>`).join('') + '<div></div>'.repeat(calView.getDay());
+    let waits = 0;   // วันที่มีคำขอรอยืนยันในเดือนนี้
     for (let d = 1; d <= days; d++) {
-      const day = `${ym}-${String(d).padStart(2, '0')}`, dt = toDate(day), left = free(car, day);
+      const day = `${ym}-${String(d).padStart(2, '0')}`, dt = toDate(day), left = free(car, day), wait = left > 0 && dt >= first ? waitingIn(car, day).length : 0;
       const [cls, txt] = dt < first ? ['past', 'พ้นกำหนดจอง'] : dt > addDays(today(), MAX_AHEAD_DAYS) ? ['past', 'เกินกำหนด'] : left > 0 ? (left < capOn(car, day) ? ['free few', `เหลือ ${left}`] : ['free', 'ว่าง']) : isClosed(car, day) ? ['full closed', 'ปิด'] : ['full', 'เต็ม'];
       const isFree = cls.startsWith('free'), few = cls.includes('few');
       // วันเต็ม/ปิด: aria-disabled (โฟกัสและอ่านออกเสียงได้ แต่เลือกไม่ได้) · วันที่ผ่านแล้ว: disabled
       const dis = cls === 'past' ? 'disabled' : isFree ? '' : 'aria-disabled="true"';
-      const chip = cls === 'past' ? '' : few ? `<span><i class="w">เหลือ </i>${left}</span>` : `<span>${txt}</span>`;
-      g += `<button type="button" class="aday ${cls} ${isWeekend(day) ? 'we' : ''} ${day === iso(today()) ? 'today' : ''} ${dep === day ? 'sel' : ''} ${ret && ret !== dep && ret === day ? 'sel back' : ''} ${ret && day > dep && day < ret ? 'inrange' : ''}" data-day="${day}" aria-pressed="${dep === day || (!!ret && ret === day)}" ${dis}
-        aria-label="${dep === day && rt ? 'วันไป ' : ret === day && ret !== dep ? 'วันกลับ ' : ''}${dayLong(day)} ${thDate(day)} ${isFree ? `ว่าง ${left} ${esc(C.unit)}${few ? ' เหลือน้อย' : ''}` : txt}"><b>${d}</b>${chip}</button>`;
+      const wt = wait ? `<i class="wt">· รอ ${wait}</i>` : ''; if (wait) waits++;
+      const chip = cls === 'past' ? '' : few ? `<span${wait ? ' class="haswt"' : ''}><i class="w">เหลือ </i>${left}${wt}</span>` : `<span${wait ? ' class="haswt"' : ''}>${txt}${wt}</span>`;
+      g += `<button type="button" class="aday ${cls} ${isWeekend(day) ? 'we' : ''} ${day === iso(today()) ? 'today' : ''} ${dep === day ? 'sel' : ''} ${ret && ret !== dep && ret === day ? 'sel back' : ''} ${ret && day > dep && day < ret ? 'inrange' : ''}" data-day="${day}" aria-pressed="${dep === day || (!!ret && ret === day)}" ${dis} ${wait ? `title="มีคำขอรอยืนยัน ${wait} รายการ"` : ''}
+        aria-label="${dep === day && rt ? 'วันไป ' : ret === day && ret !== dep ? 'วันกลับ ' : ''}${dayLong(day)} ${thDate(day)} ${isFree ? `ว่าง ${left} ${esc(C.unit)}${few ? ' เหลือน้อย' : ''}${wait ? ` มีคำขอรอยืนยัน ${wait} รายการ` : ''}` : txt}"><b>${d}</b>${chip}</button>`;
     }
+    if (waits) $('#leadNote').insertAdjacentHTML('beforeend', ' <span class="wtkey">· “รอ” คือจำนวนคำขอที่รอยืนยัน ท่านยังส่งคำขอได้</span>');
     $('#acal').innerHTML = g;
     // โฟกัสแบบ roving: แท็บเข้าปฏิทินครั้งเดียว (วันที่เลือก/วันว่างแรก) แล้วใช้ลูกศรเลื่อน
     const tabs = $$('#acal [data-day]:not([disabled])'), home = $('#acal .aday.sel:not([disabled])') || tabs.find(b => b.classList.contains('free')) || tabs[0];
@@ -78,8 +81,8 @@ boot('quote.html', () => {
     const sel = f.date.value, pk = $('#calPick');
     if (!sel) { pk.className = 'calpick empty'; pk.textContent = 'ยังไม่ได้เลือกวัน · โปรดเลือกวันที่ว่างในปฏิทิน'; }
     else if (toDate(sel) < first) { pk.className = 'calpick warn'; pk.innerHTML = `${ic('help', 18)}<span>${thDate(sel)} พ้นกำหนดจอง กรุณาเลือกวันที่ ${thDate(iso(first))} เป็นต้นไป</span>`; }
-    else { const l = free(car, sel), ok = l > 0; pk.className = 'calpick' + (ok ? '' : ' bad');
-      pk.innerHTML = `${ic(ok ? 'ok' : 'help', 18)}<span>${rt ? 'วันไป' : 'วันเดินทาง'} ${thDate(sel)} · ${ok ? `ว่าง ${l} ${esc(C.unit)}` : isClosed(car, sel) ? 'ปิดให้เช่า' : 'เต็ม กรุณาเลือกวันอื่น'}${rt && ok ? (pickBack ? ' · กรุณาเลือกวันกลับในปฏิทิน (กดวันเดิมซ้ำ = กลับวันเดียวกัน)' : ret && ret !== sel ? ` → วันกลับ ${thDate(ret)} (${Math.round((toDate(ret) - toDate(sel)) / 864e5) + 1} วัน)` : ' → กลับวันเดียวกัน') : ''}</span>`; }
+    else { const l = free(car, sel), ok = l > 0, w = ok ? waitingIn(car, sel, rt && ret > sel ? ret : sel).length : 0; pk.className = 'calpick' + (ok ? '' : ' bad');
+      pk.innerHTML = `${ic(ok ? 'ok' : 'help', 18)}<span>${rt ? 'วันไป' : 'วันเดินทาง'} ${thDate(sel)} · ${ok ? `ว่าง ${l} ${esc(C.unit)}${w ? ` · มีคำขอรอยืนยัน ${w} รายการ` : ''}` : isClosed(car, sel) ? 'ปิดให้เช่า' : 'เต็ม กรุณาเลือกวันอื่น'}${rt && ok ? (pickBack ? ' · กรุณาเลือกวันกลับในปฏิทิน (กดวันเดิมซ้ำ = กลับวันเดียวกัน)' : ret && ret !== sel ? ` → วันกลับ ${thDate(ret)} (${Math.round((toDate(ret) - toDate(sel)) / 864e5) + 1} วัน)` : ' → กลับวันเดียวกัน') : ''}</span>`; }
     $('#calPrev').disabled = calView <= new Date(today().getFullYear(), today().getMonth(), 1);
     compare(); flexDays(); saveTrip(); tripBar();
   }
@@ -471,9 +474,9 @@ boot('quote.html', () => {
   f.addEventListener('change', e => unmark(holderOf(e.target)));
   [f.dest, f.ori].forEach(h => h.addEventListener('change', () => { unmark(holderOf(h)); clear(); }));
   // ตรวจหมายเลขโทรศัพท์ทันทีที่ออกจากช่อง (รอให้การกดปุ่มจบก่อน หน้าจะได้ไม่เลื่อนหนีนิ้ว) · ถูกต้อง = เครื่องหมายถูกในช่อง
-  const tel = cf.elements.phone, telOk = () => tel.classList.toggle('okf', !!normPhone(tel.value));
+  const tel = cf.elements.phone, telOk = () => tel.classList.toggle('okf', !telError(tel.value));
   tel.addEventListener('input', telOk); tel.addEventListener('focus', telOk);
-  tel.addEventListener('blur', () => { telOk(); setTimeout(() => { if (tel.value.trim() && !normPhone(tel.value) && document.activeElement !== tel && tel.offsetParent && !$('.ferr', holderOf(tel))) { mark(tel, 'กรุณากรอกหมายเลขโทรศัพท์ 9–10 หลัก'); copied(null, 'กรุณากรอกหมายเลขโทรศัพท์ 9–10 หลัก'); } }, 300); });
+  tel.addEventListener('blur', () => { telOk(); setTimeout(() => { if (tel.value.trim() && telError(tel.value) && document.activeElement !== tel && tel.offsetParent && !$('.ferr', holderOf(tel))) { mark(tel, telError(tel.value)); copied(null, telError(tel.value)); } }, 300); });
   ['input', 'change'].forEach(ev => cf.addEventListener(ev, e => { unmark(holderOf(e.target)); if (!$('.ferr', cf)) $('#cfMsg').innerHTML = ''; }));
 
   // ---------- ค้นหาครั้งล่าสุดบนเครื่องนี้ (ไม่มีชื่อหรือเบอร์โทร) ----------
@@ -570,10 +573,11 @@ boot('quote.html', () => {
       ? `<b>ยังตรวจสอบข้อมูลล่าสุดไม่ได้</b> ${esc(lastSync.err)}<br>จึงยังยืนยันไม่ได้ว่า${span} มีรถว่าง · ดูราคาได้ตามปกติ และกรุณาตรวจสอบอีกครั้งเมื่อเชื่อมต่ออินเทอร์เน็ตได้แล้ว`
       : `<b>ว่าง</b> เหลือ ${left} จาก ${capOn(car, day)} ${esc(C.unit)} ${span}${closedUnits(car, day) ? ' <span class="small muted">(บางคันปิดซ่อมบำรุง)</span>' : ''}
       <span class="small muted">(ตรวจเมื่อ ${nowText()})</span>`;
-    const dep = Math.round(price * RULES.depositPct / 100);
+    const dep = Math.round(price * RULES.depositPct / 100), wn = waitingIn(car, v.date, back || v.date).length;
+    const waitMsg = offline || !wn ? '' : `<span class="tightmsg"><b>มีคำขอรอยืนยันในวันที่ท่านเลือก ${wn} รายการ</b> ท่านยังส่งคำขอได้ เจ้าหน้าที่พิจารณาตามลำดับเวลาที่ส่ง${wn >= left ? ' หากรถเต็มก่อนถึงลำดับของท่าน คำขอจะอยู่ในคิวสำรอง' : ''}</span>`;
     say(`${head}
       <span class="bigprice">ค่าเช่า <b>${baht(price)}</b> <span class="small">ต่อ${esc(C.unit)} · มัดจำ <span>${baht(dep)}</span></span></span>
-      ${tightDate(want) ? `<span class="tightmsg">${tightText(want)}</span>` : ''}
+      ${waitMsg}${tightDate(want) ? `<span class="tightmsg">${tightText(want)}</span>` : ''}
       ${len && !C.daily ? `<br>รถจะรอที่ปลายทาง ${len} คืน ไม่คิดค่าบริการ ${RULES.waitHours} ชั่วโมงแรก เกินจากนั้นมีค่าเสียประโยชน์รอคอย` : ''}
       ${isBkk(ori) ? '' : `<br>ขึ้นรถที่${esc(sName(ori))}: คิดระยะจากสถานีกรุงเทพตามระเบียบ ใช้หลักกิโลเมตรของสถานีที่ไกลกว่า เจ้าหน้าที่จะยืนยันขบวนที่พ่วงและเวลาขึ้นรถ`}
       ${C.seats && +v.people > C.seats ? `<br><b>หมายเหตุ:</b> ผู้เดินทาง ${+v.people} คน มากกว่าที่นั่ง ${C.seats} ที่ต่อ${esc(C.unit)} ต้องใช้ประมาณ ${Math.ceil(+v.people / C.seats)} ${esc(C.unit)} รวมประมาณ ${baht(Math.ceil(+v.people / C.seats) * price)} คำขอนี้จอง 1 ${esc(C.unit)} กรุณาแจ้งจำนวนที่ต้องการแก่เจ้าหน้าที่` : ''}`, offline ? 'bad' : 'ok');
@@ -636,7 +640,7 @@ boot('quote.html', () => {
     $$('.ferr', cf).forEach(m => unmark(holderOf(m)));
     const phone = normPhone(c.phone.value), errs = []; $('#cfMsg').innerHTML = '';
     if (!c.name.value.trim()) errs.push([c.name, 'กรุณากรอกชื่อผู้ติดต่อ']);
-    if (!phone) errs.push([c.phone, 'กรุณากรอกหมายเลขโทรศัพท์ 9–10 หลัก']);
+    if (telError(c.phone.value)) errs.push([c.phone, telError(c.phone.value)]);
     if (!c.consent.checked) errs.push([c.consent, 'กรุณาทำเครื่องหมายยินยอมให้ใช้ข้อมูลติดต่อ ก่อนส่งคำขอ']);
     if (errs.length) return failAll(errs);
     Object.assign(q, { name: c.name.value.trim(), org: c.org.value.trim(), phone, msg: c.msg.value.trim().slice(0, 500) });

@@ -12,6 +12,7 @@
 --    staff_events      ปฏิทินงานของเจ้าหน้าที่ (นัดหมาย ประชุม) · เฉพาะเจ้าหน้าที่
 --    ratings           ผลประเมินความพึงพอใจหลังเดินทาง · เฉพาะเจ้าหน้าที่อ่านได้ · หน้าลูกค้าเห็นเฉพาะยอดรวมและความคิดเห็นที่อนุญาต ผ่าน car_reviews
 --    booking_payments  สมุดรับเงินรายคำขอ · เฉพาะเจ้าหน้าที่ · เขียนผ่าน add_payment / void_payment
+--    booking_checks    การโทรศัพท์ยืนยันก่อนยืนยันคิว เหตุผลที่ยืนยันข้ามลำดับ และคำขอไม่จริง · เฉพาะเจ้าหน้าที่ · เขียนผ่าน set_booking_status
 --    survey_responses  คำตอบแบบประเมินโครงงาน (ไม่ระบุตัวตน) · อ่านได้เฉพาะเจ้าหน้าที่ · เขียนผ่าน submit_survey / survey_skip
 --    chat_threads / chat_messages  แชทผู้เช่ากับเจ้าหน้าที่ (ผู้เช่าเข้าผ่าน chat_send / chat_fetch เท่านั้น)
 --    login_log         ใครเข้า/ออกระบบหลังบ้านเมื่อไร (ชื่อ + รหัสพนักงาน) · เฉพาะผู้ดูแลระบบอ่านได้ เขียนผ่าน log_login
@@ -62,6 +63,8 @@ alter table public.bookings add column if not exists st_prev int check (st_prev 
 alter table public.bookings add column if not exists st_at timestamptz;
 -- วันเดินทางเดิมก่อนเลื่อน (move_booking) · มีค่า = ใช้สิทธิ์เลื่อน 1 ครั้งแล้ว
 alter table public.bookings add column if not exists moved_from date;
+-- เวลาที่ผู้เช่าแจ้งว่าขอรอคิวสำรอง (queue_wait) · ว่าง = ยังไม่ได้แจ้ง · ลำดับในคิวใช้ created_at เสมอ ไม่ใช้ช่องนี้
+alter table public.bookings add column if not exists wait_at timestamptz;
 
 create table if not exists public.booking_contacts (
   ref   text primary key references public.bookings (ref) on delete cascade,
@@ -198,6 +201,21 @@ alter table public.changes          enable row level security;
 alter table public.staff_events     enable row level security;
 alter table public.ratings          enable row level security;   -- ผู้เช่าส่งผ่าน submit_rating เท่านั้น
 alter table public.login_log        enable row level security;
+
+-- การตรวจสอบก่อนยืนยันคิว (เจ้าหน้าที่เท่านั้น · ห้ามเก็บใน bookings เพราะทุกคนอ่านคิวได้)
+create table if not exists public.booking_checks (
+  ref       text primary key references public.bookings (ref) on delete cascade,
+  called_at timestamptz,                                                     -- โทรศัพท์ยืนยันกับผู้เช่าเมื่อ
+  called_by text not null default '' check (length(called_by) <= 160),
+  skip_note text not null default '' check (length(skip_note) <= 160),       -- เหตุผลที่ยืนยันก่อนคำขอที่ส่งมาก่อน
+  fake_at   timestamptz,                                                     -- ปิดเป็นคำขอไม่จริงเมื่อ (ไม่นับในสถิติ)
+  fake_by   text not null default '' check (length(fake_by) <= 160)
+);
+alter table public.booking_checks enable row level security;
+revoke all on public.booking_checks from public, anon, authenticated;
+grant select on public.booking_checks to authenticated;
+drop policy if exists "staff reads checks" on public.booking_checks;
+create policy "staff reads checks" on public.booking_checks for select to authenticated using ((select public.is_staff()));
 
 drop policy if exists "anyone reads config" on public.site_config;
 create policy "anyone reads config" on public.site_config for select to anon, authenticated using (true);
@@ -386,6 +404,10 @@ begin
   if v_name = '' or length(v_name) > 80 or length(v_org) > 120 or length(v_phone) not between 9 and 10 then
     raise exception 'BAD_CONTACT' using errcode = '22023';
   end if;
+  -- เบอร์โทร: บ้าน 9 หลัก (02–05, 07) มือถือ 10 หลัก (06–09) และไม่ใช่เลขเดียวกันทั้งหมด (กติกาเดียวกับ normPhone / fakePhone ใน js/core.js)
+  if v_phone !~ '^0([2-57][0-9]{7}|[6-9][0-9]{8})$' or v_phone ~ '^0([0-9])\1+$' then
+    raise exception 'BAD_TEL' using errcode = '22023';
+  end if;
   -- วันปิดรถ (ซ่อมบำรุง): ปิดทั้งกลุ่ม หรือปิดจนไม่เหลือรถให้เช่า ไม่รับคำขอ
   v_cap := case when (v_cars -> v_car ->> 'cap') ~ '^[0-9]{1,3}$' then (v_cars -> v_car ->> 'cap')::int end;
   for v_day in select d::date from generate_series(v_date::timestamp, coalesce(v_back, v_date)::timestamp, interval '1 day') d loop
@@ -434,13 +456,66 @@ begin
   end loop;
 end $$;
 
+-- ---------- ลำดับการพิจารณา: ส่งก่อน ได้พิจารณาก่อน ----------
+-- จำนวนรถที่เหลือน้อยที่สุดในช่วงวัน (ไม่นับคำขอ p_ref)
+create or replace function public.room_left(p_car int, p_from date, p_to date, p_cap int, p_ref text) returns int
+language sql stable security definer set search_path = '' as $$
+  select min(p_cap - public.closed_units(p_car, d::date)
+             - (select count(*)::int from public.bookings x where x.car = p_car and x.st >= 1 and x.ref <> p_ref
+                  and x.date <= d::date and coalesce(x.back, x.date) >= d::date))
+    from generate_series(p_from::timestamp, p_to::timestamp, interval '1 day') d
+$$;
+-- เลขอ้างอิงของคำขอที่ส่งมาก่อน และจะไม่ได้รถถ้ายืนยันคำขอนี้ · ไม่มี = null
+--   นับเฉพาะคำขอที่ยังรอยืนยัน ยังไม่ถึงวันเดินทาง และยังมีรถว่างให้อยู่ (กติกาเดียวกับ queueSpot ใน js/core.js)
+create or replace function public.queue_ahead(p_ref text, p_cap int) returns text
+language plpgsql stable security definer set search_path = '' as $$
+declare b public.bookings%rowtype; v_cap int; v_day date; v_n int; v_first text;
+begin
+  select * into b from public.bookings x where x.ref = p_ref;
+  if not found then return null; end if;
+  select (c.data #>> array['cars', b.car::text, 'cap'])::int into v_cap from public.site_config c where c.id = 1;
+  v_cap := coalesce(v_cap, p_cap);
+  if v_cap is null then return null; end if;
+  for v_day in select d::date from generate_series(b.date::timestamp, coalesce(b.back, b.date)::timestamp, interval '1 day') d loop
+    select count(*), (array_agg(x.ref order by x.created_at, x.ref collate "C"))[1] into v_n, v_first
+      from public.bookings x
+     where x.car = b.car and x.st = 0 and x.ref <> b.ref and x.date > (now() at time zone 'Asia/Bangkok')::date
+       and (x.created_at < b.created_at or (x.created_at = b.created_at and x.ref collate "C" < b.ref collate "C"))
+       and x.date <= v_day and coalesce(x.back, x.date) >= v_day
+       and public.room_left(x.car, x.date, coalesce(x.back, x.date), v_cap, x.ref) > 0;
+    if v_n > 0 and v_n >= public.room_left(b.car, v_day, v_day, v_cap, b.ref) then return v_first; end if;
+  end loop;
+  return null;
+end $$;
+
+-- ผู้เช่าแจ้งว่าขอรอคิวสำรอง หรือเลิกรอ (เจ้าหน้าที่บันทึก · เฉพาะคำขอที่ยังรอยืนยัน)
+create or replace function public.queue_wait(p_ref text, p_on boolean) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare b public.bookings%rowtype;
+begin
+  if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
+  select * into b from public.bookings x where x.ref = p_ref for update;
+  if not found then raise exception 'NOT_FOUND' using errcode = 'P0002'; end if;
+  if b.st <> 0 then raise exception 'BAD_STEP' using errcode = '22023'; end if;
+  update public.bookings x set wait_at = case when coalesce(p_on, false) then coalesce(x.wait_at, now()) end where x.ref = p_ref returning * into b;
+  insert into public.changes (message) values (p_ref || case when b.wait_at is null then ' ผู้เช่าไม่ขอรอคิวสำรอง' else ' ผู้เช่าขอรอคิวสำรอง' end);
+  return to_jsonb(b);
+end $$;
+revoke all on function public.room_left(int, date, date, int, text) from public, anon, authenticated;
+revoke all on function public.queue_ahead(text, int) from public, anon, authenticated;
+revoke all on function public.queue_wait(text, boolean) from public, anon;
+grant execute on function public.queue_wait(text, boolean) to authenticated;
+
 -- ---------- เจ้าหน้าที่เปลี่ยนสถานะ ----------
 -- ขั้นถัดไป (0→1→2→3→4) · ปฏิเสธ (0→-1) · ยกเลิก (1–3→-2)
 -- ยืนยันคิว (0→1): ล็อกรถกลุ่มนั้นแล้วนับคิวทุกวันจนถึงวันกลับ เต็มหรือปิดรถแล้วไม่ให้ยืนยัน (2 คนกดพร้อมกันก็ไม่เกิน)
-create or replace function public.set_booking_status(p_ref text, p_st int, p_t text, p_cap int default null, p_msg text default null)
+-- p_more (jsonb) = called: โทรศัพท์ยืนยันกับผู้เช่าแล้ว (ต้องมีเมื่อยืนยันคิว) · skip: เหตุผลที่ยืนยันก่อนคำขอที่ส่งมาก่อน (ต้องมีเมื่อข้ามลำดับ) · fake: ปิดเป็นคำขอไม่จริง
+drop function if exists public.set_booking_status(text, int, text, int, text);
+create or replace function public.set_booking_status(p_ref text, p_st int, p_t text, p_cap int default null, p_msg text default null, p_more jsonb default null)
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare b public.bookings%rowtype;
+declare b public.bookings%rowtype; v_ahead text; v_ok boolean := false;
+  v_skip text := left(btrim(regexp_replace(coalesce(p_more ->> 'skip', ''), '[<>"`]', '', 'g')), 120);
 begin
   if not public.is_staff() then raise exception 'NOT_STAFF' using errcode = '42501'; end if;
   select * into b from public.bookings where ref = p_ref for update;
@@ -451,7 +526,13 @@ begin
     raise exception 'BAD_STEP % -> %', b.st, p_st using errcode = '22023';
   end if;
 
-  if b.st = 0 and p_st = 1 then perform public.check_room(b.ref, b.car, b.date, coalesce(b.back, b.date), coalesce(p_cap, 0)); end if;
+  if b.st = 0 and p_st = 1 then
+    perform public.check_room(b.ref, b.car, b.date, coalesce(b.back, b.date), coalesce(p_cap, 0));
+    if coalesce(p_more ->> 'called', '') <> 'true' then raise exception 'NEED_CALL' using errcode = '22023'; end if;
+    v_ahead := public.queue_ahead(b.ref, coalesce(p_cap, 0));
+    if v_ahead is not null and length(v_skip) < 3 then raise exception 'OUT_OF_ORDER:%', v_ahead using errcode = '22023'; end if;
+    v_ok := true;
+  end if;
 
   update public.bookings
      set st = p_st, st_prev = b.st, st_at = now(),
@@ -459,6 +540,16 @@ begin
    where ref = p_ref
   returning * into b;
   insert into public.changes (message) values (left(coalesce(p_msg, p_ref || ' → ' || p_st), 200));
+  if v_ok then
+    insert into public.booking_checks as k (ref, called_at, called_by, skip_note) values (p_ref, now(), public.staff_label(), case when v_ahead is null then '' else v_skip end)
+      on conflict (ref) do update set called_at = excluded.called_at, called_by = excluded.called_by, skip_note = excluded.skip_note;
+    if v_ahead is not null then
+      insert into public.changes (message) values (left(p_ref || ' ยืนยันก่อน ' || v_ahead || ' ซึ่งส่งคำขอมาก่อน เหตุผล: ' || v_skip, 200));
+    end if;
+  elsif p_st = -1 and p_more ->> 'fake' = 'true' then
+    insert into public.booking_checks as k (ref, fake_at, fake_by) values (p_ref, now(), public.staff_label())
+      on conflict (ref) do update set fake_at = excluded.fake_at, fake_by = excluded.fake_by;
+  end if;
   return to_jsonb(b);
 end $$;
 
@@ -477,6 +568,7 @@ begin
     raise exception 'TOO_LATE' using errcode = '22023';
   end if;
   if b.st < 1 and b.st_prev >= 1 then perform public.check_room(b.ref, b.car, b.date, coalesce(b.back, b.date), null); end if;
+  if b.st = -1 then update public.booking_checks set fake_at = null, fake_by = '' where ref = p_ref; end if;   -- ไม่ใช่คำขอไม่จริงแล้ว
   insert into public.changes (message) values (left('แก้สถานะที่กดผิด ' || p_ref || ' (' || b.st || ' → ' || b.st_prev || ') เหตุผล: ' || v_reason, 200));
   update public.bookings
      set st = b.st_prev, st_prev = null, st_at = null,
@@ -501,7 +593,7 @@ begin
     end if;
     return;
   end if;
-  foreach k in array array['ref', 'st', 'car', 'dest', 'stn', 'ori', 'trip', 'date', 'back', 'created_at', 'st_prev', 'st_at', 'moved_from'] loop
+  foreach k in array array['ref', 'st', 'car', 'dest', 'stn', 'ori', 'trip', 'date', 'back', 'created_at', 'st_prev', 'st_at', 'moved_from', 'wait_at'] loop
     if (o -> k) is distinct from (n -> k) then raise exception 'USE_FUNCTION %', k using errcode = '42501'; end if;
   end loop;
   if (o ->> 'price') is distinct from (n ->> 'price') then
@@ -513,7 +605,7 @@ language plpgsql set search_path = '' as $$
 begin
   if current_user in ('anon', 'authenticated') then
     if tg_op = 'INSERT' then
-      new.created_at := now(); new.st_prev := null; new.st_at := null; new.moved_from := null;
+      new.created_at := now(); new.st_prev := null; new.st_at := null; new.moved_from := null; new.wait_at := null;
       perform public.bookings_guard_check(null, to_jsonb(new));
     else
       perform public.bookings_guard_check(to_jsonb(old), to_jsonb(new));
@@ -905,7 +997,7 @@ grant execute on function public.staff_set_password(uuid, text) to authenticated
 grant execute on function public.staff_remove(uuid) to authenticated;
 
 revoke all on function public.submit_request(jsonb) from public;
-revoke all on function public.set_booking_status(text, int, text, int, text) from public, anon;
+revoke all on function public.set_booking_status(text, int, text, int, text, jsonb) from public, anon;
 revoke all on function public.save_config(jsonb, int, text) from public, anon;
 revoke all on function public.log_change(text) from public, anon;
 revoke all on function public.touch_updated_at() from public, anon, authenticated;
@@ -926,7 +1018,7 @@ revoke all on function public.withdraw_review(text) from public, anon;
 revoke all on function public.has_rating(text) from public;
 grant execute on function public.is_staff() to anon, authenticated;
 grant execute on function public.submit_request(jsonb) to anon, authenticated;
-grant execute on function public.set_booking_status(text, int, text, int, text) to authenticated;
+grant execute on function public.set_booking_status(text, int, text, int, text, jsonb) to authenticated;
 grant execute on function public.save_config(jsonb, int, text) to authenticated;
 grant execute on function public.log_change(text) to authenticated;
 grant execute on function public.submit_rating(text, jsonb, int, text, text, boolean) to anon, authenticated;
@@ -1366,7 +1458,7 @@ grant execute on function public.save_my_overview(jsonb) to authenticated;
 
 -- ---------- เลขรุ่นของโครงสร้างฐานข้อมูล (แก้ไฟล์นี้ให้เพิ่มเลข และแก้ SCHEMA_VER ใน js/cloud.js ให้ตรงกัน) ----------
 create or replace function public.schema_version() returns int
-language sql immutable set search_path = '' as $$ select 20261227 $$;
+language sql immutable set search_path = '' as $$ select 20261228 $$;
 revoke all on function public.schema_version() from public;
 grant execute on function public.schema_version() to anon, authenticated;
 

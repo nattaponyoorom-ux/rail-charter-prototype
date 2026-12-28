@@ -60,6 +60,7 @@ const faqNow = (list = FAQ) => list.map(([q, a]) => [q, a.replace('เงิน�
 // คำถามทั้งหมดที่น้องรางใช้ตอบ: ที่แสดงบนหน้าเว็บ + คำถามอื่น + เรื่องที่ตัวเลขมาจาก RULES
 const faqAll = () => { const R = RULES; return [...faqNow(), ...faqNow(FAQ_BOT),
   ...(R.replyDays ? [['หลังส่งคำขอ จะได้รับคำตอบเมื่อใด', `เจ้าหน้าที่จะตรวจสอบรถว่าง แล้วยืนยันหรือแจ้งว่าไม่สามารถยืนยันได้ ภายใน ${R.replyDays} วันทำการ นับจากวันที่ส่งคำขอ ตรวจสอบสถานะได้ที่หน้าติดตามสถานะ`]] : []),
+  ['หากมีผู้ขอรถเดียวกันในวันเดียวกัน ผู้ใดได้คิวก่อน', `เจ้าหน้าที่พิจารณาตามลำดับเวลาที่ส่งคำขอ และโทรศัพท์ยืนยันกับผู้เช่าก่อนยืนยันคิว หากรถเต็มแล้ว คำขอจะอยู่ในคิวสำรอง เมื่อมีรถว่าง เจ้าหน้าที่จะติดต่อตามลำดับ กรุณาตอบกลับภายใน ${R.offerDays} วันทำการ ตรวจสอบลำดับได้ที่หน้าติดตามสถานะ`],
   ['หากต้องการเลื่อนหรือยกเลิกการเดินทาง ต้องดำเนินการอย่างไร', `แจ้งเป็นลายลักษณ์อักษรอย่างน้อย ${R.cancelDays} วันก่อนเดินทาง เลื่อนหรือเปลี่ยนได้ 1 ครั้ง ค่าธรรมเนียม ${baht(R.changeFee)} ต่อคัน ส่วนการยกเลิกคิดค่าธรรมเนียม ${R.cancelPct}% ของค่าเช่า (ไม่ต่ำกว่าคันละ ${baht(R.cancelMin)})`],
   ['หากลืมเลขอ้างอิง ต้องดำเนินการอย่างไร', `เครื่องที่ใช้ส่งคำขอจะมีรายการคำขอในหน้าติดตามสถานะ หากใช้เครื่องอื่น กรุณาติดต่อเจ้าหน้าที่ โทร. ${telText()} พร้อมแจ้งชื่อ หมายเลขโทรศัพท์ และวันเดินทาง`],
 ]; };
@@ -163,6 +164,9 @@ const normPhone = v => {
   const s = asciiText(v).replace(/[\s\-.()‐-―]/g, '').replace(/^(\+|00)660?(?=\d{8,9}$)/, '0').replace(/^66(?=\d{9}$)/, '0');
   return /^0(?:[2-57]\d{7}|[6-9]\d{8})$/.test(s) ? s : '';   // บ้าน 9 หลัก (02-05, 07) · มือถือ 10 หลัก (06-09) ต้องขึ้นต้นด้วย 0
 };
+// หมายเลขที่รูปแบบถูกแต่เป็นเลขเดียวกันทั้งหมด (0999999999): ไม่รับจากหน้าเว็บ (ฐานข้อมูลตรวจซ้ำ: BAD_TEL) · เจ้าหน้าที่รับแทนได้
+const fakePhone = p => /^0(\d)\1+$/.test(p);
+const telError = v => { const p = normPhone(v); return !p ? 'กรุณากรอกหมายเลขโทรศัพท์ 9–10 หลัก' : fakePhone(p) ? 'กรุณากรอกหมายเลขโทรศัพท์ที่ใช้ติดต่อได้จริง' : ''; };
 // เลขอ้างอิง → DEMO-XXXXXX (ไม่พิมพ์ DEMO ก็ได้ ตัวเล็กก็ได้) · รูปแบบอื่นคืนตามที่พิมพ์
 const normRef = v => {
   const u = String(v).match(/[?&#]ref=([A-Za-z0-9_-]+)/i); if (u) v = u[1];   // วางลิงก์ติดตามทั้งเส้นลงช่องได้
@@ -186,7 +190,7 @@ function workdaysBetween(from, to) { let n = 0; for (let d = addDays(from, 1); d
 function addWorkdays(d, n) { let x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); while (n > 0) { x = addDays(x, 1); if (isWorkday(x)) n--; } return x; }
 // กำหนดที่เจ้าหน้าที่ควรตอบคำขอที่ยังรอยืนยัน = วันที่ส่ง + RULES.replyDays วันทำการ · ไม่รู้เวลาส่ง หรือปิดเป้าหมาย (0) = null
 function replyBy(q) {
-  if (!RULES.replyDays || !q || q.st !== 0 || !q.at) return null;
+  if (!RULES.replyDays || !q || q.st !== 0 || !q.at || q.wait) return null;   // ผู้เช่าขอรอคิวสำรองแล้ว = ได้รับคำตอบแล้ว ไม่นับว่าเกินกำหนด
   const t = new Date(q.at);
   return isNaN(t) ? null : addWorkdays(toDate(BKK_DAY.format(t)), RULES.replyDays);
 }
@@ -262,6 +266,30 @@ function freeSpan(car, from, to, except) {
   let best = { left: Infinity, day: from, closed: false };
   for (const d of daysOf(from, to || from)) { const l = capOn(car, d) - used(car, d, except); if (l < best.left) best = { left: l, day: d, closed: isClosed(car, d) }; }
   return best;
+}
+// ---------- ลำดับการพิจารณา: ส่งก่อน ได้พิจารณาก่อน (กติกาเดียวกับ queue_ahead ใน supabase/schema.sql แก้ต้องแก้คู่กัน) ----------
+// สรุปคิวครั้งเดียวต่อข้อมูลชุดหนึ่ง: held = จำนวนคิวที่ยืนยันแล้วต่อรถต่อวัน · wait = คำขอที่รอยืนยันและยังไม่ถึงวันเดินทาง เรียงตามเวลาที่ส่ง
+let qxRaw = null, qxDay = '', qx = { held: new Map(), wait: [] };
+function queueIndex() {
+  const now = iso(today()); let raw = null; try { raw = localStorage.getItem(KEY); } catch {}
+  if (raw !== null && raw === qxRaw && now === qxDay) return qx;
+  const all = load(), held = new Map(); qxRaw = raw; qxDay = now;
+  all.filter(holds).forEach(q => tripDays(q).forEach(d => { const k = q.car + '|' + d; held.set(k, (held.get(k) || 0) + 1); }));
+  return qx = { held, wait: all.filter(q => q.st === 0 && q.date > now).sort((a, b) => sentFirst(a, b) ? -1 : 1) };
+}
+const sentFirst = (a, b) => (a.at || '9') === (b.at || '9') ? a.ref < b.ref : (a.at || '9') < (b.at || '9');   // ไม่รู้เวลาส่ง = ท้ายสุด
+const heldOn = (car, day) => queueIndex().held.get(car + '|' + day) || 0;
+const roomOn = (car, day) => capOn(car, day) - heldOn(car, day);
+const waitingIn = (car, from, to, except) => queueIndex().wait.filter(x => x.car === +car && x.ref !== except && x.date <= (to || from) && lastDay(x) >= from);
+// ลำดับของคำขอที่รอยืนยัน → { full = รถเต็มแล้ว (เป็นคิวสำรอง), no, total = ลำดับที่เท่าใดจากกี่คำขอที่ต้องการรถเดียวกัน, by = คำขอที่ส่งมาก่อนและจะไม่ได้รถถ้ายืนยันคำขอนี้ก่อน }
+function queueSpot(q) {
+  if (!q || q.st !== 0) return null;
+  const days = tripDays(q), full = days.some(d => roomOn(q.car, d) <= 0), R = waitingIn(q.car, q.date, lastDay(q), q.ref);
+  const fit = R.filter(x => tripDays(x).every(d => roomOn(x.car, d) > 0)), on = (l, d) => l.filter(x => covers(x, d));
+  const tight = days.filter(d => full ? roomOn(q.car, d) <= 0 : on(fit, d).length + 1 > roomOn(q.car, d));
+  const C = (full ? R : fit).filter(x => tight.some(d => covers(x, d))), before = fit.filter(x => sentFirst(x, q));
+  const d = days.find(d => { const n = on(before, d).length; return n && n >= roomOn(q.car, d); });
+  return { full, no: C.filter(x => sentFirst(x, q)).length + 1, total: C.length + 1, by: d ? on(before, d)[0].ref : '' };
 }
 const nights = q => q.trip && q.back ? Math.round((toDate(q.back) - toDate(q.date)) / 864e5) : 0;
 // วันที่ว่างใกล้เคียง (สูงสุด 3 วัน) — ไป-กลับ ต้องว่างทุกวันตลอดช่วงเท่าเดิม (len = จำนวนคืน) · except = เลขอ้างอิงที่ไม่นับ (คำขอที่กำลังจะเลื่อน)

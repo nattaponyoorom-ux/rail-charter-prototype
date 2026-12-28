@@ -57,7 +57,7 @@ function dashMonths(a) {
 
 // ---------- สถานะคำขอ (กดเพื่อเปิดรายการของสถานะนั้น) ----------
 function dashFlow(a) {
-  const rows = REQ_TABS.filter(([k]) => k !== 'all').map(([k, label, f]) => ({ k, label, l: a.filter(f) })), max = Math.max(1, ...rows.map(r => r.l.length));
+  const rows = REQ_TABS.filter(([k]) => k !== 'all' && k !== 'fake').map(([k, label, f]) => ({ k, label, l: a.filter(f) })), max = Math.max(1, ...rows.map(r => r.l.length));
   const dec = a.filter(q => q.st !== 0), ok = a.filter(holds);
   $('#flowN').textContent = `${a.length} คำขอ`;
   $('#flowBody').innerHTML = rows.map((r, i) => `<button type="button" class="flowrow" data-flow="${r.k}" style="--i:${i}">

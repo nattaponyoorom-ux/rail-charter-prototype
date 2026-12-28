@@ -150,14 +150,14 @@ function reports() {
   const F = $('#statForm').elements, days = +F.days.value, nowS = iso(today());
   if ([...F.car.options].slice(1).map(o => o.textContent).join('|') !== CARS.map(c => c.name).join('|')) { const v = F.car.value; F.car.innerHTML = '<option value="">ทุกกลุ่ม</option>' + CARS.map((c, i) => `<option value="${i}">${esc(c.name)}</option>`).join(''); F.car.value = v; }
   const car = F.car.value === '' ? -1 : +F.car.value;
-  const all = statDemo ? demoData() : load().filter(q => q.st != null && !isSample(q));
+  const real = load().filter(q => q.st != null && !isSample(q)), fakes = statDemo ? 0 : real.filter(isFake).length, all = statDemo ? demoData() : real.filter(q => !isFake(q));
   const rows = all.filter(q => car < 0 || q.car === car), first = all.map(madeOn).filter(Boolean).sort()[0] || '';
   const from = days ? iso(addDays(today(), 1 - days)) : '', prev = days ? iso(addDays(today(), 1 - 2 * days)) : '';
   const cur = rows.filter(q => !from || madeOn(q) >= from), old = days && first && first <= prev ? rows.filter(q => madeOn(q) >= prev && madeOn(q) < from) : null;
   const held = l => l.filter(holds), rent = l => held(l).reduce((s, q) => s + q.price, 0), decided = l => l.filter(q => q.st !== 0);
   const lead = l => medianOf(l.filter(q => q.at).map(q => Math.round((toDate(q.date) - toDate(madeOn(q))) / 864e5)));
 
-  $('#statNote').innerHTML = statDemo ? note('warn', 'alert', '<b>กำลังแสดงข้อมูลจำลอง</b> ตัวเลขในหน้านี้ไม่ใช่ข้อมูลจริง ใช้เพื่อแสดงการทำงานของกราฟเท่านั้น <button type="button" class="btn small line" data-demo>กลับไปดูข้อมูลจริง</button>') : '';
+  $('#statNote').innerHTML = statDemo ? note('warn', 'alert', '<b>กำลังแสดงข้อมูลจำลอง</b> ตัวเลขในหน้านี้ไม่ใช่ข้อมูลจริง ใช้เพื่อแสดงการทำงานของกราฟเท่านั้น <button type="button" class="btn small line" data-demo>กลับไปดูข้อมูลจริง</button>') : fakes ? `<p class="small muted">ไม่นับคำขอที่ตรวจสอบแล้วว่าไม่จริง ${fakes} รายการ</p>` : '';
   const delta = (f, show) => { if (!old) return ''; const a = f(cur), b = f(old); if (old.length < 10) return `<small class="sd">${days} วันก่อนหน้า ${show(b)}</small>`;   // ฐานน้อยกว่า 10 คำขอ: บอกจำนวน ไม่บอกเปอร์เซ็นต์
     if (!b) return ''; const p = Math.round((a - b) / b * 100); return `<small class="sd">${p > 0 ? '▲' : p < 0 ? '▼' : '='} ${Math.abs(p)}% จาก ${days} วันก่อนหน้า</small>`; };
   $('#rstats').innerHTML = [
