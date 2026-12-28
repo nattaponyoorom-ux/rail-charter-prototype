@@ -1,6 +1,10 @@
 // ขั้นตอนออนไลน์ (ทดลอง): เอกสารที่ใช้ทั้งหน้าผู้เช่าและหลังบ้าน + ส่วน "ดำเนินการออนไลน์" ในหน้าติดตามสถานะ
 //   เปิดหรือปิดจากหลังบ้าน (ONLINE ใน data.js) · การชำระเงินเป็นการจำลอง ไม่มีการรับเงินจริง · เอกสารทุกฉบับระบุว่าเป็นตัวอย่าง
 const ONLINE_PAY = { deposit: 'เงินมัดจำ', balance: 'ค่าเช่าส่วนที่เหลือ', fee: 'ค่าธรรมเนียมเลื่อนวันเดินทาง', refund: 'คืนเงินผู้เช่า' };
+// เรื่องอยู่ในกระบวนการแยกตามฝ่ายหรือไม่ (รวมที่ครบทุกขั้นแล้ว) · unitOpen = ยังไม่ครบ · unitOf = ฝ่ายที่ถือเรื่องอยู่
+const unitLive = q => ONLINE.units && (q.st === 2 || q.st === 3) && !!q.step;
+const unitOpen = q => unitLive(q) && q.step !== 'done';
+const unitOf = q => UNIT_STEP[q.step]?.[0] || '';
 const timeAt = v => nbsp(new Date(v).toLocaleString(LOC(), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' }));
 
 // ---------- เอกสาร ----------
@@ -28,6 +32,16 @@ function confirmHTML(q, d = {}) {
     <p class="small muted" style="margin-top:12px">กรุณาไปถึงสถานีต้นทางก่อนเวลาออกเดินทาง และแสดงเอกสารนี้หรือ QR ต่อเจ้าหน้าที่ · สอบถาม โทร. ${esc(telText())}</p></article>`;
 }
 
+// ใบเสนอราคา (k = แถวจาก booking_quotes หรือส่วน quote ที่ผู้เช่าได้รับ · who = ผู้เช่า ถ้ามีสิทธิ์เห็น)
+const quoteLines = k => `<table class="lines" aria-label="รายการในใบเสนอราคา"><tr><th scope="row">ค่าเช่ารถ</th><td>${baht(k.rent)}</td></tr>${(k.lines || []).map(l => `<tr><th scope="row">${esc(l.t)}</th><td>${l.n < 0 ? '−' : ''}${baht(Math.abs(l.n))}</td></tr>`).join('')}<tr class="total"><th scope="row">รวมทั้งสิ้น</th><td>${baht(k.total)}</td></tr></table>`;
+function quoteDoc(q, k, who) {
+  const row = (a, b) => b ? `<dt>${a}</dt><dd>${b}</dd>` : '', C = CARS[q.car], end = k.valid || k.valid_to, at = k.at || k.signed_at, ok = k.state ? k.state === 'ok' : true;
+  return `<article class="quote">${paperHead(q, 'ใบเสนอราคา', 'ตัวอย่างเพื่อการศึกษา · ไม่ใช่เอกสารของการรถไฟฯ')}
+    <dl class="meta">${row('เลขอ้างอิง', `<b class="ref">${esc(q.ref)}</b> ฉบับที่ ${k.no}`)}${row('เสนอ', who?.name ? `${esc(who.name)}${who.org ? ' · ' + esc(who.org) : ''}` : '')}${row('รถ', esc([C.group, C.name].filter(Boolean).join(' ')))}${row('เส้นทาง', `${esc(sName(routeName(q)))} (${q.trip ? 'ไป-กลับ' : 'เที่ยวเดียว'})`)}${row('วันเดินทาง', `${thDate(q.date)}${lastDay(q) !== q.date ? ` – ${thDate(lastDay(q))}` : ''}`)}${row('ยืนราคาถึง', thDate(end))}${row('การเห็นชอบ', ok && at ? `เห็นชอบเมื่อ ${timeAt(at)}` : 'รอการเห็นชอบ')}</dl>
+    ${quoteLines(k)}${k.note ? `<p class="small">หมายเหตุ: ${esc(k.note)}</p>` : ''}
+    <p class="small muted" style="margin-top:12px">ราคานี้ใช้ในระบบต้นแบบของโครงงานเท่านั้น · สอบถาม โทร. ${esc(telText())}</p></article>`;
+}
+
 // ---------- ส่วน "ดำเนินการออนไลน์" ของผู้เช่า ----------
 const Online = (() => {
   const mem = new Map();   // เลขอ้างอิง → { phone, d, sig } อยู่ในหน่วยความจำของแท็บนี้เท่านั้น
@@ -39,8 +53,8 @@ const Online = (() => {
     LOCKED: 'กรอกหมายเลขไม่ตรงหลายครั้ง กรุณารอประมาณ 1 ชั่วโมงแล้วลองอีกครั้ง',
     NO_CONTACT: 'ระบบไม่มีข้อมูลติดต่อของคำขอนี้แล้ว กรุณาโทรศัพท์สอบถามเจ้าหน้าที่',
   };
-  const shows = q => !!q && SB_ON && !!q.pub && (ONLINE.on || ONLINE.pay) && (q.st >= 0 || !!q.dep) && !!box();
-  const sigOf = q => [q.st, q.price, q.date, q.back, q.dep, q.doc, q.appr, q.bal, q.fee, q.ask].join('|');
+  const shows = q => !!q && SB_ON && !!q.pub && (ONLINE.on || ONLINE.pay || unitLive(q)) && (q.st >= 0 || !!q.dep) && !!box();
+  const sigOf = q => [q.st, q.price, q.date, q.back, q.dep, q.doc, q.appr, q.bal, q.fee, q.ask, q.step].join('|');
   const friendly = m => /[ก-๙]/.test(m || '') && !/schema\.sql|SUPABASE|สิทธิ์เจ้าหน้าที่/.test(m) ? m : 'ระบบขัดข้องชั่วคราว กรุณาลองอีกครั้ง';
 
   async function call(fn, more = {}, phone = mem.get(cur.ref)?.phone) {
@@ -99,14 +113,16 @@ const Online = (() => {
         else add('wait', 'ยื่นหนังสือขอเช่า', `ยื่นได้หลังเจ้าหน้าที่ยืนยันคิว และต้องยื่นภายใน ${thDate(submitDeadline(q.date))}`);
         const nos = [d.doc?.train_no && `ขบวนรถ ${esc(d.doc.train_no)}`, d.doc?.notice_no && `ประกาศเดินรถเลขที่ ${esc(d.doc.notice_no)}`].filter(Boolean).join(' · ');
         if (q.appr || q.st >= 3) add('done', 'การอนุมัติ', [q.appr ? `ได้รับอนุมัติเมื่อ ${timeAt(q.appr)}` : 'ได้รับอนุมัติแล้ว', nos].filter(Boolean).join('<br>'));
-        else add(q.st === 2 || doc && dep ? 'now' : 'wait', 'การอนุมัติ', q.st === 2 ? 'เจ้าหน้าที่รับเรื่องแล้ว อยู่ระหว่างเสนอขออนุมัติ' : doc && (dep || !ONLINE.pay) ? 'ส่งครบแล้ว เจ้าหน้าที่กำลังตรวจสอบ' : 'เริ่มเมื่อท่านยื่นหนังสือและชำระเงินมัดจำครบ');
+        else add(q.st === 2 || doc && dep ? 'now' : 'wait', 'การอนุมัติ', q.st === 2 ? unitOpen(q) ? `เรื่องอยู่ที่<b>${esc(unitName(unitOf(q)))}</b> (${UNIT_STEP[q.step][1]})` : 'เจ้าหน้าที่รับเรื่องแล้ว อยู่ระหว่างเสนอขออนุมัติ' : doc && (dep || !ONLINE.pay) ? 'ส่งครบแล้ว เจ้าหน้าที่กำลังตรวจสอบ' : 'เริ่มเมื่อท่านยื่นหนังสือและชำระเงินมัดจำครบ');
       }
+      if (d.quote) add('done', 'ใบเสนอราคา', `${baht(d.quote.total)} · ฉบับที่ ${d.quote.no}`, btn('quote', 'print', 'พิมพ์ใบเสนอราคา', 'line'));
       const by = apprDue(q);
-      if (d.due.balance > 0 && q.st >= 2 && ONLINE.pay && (q.appr || !ONLINE.on || q.st === 3)) add('now', q.st === 3 ? 'ชำระส่วนต่าง (ทดลอง)' : 'ชำระส่วนที่เหลือ (ทดลอง)', `<b>${baht(d.due.balance)}</b>${by ? ` ภายใน <b>${thDate(by)}</b>${by < now ? ' <span class="badge bad">พ้นกำหนดแล้ว</span>' : ''}` : ''}`, btn('balance', 'baht', 'ชำระเงิน (ทดลอง)'));
+      if (d.due.balance > 0 && q.st >= 2 && ONLINE.pay && (q.appr || !(ONLINE.on || unitLive(q)) || q.st === 3)) add('now', q.st === 3 ? 'ชำระส่วนต่าง (ทดลอง)' : 'ชำระส่วนที่เหลือ (ทดลอง)', `<b>${baht(d.due.balance)}</b>${by ? ` ภายใน <b>${thDate(by)}</b>${by < now ? ' <span class="badge bad">พ้นกำหนดแล้ว</span>' : ''}` : ''}`, btn('balance', 'baht', 'ชำระเงิน (ทดลอง)'));
       else if (q.st >= 3 || q.st === 2 && bal && !d.due.balance) add('done', 'ชำระส่วนที่เหลือ', bal ? `${baht(bal.amount)} · ${q.bal ? timeAt(q.bal) : thDate(bal.on)}${bal.trial ? ' (ทดลอง)' : ''}${q.st === 2 ? '<br>เจ้าหน้าที่กำลังตรวจสอบ' : ''}` : 'เจ้าหน้าที่บันทึกว่ารับครบแล้ว');
       else add('wait', 'ชำระส่วนที่เหลือ', `${baht(d.due.balance || termsOf(q).balance)} ภายใน ${RULES.payDays} วันทำการหลังได้รับอนุมัติ`);
       if (d.due.fee > 0 && ONLINE.pay) add('now', 'ชำระค่าธรรมเนียมเลื่อนวันเดินทาง (ทดลอง)', `<b>${baht(d.due.fee)}</b>`, btn('fee', 'baht', 'ชำระเงิน (ทดลอง)'));
-      if (ONLINE.on) add(q.st >= 3 ? 'done' : 'wait', 'รับใบยืนยันการเดินทาง', q.st >= 3 ? 'พิมพ์หรือบันทึกเป็น PDF ได้' : 'ออกให้เมื่อเจ้าหน้าที่ตรวจสอบว่าชำระครบแล้ว', q.st >= 3 ? btn('confirm', 'print', 'ใบยืนยันการเดินทาง (ตัวอย่าง)') : '');
+      const ready = q.st >= 3 && !unitOpen(q);
+      if (ONLINE.on || unitLive(q)) add(ready ? 'done' : 'wait', 'รับใบยืนยันการเดินทาง', ready ? 'พิมพ์หรือบันทึกเป็น PDF ได้' : q.st >= 3 ? `เรื่องอยู่ที่<b>${esc(unitName(unitOf(q)))}</b> (${UNIT_STEP[q.step][1]})` : 'ออกให้เมื่อเจ้าหน้าที่ตรวจสอบว่าชำระครบแล้ว', ready ? btn('confirm', 'print', 'ใบยืนยันการเดินทาง (ตัวอย่าง)') : '');
     }
     const trial = (d.pays || []).map((p, i) => [p, i]).filter(([p]) => p.trial);
     box().hidden = false;
@@ -202,6 +218,7 @@ const Online = (() => {
     if (k === 'move') return openMove(q);
     if (k === 'letter') return print(q, letterHTML(q, d.doc), 'หนังสือขอเช่า');
     if (k === 'confirm') return print(q, confirmHTML(q, d.doc), 'ใบยืนยันการเดินทาง (ตัวอย่าง)');
+    if (k === 'quote') return print(q, quoteDoc(q, d.quote), 'ใบเสนอราคา (ตัวอย่าง)');
     if (k === 'receipt') return print(q, receiptHTML(q, d.pays[+i]), 'หลักฐานการชำระเงินทดลอง');
     if (k === 'none') { b.disabled = true; try { await call('tenant_ask', { p_kind: 'none' }); hooks.changed?.(q.ref); toast('ถอนเรื่องแล้ว'); } catch (x) { b.disabled = false; toast(friendly(x.message), true); } }
   });

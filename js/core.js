@@ -207,7 +207,7 @@ function submitDeadline(s) { let d = addDays(toDate(s), -1); while (workdaysBetw
 function paidDeposit(q) {
   if (!(q.st >= 2)) return null;
   const L = q.log || []; let at = -1;
-  L.forEach((l, i) => { if (l.st === 2 && !l.adj && !l.move) at = i; });
+  L.forEach((l, i) => { if (l.st === 2 && !l.adj && !l.move && !l.undo) at = i; });
   if (at < 0) return null;
   const adj = L.slice(at + 1).find(l => l.adj);
   return Math.round((adj ? adj.adj[0] : q.price) * RULES.depositPct / 100);
@@ -245,7 +245,7 @@ function legsOf(q) {
 // ราคาที่เจ้าหน้าที่ปรับเอง: ประวัติ (log) รายการล่าสุดที่มี adj = [ราคาเดิม, ราคาใหม่] และราคาปัจจุบันยังเท่ากับราคาที่ปรับไว้ แต่ไม่ตรงตารางอัตรา
 function priceAdj(q) {
   const a = [...(q.log || [])].reverse().find(l => l.adj);
-  return a && a.adj[1] === q.price && q.price !== priceOf(q) ? { from: a.adj[0], to: a.adj[1] } : null;
+  return a && a.adj[1] === q.price && q.price !== priceOf(q) ? { from: a.adj[0], to: a.adj[1], quote: a.q } : null;
 }
 // ข้อความรายการในประวัติ (สถานะ หรือการปรับราคา)
 const logText = l => l.move ? `เลื่อนวันเดินทาง ${thShort(l.move[0])} → ${thShort(l.move[1])}${l.adj ? ` ค่าเช่า ${baht(l.adj[0])} → ${baht(l.adj[1])}` : ''}` : l.adj ? `เจ้าหน้าที่ปรับราคา ${baht(l.adj[0])} → ${baht(l.adj[1])}` : statusName(l.st);

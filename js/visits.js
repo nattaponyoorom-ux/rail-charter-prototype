@@ -47,7 +47,7 @@ function visitsView() {
   if (visitsErr) say('bad', 'alert', `โหลดสถิติการเข้าชมไม่สำเร็จ: ${esc(visitsErr)}`);
   else if (!SITE_STATS) return say('', 'refresh', 'กำลังโหลดสถิติ…');
   else if (!D) return say('', 'help', 'ยังไม่มีการเข้าชมที่บันทึกไว้ ระบบจะเริ่มนับเมื่อมีผู้เปิดหน้าเว็บไซต์');
-  else if (sbSchema !== null && sbSchema < SCHEMA_VER) say('warn', 'alert', 'ฐานข้อมูลยังเป็นรุ่นเก่า จึงยังไม่นับแยกตามหน้าและอุปกรณ์ ให้ผู้ดูแลระบบรัน supabase/schema.sql');
+  else if (sbSchema !== null && sbSchema < 20261227) say('warn', 'alert', 'ฐานข้อมูลยังเป็นรุ่นเก่า จึงยังไม่นับแยกตามหน้าและอุปกรณ์ ให้ผู้ดูแลระบบรัน supabase/schema.sql');
   else $('#vsNote').innerHTML = '';
   if (!D) return;
   // ฐานน้อยกว่า 10 ครั้ง: บอกจำนวน ไม่บอกเปอร์เซ็นต์

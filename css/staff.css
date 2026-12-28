@@ -588,3 +588,37 @@ input.sw:disabled { opacity: .5; cursor: not-allowed; }
 }
 .notelist .gone { align-items: center; }
 .chat-m.wait { background: var(--soft); color: var(--ink); border: 1px dashed var(--brand); }
+
+/* ---------- งานของฝ่าย (js/units.js) ---------- */
+.app.lim .sgh { display: none; }   /* บัญชีของฝ่ายอื่นไม่มีเมนูตั้งค่าเว็บไซต์ เหลือเฉพาะบัญชีของตน */
+.app.lim .side .sgb { margin: 0; padding: 0; border: 0; }
+.ulist { list-style: none; margin: 0; padding: 0; }
+.urow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+.urow:last-child { padding-bottom: 0; }
+.umain { flex: 1 1 280px; min-width: 0; overflow-wrap: anywhere; } .umain .fact { font-size: .875rem; color: var(--muted); } .umain .fact.warn { color: var(--warn); } .umain .fact.bad { color: var(--bad); }
+.urow .btn { flex: none; }
+#unitPick { margin-bottom: 16px; } #t-unit .ref { font-size: 1rem; letter-spacing: .02em; }
+#t-unit .cardhead { align-items: center; margin-bottom: 12px; }
+.ustep { list-style: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; padding: 0; }
+.ustep li { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 4px solid var(--line); color: var(--muted); line-height: 1.45; overflow-wrap: anywhere; }
+.ustep li b { font-weight: 500; }
+.ustep li.done { border-color: var(--ok); } .ustep li.now { border-color: var(--brand); } .ustep li:is(.done, .now) b { color: var(--ink); }
+.upick { margin: 16px 0; padding: 0; border: 0; } .upick legend { padding: 0; margin-bottom: 8px; font-size: 1rem; font-weight: 500; } .upick input { width: 22px; height: 22px; min-width: 22px; flex: none; margin: 0; padding: 0; accent-color: var(--brand); } .upick span { flex: 1; font-weight: 400; }
+.upick label { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 0 0 8px; padding: 8px 16px; border: 1px solid var(--field); border-radius: 12px; cursor: pointer; }
+.upick label:has(:checked) { border-color: var(--brand); background: var(--soft); } .upick label:has(:disabled) { color: var(--muted); cursor: default; }
+.upick label:has(:focus-visible) { outline: 3px solid var(--brand); outline-offset: 2px; } .upick input:focus-visible { outline: 0; }
+#unitForm > label, #unitExtra + label { margin-top: 16px; } #unitForm .lines + .small { margin-top: 12px; }
+.qrent { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); } .qrent b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.qrent.total { margin-bottom: 16px; border: 0; color: var(--brand); font-weight: 600; font-size: 1.15rem; }
+.qrow { display: grid; grid-template-columns: minmax(0, 1fr) 7em 44px; gap: 8px; align-items: end; margin-top: 12px; } .qrow label { margin: 0; } .qrow .iconbtn { width: 44px; height: 56px; }
+#unitMore { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); } #unitMore .actions { margin: 0 0 12px; }
+.uhist { padding-left: 20px; } .uhist li { margin-bottom: 8px; } .uhist .void > b { text-decoration: line-through; color: var(--muted); }
+.unitnames { margin-top: 12px; } .unitnames .pjgrid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); } .unitnames summary { min-height: 44px; display: inline-flex; align-items: center; color: var(--brand); font-weight: 500; cursor: pointer; }
+.sfunits { margin: 16px 0 0; padding: 0; border: 0; } .sfunits legend { display: block; padding: 0; margin-bottom: 8px; font-size: 1rem; font-weight: 500; } .sfunits .check { margin: 0 0 8px; } .sfunits .hint { display: block; }
+.routes { width: 100%; border-collapse: collapse; } .routes :is(th, td) { padding: 6px 8px; border: 1px solid var(--line); text-align: left; vertical-align: top; font-size: .875rem; overflow-wrap: anywhere; } #printRoot .routes :is(th, td) { border-color: #000; }
+@media (min-width: 761px) { #unitBody > .meta { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); } }   /* จอกว้าง: ข้อมูล 2 คอลัมน์ ให้แบบฟอร์มอยู่ในจอแรก */
+@media (max-width: 640px) {
+  .ustep { grid-template-columns: 1fr; gap: 0; } .ustep li { flex-flow: row wrap; gap: 0 8px; padding: 8px 0 8px 12px; border-top: 0; border-left: 4px solid var(--line); } .ustep li b { flex: 1 0 100%; }
+  .urow .btn { flex: 1 1 100%; }
+  .qrow { grid-template-columns: minmax(0, 1fr) 44px; } .qrow label:first-child { grid-column: 1 / -1; }
+}

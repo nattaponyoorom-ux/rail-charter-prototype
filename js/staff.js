@@ -19,6 +19,7 @@ $$('.sgh').forEach(b => b.onclick = e => { e.stopPropagation(); openGroup(b.pare
 let curTab = 'overview';
 try { history.replaceState({ staffTab: curTab }, ''); } catch {}
 function show(tab, pop) {
+  if (!tabOK(tab)) tab = unitLim() ? 'unit' : 'overview';   // บัญชีของฝ่ายอื่น: เฉพาะเมนูของตน (js/units.js)
   $$('.sg').forEach(g => { if ($(`.si[data-tab="${tab}"]`, g)) openGroup(g, true); });
   const menu = $(`.si[data-tab="${tab}"]`).dataset.in || tab;   // หน้าที่ไม่อยู่ในเมนู: เน้นเมนูที่หน้านั้นอยู่ใต้
   $$('.si[data-tab]').forEach(b => b.setAttribute('aria-current', b.dataset.tab === menu));
@@ -40,6 +41,7 @@ function show(tab, pop) {
     accountViews(); mfaView(); $('#sbLoadHist').onclick();
     $('#migCard').hidden = !(cfgVersion === 0 && lastSync.source !== 'sberr');   // ย้ายข้อมูลครั้งแรก: เฉพาะฐานข้อมูลที่ยังว่าง
   }
+  if (tab === 'unit') { unitView(); icons($('#t-unit')); }
   if (tab === 'chat') chatOpen();
 }
 $$('.si[data-tab]').forEach(b => b.onclick = () => show(b.dataset.tab));
@@ -56,9 +58,10 @@ addEventListener('popstate', e => {
   else if (curTab !== 'overview') show('overview', true);
 });
 // รีเฟรชหน้าแล้วกลับมาที่แท็บเดิม (ไม่เด้งไปภาพรวม)
-function restoreTab() {
-  let t = ''; try { t = sessionStorage.getItem('charterStaffTab') || ''; } catch {}
+const savedTab = () => { try { return sessionStorage.getItem('charterStaffTab') || ''; } catch { return ''; } };
+function restoreTab(t = savedTab()) {
   if (t === 'verify') t = 'requests';   // ไม่รู้ว่าเปิดคำขอไหนอยู่ กลับไปที่รายการ
+  if (unitLim()) return show(t);
   if (!t || t === 'overview') return;
   const b = $(`.si[data-tab="${t}"]`);
   if (b && !b.hidden) show(t);
@@ -70,7 +73,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#side')
 try { if (localStorage.getItem('sideMini') !== '0') $('#side').classList.add('mini'); } catch {}
 $('#collapse').onclick = () => { const m = $('#side').classList.toggle('mini'); try { localStorage.setItem('sideMini', m ? '1' : '0'); } catch {} };
 
-function render() { overview(); requests(); reports(); fleet(); cloudCard(); alerts(); ratingsView(); chatBadge(); }
+function render() { unitMenus(); unitView(); overview(); requests(); reports(); fleet(); cloudCard(); alerts(); ratingsView(); chatBadge(); }
 
 // ---------- บันทึกขึ้นที่เก็บข้อมูลกลาง (Supabase หรือ GitHub) ----------
 const setFlags = (ref, flags) => { const l = load(), q = l.find(x => x.ref === ref); if (q) { Object.assign(q, flags); save(l); } };
@@ -92,7 +95,7 @@ async function publish(q, msg) {
 //   ไม่รวมข้อมูลตัวอย่าง และคำขอเก่าที่วันเดินทางผ่านไปแล้ว (ยกเว้นที่รอส่งซ้ำ)
 let pushing = false;
 async function autoPush() {
-  if (pushing || !canWrite() || lastSync.source === 'sberr') return;
+  if (pushing || !canWrite() || !inUnit('desk') || lastSync.source === 'sberr') return;
   const now = iso(today());
   const list = load().filter(q => q.st != null && !q.pub && !isSample(q) && (q.retry || lastDay(q) >= now));
   if (!list.length) return;
@@ -291,7 +294,7 @@ function itemRow(x, withDay) {
 function goDay(day) { selDay = day; view = toDate(day); view.setDate(1); show('overview'); if (!ovOn('day') && !ovOn('cal')) ovAddBox('day'); overview(); icons(); }
 let verFrom = 'requests';   // หน้าที่กดเข้ามา ใช้กับปุ่มกลับ
 $('#verBack').onclick = () => { show(verFrom); icons(); };
-function openRef(ref) { if (curTab !== 'verify') verFrom = curTab; show('verify'); scrollTo(0, 0); $('#vf').ref.value = ref; verify(ref); icons(); }
+function openRef(ref) { if (unitLim()) return void openUnit(ref); if (curTab !== 'verify') verFrom = curTab; show('verify'); scrollTo(0, 0); $('#vf').ref.value = ref; verify(ref); icons(); }
 $('#stats').onclick = e => {
   const b = e.target.closest('[data-go]'); if (!b) return;
   const go = b.dataset.go;
@@ -527,7 +530,8 @@ function unsent(q) {
 function actions(q) {
   const b = [];
   const L = t => `aria-label="${t} ${q.ref}"`;   // ชื่อปุ่มมีเลขอ้างอิงต่อท้าย (ปุ่มเดียวกันซ้ำทุกการ์ด)
-  if (q.st >= 0 && q.st < 4) b.push(`<button type="button" class="btn ${q.st === 3 && lastDay(q) > iso(today()) ? 'soft' : 'grad'}" data-act="next" data-ref="${q.ref}" ${L(NEXT_ACT[q.st])}>${ic('ok', 18)} ${NEXT_ACT[q.st]}</button>`);
+  if (ONLINE.units && SB_ON && q.pub && (q.st === 2 || q.st === 3 && unitOpen(q) && lastDay(q) >= iso(today()))) b.push(unitBtn(q));
+  else if (q.st >= 0 && q.st < 4) b.push(`<button type="button" class="btn ${q.st === 3 && lastDay(q) > iso(today()) ? 'soft' : 'grad'}" data-act="next" data-ref="${q.ref}" ${L(NEXT_ACT[q.st])}>${ic('ok', 18)} ${NEXT_ACT[q.st]}</button>`);
   if (q.st === 0) b.push(`<button type="button" class="btn danger" data-act="reject" data-ref="${q.ref}" ${L('ปฏิเสธ')}>${ic('x', 18)} ปฏิเสธ</button>`);
   b.push(queueBtns(q));
   if (q.st >= 1 && q.st < 4) b.push(`<button type="button" class="btn danger" data-act="cancel" data-ref="${q.ref}" ${L('ยกเลิกคิว')}>${ic('x', 18)} ยกเลิกคิว</button>`);
@@ -656,7 +660,7 @@ function reqCard(q) {
         ${q.st === 4 && SB_ON ? `<button type="button" class="btn small line" data-copy="${esc(rateLink(q.ref))}" aria-label="ลิงก์แบบประเมิน ${q.ref}">${ic('copy', 16)} ลิงก์แบบประเมิน</button>` : ''}
       </div>
       <details class="req-more" data-more="${q.ref}" ${moreOpen.has(q.ref) ? 'open' : ''}><summary aria-label="เพิ่มเติม ${q.ref}">เพิ่มเติม</summary><div class="actions" style="margin:8px 0 0;gap:8px">
-        ${q.st >= 0 && q.st <= 3 ? `<button type="button" class="btn small line" data-price="${q.ref}" aria-label="ปรับราคา ${q.ref}">${ic('tag', 16)} ปรับราคา</button>` : ''}${deskBtns(q)}
+        ${q.st >= 0 && q.st <= 3 && !(unitLive(q) && !['pre', 'car', 'quote', 'fix'].includes(q.step)) ? `<button type="button" class="btn small line" data-price="${q.ref}" aria-label="ปรับราคา ${q.ref}">${ic('tag', 16)} ปรับราคา</button>` : ''}${deskBtns(q)}
         ${q.st >= 1 && q.st <= 3 ? `<button type="button" class="btn small line" data-handover="${q.ref}" aria-label="ใบตรวจรับ-ส่งมอบ ${q.ref}">${ic('print', 16)} ใบตรวจรับ-ส่งมอบ</button>` : ''}
         <button type="button" class="btn small line" data-copy="${esc(trackLink(q.ref))}" aria-label="ลิงก์ติดตาม ${q.ref}">${ic('copy', 16)} ลิงก์ติดตาม</button>
         ${(SB_ON && canWrite()) || !q.pub ? `<button type="button" class="btn small line danger" data-del="${q.ref}" aria-label="ลบข้อมูลการจอง ${q.ref}">${ic('trash', 16)} ลบข้อมูลการจอง</button>` : ''}
@@ -798,7 +802,7 @@ async function applyPrice(ref, price, why) {
   const old = q.price;
   if (old === price) throw new Error('ราคาเท่ากับราคาเดิม');
   const msg = plain(`${ref}: ปรับราคา ${baht(old)} → ${baht(price)} — ${why}`).slice(0, 200);   // ข้อความที่เก็บใช้ช่องว่างธรรมดา ค้นหาได้
-  const next = { price, log: [...(q.log || []), { t: nowText(), st: q.st, by: STAFF, adj: [old, price] }] };
+  const next = { price, log: [...(q.log || []), { t: nowText(), st: q.st, by: STAFF, at: new Date().toISOString(), adj: [old, price] }] };
   const keep = async () => {   // บันทึกในเครื่อง + เหตุผลเป็นบันทึกภายใน
     const l = load(), x = l.find(r => r.ref === ref); if (x) { Object.assign(x, next); save(l); }
     try { const d = iso(today()); await saveEvent({ kind: 'other', title: `${NOTE_MARK} ${ref}`, starts: d, ends: d, car: q.car, note: cleanText(plain(`ปรับราคา ${baht(old)} → ${baht(price)}: ${why}`), 400) }); } catch {}
@@ -1228,7 +1232,7 @@ function verify(ref) {
     (q.pub ? '' : `<p>${unsent(q)}</p>`) +
     `<div class="split"><div>${quoteHTML(q)}</div>
     <div><div class="card vact"><h3>ดำเนินการ</h3>${actions(q)}
-      <div class="actions" style="margin:12px 0 0"><button type="button" class="btn small line" data-msg="${q.ref}">${ic('send', 16)} ข้อความแจ้งผู้เช่า</button>${q.st >= 0 && q.st <= 3 ? `<button type="button" class="btn small line" data-price="${q.ref}">${ic('tag', 16)} ปรับราคา</button>` : ''}${deskBtns(q)}${q.st >= 1 && q.st <= 3 ? `<button type="button" class="btn small line" data-handover="${q.ref}">${ic('print', 16)} ใบตรวจรับ-ส่งมอบ</button>` : ''}${canUndo(q) ? `<button type="button" class="btn small line" data-undo="${q.ref}">${ic('refresh', 16)} แก้ไขสถานะที่กดผิด</button>` : ''}<button type="button" class="btn small line" data-note="${q.ref}">${ic('edit', 16)} บันทึก/นัดติดตาม${notesOf(q.ref).length + followsOf(q.ref).length ? ` (${notesOf(q.ref).length + followsOf(q.ref).length})` : ''}</button></div>
+      <div class="actions" style="margin:12px 0 0"><button type="button" class="btn small line" data-msg="${q.ref}">${ic('send', 16)} ข้อความแจ้งผู้เช่า</button>${q.st >= 0 && q.st <= 3 && !(unitLive(q) && !['pre', 'car', 'quote', 'fix'].includes(q.step)) ? `<button type="button" class="btn small line" data-price="${q.ref}">${ic('tag', 16)} ปรับราคา</button>` : ''}${deskBtns(q)}${q.st >= 1 && q.st <= 3 ? `<button type="button" class="btn small line" data-handover="${q.ref}">${ic('print', 16)} ใบตรวจรับ-ส่งมอบ</button>` : ''}${canUndo(q) ? `<button type="button" class="btn small line" data-undo="${q.ref}">${ic('refresh', 16)} แก้ไขสถานะที่กดผิด</button>` : ''}<button type="button" class="btn small line" data-note="${q.ref}">${ic('edit', 16)} บันทึก/นัดติดตาม${notesOf(q.ref).length + followsOf(q.ref).length ? ` (${notesOf(q.ref).length + followsOf(q.ref).length})` : ''}</button></div>
       <h3 style="margin-top:20px">ประวัติ</h3><ul>${(q.log || []).map(l => `<li>${esc(l.t)} · ${logText(l)} <span class="small muted">(${esc(l.by)})</span></li>`).join('')}</ul>${deskInfo(q)}</div>${netHold(q)}
       ${q.st === 4 && SB_ON ? rateCard(q) : ''}</div></div>`;
   netFill(q.ref);
@@ -1485,7 +1489,7 @@ function stnSyncView(msg, bad) {
     : `<p class="small muted" style="margin:0 0 10px">${ic('check', 14)} รายชื่อสถานีในฐานข้อมูลตรงกับเว็บไซต์แล้ว (${STATIONS.filter(x => !x.hidden).length} สถานีที่เปิดให้เลือก)</p>`;
 }
 async function syncStations() {
-  if (stnSyncing || !canWrite() || !stationsStale()) return;
+  if (stnSyncing || !canWrite() || !inUnit('desk') || !stationsStale()) return;
   stnSyncing = true; stnSyncView('กำลังปรับปรุงรายชื่อสถานีในฐานข้อมูล…');
   let msg = '';
   try { showSync(await saveConfig(() => ({}), 'ปรับปรุงรายชื่อสถานีตามสมุดเลขรหัสแทนชื่อสถานี')); toast('ปรับปรุงรายชื่อสถานีในฐานข้อมูลแล้ว'); }
@@ -1770,24 +1774,24 @@ function setForm() {
   SF('noticeOn').checked = NOTICE.on; SF('noticeLevel').value = NOTICE.level; SF('noticeText').value = NOTICE.text;
   SF('phone').value = SITE.phone; SF('office').value = SITE.office;
   SF('brand').value = SITE.brand; SF('demoOn').checked = SITE.demo; SF('footStyle').value = SITE.foot;
-  Object.entries(NET_SW).forEach(([k, n]) => { SF(n).checked = ONLINE[k]; }); netSwitch();
+  Object.entries(NET_SW).forEach(([k, n]) => { SF(n).checked = ONLINE[k]; }); netSwitch(); unitRows();
   $('#ruleInputs').innerHTML = Object.keys(RULES).map(k => `<label>${RULE_LABELS[k] || k} <span class="hint">${RULE_MIN[k] ?? 0}–${(RULE_MAX[k] ?? 1e6).toLocaleString('th-TH')}</span><input type="number" min="${RULE_MIN[k] ?? 0}" max="${RULE_MAX[k] ?? 1e6}" step="1" name="rule_${k}" value="${RULES[k]}" required></label>`).join('');
   noticePrev(); heroPrev();
   setBase = setParts();
 }
 // ค่าในฟอร์มแยกเป็นส่วน · setBase = ค่าตอนเปิดฟอร์ม ใช้ดูว่าส่วนไหนถูกแก้ (เผยแพร่เฉพาะส่วนนั้น ไม่ทับส่วนที่เครื่องอื่นเพิ่งแก้)
 let setBase = {};
-const PART_NAMES = { notice: 'ประกาศ', rules: 'เงื่อนไขการเช่า', contact: 'ข้อมูลติดต่อ', hero: 'ข้อความบนภาพหน้าแรก', home: 'ข้อความส่วนอื่นของหน้าแรก', faq: 'คำถามที่พบบ่อย', site: 'ชื่อเว็บไซต์ แถบแจ้งต้นแบบ และส่วนท้ายเว็บไซต์', heroes: 'ภาพส่วนหัวของหน้าแรก', online: 'ขั้นตอนออนไลน์' };
+const PART_NAMES = { units: 'ชื่อฝ่าย', notice: 'ประกาศ', rules: 'เงื่อนไขการเช่า', contact: 'ข้อมูลติดต่อ', hero: 'ข้อความบนภาพหน้าแรก', home: 'ข้อความส่วนอื่นของหน้าแรก', faq: 'คำถามที่พบบ่อย', site: 'ชื่อเว็บไซต์ แถบแจ้งต้นแบบ และส่วนท้ายเว็บไซต์', heroes: 'ภาพส่วนหัวของหน้าแรก', online: 'ขั้นตอนออนไลน์' };
 // ค่าที่ใช้อยู่จริงตอนนี้ แยกส่วนและจัดรูปเดียวกับ setParts (ใช้ดูว่าเครื่องอื่นแก้ส่วนเดียวกันไปแล้วหรือไม่)
 const partsNow = () => ({ notice: { on: NOTICE.on, level: NOTICE.level === 'warn' ? 'warn' : 'info', text: cleanText(NOTICE.text, 300) || '' }, rules: { ...RULES }, contact: { phone: cleanText(SITE.phone, 40), office: cleanText(SITE.office, 200) }, site: { brand: SITE.brand, demo: SITE.demo, foot: SITE.foot },
-  hero: { t1: HERO.t1, t2: HERO.t2, lead: HERO.lead }, home: cleanHome(HOME), faq: FAQ.map(([q, a]) => [q, a]), heroes: (SITE.heroes || []).filter(okImg).slice(0, 1), online: { ...ONLINE } });
+  hero: { t1: HERO.t1, t2: HERO.t2, lead: HERO.lead }, home: cleanHome(HOME), faq: FAQ.map(([q, a]) => [q, a]), heroes: (SITE.heroes || []).filter(okImg).slice(0, 1), online: { ...ONLINE }, units: { ...UNITS } });
 const askOver = what => ask({ title: 'มีการแก้ไขส่วนเดียวกันจากเครื่องอื่น', ok: 'ใช้ข้อมูลของท่าน', no: 'ยังไม่เผยแพร่', body: `ส่วนที่แก้ไขซ้ำกัน: <b>${esc(what)}</b><br>หากใช้ข้อมูลของท่าน ค่าที่เครื่องอื่นเพิ่งเผยแพร่จะถูกแทนที่ · หากต้องการตรวจสอบก่อน กรุณาคัดลอกข้อความของท่านไว้ แล้วกด "ยกเลิกการแก้ไข" เพื่อโหลดค่าล่าสุด` });
 const setParts = () => Object.fromEntries(Object.entries({
   notice: { on: SF('noticeOn').checked, level: SF('noticeLevel').value === 'warn' ? 'warn' : 'info', text: cleanText(SF('noticeText').value, 300) || '' },
   rules: Object.fromEntries(Object.keys(RULES).map(k => [k, Math.max(RULE_MIN[k] ?? 0, Math.round(+SF('rule_' + k).value || 0))])),
   contact: { phone: cleanText(SF('phone').value, 40), office: cleanText(SF('office').value, 200) },
   site: { brand: cleanText(SF('brand').value, 40) || '', demo: SF('demoOn').checked, foot: SF('footStyle').value === 'box' ? 'box' : 'full' },
-  hero: heroVal(), home: homeVal(), faq: faqVal(), heroes: heroDraft.filter(okImg).slice(0, 1), online: netVal(),
+  hero: heroVal(), home: homeVal(), faq: faqVal(), heroes: heroDraft.filter(okImg).slice(0, 1), online: netVal(), units: unitVal(),
 }).map(([k, v]) => [k, JSON.stringify(v)]));
 function noticePrev() {
   const t = cleanText(SF('noticeText').value, 300), w = SF('noticeLevel').value === 'warn';
@@ -1941,9 +1945,12 @@ function alertItems() {
       add('clash:' + ref, 'urgent', 'bad', 'wrench', `${ref} ตรงกับวันปิดรถ`, `${info} — รถไม่เพียงพอในบางวัน กรุณาติดต่อผู้เช่าหรือแก้ไขวันปิดรถ`, go);
     if (q.st >= 1 && q.st <= 3 && q.date >= now && n <= 7) add('trip:' + ref, 'calendar', 'info', 'train', `${ref} ออกเดินทาง${whenText(q.date)}`, info, { day: q.date });
   });
+  // งานที่รอฝ่ายของบัญชีนี้ (ฝ่ายรับเรื่องแจ้งผ่าน netTodo ด้านบนแล้ว)
+  if (ONLINE.units && sbProfile?.units?.length) load().filter(q => unitOpen(q) && q.step !== 'fix' && sbProfile.units.includes(unitOf(q))).forEach(q =>
+    add(`unit:${q.ref}:${q.step}`, 'request', 'warn', 'swap', `${q.ref} รอ${unitName(unitOf(q))}${UNIT_STEP[q.step][1]}`, `${CARS[q.car].name} · ${rangeText(q.date, lastDay(q))} · ${waitText(q)}`, { unit: q.ref }));
   telGroups().filter(l => l.length > 2).forEach(l => add(`dup:${l[0]}:${l.length}`, 'request', 'warn', 'phone', `หมายเลขโทรศัพท์เดียวกันมีคำขอรอยืนยัน ${l.length} รายการ`, `${l.slice(0, 5).join(', ')}${l.length > 5 ? ' และรายการอื่น' : ''} — กรุณาโทรศัพท์ตรวจสอบก่อนพิจารณา`, { ref: l[0] }));
   if (SB_ON && isAdmin() && sbSchema !== null && sbSchema < SCHEMA_VER)
-    add('schema:' + SCHEMA_VER, 'request', 'warn', 'alert', 'ฐานข้อมูลยังเป็นรุ่นเก่า บางส่วนยังใช้งานไม่ได้', (sbSchema >= 20261228 ? 'การยื่นหนังสือออนไลน์ การชำระเงินทดลอง และการส่งอีเมล' : sbSchema >= 20261227 ? 'การบันทึกผู้โทรศัพท์ยืนยัน คิวสำรอง และคำขอไม่จริง' : sbSchema >= 20261225 ? 'การบันทึกการจัดหน้าภาพรวมแยกตามบัญชี' : 'การแก้ไขสถานะที่กดผิด การยืนยันหมายเลขโทรศัพท์ก่อนประเมิน และการลบข้อมูลตามอายุ') + ' จะใช้งานได้หลังรัน supabase/schema.sql รุ่นใหม่ (กรุณาสำรองข้อมูลก่อน)', { tab: 'sb', sv: 'check' });
+    add('schema:' + SCHEMA_VER, 'request', 'warn', 'alert', 'ฐานข้อมูลยังเป็นรุ่นเก่า บางส่วนยังใช้งานไม่ได้', (sbSchema >= 20261229 ? 'การแยกงานตามฝ่ายและใบเสนอราคา' : sbSchema >= 20261228 ? 'การยื่นหนังสือออนไลน์ การชำระเงินทดลอง และการส่งอีเมล' : sbSchema >= 20261227 ? 'การบันทึกผู้โทรศัพท์ยืนยัน คิวสำรอง และคำขอไม่จริง' : sbSchema >= 20261225 ? 'การบันทึกการจัดหน้าภาพรวมแยกตามบัญชี' : 'การแก้ไขสถานะที่กดผิด การยืนยันหมายเลขโทรศัพท์ก่อนประเมิน และการลบข้อมูลตามอายุ') + ' จะใช้งานได้หลังรัน supabase/schema.sql รุ่นใหม่ (กรุณาสำรองข้อมูลก่อน)', { tab: 'sb', sv: 'check' });
   if (SB_ON && isAdmin() && STAFF_LIST.some(x => x.is_me && x.role === 'admin' && x.mfa === false))
     add('mfa', 'calendar', 'info', 'shield', 'แนะนำให้เปิดการยืนยันตัวตนสองขั้น', 'บัญชีผู้ดูแลระบบเห็นชื่อและหมายเลขโทรศัพท์ของผู้เช่าทั้งหมด เปิดใช้งานได้ที่ บัญชีของท่าน โดยใช้เวลาไม่กี่นาที', { tab: 'sb', sv: 'me' });
   (typeof CHATS !== 'undefined' && CHATS || []).filter(c => !c.closed && chatUnread(c)).forEach(c =>
@@ -2011,6 +2018,7 @@ function openAlert(i) {
   const a = ALERTS[+i]; if (!a) return;
   seen.add(a.id); saveSeen(); alerts();
   if (a.act.chat) { show('chat'); chatOpen(a.act.chat); return; }
+  if (a.act.unit) { show('unit'); openUnit(a.act.unit); return; }
   if (a.act.note) openNotes(a.act.note); else if (a.act.ref) openRef(a.act.ref); else if (a.act.day) goDay(a.act.day); else if (a.act.tab) { show(a.act.tab); if (a.act.sv) svShow(a.act.sv); }
 }
 $('#alertList').onclick = e => {
@@ -2132,7 +2140,7 @@ function findRender() {
 }
 $('#findKind').onclick = e => { const b = e.target.closest('[data-fk]'); if (b) { findKind = b.dataset.fk; findRender(); $('#findIn').focus(); } };
 function findGo(f) { if (!f) return; $('#findDlg').close(); f.ref ? openRef(f.ref) : show(f.tab); }
-function openFind() { if ($('.app').hidden) return; $('#findIn').value = ''; findKind = ''; findRender(); $('#findDlg').showModal(); $('#findIn').focus(); }
+function openFind() { if ($('.app').hidden || unitLim()) return; $('#findIn').value = ''; findKind = ''; findRender(); $('#findDlg').showModal(); $('#findIn').focus(); }
 $('#findBtn').onclick = openFind;
 $('#findIn').oninput = findRender;
 $('#findIn').onkeydown = e => {
@@ -2399,7 +2407,7 @@ const staffRow = a => {
   return `<li class="person" data-id="${id}">
     <span class="ava" aria-hidden="true">${esc(initial(staffName(a)))}</span>
     <div class="who2"><b>${name}</b>${a.role ? ` <span class="badge ${a.role === 'admin' ? 'info' : 'muted'}">${a.role === 'admin' ? 'ผู้ดูแลระบบ' : 'เจ้าหน้าที่'}</span>` : ''}${a.is_me ? ' <span class="badge ok">ท่าน</span>' : ''}${a.mfa ? ' <span class="fact">ยืนยันตัวตนสองขั้น</span>' : ''}
-      <div class="small muted">รหัสพนักงาน <span class="idtag">${esc(a.login)}</span> · ${a.last_sign_in_at ? `เข้าสู่ระบบล่าสุด ${dateTime(a.last_sign_in_at)}` : 'ยังไม่เคยเข้าสู่ระบบ'}</div></div>
+      ${a.units?.length ? `<div class="small">${a.units.map(k => esc(unitName(k))).join(' · ')}</div>` : ''}      <div class="small muted">รหัสพนักงาน <span class="idtag">${esc(a.login)}</span> · ${a.last_sign_in_at ? `เข้าสู่ระบบล่าสุด ${dateTime(a.last_sign_in_at)}` : 'ยังไม่เคยเข้าสู่ระบบ'}</div></div>
     <div class="pbtns">
       <button type="button" class="btn small line" data-pw="${id}" aria-label="ตั้งรหัสผ่านใหม่ · ${name}">${ic('key', 16)} ตั้งรหัสผ่านใหม่</button>
       <button type="button" class="btn small soft" data-edit="${id}" aria-label="แก้ไข ${name}">${ic('edit', 16)} แก้ไข</button>
@@ -2461,6 +2469,7 @@ function openStaffDlg(a = null) {
   $('#sfPwBox').hidden = !!a; $('#sfRole').value = a?.role || (a ? 'admin' : 'staff');
   $('#sfRemove').hidden = !a || a.is_me; $('#sfMfaOff').hidden = !a || a.is_me || !a.mfa;
   $('#sfRole').disabled = !sbProfile?.role; $('#sfRoleOld').hidden = !!sbProfile?.role;   // ฐานข้อมูลยังไม่มีระดับ
+  $('#sfUnits').hidden = !hasUnits(); unitChecks(a?.units); sfUnitSay();
   $('#sfName').value = a?.name || ''; $('#sfLogin').value = a?.login || '';
   $('#sfLoginHint').innerHTML = !a ? LOGIN_HINT
     : a.login.includes('@') ? `บัญชีนี้ใช้อีเมลเข้าสู่ระบบ · หากเปลี่ยนเป็นรหัสพนักงาน ครั้งต่อไปต้องเข้าสู่ระบบด้วยรหัสใหม่ (รหัสผ่านเดิมยังใช้ได้)<br>${LOGIN_HINT}`
@@ -2468,6 +2477,8 @@ function openStaffDlg(a = null) {
   $('#staffDlg').showModal(); icons($('#staffDlg'));
   $('#sfName').focus();
 }
+const sfUnitSay = () => { $('#sfUnitAdm').hidden = $('#sfUnits').hidden || $('#sfRole').value !== 'admin'; };
+$('#sfRole').onchange = sfUnitSay;
 $('#staffAdd').onclick = () => openStaffDlg();
 $('#sfCancel').onclick = () => $('#staffDlg').close();
 $('#staffForm').onsubmit = async e => {
@@ -2486,13 +2497,14 @@ $('#staffForm').onsubmit = async e => {
       const down = staffEdit.role && role !== staffEdit.role;
       if (down && role === 'staff' && !STAFF_LIST.some(a => a.role === 'admin' && a.user_id !== staffEdit.user_id)) throw new Error('ต้องมีผู้ดูแลระบบอย่างน้อย 1 คน กรุณากำหนดเจ้าหน้าที่รายอื่นเป็นผู้ดูแลระบบก่อน');
       if (login !== staffEdit.login || name !== staffEdit.name) await sbUpdateStaff(staffEdit.user_id, { login, name });
+      if (hasUnits() && unitChecked().join() !== [...(staffEdit.units || [])].sort().join()) await sbSetUnits(staffEdit.user_id, unitChecked());
       if (down) await sbSetRole(staffEdit.user_id, role);   // ระดับเป็นขั้นสุดท้าย: ลดระดับตัวเองแล้วจะแก้ชื่อไม่ได้อีก
       $('#staffDlg').close();
-      if (me) { await sbAuth(); sbPanel(); }   // ชื่อที่แสดงมุมขวาบนเปลี่ยนตาม
+      if (me) { await sbAuth(); sbPanel(); render(); }   // ชื่อที่แสดงมุมขวาบนเปลี่ยนตาม
       $('#staffRes').innerHTML = note('ok', 'ok', `บันทึกข้อมูลของ <b>${esc(name)}</b> แล้ว${renamed ? ` · ครั้งต่อไป${me ? 'ท่าน' : 'เจ้าหน้าที่รายนี้'}ต้องเข้าสู่ระบบด้วยรหัสพนักงาน <b>${esc(login)}</b>` : ''}`);
       toast('แก้ไขข้อมูลเจ้าหน้าที่แล้ว');
     } else {
-      const how = await sbAddStaff({ login, name, password: pw, role });
+      const how = await sbAddStaff({ login, name, password: pw, role, units: hasUnits() ? unitChecked() : [] });
       f.reset();
       $('#staffDlg').close();
       $('#staffRes').innerHTML = note('ok', 'ok', `เพิ่ม <b>${esc(name)}</b> เป็น${role === 'admin' ? 'ผู้ดูแลระบบ' : 'เจ้าหน้าที่'}แล้ว${how === 'restored' ? ' (มีบัญชีนี้ในระบบอยู่แล้ว จึงตั้งรหัสผ่านใหม่แทนรหัสเดิม)' : ''}<br><span class="small">เข้าสู่ระบบได้ทันทีด้วยรหัสพนักงาน/ชื่อผู้ใช้ <b>${esc(login)}</b> และรหัสผ่านที่ตั้งไว้</span>`);
@@ -2802,7 +2814,7 @@ function startStaffLive() {
 // ---------- เริ่มต้น ----------
 async function startApp(hello) {   // hello = รอปุ่มแสดงผลสำเร็จ · เริ่มดึงข้อมูลไปพร้อมกันจึงไม่เข้าช้าลง
   if (SB_ON) save(load().filter(q => !isSample(q)));   // ข้อมูลตัวอย่างค้างจากรุ่นก่อน ห้ามปนคิวจริง
-  const sync = syncAll();
+  const sync = syncAll(), tab = savedTab();   // อ่านก่อน render() ซึ่งอาจเปลี่ยนเมนูให้บัญชีที่เห็นบางเมนู
   if (hello) { await hello; if (SB_ON && !sbStaff) return showGate(); }   // ออกจากระบบไปแล้วระหว่างรอ
   $('#gate').hidden = true; $('.app').hidden = false;
   sbPanel();
@@ -2831,7 +2843,7 @@ async function startApp(hello) {   // hello = รอปุ่มแสดงผ�
     // session หมดอายุหรือถูกเพิกถอน: กลับไปหน้าเข้าสู่ระบบ
     sbClient.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && !loggingOut) { loggingOut = true; dropContacts(q => q.pub || q.dbc); location.reload(); } });
   }
-  restoreTab();
+  restoreTab(tab);
   autoPush();
 }
 (async () => {

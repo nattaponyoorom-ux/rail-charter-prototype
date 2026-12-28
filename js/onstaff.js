@@ -6,6 +6,7 @@
 function netTodo(q) {
   if (q.st < 0 || q.st > 3) return null;
   if (q.ask) return ['warn', q.ask === 'move' ? 'ผู้เช่าขอเลื่อนวันเดินทาง' : q.st === 0 ? 'ผู้เช่าขอถอนคำขอ' : 'ผู้เช่าขอยกเลิก'];
+  if (ONLINE.units && q.st >= 2) return q.step === 'fix' ? ['warn', 'ฝ่ายอื่นส่งเรื่องกลับมา รอดำเนินการ'] : q.step ? null : ['warn', 'ยังไม่ได้ส่งเรื่องให้ฝ่ายถัดไป'];
   if (q.st === 1 && q.doc && (q.dep || !ONLINE.pay)) return ['warn', ONLINE.pay ? 'ส่งหนังสือและมัดจำครบ รอตรวจรับ' : 'ยื่นหนังสือแล้ว รอตรวจรับ'];
   if (q.st === 2 && q.bal) return ['warn', 'ชำระส่วนที่เหลือแล้ว รอตรวจสอบ'];
   if (q.st === 2 && !q.appr && ONLINE.on) return ['', 'รอบันทึกการอนุมัติ'];
@@ -14,22 +15,24 @@ function netTodo(q) {
 // ข้อความบนการ์ดคำขอ
 function netFact(q) {
   const t = netTodo(q); if (t) return t;
+  if (unitLive(q)) return ['', q.step === 'done' ? 'ทุกฝ่ายดำเนินการครบแล้ว' : `เรื่องอยู่ที่${esc(unitName(unitOf(q)))} (${UNIT_STEP[q.step][1]}) ${waitText(q)}`];
   if (q.st === 0 && q.dep) return ['', `ชำระมัดจำ (ทดลอง) เมื่อ ${histTime(q.dep)}`];
   if (q.st === 1 && (q.dep || q.doc)) return ['', q.dep ? 'ชำระมัดจำ (ทดลอง) แล้ว รอหนังสือ' : 'ยื่นหนังสือแล้ว รอมัดจำ'];
   return q.st === 2 && q.appr ? ['', 'อนุมัติแล้ว รอชำระส่วนที่เหลือ'] : null;
 }
 // ข้อมูลประกอบในกล่องยืนยันการเปลี่ยนสถานะ
 function netExtra(q, st) {
-  if (!ONLINE.on && !ONLINE.pay) return '';
+  if (!ONLINE.on && !ONLINE.pay && !ONLINE.units) return '';
   if (st === -1 && q.dep) return note('', 'baht', 'ผู้เช่าชำระมัดจำ (ทดลอง) ไว้ ระบบจะบันทึกคืนเงินทดลองเต็มจำนวนโดยอัตโนมัติ');
   if (st === 2 && ONLINE.on) return q.doc ? note('ok', 'file', `ผู้เช่ายื่นหนังสือออนไลน์เมื่อ ${histTime(q.doc)}`) : note('', 'file', 'ผู้เช่ายังไม่ได้ยื่นหนังสือออนไลน์ หากได้รับหนังสือทางอื่นแล้ว ดำเนินการต่อได้');
+  if (st === 2 && ONLINE.units) return note('', 'send', `เมื่อบันทึกแล้ว ระบบจะส่งเรื่องไปที่${esc(unitName('head'))}โดยอัตโนมัติ`);
   return st === 3 && ONLINE.on && !q.appr ? note('', 'alert', 'ยังไม่ได้บันทึกการอนุมัติของคำขอนี้') : '';
 }
 
 // ---------- หน้ารายละเอียดคำขอ ----------
 let netSeen = { ref: '', doc: null, asks: [] };
 const netOK = q => SB_ON && q.pub && canWrite() && hasOnline();
-const netShow = q => netOK(q) && (ONLINE.on || ONLINE.pay || q.dep || q.doc || q.appr || q.ask || q.email);
+const netShow = q => netOK(q) && (ONLINE.on || ONLINE.pay || ONLINE.units || q.dep || q.doc || q.appr || q.ask || q.email);
 const netHold = q => netShow(q) ? `<div class="card vact" id="netBox" data-ref="${q.ref}" style="margin-top:20px"><h3>ขั้นตอนออนไลน์</h3><p class="muted" role="status">กำลังโหลดข้อมูล…</p></div>` : '';
 async function netFill(ref) {
   const box = () => { const b = $('#netBox'); return b?.dataset.ref === ref ? b : null; }; if (!box()) return;
@@ -43,13 +46,15 @@ async function netFill(ref) {
       <div class="actions" style="margin:8px 0 0">${a.kind === 'move' ? (canMove(q) ? btn('move', 'calendar', 'เลื่อนวันเดินทาง', 'grad') : '') : btn('cancel', 'x', q.st === 0 ? 'ปิดคำขอตามที่ขอ' : 'ยกเลิกคิวตามที่ขอ', 'danger')}${btn('deny', 'send', 'ไม่อนุญาต')}</div></div></div>` : ''}
     <ol class="onsteps small">${line(!!q.dep || q.st >= 2, 'เงินมัดจำ', q.dep ? `ชำระ (ทดลอง) เมื่อ ${histTime(q.dep)}` : q.st >= 2 ? 'บันทึกโดยเจ้าหน้าที่' : 'ยังไม่ได้ชำระ')}
       ${line(!!D?.signed_at, 'หนังสือขอเช่า', D?.signed_at ? `ยื่นเมื่อ ${histTime(D.signed_at)}<br>ผู้ลงนาม ${esc(D.signer)}${D.title ? ' · ' + esc(D.title) : ''}<br>วัตถุประสงค์ ${esc(D.purpose)}${D.train ? `<br>เวลาหรือขบวนที่ต้องการ ${esc(D.train)}` : ''}${D.extras ? `<br>อุปกรณ์ ${esc(D.extras)}` : ''}${D.wheel ? `<br>ผู้ใช้เก้าอี้รถเข็นหรือต้องการความช่วยเหลือ ${D.wheel} คน` : ''}` : 'ยังไม่ได้ยื่นออนไลน์')}
-      ${line(!!q.appr, 'การอนุมัติ', q.appr ? `บันทึกเมื่อ ${histTime(q.appr)} โดย ${esc(D?.appr_by || '-')}${D?.train_no ? `<br>ขบวนรถ ${esc(D.train_no)}` : ''}${D?.notice_no ? `<br>ประกาศเดินรถเลขที่ ${esc(D.notice_no)}` : ''}` : q.st === 2 ? 'รอบันทึกผล' : 'บันทึกได้หลังรับหนังสือและมัดจำ')}
+      ${line(!!q.appr, 'การอนุมัติ', q.appr ? `บันทึกเมื่อ ${histTime(q.appr)} โดย ${esc(D?.appr_by || '-')}${D?.train_no ? `<br>ขบวนรถ ${esc(D.train_no)}` : ''}${D?.notice_no ? `<br>ประกาศเดินรถเลขที่ ${esc(D.notice_no)}` : ''}` : unitLive(q) ? `เรื่องอยู่ที่${esc(unitName(unitOf(q)))} (${UNIT_STEP[q.step]?.[1] || 'ครบทุกขั้น'})` : q.st === 2 ? 'รอบันทึกผล' : 'บันทึกได้หลังรับหนังสือและมัดจำ')}
       ${line(!!q.bal || q.st >= 3, 'ค่าเช่าส่วนที่เหลือ', q.bal ? `ชำระ (ทดลอง) เมื่อ ${histTime(q.bal)}` : q.st >= 3 ? 'บันทึกโดยเจ้าหน้าที่' : 'ยังไม่ได้ชำระ')}
       ${q.fee ? line(true, 'ค่าธรรมเนียมเลื่อนวัน', `ชำระ (ทดลอง) เมื่อ ${histTime(q.fee)}`) : ''}</ol>
     ${q.email ? `<p class="small">อีเมลผู้เช่า: ${esc(q.email)}</p>` : ''}
-    <div class="actions" style="margin:0">${q.st === 2 || q.st === 3 ? btn('appr', 'check', q.appr ? 'แก้ไขเลขขบวน' : 'บันทึกการอนุมัติ', q.appr || a ? 'line' : 'grad') : ''}${q.appr && q.st === 2 && !q.bal ? btn('unappr', 'refresh', 'ยกเลิกการอนุมัติ') : ''}${D?.signed_at ? btn('letter', 'print', 'พิมพ์หนังสือ') : ''}${q.st >= 3 ? btn('confirm', 'print', 'พิมพ์ใบยืนยัน') : ''}</div>
+    <div class="actions" style="margin:0">${ONLINE.units && (q.st === 2 || q.st === 3) ? unitBtn(q) : q.st === 2 || q.st === 3 ? btn('appr', 'check', q.appr ? 'แก้ไขเลขขบวน' : 'บันทึกการอนุมัติ', q.appr || a ? 'line' : 'grad') : ''}${q.appr && q.st === 2 && !q.bal && !ONLINE.units ? btn('unappr', 'refresh', 'ยกเลิกการอนุมัติ') : ''}${D?.signed_at ? btn('letter', 'print', 'พิมพ์หนังสือ') : ''}${q.st >= 3 && !unitOpen(q) ? btn('confirm', 'print', 'พิมพ์ใบยืนยัน') : ''}</div>
     ${old.length ? `<details style="margin-top:12px"><summary>เรื่องที่ผู้เช่าเคยขอ ${old.length} รายการ</summary><ul class="small">${old.map(x => `<li>${x.kind === 'move' ? `ขอเลื่อนเป็น ${thDate(x.date)}` : 'ขอยกเลิก'} · ${x.ok === null ? 'ผู้เช่าถอนเรื่อง' : x.ok ? 'ดำเนินการแล้ว' : `ไม่อนุญาต: ${esc(x.reply)}`} · ${histTime(x.done_at)}</li>`).join('')}</ul></details>` : ''}`;
 }
+// คำขอที่รับหนังสือแล้ว: ปุ่มไปที่งานของฝ่าย
+const unitBtn = q => q.step ? `<button type="button" class="btn small grad" data-unit="${q.ref}" aria-label="ความคืบหน้าของฝ่าย ${q.ref}">${ic('swap', 16)} ความคืบหน้าของฝ่าย</button>` : `<button type="button" class="btn small grad" data-ustart="${q.ref}" aria-label="ส่งเรื่องให้ฝ่ายถัดไป ${q.ref}">${ic('send', 16)} ส่งเรื่องให้ฝ่ายถัดไป</button>`;
 const netDone = async (rows, text) => { mergeQueue(rows, SB_MARK); toast(text); await loadChanges(); render(); if (curTab === 'verify') verify(rows[0].ref); icons(); };
 let netBusy = false;
 document.addEventListener('click', async e => {
@@ -90,17 +95,17 @@ $('#apprForm').addEventListener('submit', async e => {
 $('#apprClose').onclick = () => $('#apprDlg').close();
 
 // ---------- สวิตช์เปิดปิด (อยู่ในแบบฟอร์มข้อความหน้าเว็บไซต์ เผยแพร่พร้อมกัน) ----------
-const NET_SW = { on: 'netOn', pay: 'netPay', mail: 'netMail' };
-const NET_NAME = { on: 'ยื่นหนังสือและติดตามออนไลน์', pay: 'ชำระเงินทดลอง', mail: 'ส่งอีเมล' };
+const NET_SW = { on: 'netOn', pay: 'netPay', mail: 'netMail', units: 'netUnits' };
+const NET_NAME = { on: 'ยื่นหนังสือและติดตามออนไลน์', pay: 'ชำระเงินทดลอง', mail: 'ส่งอีเมล', units: 'แยกงานตามฝ่าย' };
 const netVal = () => Object.fromEntries(Object.entries(NET_SW).map(([k, n]) => [k, SF(n).checked]));
 const netText = o => Object.keys(NET_NAME).map(k => `${NET_NAME[k]} ${o[k] ? 'เปิด' : 'ปิด'}`).join(' · ');
 function netSwitch() {   // ฐานข้อมูลรุ่นเก่ายังไม่มีฟังก์ชัน: เปิดไม่ได้
-  const ready = SB_ON && hasOnline(); Object.values(NET_SW).forEach(n => { SF(n).disabled = !ready; });
-  $('#netOld').hidden = ready; $('#mailOpen').hidden = !ready || !isAdmin();
+  const ready = SB_ON && hasOnline(); Object.values(NET_SW).forEach(n => { SF(n).disabled = !ready; }); SF('netUnits').disabled = !ready || !hasUnits() || !isAdmin();
+  $('#netOld').hidden = ready && hasUnits(); $('#mailOpen').hidden = !ready || !isAdmin();
 }
 
 // ---------- การตั้งค่าอีเมล (เฉพาะผู้ดูแลระบบ) ----------
-const MAIL_KIND = { new: 'ใบประเมินเบื้องต้น', queue: 'ยืนยันคิว', got: 'รับหนังสือและมัดจำ', appr: 'อนุมัติ', paid: 'ชำระครบ', done: 'เดินทางเสร็จสิ้น', reject: 'ปฏิเสธ', cancel: 'ยกเลิก', move: 'เลื่อนวัน', deny: 'ตอบเรื่องที่ขอ', test: 'ทดสอบ' };
+const MAIL_KIND = { new: 'ใบประเมินเบื้องต้น', queue: 'ยืนยันคิว', got: 'รับหนังสือและมัดจำ', appr: 'อนุมัติ', paid: 'ชำระครบ', done: 'เดินทางเสร็จสิ้น', reject: 'ปฏิเสธ', cancel: 'ยกเลิก', issue: 'ใบยืนยันพร้อมแล้ว', move: 'เลื่อนวัน', deny: 'ตอบเรื่องที่ขอ', test: 'ทดสอบ' };
 const MSF = k => $('#mailForm').elements.namedItem(k);
 const mailSay = (cls, icon, t) => { $('#mailRes').innerHTML = note(cls, icon, t); };
 const mailWhy = l => l.ok ? 'ส่งแล้ว' : l.state === 'cap' ? 'ไม่ได้ส่ง เพราะครบจำนวนต่อวัน' : l.state === 'error' ? 'ส่งไม่สำเร็จ' : l.late ? 'สคริปต์ไม่ตอบภายในเวลา' : l.code == null ? 'รอผล' : `สคริปต์ตอบว่าไม่สำเร็จ (${l.code})`;

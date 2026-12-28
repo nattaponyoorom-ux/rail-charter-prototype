@@ -37,21 +37,25 @@ const payOn = q => SB_ON && q.pub && canWrite() && !!PAYS;
 // เงินที่สถานะบอกว่ารับแล้ว: ชำระครบ = ราคาตอนกดชำระครบ (เลื่อนวันหรือปรับราคาภายหลังไม่เปลี่ยนเงินที่จ่ายไปแล้ว) · มัดจำ = paidDeposit
 function stPaid(q) {
   if (!(q.st >= 3)) return paidDeposit(q) ?? 0;
-  const L = q.log || []; let at = -1; L.forEach((l, i) => { if (l.st === 3 && !l.adj && !l.move) at = i; });
+  const L = q.log || []; let at = -1; L.forEach((l, i) => { if (l.st === 3 && !l.adj && !l.move && !l.undo) at = i; });
   return at < 0 ? q.price : L.slice(at + 1).find(l => l.adj)?.adj[0] ?? q.price;
 }
 // เงินที่ได้รับแล้ว: สมุดรับเงินรวมกับที่สถานะบอก เพราะคำขอเดิมอาจรับมัดจำไว้ก่อนมีสมุด · มีรายการคืนเงินแล้ว = ใช้สมุดอย่างเดียว
 function received(q) {
   const P = rentOf(q.ref), s = stPaid(q); if (!P.length) return s;
   const net = payNet(q.ref); if (P.some(p => p.kind === 'refund')) return net;
-  return Math.max(s, net, Math.min(q.price, net + (P.some(p => p.kind === 'deposit') ? 0 : s)));
+  const has = P.some(p => p.kind === 'deposit'); if (!(q.st >= 3)) return Math.max(s, net, Math.min(q.price, net + (has ? 0 : s)));
+  // ชำระครบแล้ว: เงินก่อนราคาเปลี่ยนนับอย่างน้อยเท่าราคาตอนนั้น แล้วบวกส่วนต่างที่รับหลังราคาเปลี่ยน (วิธีเดียวกับ tenant_due ใน schema.sql)
+  const L = q.log || [], i = L.reduce((k, l, n) => l.st === 3 && !l.adj && !l.move && !l.undo ? n : k, -1), at = new Date((i >= 0 && L.slice(i + 1).find(l => l.adj)?.at) || L[i]?.at || (q.undo?.st === 2 && q.undo.at) || q.at || 0);
+  const late = p => p.kind === 'balance' && new Date(p.created_at) > at && p.paid_on >= iso(at), sum = f => P.filter(f).reduce((n, p) => n + p.amount, 0), old = sum(p => !late(p));
+  return sum(late) + Math.max(s, old + (has || old >= s ? 0 : paidDeposit(q) ?? 0));
 }
 const payOwed = q => q.st === 3 && PAYS ? Math.max(0, q.price - received(q)) : 0;   // ส่วนต่างหลังชำระครบ (ราคาเพิ่มภายหลัง)
 // กำหนดชำระครบ = วันทำการที่ payDays หลังบันทึกการอนุมัติ (ไม่ได้ใช้ขั้นตอนออนไลน์ = หลังรับหนังสือและมัดจำ) ไม่ช้ากว่าวันเดินทาง · ไม่รู้วัน = null
 function payBy(q) {
   if (q.st !== 2 || !RULES.payDays) return null;
   if (q.appr) return apprDue(q);
-  if (ONLINE.on) return null;
+  if (ONLINE.on || ONLINE.units) return null;
   const at = CHANGES.find(c => c.message.startsWith(`${q.ref}: ${statusName(2)}`))?.at || (q.undo?.st === 1 ? q.undo.at : '');
   if (!at) return null;
   const by = iso(addWorkdays(new Date(at), RULES.payDays)); return by > q.date ? q.date : by;
@@ -73,7 +77,7 @@ async function openPay(ref) {
   const was = PAYS; await loadPays();   // เครื่องอื่นอาจเพิ่งบันทึก: อ่านใหม่ทุกครั้งก่อนเปิด กันลงซ้ำ
   if (!PAYS) { PAYS = was; return toast('ไม่สามารถโหลดสมุดรับเงินได้ กรุณาลองอีกครั้ง', true); }
   const q = findRef(ref); if (!q) return; payRef = ref; const net = payNet(ref);
-  PF('kind').value = q.st < 0 && net > 0 || net > q.price ? 'refund' : net > 0 ? 'balance' : 'deposit'; PF('on').value = PF('on').max = iso(today()); PF('doc').value = PF('note').value = ''; $('#payRes').innerHTML = '';
+  PF('kind').value = q.st < 0 && net > 0 || net > q.price ? 'refund' : hasOnline() && (q.log || []).some(l => l.move) && net >= q.price && !paysOf(ref).some(p => p.kind === 'fee' && !p.void_at) ? 'fee' : net > 0 ? 'balance' : 'deposit'; PF('on').value = PF('on').max = iso(today()); PF('doc').value = PF('note').value = ''; $('#payRes').innerHTML = '';
   { const o = $('option[value="fee"]', PF('kind')); o.hidden = o.disabled = !hasOnline(); }
   payView(); payGuess(); if (!$('#payDlg').open) $('#payDlg').showModal(); PF('amount').focus();
 }
@@ -90,7 +94,7 @@ async function paySave(e) {
     if (payKeys(payRef) !== seen) { payView(); throw new Error('มีการแก้ไขสมุดนี้จากเครื่องอื่น กรุณาตรวจสอบรายการด้านบนก่อนบันทึกอีกครั้ง'); }
     await sbPayAdd(payRef, kind, n, on, cleanText(PF('doc').value, 40) || '', cleanText(PF('note').value, 120) || '');
     await payDone(); PF('doc').value = PF('note').value = ''; const q = findRef(payRef);
-    const next = q.st === 1 && kind === 'deposit' ? ` ขั้นต่อไปกด “${NEXT_ACT[1]}” ที่คำขอ` : q.st === 2 && received(q) >= q.price ? ` ขั้นต่อไปกด “${NEXT_ACT[2]}” ที่คำขอ` : '';
+    const next = q.st === 1 && kind === 'deposit' ? ` ขั้นต่อไปกด “${NEXT_ACT[1]}” ที่คำขอ` : q.st === 2 && received(q) >= q.price ? ` ${ONLINE.units ? 'ขั้นต่อไปบันทึกผลที่เมนู “งานของฝ่าย”' : `ขั้นต่อไปกด “${NEXT_ACT[2]}” ที่คำขอ`}` : '';
     res.innerHTML = note('ok', 'ok', `บันทึก${PAY_KIND[kind]} ${baht(n)} แล้ว${next}`); PF('kind').value = kind === 'deposit' ? 'balance' : kind; payGuess();
   } catch (err) { bad('บันทึกไม่สำเร็จ: ' + esc(err.message)); }
   payBusy = false; b.disabled = false; icons($('#payDlg'));
@@ -145,7 +149,7 @@ function moveRead() {
   if (q.trip && q.back && (!back || back <= date)) return { q, err: 'วันเดินทางกลับต้องเป็นวันหลังจากวันเดินทางไป' };
   if (back && Math.round((toDate(back) - toDate(date)) / 864e5) > MAX_TRIP_DAYS) return { q, err: `วันเดินทางกลับห่างจากวันเดินทางไปได้ไม่เกิน ${MAX_TRIP_DAYS} วัน` };
   if (date === q.date && (back || '') === (q.back || '')) return { q, err: 'ยังไม่ได้เปลี่ยนวันเดินทาง' };
-  const f = freeSpan(q.car, date, back || date, q.ref), tbl = priceOf({ ...q, date, back: back || undefined }), price = priceAdj(q) || tbl == null ? q.price : tbl;   // ราคาที่เจ้าหน้าที่ปรับไว้: คงเดิม
+  const f = freeSpan(q.car, date, back || date, q.ref), tbl = priceOf({ ...q, date, back: back || undefined }), adj = priceAdj(q), price = adj && !adj.quote || tbl == null ? q.price : tbl;   // ราคาตามใบเสนอราคาใช้เฉพาะวันเดิม ต้องทำฉบับใหม่ · ราคาที่เจ้าหน้าที่ปรับไว้: คงเดิม
   return { q, date, back, f, price, err: f.left > 0 ? '' : `${CARS[q.car].name} ${f.closed ? 'ปิดรถ' : 'เต็ม'}วันที่ ${thDate(f.day)}` };
 }
 function movePrev() {
@@ -153,7 +157,7 @@ function movePrev() {
   if (r.err && !r.f) { out.innerHTML = `<p class="small muted">${esc(r.err)}</p>`; return; }
   const alt = r.err ? nearbyFree(q.car, r.date, r.back ? Math.round((toDate(r.back) - toDate(r.date)) / 864e5) : 0, q.ref) : [], d = r.price - q.price;
   out.innerHTML = r.err ? note('bad', 'alert', `${esc(r.err)}${alt.length ? `<br>วันที่ว่างใกล้เคียง: ${alt.map(thDate).join(', ')}` : ''}`)
-    : note('ok', 'ok', `<b>ว่าง</b> ${rangeText(r.date, r.back || r.date)}<br>ค่าเช่า ${d ? `${baht(q.price)} → <b>${baht(r.price)}</b> (${d > 0 ? 'เรียกเก็บเพิ่ม' : 'ลดลง'} ${baht(Math.abs(d))})` : `<b>${baht(q.price)}</b> เท่าเดิม`}${priceAdj(q) ? ' · คงราคาที่เจ้าหน้าที่ปรับไว้' : ''} · ค่าธรรมเนียมเปลี่ยนแปลง ${baht(RULES.changeFee)} ต่อคัน`);
+    : note('ok', 'ok', `<b>ว่าง</b> ${rangeText(r.date, r.back || r.date)}<br>ค่าเช่า ${d ? `${baht(q.price)} → <b>${baht(r.price)}</b> (${d > 0 ? 'เรียกเก็บเพิ่ม' : 'ลดลง'} ${baht(Math.abs(d))})` : `<b>${baht(q.price)}</b> เท่าเดิม`}${priceAdj(q)?.quote ? ' · คิดตามอัตราใหม่ และต้องจัดทำใบเสนอราคาใหม่' : priceAdj(q) ? ' · คงราคาที่เจ้าหน้าที่ปรับไว้' : ''} · ค่าธรรมเนียมเปลี่ยนแปลง ${baht(RULES.changeFee)} ต่อคัน`);
 }
 function openMove(ref) {
   const q = findRef(ref); if (!q || !canMove(q)) return; moveRef = ref; const T = termsOf(q), late = T.changeBy < iso(today());
